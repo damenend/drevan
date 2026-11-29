@@ -12,9 +12,9 @@ The November 2026 UI pass updated authentication, The Quarters, The Driftwater, 
 
 ### Modernize application rendering before alpha release verification (Large)
 
-- **Status.** Active. All pages use typed server rendering. Browser enhancements use typed modules. The scoped Driftwater line-cast pilot is ready for review. Release versioning and CI follow this checkpoint.
+- **Status.** Active. All pages use typed server rendering. Browser enhancements use typed modules. The Driftwater line-cast pilot passed maintainer review. Release versioning and the validation workflow are defined. The hosted CI run and Gate 1 checks on the selected release SHA are pending.
 - **Scope.** Migrate the Express views to typed server-rendered HTML, retain native gameplay forms and the current design, and establish lightweight tooling and release checks. Review any progressive-enhancement pilot separately.
-- **Done when.** All view routes pass the [migration checks](../development/rendering-migration.md), the compiled release runs with its documented runtime files, and Gate 1 is rerun on the selected release SHA.
+- **Done when.** All view routes pass the [migration checks](../development/rendering-migration.md), the compiled release runs with its documented runtime files, and Gate 1 is rerun on the selected release SHA. See the [release checklist](../development/releases.md).
 
 ## Alpha deployment gates
 

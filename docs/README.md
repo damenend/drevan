@@ -8,6 +8,7 @@ Use this index to find the guide that owns the information you need. The [projec
 - [Application architecture](development/architecture.md) to find where requests, game rules, rendering, and tests live. The [rendering migration checklist](development/rendering-migration.md) records page contracts and baseline checks.
 - [Contributor workflow](development/workflow.md) for coding, formatting, validation, hooks, dependency updates, and documentation maintenance.
 - [Testing Drevan](development/testing.md) for test commands, fixtures, troubleshooting, and release checks.
+- [Release Drevan](development/releases.md) for versioning, changelog, CI, and the release checklist.
 - [Database development](development/database.md) for migrations, catalog changes, inspection, and recovery.
 - [Deploy Drevan to DigitalOcean](development/deployment.md) for a first private alpha deployment, manual updates, automation, and recovery.
 

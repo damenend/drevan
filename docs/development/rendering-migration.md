@@ -38,6 +38,12 @@ This baseline does not cover an actual phone, assistive technology, editor inter
 - The browser suite exercised an expired session, a simulated offline send, a reply lost after the server committed, repeated submit attempts, back and refresh, and both native fishing submissions with JavaScript disabled. Route tests verified the cast count, inventory, and preservation of a pending native report. Assistive technology and an actual phone remain for manual review.
 - See the [line-cast decision record](decisions/0002-driftwater-line-casts.md) for the request contract, recovery behavior, and how to pause the pilot.
 
+## Phase 5 and local release verification
+
+- A clean disposable Git checkout of the proposed release files passed the immutable install, build, all 102 repository tests, the compiled production restart test, and 51 Chromium accessibility scans and interactions. The build metadata and startup log reported `0.1.0-alpha.1` and the fixture's exact commit. A dirty checkout recorded `commit: null`.
+- The CI workflow passed `actionlint` 1.7.12 locally. Its Linux runner and dependency installation still need a GitHub-hosted run.
+- Gate 1 must be repeated on the selected release SHA. The [release guide](releases.md) links the publication and manual deployment steps. Editor, assistive technology and real-device checks remain manual.
+
 ## Pages and request contracts
 
 Each former EJS path is relative to `src/views` in the baseline. Successful GETs return 200 unless noted.

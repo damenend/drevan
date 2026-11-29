@@ -254,10 +254,11 @@ node --version
 yarn --version
 yarn install --immutable
 yarn build
-ls -ld dist/app.js dist/views dist/client public drizzle
+ls -ld dist/app.js dist/views dist/client dist/build-identity.json public drizzle
+cat dist/build-identity.json
 ```
 
-**Expected:** the pinned Node and Yarn versions, a successful build, and the listed files. `--immutable` prevents changes to the lockfile. `dist/views` contains the compiled page components, and `dist/client` contains the browser modules served at `/js/`. Keep the entire `dist` directory with the public assets and migration files. If installation or build fails, check the pinned tools and Yarn build log. Fix a bad lockfile or code change on your Mac, not on the server.
+**Expected:** the pinned Node and Yarn versions, a successful build, and a build identity whose commit equals the selected SHA. If the metadata shows `commit: null`, rebuild from a clean checkout before deployment. `--immutable` prevents changes to the lockfile. `dist/views` contains the compiled page components, and `dist/client` contains the browser modules served at `/js/`. Keep the entire `dist` directory with the public assets and migration files. If installation or build fails, check the pinned tools and Yarn build log. Fix a bad lockfile or code change on your Mac, not on the server.
 
 ### 4. Create private settings and check shared storage
 
@@ -350,7 +351,7 @@ sudo ss -ltnp 'sport = :3000'
 sudo -u drevan ls -l /srv/drevan/shared
 ```
 
-**Expected:** `active (running)`, HTTP `200`, and a Node listener on `127.0.0.1:3000` only. Verify that `/srv/drevan/shared/sessions.sqlite` appears when the service starts. If the page fails, check the journal. If Node listens on all interfaces, stop the service and fix the binding before proceeding.
+**Expected:** `active (running)`, HTTP `200`, and a Node listener on `127.0.0.1:3000` only. Check that the latest Drevan startup line in the journal shows the selected release version and full SHA. Verify that `/srv/drevan/shared/sessions.sqlite` appears when the service starts. If the page or build identity differs from expectations, check the journal and active release before continuing. If Node listens on all interfaces, stop the service and fix the binding before proceeding.
 
 ### 7. Enroll the server and publish private HTTPS
 
@@ -558,12 +559,13 @@ ln -s "$NEXT_RELEASE" current.next
 mv -Tf current.next current
 sudo systemctl restart drevan
 sudo systemctl status drevan --no-pager
+sudo journalctl -u drevan -n 30 --no-pager
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/
 readlink -f current
 readlink -f previous
 ```
 
-**Expected:** HTTP 200, `current` pointing to the candidate and `previous` to the old release. The temporary links and rename switch the active release without a partially written link. If a temporary link already exists, inspect it before retrying.
+**Expected:** HTTP 200, `current` pointing to the candidate and `previous` to the old release. Confirm that the startup log shows the candidate SHA. The temporary links and rename switch the active release without a partially written link. If a temporary link already exists, inspect it before retrying.
 
 ### 5. Verify player state and rehearse a release rollback
 
@@ -596,7 +598,7 @@ Start only after Gate 4. This is a setup plan for the Gate 5 implementation, not
 
 ### What you are setting up
 
-GitHub Actions is GitHub's way of running commands for you. CI checks your code; deployment runs the same steps you just practiced manually. A GitHub environment is a named deployment target (here, `alpha`). A secret is a protected value a workflow can use, such as its SSH private key.
+GitHub Actions is GitHub's way of running commands for you. The [CI workflow](../../.github/workflows/ci.yml) checks pull requests and pushes to main. The future deployment workflow would run the steps you just practiced manually. A GitHub environment is a named deployment target (here, `alpha`). A secret is a protected value a workflow can use, such as its SSH private key.
 
 The flow is: push to `main` → CI passes → deploy job connects through Tailscale → server prepares and switches the exact validated release → health check passes.
 
@@ -605,7 +607,7 @@ The flow is: push to `main` → CI passes → deploy job connects through Tailsc
 1. **On GitHub**, open the repository settings. Protect `main` and set up an `alpha` environment under **Settings → Environments**. Restrict deployments to `main` where supported. Store the dedicated deployment SSH private key as an environment secret once it exists; never paste it into a workflow file. The public key belongs on the Droplet. See [GitHub environment controls](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) for availability and [deployment controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments).
 2. **In Tailscale**, configure a separate CI identity (`tag:drevan-ci`) that can reach only SSH (TCP 22) on the Droplet. Use short-lived GitHub workload identity rather than a reusable Tailscale key. The player group keeps access only to HTTPS (TCP 443). [Tailscale GitHub Action](https://tailscale.com/docs/integrations/github/github-action)
 3. **On the Droplet**, implement a restricted deployment login and helper command. The runner must be able to ask for a specific release, not open an unrestricted shell or run arbitrary commands.
-4. **In the repository**, implement the CI and deployment workflow in `.github/workflows/`. CI runs on pull requests and pushes to `main`; deployment runs only after CI passes for that exact `main` commit. The workflow uses the `alpha` environment and calls the server helper through SSH.
+4. **In the repository**, add the deployment workflow after the manual gates and maintainer approval. Base deployment on the successful CI result for the exact `main` commit. The deployment workflow uses the `alpha` environment and calls the server helper through SSH.
 5. **On GitHub and the Droplet**, verify the connection and restrictions before running a deployment. Then follow [the first automated deployment exercise](#verifying-your-first-automated-deployment).
 
 ### Implementation requirements

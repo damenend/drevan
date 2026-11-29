@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
 import { request as httpRequest } from "node:http";
 import { createServer } from "node:net";
 import type { AddressInfo } from "node:net";
@@ -43,7 +49,7 @@ function startApplication(appArgs: string[], env: NodeJS.ProcessEnv) {
 
 async function waitForListening(child: ChildProcess, address: string) {
   let output = "";
-  await new Promise<void>((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     const timeout = setTimeout(() => fail("Startup timed out"), 5000);
     function fail(message: string) {
       clearTimeout(timeout);
@@ -58,7 +64,7 @@ async function waitForListening(child: ChildProcess, address: string) {
       output += chunk;
       if (output.includes(`Server running at ${address}`)) {
         clearTimeout(timeout);
-        resolve();
+        resolve(output);
       }
     });
   });
@@ -240,7 +246,24 @@ test("production binds to loopback and preserves an isolated character and sessi
   }
 
   child = startApplication(appArgs, env);
-  await waitForListening(child, base);
+  const startup = await waitForListening(child, base);
+  if (process.env.DREVAN_TEST_COMPILED === "1") {
+    const identity = JSON.parse(
+      readFileSync(path.join(directory, "dist/build-identity.json"), "utf8"),
+    );
+    const { version } = JSON.parse(
+      readFileSync(path.join(root, "package.json"), "utf8"),
+    );
+    assert.equal(identity.version, version);
+    const expectedCommit = identity.commit
+      ? `commit ${identity.commit}`
+      : "commit unavailable";
+    assert.ok(
+      startup.split("\n").includes(`Drevan ${version} (${expectedCommit})`),
+    );
+  } else {
+    assert.ok(startup.includes("Drevan (source mode)"));
+  }
   const home = await request("/", { https: false });
   assert.equal(home.status, 200);
   assert.match(home.html, /<title>Log in \| Drevan<\/title>/);

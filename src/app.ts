@@ -1,6 +1,7 @@
 import express from "express";
 import path from "path";
 import session from "express-session";
+import { describeBuild } from "./config/build-identity";
 import { getRuntimeConfig } from "./config/runtime";
 import { SqliteSessionStore, SESSION_MAX_AGE } from "./db/session-store";
 import { verifyGameSchema } from "./db";
@@ -77,10 +78,12 @@ app.use(handleNotFound);
 app.use(handleError);
 
 if (require.main === module) {
+  const build = describeBuild();
   const server = app.listen(config.port, config.host, (error) => {
     if (error) throw error;
 
     const address = config.host === "::1" ? "[::1]" : config.host;
+    console.log(build);
     console.log(`Server running at http://${address}:${config.port}`);
   });
   if (store) server.once("close", () => store.close());

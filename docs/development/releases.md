@@ -1,0 +1,45 @@
+# Release Drevan
+
+Drevan uses version numbers for the player-facing changes, save and session compatibility, and operator setup a release delivers. Check the actual migrations and release notes before deploying a build or rolling it back.
+
+## Choose a version
+
+The first named private alpha is proposed as `0.1.0-alpha.1`. The old `game@1.0.0` value came from the initial project scaffold. Local and GitHub history had no earlier tags or published releases at the time of review.
+
+- Finish the `0.1.0` target through successive prereleases such as `0.1.0-alpha.2`. Reserve `0.1.0` for the completed target.
+- In later `0.x` releases, increase the patch for compatible fixes and the minor version for meaningful features or deliberately incompatible changes. Describe any changes to saves, sessions, and configuration in the changelog. Choose `1.0.0` when the game is ready for its stable release.
+- Update the version in [package.json](../../package.json) when preparing a release. Move the relevant entries from **Unreleased** into the version's section in the [changelog](../../CHANGELOG.md). Call out any migration, downtime, new setup step, or rollback constraint. Use Conventional Commits to make changes easier to group.
+
+## Identify the build
+
+`yarn build` writes the manifest version and full Git commit to `dist/build-identity.json` after compilation. The startup log prints both values. A dirty checkout or source export prints the version with `commit unavailable`. Source-mode development logs `Drevan (source mode)`. Keep the metadata with the compiled output and use a clean checkout for deployment.
+
+A package version describes what players and operators receive. An annotated tag such as `v0.1.0-alpha.1` names one exact commit. A GitHub Release publishes notes attached to that tag. Deployment installs the approved commit on the server. An approved development build may use its full SHA alone.
+
+## Prepare and publish an approved release
+
+1. Prepare the manifest and changelog. From a clean candidate checkout, use the pinned Node and Yarn versions and follow the [release checks](testing.md#before-a-release).
+2. Commit the candidate, open or update its pull request, and review the CI result. After merge, verify the successful **CI** run on the exact commit you plan to release. A pull request run checks the proposed merge. The run on main verifies the commit selected for release.
+3. Once the maintainer approves the version, SHA, and publication, confirm the manifest at that SHA matches the intended tag. Create and push the annotated tag. Use a fresh tag for each published version.
+
+   ```sh
+   release_sha='<approved full commit SHA>'
+   release_tag=v0.1.0-alpha.1
+   git fetch origin &&
+     test "$(git rev-parse --verify "$release_sha^{commit}")" = "$release_sha" &&
+     git merge-base --is-ancestor "$release_sha" origin/main &&
+     test "$(git show "$release_sha:package.json" | node -pe 'JSON.parse(require("node:fs").readFileSync(0)).version')" = "${release_tag#v}" &&
+     git tag -a "$release_tag" "$release_sha" -m "Drevan ${release_tag#v}" &&
+     git push origin "refs/tags/$release_tag"
+   ```
+
+   Stop before tagging if the ancestry check fails or the manifest version differs. Leave an existing published tag in place.
+
+4. On GitHub, draft the release from the existing tag, attach the changelog notes, and mark an alpha as a prerelease. [GitHub release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
+5. Deploy only the approved full SHA through the [manual deployment guide](deployment.md#performing-your-first-deployment). Record the version, tag, deployed SHA, CI run, backup, startup identity, and verification results. Follow the guide's recovery instructions if the startup identity or smoke tests differ from expectations.
+
+## CI and deployment boundaries
+
+The [CI workflow](../../.github/workflows/ci.yml) builds and checks each pull request and each push to main. It uses the installed Playwright Core to set up Chromium on Linux and exercises disposable SQLite fixtures. It checks that the generated build identity matches the triggering SHA. Read each job's results before relying on a release candidate. [Playwright CI documentation](https://playwright.dev/docs/ci)
+
+The alpha deployment and first update remain manual gates. After that rehearsal and separate maintainer approval, a deployment workflow can use a restricted `alpha` environment, an approved SHA from CI, and a deployment-only identity. The server checks ancestry, keeps the previous release and backup, and verifies the actual startup identity before calling the update successful. The [deployment guide](deployment.md#configuring-your-first-automated-deployment) owns the operational plan.
