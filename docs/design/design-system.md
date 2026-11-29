@@ -2,7 +2,7 @@
 
 Drevan is a text-driven browser RPG with an early-2000s web aesthetic and a high-fantasy science-fiction setting. Its interface uses compact typography, dark surfaces, gold actions, and illustrated locations. Players should be able to read the game state and take the next action quickly, whether they are comparing prices or deciding to retreat from The Ruins.
 
-Use this reference when designing a new screen, extending a component, or briefing an agent. The Sass and EJS files define the shipped implementation. The [writing guide](../world/writing-guide.md) governs player-facing copy, the [lore reference](../world/lore.md) governs setting details, and the [roadmap](../planning/roadmap.md) governs planned gameplay.
+Use this reference when designing a new screen, extending a component, or briefing an agent. The Sass, EJS, and TSX files define the shipped implementation. The [writing guide](../world/writing-guide.md) governs player-facing copy, the [lore reference](../world/lore.md) governs setting details, and the [roadmap](../planning/roadmap.md) governs planned gameplay.
 
 ## Design principles
 
@@ -67,7 +67,7 @@ Location images are generally WebP, displayed in a figure with a caption. The st
 | Character stats and gold        | Use a description list for label and value pairs. Show the effective stat first and add the base value and signed modifier when it differs. Reuse the shared gold display.                                                           | [The Quarters](../../src/views/game/index.ejs), [stat total](../../src/views/partials/stat-total.ejs), and [player gold](../../src/views/partials/player-gold.ejs)                 |
 | Combat readiness                | Keep current level, HP, XP toward the next level, and effective combat stats together before a combat action. Give HP more prominence than XP and use exact values alongside both meters.                                            | [Player status](../../src/views/partials/player-status.ejs) and [Dominion](../../src/views/game/arena.ejs)                                                                         |
 | Battle report                   | Summarizes outcome, HP change, and rewards before the expandable log. See the [combat ledger pattern](#combat-ledger).                                                                                                               | [Battle log partial](../../src/views/partials/battle-log.ejs) and [battle styles](../../src/scss/components/_battle.scss)                                                          |
-| Status message and error page   | Place contextual feedback near the action or at the top of the relevant view. Use the shared error page for HTTP errors and include a safe recovery link.                                                                            | [Ruins notices](../../src/views/game/ruins.ejs) and [error page](../../src/views/error.ejs)                                                                                        |
+| Status message and error page   | Place contextual feedback near the action or at the top of the relevant view. Use the shared error page for HTTP errors and include a safe recovery link.                                                                            | [Ruins notices](../../src/views/game/ruins.ejs) and [error page](../../src/views/pages/ErrorPage.tsx)                                                                              |
 
 ## Interaction patterns
 
@@ -77,7 +77,7 @@ Nexaris is the directory for signed-in gameplay destinations. The main navigatio
 
 A typical location page uses a heading, an illustration and caption, brief setting text, and the location’s primary controls. A repeatable activity can prioritize the map, form, or result over the artwork. Keep the most likely next action near any status or recovery message.
 
-The Driftwater places the location figure and description beside the fishing controls at widths of `44rem` and above. On narrower screens the controls and result come first, matching the reading order. A native meter pairs the available count and maximum with a visible reset time. The result panel sits below the action, uses a minimum height, and can grow with its content. Caught fish use the shared item icon styling at `5.5rem` with the result text beside the image. [Driftwater template](../../src/views/game/fishing.ejs) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
+The Driftwater places the location figure and description beside the fishing controls at widths of `44rem` and above. On narrower screens the controls and result come first, matching the reading order. A native meter pairs the available count and maximum with a visible reset time. The result panel sits below the action, uses a minimum height, and can grow with its content. Caught fish use the shared item icon styling at `5.5rem` with the result text beside the image. [Driftwater page](../../src/views/pages/game/FishingPage.tsx) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
 
 ### Public homepage and authentication
 
@@ -141,9 +141,9 @@ Use descriptive kebab-case for new classes, `__element` for a named component pa
 ## Implementation and handoff
 
 1. Identify the nearest existing page or component pattern and adapt it. Reuse the nearest component and token first. Add a variant for a recurring difference with the same semantic structure. Keep one-off geometry local and explain it if its purpose is unclear.
-2. Extract an EJS partial when the same logical component occurs in multiple views and has a clear input contract.
+2. Extract a typed component for shared TSX markup with a clear input contract. Use an EJS partial when working within legacy views.
 3. Keep local composition in the page module. Check heading order, existing type and spacing roles, color meaning, keyboard focus, disabled and empty states, and narrow reflow before adding CSS.
 4. Review the rendered screen at narrow and wide widths. Follow the [contributor workflow](../development/workflow.md#validate-and-build) for validation and generated assets.
 5. Update this reference when shared tokens or component conventions change. Use the roadmap for proposed gameplay and [The Ruins](../gameplay/ruins.md) for expedition rules.
 
-The [Sass entry point](../../src/scss/main.scss) imports the style modules. The [shared EJS layout](../../src/views/layouts/main.ejs) provides the page shell, and [EJS partials](../../src/views/partials/) provide the reusable markup.
+The [Sass entry point](../../src/scss/main.scss) imports the style modules. The [TSX layout](../../src/views/layouts/MainLayout.tsx) and [legacy EJS layout](../../src/views/layouts/main.ejs) provide the page shell during migration.

@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { getAuthenticatedPlayer, requireAuth } from "../../middleware/auth";
+import { NexarisPage } from "../../views/pages/game/NexarisPage";
+import { renderPage } from "../../views/render";
 import arenaRouter from "./arena";
 import hospitalRouter from "./hospital";
 import storeRouter from "./store";
@@ -40,10 +42,11 @@ router.get("/", renderQuarters);
 
 // Location directory
 router.get("/nexaris", (req, res) => {
-  return res.render("game/nexaris", {
+  const message =
+    typeof req.query.message === "string" ? req.query.message : undefined;
+  return renderPage(res, {
     title: "Nexaris",
-    message:
-      typeof req.query.message === "string" ? req.query.message : undefined,
+    content: <NexarisPage message={message} />,
   });
 });
 

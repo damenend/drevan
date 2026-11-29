@@ -12,7 +12,9 @@
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-ejs-layouts": "^2.5.1",
-    "express-session": "^1.19.0"
+    "express-session": "^1.19.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@openai/codex": "^0.172.0",
@@ -22,6 +24,8 @@
     "@types/express-ejs-layouts": "^2.5.4",
     "@types/express-session": "^1.19.0",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "axe-core": "^4.14.1",
     "concurrently": "^10.0.7",
     "drizzle-kit": "^0.31.11",

@@ -116,6 +116,18 @@ try {
   await page.keyboard.press("Enter");
   assert.equal(await page.locator(":focus").getAttribute("id"), "main-content");
 
+  await scan("guest-not-found", "/missing-page", 404);
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "404 · Page not found",
+  );
+  assert.equal(
+    await page
+      .getByRole("link", { name: "Return to the homepage" })
+      .getAttribute("href"),
+    "/",
+  );
+
   await scan("signup", "/?view=register");
   const female = page.getByRole("radio", { name: "Female" });
   await page.getByRole("radio", { name: "Male", exact: true }).focus();
@@ -192,6 +204,12 @@ try {
     await page.locator(":focus").innerText(),
     "404 · Player not found",
   );
+  await scan("nexaris-feedback", "/game/nexaris?message=Expedition+feedback");
+  assert.equal(await page.locator(":focus").innerText(), "Expedition feedback");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await scan("nexaris-desktop", "/game/nexaris");
+  await scan("driftwater-desktop", "/game/fishing");
+  await page.setViewportSize({ width: 320, height: 768 });
 
   await page.goto(base + "/game");
   assert.equal(
@@ -536,6 +554,28 @@ try {
     javaScriptEnabled: false,
   });
   const nativePage = await nativeContext.newPage();
+  // Keep the date of the earlier casts and leave two for the native forms.
+  applicationDatabase.exec(
+    "UPDATE users SET fishing_casts_used = fishing_casts_used - 2 WHERE id = 1",
+  );
+  await nativePage.goto(base + "/game/fishing");
+  await nativePage.getByRole("button", { name: "Cast line" }).click();
+  await nativePage.waitForURL("**/game/fishing?cast=1");
+  assert.equal(
+    await nativePage.locator("#driftwater-cast-meter").getAttribute("value"),
+    "1",
+  );
+  await nativePage.getByRole("button", { name: "Cast net" }).click();
+  await nativePage.getByRole("heading", { name: "Net result" }).waitFor();
+  assert.ok(
+    await nativePage.getByRole("button", { name: "Cast line" }).isDisabled(),
+  );
+  assert.ok(
+    await nativePage.getByRole("button", { name: "Cast net" }).isDisabled(),
+  );
+  await nativePage.reload();
+  await nativePage.getByRole("heading", { name: "Last cast" }).waitFor();
+
   await nativePage.goto(base + "/game/store?category=consumables");
   await nativePage.getByLabel("Quantity of Lesser Potion").fill("1");
   await nativePage

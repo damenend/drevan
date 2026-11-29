@@ -1,12 +1,12 @@
 # Application architecture
 
-Drevan uses Express to render EJS pages, TypeScript services to apply game rules, and SQLite to save player state. Find the request entry point first, then follow the calls into rules, persistence, and rendering.
+Drevan uses Express to render HTML pages, TypeScript services to apply game rules, and SQLite to save player state. Find the request entry point first, then follow the calls into rules, persistence, and rendering.
 
 ## Requests, authentication, and sessions
 
-[`src/app.ts`](../../src/app.ts) configures parsing, static files, EJS, the shared layout, sessions, and error handlers. The [public router](../../src/routes/index.ts) mounts the homepage, account actions, and game routes. The homepage shows login by default. `/?view=register` opens signup. Validation and credential or duplicate-account errors render the relevant form and status, restoring the submitted email and, for signup, the name and valid avatar choice. Password fields remain blank. Signup with a missing starter catalog goes through the [shared error handler](../../src/middleware/errors.ts) with a 503.
+[`src/app.ts`](../../src/app.ts) configures parsing, static files, legacy EJS rendering, sessions, and error handlers. The [public router](../../src/routes/index.ts) mounts the homepage, account actions, and game routes. The homepage shows login by default. `/?view=register` opens signup. Validation and credential or duplicate-account errors render the relevant form and status, restoring the submitted email and, for signup, the name and valid avatar choice. Password fields remain blank. Signup with a missing starter catalog goes through the [shared error handler](../../src/middleware/errors.tsx) with a 503.
 
-The [authentication middleware](../../src/middleware/auth.ts) loads the player from the session's user ID. [Login and signup](../../src/routes/auth.ts) replace and save the session before redirecting. Login returns the player to a saved expedition when one exists. The [game router](../../src/routes/game/index.ts) requires authentication and controls which actions are available during expeditions. The Registry and player profiles expose game IDs, names, and levels to signed-in players. Profiles also show the chosen avatar.
+The [authentication middleware](../../src/middleware/auth.ts) loads the player from the session's user ID. [Login and signup](../../src/routes/auth.ts) replace and save the session before redirecting. Login returns the player to a saved expedition when one exists. The [game router](../../src/routes/game/index.tsx) requires authentication and controls which actions are available during expeditions. The Registry and player profiles expose game IDs, names, and levels to signed-in players. Profiles also show the chosen avatar.
 
 Production uses a [separate SQLite session store](../../src/db/session-store.ts) at `SESSION_DB_PATH`. Signed session cookies use Secure, HttpOnly, and SameSite=Lax. Persisted sessions expire after seven days of inactivity. Expired rows are rejected on lookup and pruned on startup and hourly. Logout and deleted accounts invalidate the stored session. Development defaults to an in-memory session with a browser-session cookie. See the [deployment guide](deployment.md#4-create-private-settings-and-check-shared-storage).
 
@@ -28,7 +28,9 @@ The [inventory service](../../src/services/inventory.ts) provides stack grants f
 
 ## Rendering and browser behavior
 
-The [main layout](../../src/views/layouts/main.ejs) provides the shell and helpers exposed by Express. Views include [reusable partials](../../src/views/partials/) for figures, meters, and reports. [The Sass entry point](../../src/scss/main.scss) organizes shared tokens, base rules, layout, components, pages, and utilities. It builds to [tracked CSS and its source map](../../public/css/). [Static art](../../public/images/) is generally WebP.
+Nexaris, The Driftwater, and HTTP errors pass typed page components to [the response renderer](../../src/views/render.tsx). It renders the [TSX document shell](../../src/views/layouts/MainLayout.tsx) to HTML, then sends it with the caller’s status. The browser receives ordinary links and forms and runs the existing site scripts. Other pages use the [EJS layout](../../src/views/layouts/main.ejs) and [partials](../../src/views/partials/) during the phased migration. See the [rendering decision](decisions/0001-typed-server-rendering.md) and [migration checklist](rendering-migration.md).
+
+[The Sass entry point](../../src/scss/main.scss) organizes shared tokens, base rules, layout, components, pages, and utilities. It builds to [tracked CSS and its source map](../../public/css/). [Static art](../../public/images/) is generally WebP.
 
 [Browser scripts](../../public/js/) enhance native forms with cart feedback, keyboard map navigation, result focus, and accessible overflow handling. The [Emporium cart script](../../public/js/store.js) reads the gold limit from each form and the unit price from each [quantity field](../../src/views/partials/cart-quantity.ejs). The server owns game rules and final validation. See the [design system](../design/design-system.md) for patterns.
 

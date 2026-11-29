@@ -1,0 +1,32 @@
+import type { Response } from "express";
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { AuthenticatedPlayer } from "../middleware/auth";
+import { MainLayout, type PageScript } from "./layouts/MainLayout";
+
+export type PageResponse = Response<
+  unknown,
+  {
+    user?: Pick<AuthenticatedPlayer, "ruinsTile"> | null;
+    currentPath?: string;
+  }
+>;
+
+/** Sends a complete HTML document with the status already selected by the caller. */
+export function renderPage(
+  res: PageResponse,
+  options: { title: string; content: ReactElement; script?: PageScript },
+) {
+  // Errors can arrive before the session and path middleware have run.
+  const context = {
+    player: res.locals.user,
+    currentPath: res.locals.currentPath,
+    adminEnabled: res.app.locals.adminEnabled === true,
+  };
+  const html = renderToStaticMarkup(
+    <MainLayout title={options.title} context={context} script={options.script}>
+      {options.content}
+    </MainLayout>,
+  );
+  return res.type("html").send(`<!doctype html>${html}`);
+}

@@ -355,8 +355,21 @@ test("signup rolls back the account when starter supplies cannot be saved", asyn
 
 test("Nexaris links to each location using its display name", async () => {
   const headers = { cookie };
-  const nexaris = await request("/game/nexaris", { headers });
+  const message = "<b>Expedition feedback</b>";
+  const nexaris = await request(
+    `/game/nexaris?message=${encodeURIComponent(message)}`,
+    { headers },
+  );
   assert.equal(nexaris.status, 200);
+  assert.equal(nexaris.headers.get("cache-control"), "no-store");
+  assert.match(nexaris.headers.get("content-type") ?? "", /^text\/html\b/);
+  assert.match(nexaris.html, /^<!doctype html>/i);
+  assert.equal(nexaris.html.match(/<!doctype html>/gi)?.length, 1);
+  assert.equal(nexaris.html.match(/<main\b/g)?.length, 1);
+  assert.match(nexaris.html, /href="\/game\/nexaris" aria-current="page"/);
+  assert.match(nexaris.html, /<a href="\/game\/admin">Admin<\/a>/);
+  assert.match(nexaris.html, /&lt;b&gt;Expedition feedback&lt;\/b&gt;/);
+  assert.ok(!nexaris.html.includes(message));
 
   for (const [route, name] of [
     ["/game", "The Quarters"],
@@ -1604,9 +1617,9 @@ test("only one request spends the last fishing cast and awards a catch", async (
     );
     assert.match(
       html,
-      /<button class="button--full" type="submit" disabled>Cast line<\/button>/,
+      /<button class="button--full" type="submit" disabled(?:="")?>Cast line<\/button>/,
     );
-    assert.match(html, /You've used all your casts for today/);
+    assert.match(html, /You(?:'|&#x27;)ve used all your casts for today/);
   }
   assert.deepEqual(ownedItems(), [{ item_id: 3, quantity: 1 }]);
   assert.equal(player().fishing_casts_used, 50);
@@ -1649,7 +1662,10 @@ test("Cast net spends the remaining casts once and totals all outcomes", async (
   assert.match(html, /<li>Murkfin x 1<\/li>/);
   assert.match(html, /Released 1 × Murkfin/);
   assert.match(html, /1 empty cast/);
-  assert.match(html, /disabled>Cast net<\/button>/);
+  assert.match(
+    html,
+    /<button\b[^>]*\sdisabled(?:="")?(?=\s|>)[^>]*>Cast net<\/button>/,
+  );
   assert.equal(player().fishing_casts_used, DAILY_CAST_LIMIT);
   assert.deepEqual(ownedItems(), [
     { item_id: 3, quantity: Number.MAX_SAFE_INTEGER },

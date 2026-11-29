@@ -25,6 +25,8 @@ yarn node --import tsx --test --test-name-pattern="Ruins defeat" tests/game-rout
 yarn node --import tsx --test tests/production-runtime.test.ts
 ```
 
+After `yarn build`, test the compiled application by running `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts`. The test harness and seed still use TypeScript. The application child starts `dist/app.js` directly under Node.
+
 ## Fixtures and diagnosis
 
 The HTTP and browser suites configure absolute paths in fresh temporary directories before importing the runtime or seed. The route suite uses a small synthetic catalog for precise assertions. The browser and production suites load the real catalog. The production suite has a separate temporary session file. Fixtures use disposable accounts and restore mocked rolls or clocks after the case. Tests close browser, server, and database handles and remove their temporary directories.

@@ -10,6 +10,12 @@ Statuses are **Complete**, **Active**, **Planned**, and **Exploratory**. A miles
 
 The November 2026 UI pass updated authentication, The Quarters, The Driftwater, The Ruins, and Curious Emporium. The Chromium suite covers hidden cache discovery, mixed victory loot, inventory categories, purchase filters, and shop feedback. The [accessibility audit](../audits/2026-11-24-accessibility.md#follow-up-verification) owns the remaining manual checks.
 
+### Modernize application rendering before alpha release verification (Large)
+
+- **Status.** Active. The typed rendering proof of concept is at the maintainer review checkpoint.
+- **Scope.** Migrate the Express views to typed server-rendered HTML, retain native gameplay forms and the current design, and establish lightweight tooling and release checks. Review any progressive-enhancement pilot separately.
+- **Done when.** All view routes pass the [migration checks](../development/rendering-migration.md), the compiled release runs with its documented runtime files, and Gate 1 is rerun on the selected release SHA.
+
 ## Alpha deployment gates
 
 **Status.** Gate 1 application checks passed locally. Select and record the release SHA before server work. Complete these gates in order and record the release SHA and verification results at each gate. Use the [deployment guide](../development/deployment.md) for the walkthrough and the [launch architecture](launch-architecture.md) for access and storage decisions.

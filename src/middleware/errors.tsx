@@ -1,4 +1,7 @@
-import type { ErrorRequestHandler, RequestHandler, Response } from "express";
+import type { ErrorRequestHandler, RequestHandler } from "express";
+
+import { ErrorPage, type RecoveryLink } from "../views/pages/ErrorPage";
+import { renderPage, type PageResponse } from "../views/render";
 
 const errorCopy = new Map([
   [400, { title: "Bad request", message: "Check your input and try again." }],
@@ -44,12 +47,12 @@ const errorCopy = new Map([
  * also works when a request fails before the session and navigation load.
  */
 export function renderError(
-  res: Response,
+  res: PageResponse,
   status: number,
   details?: {
     title?: string;
     message?: string;
-    recoveryLink?: { href: string; label: string };
+    recoveryLink?: RecoveryLink;
   },
 ) {
   const copy =
@@ -64,13 +67,18 @@ export function renderError(
           message: "Drevan could not process your request.",
         });
 
-  return res.status(status).render("error", {
-    status,
-    title: details?.title ?? copy.title,
-    message: details?.message ?? copy.message,
-    recoveryLink: details?.recoveryLink,
-    user: res.locals.user ?? null,
-    currentPath: res.locals.currentPath ?? "",
+  const title = details?.title ?? copy.title;
+  return renderPage(res.status(status), {
+    title,
+    content: (
+      <ErrorPage
+        status={status}
+        title={title}
+        message={details?.message ?? copy.message}
+        recoveryLink={details?.recoveryLink}
+        signedIn={Boolean(res.locals.user)}
+      />
+    ),
   });
 }
 
