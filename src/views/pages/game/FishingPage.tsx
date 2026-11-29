@@ -77,6 +77,36 @@ function CastResult({ report }: { report?: FishingReport }) {
   }
 }
 
+export function DriftwaterResult({
+  report,
+  castsRemaining,
+}: {
+  report?: FishingReport;
+  castsRemaining: number;
+}) {
+  return (
+    <section
+      className="panel panel--compact driftwater-result"
+      id="driftwater-result"
+      data-casts-remaining={castsRemaining}
+      aria-labelledby="driftwater-last-cast"
+    >
+      <h3
+        className="section-heading"
+        id="driftwater-last-cast"
+        tabIndex={-1}
+        data-result-focus={report ? "" : undefined}
+        aria-describedby={report ? "driftwater-cast-result" : undefined}
+      >
+        {report?.kind === "net" ? "Net result" : "Last cast"}
+      </h3>
+      <div id="driftwater-cast-result">
+        <CastResult report={report} />
+      </div>
+    </section>
+  );
+}
+
 export function FishingPage({
   report,
   castsRemaining,
@@ -96,7 +126,7 @@ export function FishingPage({
           aria-labelledby="driftwater-fishing-heading"
         >
           <h2 id="driftwater-fishing-heading">Fishing</h2>
-          <form action="/game/fishing" method="POST">
+          <form id="driftwater-cast-form" action="/game/fishing" method="POST">
             <div className="driftwater-availability">
               <ResourceMeter
                 id="driftwater-cast-meter"
@@ -112,6 +142,7 @@ export function FishingPage({
             <div className="form-group">
               <button
                 className="button--full"
+                id="driftwater-cast-line"
                 type="submit"
                 disabled={exhausted}
               >
@@ -130,30 +161,29 @@ export function FishingPage({
             <p id="driftwater-net-note" className="text-muted form-note">
               Uses all remaining casts.
             </p>
-            {exhausted && (
-              <p className="driftwater-exhausted text-muted">
-                You've used all your casts for today.
-              </p>
-            )}
+            <p
+              id="driftwater-exhausted"
+              className="driftwater-exhausted text-muted"
+              hidden={!exhausted}
+            >
+              You've used all your casts for today.
+            </p>
+            <p id="driftwater-recovery" className="text-error form-note" hidden>
+              <span id="driftwater-recovery-message">
+                The cast could not be confirmed.
+              </span>{" "}
+              <a
+                href="/game/fishing"
+                aria-describedby="driftwater-recovery-message"
+              >
+                Refresh The Driftwater
+              </a>{" "}
+              before casting again.
+            </p>
           </form>
 
-          <section
-            className="panel panel--compact driftwater-result"
-            aria-labelledby="driftwater-last-cast"
-          >
-            <h3
-              className="section-heading"
-              id="driftwater-last-cast"
-              tabIndex={report ? -1 : undefined}
-              data-result-focus={report ? "" : undefined}
-              aria-describedby={report ? "driftwater-cast-result" : undefined}
-            >
-              {report?.kind === "net" ? "Net result" : "Last cast"}
-            </h3>
-            <div id="driftwater-cast-result">
-              <CastResult report={report} />
-            </div>
-          </section>
+          <p id="driftwater-status" className="visually-hidden" role="status" />
+          <DriftwaterResult report={report} castsRemaining={castsRemaining} />
         </section>
 
         <div className="driftwater-location">

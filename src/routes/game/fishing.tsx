@@ -1,9 +1,14 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { Router } from "express";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
+import { renderError } from "../../middleware/errors";
 import { DAILY_CAST_LIMIT, getDailyCastsUsed } from "../../services/fishing";
 import { castFishingLine } from "../../services/fishing-cast";
 
-import { FishingPage } from "../../views/pages/game/FishingPage";
+import {
+  DriftwaterResult,
+  FishingPage,
+} from "../../views/pages/game/FishingPage";
 import { renderPage } from "../../views/render";
 
 const router = Router();
@@ -21,6 +26,7 @@ router.get("/", (req, res) => {
 
   return renderPage(res, {
     title: "The Driftwater",
+    script: "/js/driftwater.js",
     content: (
       <FishingPage
         report={report}
@@ -32,12 +38,25 @@ router.get("/", (req, res) => {
 });
 
 router.post(["/", "/net"], (req, res) => {
-  const result = castFishingLine(
+  const line = req.path === "/";
+  const fragmentType = "text/vnd.drevan.driftwater+html";
+  if (line) res.vary("Accept");
+  const enhanced = line && req.get("Accept") === fragmentType;
+  const outcome = castFishingLine(
     getAuthenticatedPlayer(res).id,
-    req.path === "/" ? "line" : "net",
+    line ? "line" : "net",
   );
-  if (!result) return res.redirect(303, "/game/fishing");
-  req.session.fishingReport = result;
+
+  if (enhanced) {
+    if (!outcome) return renderError(res, 404);
+    // The enhanced response carries its own result and leaves redirect reports alone.
+    return res
+      .type(fragmentType)
+      .send(renderToStaticMarkup(<DriftwaterResult {...outcome} />));
+  }
+
+  if (!outcome?.report) return res.redirect(303, "/game/fishing");
+  req.session.fishingReport = outcome.report;
   return res.redirect(303, "/game/fishing?cast=1");
 });
 

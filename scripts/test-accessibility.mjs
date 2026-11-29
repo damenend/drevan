@@ -304,22 +304,188 @@ try {
   await page.waitForURL("**/game/hospital?healed=*");
   await scan("healing-result");
 
-  await page.goto(base + "/game/fishing");
-  await page.getByRole("button", { name: "Cast line" }).click();
-  await page.waitForURL("**/game/fishing?cast=1");
-  await scan("cast-result");
+  const fishingUrl = base + "/game/fishing";
+  const castForm = page.locator("#driftwater-cast-form");
+  const castLine = page.locator("#driftwater-cast-line");
+  const castNet = page.getByRole("button", { name: "Cast net" });
+  const readCasts = () =>
+    applicationDatabase
+      .prepare("SELECT fishing_casts_used FROM users WHERE id = 1")
+      .pluck()
+      .get();
+  const readFish = () =>
+    applicationDatabase
+      .prepare(
+        `SELECT coalesce(sum(inventory.quantity), 0)
+      FROM inventory JOIN items ON items.id = inventory.item_id
+      WHERE inventory.user_id = 1 AND items.type = 'fish'`,
+      )
+      .pluck()
+      .get();
+
+  await page.goto(fishingUrl);
+  let releaseCast;
+  const heldCast = new Promise((resolve) => {
+    releaseCast = resolve;
+  });
+  let lineRequests = 0;
+  await page.route(fishingUrl, async (route) => {
+    lineRequests++;
+    await heldCast;
+    await route.continue();
+  });
+  const fishingRandom = Math.random;
+  let enhancedBytes;
+  const fishBefore = readFish();
+  try {
+    Math.random = () => 0.25;
+    const received = page.waitForResponse(
+      (response) =>
+        response.url() === fishingUrl && response.request().method() === "POST",
+    );
+    await castLine.click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector("#driftwater-cast-form")
+          .getAttribute("aria-busy") === "true",
+    );
+    await castForm.evaluate((form) => {
+      form.requestSubmit(form.querySelector("#driftwater-cast-line"));
+      form.requestSubmit(form.querySelector("button[formaction]"));
+    });
+    releaseCast();
+    enhancedBytes = (await (await received).body()).length;
+    await page.getByText("You reel in a Murkfin.", { exact: true }).waitFor();
+  } finally {
+    releaseCast();
+    Math.random = fishingRandom;
+    await page.unroute(fishingUrl);
+  }
+  assert.equal(lineRequests, 1);
+  assert.equal(readCasts(), 1);
+  assert.equal(readFish(), fishBefore + 1);
+  assert.equal(page.url(), fishingUrl);
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "driftwater-cast-line",
+  );
+  assert.match(
+    await page.locator("#driftwater-status").textContent(),
+    /49 casts remaining/,
+  );
+  await scan("enhanced-cast-result");
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await castLine.focus();
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    () => document.querySelector("#driftwater-cast-meter").value === 48,
+  );
+  assert.equal(await page.evaluate(() => window.scrollY), scrollBefore);
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "driftwater-cast-line",
+  );
+  assert.equal(readCasts(), 2);
+  await scan("enhanced-cast-desktop");
+  await page.setViewportSize({ width: 320, height: 768 });
+
+  // Lose the reply after the server commits, then recover by reading the page.
+  await page.route(
+    fishingUrl,
+    async (route) => {
+      const applied = await route.fetch({ maxRedirects: 0, maxRetries: 0 });
+      assert.equal(applied.status(), 200);
+      await route.abort("connectionreset");
+    },
+    { times: 1 },
+  );
+  await castLine.click();
+  const recoverFishing = page.getByRole("link", {
+    name: "Refresh The Driftwater",
+  });
+  await recoverFishing.waitFor();
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Refresh The Driftwater",
+  );
+  assert.ok(await castLine.isDisabled());
+  assert.ok(await castNet.isDisabled());
+  assert.equal(readCasts(), 3);
+  await scan("fishing-recovery");
+  await recoverFishing.click();
+  await castLine.waitFor();
+  assert.equal(
+    await page.locator("#driftwater-cast-meter").getAttribute("value"),
+    "47",
+  );
+  assert.equal(readCasts(), 3);
+
+  // Simulate an offline send that never reaches the server.
+  await page.route(fishingUrl, (route) => route.abort("internetdisconnected"), {
+    times: 1,
+  });
+  await castLine.click();
+  await recoverFishing.waitFor();
+  assert.equal(readCasts(), 3);
+  await recoverFishing.click();
+
+  const expired = await browser.newContext({
+    storageState: await context.storageState(),
+  });
+  try {
+    await expired.route("https://fonts.googleapis.com/**", (route) =>
+      route.abort(),
+    );
+    const expiredPage = await expired.newPage();
+    await expiredPage.goto(fishingUrl);
+    await expired.clearCookies();
+    await expiredPage.getByRole("button", { name: "Cast line" }).click();
+    await expiredPage
+      .getByRole("link", { name: "Refresh The Driftwater" })
+      .click();
+    await expiredPage.waitForURL(base + "/");
+    assert.equal(readCasts(), 3);
+  } finally {
+    await expired.close();
+  }
+
+  // Exercise enhanced exhaustion with focus falling back to the report.
+  applicationDatabase.exec(
+    "UPDATE users SET fishing_casts_used = 49 WHERE id = 1",
+  );
+  await page.reload();
+  await castLine.click();
+  await page.waitForFunction(
+    () => document.querySelector("#driftwater-cast-meter").value === 0,
+  );
   assert.equal(
     await page.locator(":focus").getAttribute("id"),
     "driftwater-last-cast",
   );
+  assert.ok(await castNet.isDisabled());
+  assert.equal(readCasts(), 50);
+  await page.reload();
+  assert.equal(readCasts(), 50);
 
-  await page.getByRole("button", { name: "Cast net" }).focus();
+  applicationDatabase.exec(
+    "UPDATE users SET fishing_casts_used = 49 WHERE id = 1",
+  );
+  await page.reload();
+  await castNet.focus();
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { name: "Net result" }).waitFor();
   await scan("net-result");
   assert.equal(await page.locator(":focus").innerText(), "Net result");
-  assert.ok(await page.getByRole("button", { name: "Cast net" }).isDisabled());
-  assert.ok(await page.getByRole("button", { name: "Cast line" }).isDisabled());
+  assert.ok(await castNet.isDisabled());
+  assert.ok(await castLine.isDisabled());
+  await page.goBack();
+  await page.waitForFunction(
+    () => document.querySelector("#driftwater-cast-meter")?.value === 0,
+  );
+  assert.equal(readCasts(), 50);
 
   // These stats guarantee a training win in one attack regardless of initiative.
   applicationDatabase.exec(
@@ -579,8 +745,25 @@ try {
     "UPDATE users SET fishing_casts_used = fishing_casts_used - 2 WHERE id = 1",
   );
   await nativePage.goto(base + "/game/fishing");
-  await nativePage.getByRole("button", { name: "Cast line" }).click();
-  await nativePage.waitForURL("**/game/fishing?cast=1");
+  let nativeBytes;
+  try {
+    Math.random = () => 0.25;
+    const [nativeFishing] = await Promise.all([
+      nativePage.waitForResponse(
+        (response) =>
+          response.url() === fishingUrl + "?cast=1" &&
+          response.request().resourceType() === "document",
+      ),
+      nativePage.getByRole("button", { name: "Cast line" }).click(),
+    ]);
+    nativeBytes = (await nativeFishing.body()).length;
+  } finally {
+    Math.random = fishingRandom;
+  }
+  assert.ok(enhancedBytes < nativeBytes);
+  console.log(
+    `Driftwater response sizes (uncompressed): ${enhancedBytes} bytes enhanced, ${nativeBytes} bytes native report.`,
+  );
   assert.equal(
     await nativePage.locator("#driftwater-cast-meter").getAttribute("value"),
     "1",

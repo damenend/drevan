@@ -1606,6 +1606,57 @@ test("the Driftwater shows full availability and reports consecutive catches", a
   ]);
 });
 
+test("enhanced line casts return current state and preserve the native one-time report", async (t) => {
+  const fragmentType = "text/vnd.drevan.driftwater+html";
+  const enhanced = (session = cookie, origin = baseUrl) =>
+    request("/game/fishing", {
+      method: "POST",
+      headers: { accept: fragmentType, cookie: session, origin },
+    });
+  const rolls = [0.1, 0.1, 0.99];
+  t.mock.method(Math, "random", () => rolls.shift() ?? 0.99);
+
+  assert.equal((await enhanced("")).status, 302);
+  assert.equal(
+    (await enhanced(cookie, "https://elsewhere.example")).status,
+    403,
+  );
+  assert.equal(player().fishing_casts_used, 0);
+
+  const native = await post("/game/fishing");
+  assert.equal(native.status, 303);
+  const fragment = await enhanced();
+  assert.equal(fragment.status, 200);
+  assert.equal(fragment.headers.get("cache-control"), "no-store");
+  assert.match(fragment.headers.get("vary") ?? "", /\bAccept\b/i);
+  assert.match(
+    fragment.headers.get("content-type") ?? "",
+    /^text\/vnd\.drevan\.driftwater\+html\b/,
+  );
+  assert.match(
+    fragment.html,
+    /id="driftwater-result" data-casts-remaining="48"/,
+  );
+  assert.match(fragment.html, /Your line comes back empty/);
+  assert.doesNotMatch(fragment.html, /<!doctype|<html\b|<script\b/i);
+  assert.equal(player().fishing_casts_used, 2);
+  assert.deepEqual(ownedItems(), [{ item_id: 3, quantity: 1 }]);
+
+  const nativeReport = await followAction(native);
+  assert.match(nativeReport.html, /You reel in a Murkfin/);
+  assert.doesNotMatch(
+    (await followAction(native)).html,
+    /You reel in a Murkfin/,
+  );
+
+  sqlite.exec("UPDATE users SET fishing_casts_used = 50");
+  const exhausted = await enhanced();
+  assert.equal(exhausted.status, 200);
+  assert.match(exhausted.html, /data-casts-remaining="0"/);
+  assert.doesNotMatch(exhausted.html, /Your line comes back empty/);
+  assert.equal(player().fishing_casts_used, 50);
+});
+
 test("only one request spends the last fishing cast and awards a catch", async (t) => {
   t.mock.timers.enable({
     apis: ["Date"],
@@ -1632,7 +1683,7 @@ test("only one request spends the last fishing cast and awards a catch", async (
     );
     assert.match(
       html,
-      /<button class="button--full" type="submit" disabled(?:="")?>Cast line<\/button>/,
+      /<button class="button--full" id="driftwater-cast-line" type="submit" disabled(?:="")?>Cast line<\/button>/,
     );
     assert.match(html, /You(?:'|&#x27;)ve used all your casts for today/);
   }

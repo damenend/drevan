@@ -246,7 +246,13 @@ test("production binds to loopback and preserves an isolated character and sessi
   assert.match(home.html, /<title>Log in \| Drevan<\/title>/);
   assert.match(home.html, /<form action="\/login" method="POST">/);
   if (process.env.DREVAN_TEST_COMPILED === "1") {
-    for (const name of ["page-accessibility", "ruins-map", "signup", "store"]) {
+    for (const name of [
+      "driftwater",
+      "page-accessibility",
+      "ruins-map",
+      "signup",
+      "store",
+    ]) {
       const asset = await request(`/js/${name}.js`);
       assert.equal(asset.status, 200, name);
       assert.match(

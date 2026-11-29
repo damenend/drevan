@@ -8,7 +8,8 @@ type NavigationContext = {
   registering?: boolean;
 };
 
-export type PageScript = "/js/ruins-map.js" | "/js/store.js" | "/js/signup.js";
+export type PageScript =
+  "/js/ruins-map.js" | "/js/store.js" | "/js/signup.js" | "/js/driftwater.js";
 
 function Navigation({
   player,

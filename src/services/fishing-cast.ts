@@ -24,17 +24,20 @@ export type FishingReport =
       empty: number;
     };
 
+type CastOutcome = { castsRemaining: number; report?: FishingReport };
+
 /**
  * Spends one cast or the entire remaining daily allowance. Each cast rolls
  * independently. Spent casts and catches commit together, including when
- * empty casts or full stacks leave the inventory unchanged.
+ * empty casts or full stacks leave the inventory unchanged. The outcome
+ * includes the remaining allowance from that transaction.
  */
 export function castFishingLine(
   playerId: number,
   mode: "line" | "net" = "line",
-): FishingReport | null {
+): CastOutcome | null {
   return db.transaction(
-    (tx): FishingReport | null => {
+    (tx): CastOutcome | null => {
       const today = getFishingDate();
       const player = tx
         .select({
@@ -48,7 +51,7 @@ export function castFishingLine(
 
       const used = getDailyCastsUsed(player.castsUsed, player.castDate, today);
       const remaining = DAILY_CAST_LIMIT - used;
-      if (remaining <= 0) return null;
+      if (remaining <= 0) return { castsRemaining: 0 };
 
       const casts = mode === "net" ? remaining : 1;
       tx.update(users)
@@ -76,7 +79,9 @@ export function castFishingLine(
         return { kind: "caught", name: fish.name, image: fish.image };
       }
 
-      if (mode === "line") return resolveCast();
+      if (mode === "line") {
+        return { castsRemaining: remaining - 1, report: resolveCast() };
+      }
 
       const caught: Record<string, number> = {};
       const released: Record<string, number> = {};
@@ -90,7 +95,10 @@ export function castFishingLine(
           counts[result.name] = (counts[result.name] ?? 0) + 1;
         }
       }
-      return { kind: "net", casts, caught, released, empty };
+      return {
+        castsRemaining: 0,
+        report: { kind: "net", casts, caught, released, empty },
+      };
     },
     { behavior: "immediate" },
   );
