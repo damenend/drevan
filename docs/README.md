@@ -10,7 +10,9 @@ Use this index to find the guide that owns the information you need. The [projec
 - [Testing Drevan](development/testing.md) for test commands, fixtures, troubleshooting, and release checks.
 - [Release Drevan](development/releases.md) for versioning, changelog, CI, and the release checklist.
 - [Database development](development/database.md) for migrations, catalog changes, inspection, and recovery.
-- [Deploy Drevan to DigitalOcean](development/deployment.md) for a first private alpha deployment, manual updates, automation, and recovery.
+- [Deploy Drevan to DigitalOcean](development/deployment.md) for first server setup, private HTTPS, and verification.
+- [Update or roll back Drevan](development/deployment-updates.md) for the manual release switch and verified backups.
+- [Troubleshoot and recover Drevan](development/deployment-recovery.md) for diagnosing failures, restoring a backup, and maintaining the server.
 
 ## Work on the game
 
@@ -26,7 +28,8 @@ Use this index to find the guide that owns the information you need. The [projec
 - [Gameplay roadmap](planning/roadmap.md) owns priorities, milestone status, and dependencies.
 - [Open design questions](planning/open-questions.md) records unresolved choices and provisional ideas.
 - [Gameplay playtesting](planning/playtesting.md) explains how to run comparable simulations and full sessions.
-- [Launch architecture](planning/launch-architecture.md) owns alpha access, service and data design, and the future public configuration.
+- [Launch architecture](planning/launch-architecture.md) owns alpha access, service and data design, and the [future public HTTPS cutover](planning/launch-architecture.md#public-https-cutover-plan).
+- [Alpha deployment automation plan](planning/deployment-automation.md) owns the proposed delivery workflow and its verification gates.
 - [Pre-alpha verification, November 28, 2026](audits/2026-11-28-pre-alpha-verification.md) records gameplay and deployment readiness evidence.
 - [Accessibility audit, November 24, 2026](audits/2026-11-24-accessibility.md) records the audited revisions, findings, and verification limits.
 - [Balance playtest results](audits/balance-playtests.md) preserves previous measurements and their test conditions.

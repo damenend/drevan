@@ -16,7 +16,7 @@ Open the repository root as a trusted workspace in VS Code or Bob and install th
 
 For a new page, add a typed component under `src/views/pages/` and pass it to [`renderPage`](../../src/views/render.tsx) from its Express handler. Keep page-specific components alongside the page. Use `src/views/components/` when several pages share the same markup and prop contract. Use existing styles and native HTML links, buttons, and forms. Oxlint checks JSX keys and accessibility attributes in TSX. Run Chromium for keyboard and interaction checks.
 
-Browser code lives in `src/client/` and uses DOM types without Node globals. `yarn dev` builds the browser files and then watches the server, browser modules, and Sass. Each client entry compiles to `dist/client/<name>.js` and is served at `/js/<name>.js`. Use explicit `.js` suffixes for relative browser imports. Page-specific modules are selected by the document renderer.
+Browser code lives in `src/client/` and uses DOM types without Node globals. Editors, TypeScript checks, and the browser build use the same [browser tsconfig](../../src/client/tsconfig.json). `yarn dev` builds the browser files and then watches the server, browser modules, and Sass. Each client entry compiles to `dist/client/<name>.js` and is served at `/js/<name>.js`. Use explicit `.js` suffixes for relative browser imports. The document renderer selects page-specific modules.
 
 ## Validate and build
 

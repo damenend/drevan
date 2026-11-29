@@ -18,14 +18,14 @@ The November 2026 UI pass updated authentication, The Quarters, The Driftwater, 
 
 ## Alpha deployment gates
 
-**Status.** Gate 1 application checks passed locally. Select and record the release SHA before server work. Complete these gates in order and record the release SHA and verification results at each gate. Use the [deployment guide](../development/deployment.md) for the walkthrough and the [launch architecture](launch-architecture.md) for access and storage decisions.
+**Status.** Gate 1 application checks passed locally. Select and record the release SHA before server work. Complete these gates in order and record the release SHA and verification results at each gate. Use the [first deployment guide](../development/deployment.md) for setup and the [launch architecture](launch-architecture.md) for access and storage decisions.
 
 1. **Application deployment readiness.** Resolve the application-side launch blockers. Verify an explicit loopback bind, persistent sessions and secure cookies through the trusted proxy, persistent game data and checked-in migrations, and a server-side restriction on the self-editing Admin portal. Local verification covers configuration failures, the production process listener, secure cookies using Serve-style forwarding, Admin denial, and a full restart with disposable game and session files. Rerun the release checks on the selected SHA. Actual Serve HTTPS and restart on the Droplet belong to Gate 3. [Gate 1 evidence](../audits/2026-11-28-pre-alpha-verification.md#gate-1-evidence)
 2. **Server readiness.** Provision the Droplet, verify key-based operator access and the public firewall, apply OS updates, and install the pinned runtime and maintenance tools.
 3. **First manual deployment.** Deploy from GitHub by hand. Verify private, trusted HTTPS on the Mac and phone, deny access from unenrolled devices, and confirm login and saved play survive a service restart and a reboot.
-4. **First manual update.** Deploy a second commit by hand, verify the off-server backup and persistent player data, and rehearse application rollback with a schema-compatible change.
-5. **Automated deployment.** Have GitHub Actions deploy the exact commit that passed CI through a restricted deployment identity. Verify live health, the active SHA, and a failed or blocked deployment case.
-6. **Operational confidence.** Verify off-server backup restoration, failure diagnosis, release recovery, monitoring, and routine maintenance. Record small burst-test results before opening the invited alpha.
+4. **First manual update.** Deploy a second commit by hand, verify the off-server backup and persistent player data, and rehearse application rollback with a schema-compatible change. [Update and rollback guide](../development/deployment-updates.md)
+5. **Automated deployment.** Have GitHub Actions deploy the exact commit that passed CI through a restricted deployment identity. Verify live health, the active SHA, and a failed or blocked deployment case. [Automation plan](deployment-automation.md)
+6. **Operational confidence.** Verify off-server backup restoration, failure diagnosis, release recovery, monitoring, and routine maintenance. Record small burst-test results before opening the invited alpha. [Recovery and maintenance guide](../development/deployment-recovery.md)
 
 Use private Tailscale HTTPS for live player checks. Plan domain selection, branding, registration, and public DNS as a later public launch milestone.
 

@@ -9,11 +9,11 @@ These steps set up a local development server with a fresh item catalog. Run com
    node --version
    ```
 
-2. Set up Yarn through Corepack. If the selected Node installation has no `$NVM_BIN/corepack`, run `npm install --global corepack` under that Node version first. Yarn uses the version specified in [`package.json`](../../package.json).
+2. Set up Yarn through Corepack. If the selected Node installation has no `$NVM_BIN/corepack`, run `npm install --global corepack@0.36.0` under that Node version first. This matches the [CI workflow](../../.github/workflows/ci.yml). Corepack selects the Yarn version in [`package.json`](../../package.json), and `--immutable` keeps the dependency lockfile fixed during setup.
 
    ```sh
    "$NVM_BIN/corepack" enable yarn
-   yarn install
+   yarn install --immutable
    ```
 
 3. If this checkout has no `.env`, copy the sample with `cp .env.example .env`. Leave `DATABASE_URL=./data/game.sqlite` for local development. The listener defaults to `127.0.0.1:3000`. Set `ENABLE_DEV_ADMIN=true` if you intend to use the self-editing playtest tool, then restart the app. An existing `.env` may already have local settings you want to keep.

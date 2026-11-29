@@ -73,7 +73,7 @@ The November 25 Ruins changes use migration 0014 for discovery persistence and t
 
 ## Session storage
 
-Production keeps sessions in a distinct `SESSION_DB_PATH`. Drevan creates the table and expiry index in that file at startup. Apply the tracked Drizzle migrations only to the game database. Keep the session directory private and writable by the service account. The [deployment recovery procedure](deployment.md#decide-whether-to-switch-code-or-restore-data) restores the game with a fresh session store and players sign in again.
+Production keeps sessions in a distinct `SESSION_DB_PATH`. Drevan creates the table and expiry index in that file at startup. Apply the tracked Drizzle migrations only to the game database. Keep the session directory private and writable by the service account. The [deployment recovery procedure](deployment-recovery.md#decide-whether-to-switch-code-or-restore-data) restores the game with a fresh session store and players sign in again.
 
 ## Troubleshooting
 

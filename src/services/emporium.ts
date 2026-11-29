@@ -54,15 +54,31 @@ function getGoldAfterSale(gold: number, payout: number) {
 /** Loads purchase stock and previews a sale of all eligible spare copies. */
 export function getEmporiumItems(player: Seller) {
   const purchaseItems = db
-    .select()
+    .select({
+      id: items.id,
+      name: items.name,
+      type: items.type,
+      image: items.image,
+      description: items.description,
+      effect: items.effect,
+      effectValue: items.effectValue,
+      level: items.level,
+      price: items.price,
+    })
     .from(items)
     .where(purchaseStock)
     .orderBy(asc(items.price))
-    .all();
+    .all()
+    .flatMap(({ price, ...item }) =>
+      price === null ? [] : [{ ...item, price }],
+    );
 
-  const sellableItems = getBuybackItems(db, player);
+  const sellableItems = getBuybackItems(db, player).flatMap(
+    ({ id, name, image, available, sellPrice }) =>
+      sellPrice === null ? [] : [{ id, name, image, available, sellPrice }],
+  );
   const sellAllTotal = sellableItems.reduce(
-    (total, item) => total + item.available * (item.sellPrice ?? 0),
+    (total, item) => total + item.available * item.sellPrice,
     0,
   );
   return {
@@ -74,6 +90,8 @@ export function getEmporiumItems(player: Seller) {
       getGoldAfterSale(player.gold, sellAllTotal) === null,
   };
 }
+
+export type EmporiumStock = ReturnType<typeof getEmporiumItems>;
 
 /**
  * Prices the cart and updates gold and inventory together. The selection

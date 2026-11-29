@@ -35,7 +35,7 @@
     "typescript": "^7.0.2"
   },
   "scripts": {
-    "dev": "yarn client:build && concurrently \"tsx watch src/app.ts\" \"tsc -p tsconfig.client.json --watch\" \"sass --watch src/scss/main.scss:public/css/main.css\"",
+    "dev": "yarn client:build && concurrently \"tsx watch src/app.ts\" \"tsc -p src/client/tsconfig.json --watch\" \"sass --watch src/scss/main.scss:public/css/main.css\"",
     "build": "yarn build:clean && tsc && yarn client:build && yarn sass:build && node scripts/write-build-identity.mjs",
     "clean": "rm -rf node_modules && yarn",
     "start": "node dist/app.js",
@@ -47,7 +47,7 @@
     "format": "prettier --config .prettierrc.json --no-editorconfig --ignore-path .prettierignore --write .",
     "format:check": "prettier --config .prettierrc.json --no-editorconfig --ignore-path .prettierignore --check .",
     "lint": "oxlint --deny-warnings src drizzle.config.ts scripts tests",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json && tsc -p tsconfig.client.json --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json && tsc -p src/client/tsconfig.json --noEmit",
     "check": "yarn format:check && yarn lint && yarn typecheck && yarn test",
     "deps:update": "yarn up '*@latest' '@*/*@latest'",
     "deps:refresh": "yarn deps:update --mode=update-lockfile && yarn clean && yarn check",
@@ -59,6 +59,6 @@
     "docs:agents": "yarn docs:audit",
     "docs:audit": "codex exec --sandbox workspace-write - < scripts/docs-audit.txt",
     "build:clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "client:build": "tsc -p tsconfig.client.json"
+    "client:build": "tsc -p src/client/tsconfig.json"
   }
 }
