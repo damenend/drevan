@@ -6,7 +6,7 @@ The Quarters shows a player's character, equipment, HP, lifetime XP, and earned 
 
 Names have 3–24 ASCII letters, digits, spaces, underscores, or hyphens. Spaces are allowed only inside the name. SQLite enforces case-insensitive uniqueness. Store the submitted spelling and use [`formatPlayerName`](../../src/utils/format-player-name.ts) to display names in title case.
 
-Signup stores the selected `male` or `female` avatar model. The default is `male`, including for existing accounts. The Quarters and profiles use the [shared avatar partial](../../src/views/partials/player-avatar.ejs). New characters start with 125 gold, three Lesser Potions, and one Revival Potion. Account creation and the starter inventory grant succeed together using the seeded catalog.
+Signup trims and lowercases email addresses for sign-in and uniqueness. Signup stores the selected `male` or `female` avatar model. The default is `male`, including for existing accounts. The Quarters and profiles use the [shared avatar partial](../../src/views/partials/player-avatar.ejs). New characters start with 125 gold, three Lesser Potions, and one Revival Potion. Account creation and the starter inventory grant succeed together using the seeded catalog.
 
 ## Attributes and combat stats
 
@@ -44,4 +44,4 @@ Each level-up grants one attribute point, up to 99. Spend one point on +1 Streng
 
 ## Admin playtest controls
 
-Signed-in players can edit their own base attributes, Speed, gold, base Defense, and casts used on the current Central day. The fishing limit also caps that input. Current and maximum HP, class, and effective Attack Power are read-only. Changing base Fortitude refills HP to the new cap including allocated points. Other changes preserve HP. [Admin route](../../src/routes/game/admin.ts) · [Route tests](../../tests/game-routes.test.ts)
+In local development, set `ENABLE_DEV_ADMIN=true` before starting the app. The tool is unavailable in production. On an opted-in local instance, signed-in players can edit their own base attributes, Speed, gold, base Defense, and casts used on the current Central day. The fishing limit also caps that input. Current and maximum HP, class, and effective Attack Power are read-only. Changing base Fortitude refills HP to the new cap including allocated points. Other changes preserve HP. [Admin route](../../src/routes/game/admin.ts) · [Route tests](../../tests/game-routes.test.ts)

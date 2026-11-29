@@ -40,13 +40,8 @@ router.get("/", renderQuarters);
 
 // Location directory
 router.get("/nexaris", (req, res) => {
-  const latestBattle = req.session.ruinsBattle;
-  const battle =
-    latestBattle && latestBattle.outcome !== "win" ? latestBattle : undefined;
-  if (battle) delete req.session.ruinsBattle;
   return res.render("game/nexaris", {
     title: "Nexaris",
-    battle,
     message:
       typeof req.query.message === "string" ? req.query.message : undefined,
   });

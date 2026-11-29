@@ -24,7 +24,13 @@ try {
   mkdirSync(path.join(directory, "data"));
   if (htmlDirectory) mkdirSync(htmlDirectory, { recursive: true });
   process.chdir(directory);
+  process.env.NODE_ENV = "test";
+  process.env.HOST = "127.0.0.1";
+  process.env.PORT = "3000";
   process.env.SESSION_SECRET = "disposable-accessibility-test";
+  process.env.DATABASE_URL = path.join(directory, "data/game.sqlite");
+  process.env.SESSION_DB_PATH = "";
+  process.env.ENABLE_DEV_ADMIN = "false";
   const database = new Database("data/game.sqlite");
   try {
     migrate(drizzle(database), {
@@ -65,10 +71,13 @@ try {
   });
 
   const violations = [];
+  let scans = 0;
   /** Scans the current page or the given route and optionally saves the raw response HTML. */
-  async function scan(name, route) {
+  async function scan(name, route, expectedStatus = 200) {
     if (route) await page.goto(base + route);
     await page.waitForLoadState();
+    assert.equal(documentResponse.status(), expectedStatus, name);
+    scans++;
     const result = await page.evaluate(async () => {
       const results = await window.axe.run({
         runOnly: {
@@ -147,7 +156,7 @@ try {
   await page.getByLabel("Password", { exact: true }).fill("wrong password");
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL("**/login");
-  await scan("login-error");
+  await scan("login-error", undefined, 401);
   assert.equal(
     await page.locator(":focus").innerText(),
     "Invalid email or password.",
@@ -157,6 +166,7 @@ try {
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL("**/game");
   const signup = await context.request.post(base + "/signup", {
+    headers: { origin: base },
     form: { ...form, email: "duplicate@example.test" },
   });
   assert.equal(signup.status(), 409);
@@ -172,11 +182,16 @@ try {
     profile: "/game/users/1",
     driftwater: "/game/fishing",
     ruins: "/game/ruins",
-    admin: "/game/admin",
-    error: "/game/users/999",
   })) {
     await scan(name, route);
   }
+  await scan("admin-denied", "/game/admin", 403);
+  assert.equal(await page.locator(":focus").innerText(), "403 · Access denied");
+  await scan("profile-missing", "/game/users/999", 404);
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "404 · Player not found",
+  );
 
   await page.goto(base + "/game");
   assert.equal(
@@ -289,9 +304,9 @@ try {
   assert.ok(await page.getByRole("button", { name: "Cast line" }).isDisabled());
 
   // These stats guarantee a training win in one attack regardless of initiative.
-  await context.request.post(base + "/game/admin", {
-    form: { "stats[strength]": "100", "stats[fortitude]": "100" },
-  });
+  applicationDatabase.exec(
+    "UPDATE users SET strength = 100, fortitude = 100, hp = 310 WHERE id = 1",
+  );
   await page.goto(base + "/game/arena");
   await page.getByRole("button", { name: "Fight training dummy" }).click();
   await page.waitForURL("**/game/training");
@@ -436,6 +451,12 @@ try {
   await surge.waitFor();
   await scan("victory-battle-log");
 
+  // Give the prepared fixture missing HP so the potion can take effect.
+  applicationDatabase.exec("UPDATE users SET hp = 300 WHERE id = 1");
+  await page.getByRole("button", { name: "Use Lesser Potion" }).click();
+  await page.getByText("Restored 10 HP.", { exact: false }).waitFor();
+  await page.locator('[data-position="9"]').waitFor();
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await scan("expedition-wide");
   await page.getByRole("button", { name: "Activate Recall Beacon" }).click();
@@ -449,6 +470,10 @@ try {
 
   await page.setViewportSize({ width: 320, height: 768 });
   await scan("expedition-summary");
+  await page
+    .getByRole("region", { name: "Resource consumption" })
+    .getByText("Lesser Potion", { exact: false })
+    .waitFor();
   await page.getByRole("button", { name: "Return to Nexaris" }).click();
   assert.match(page.url(), /\/game\/nexaris\??$/);
   await page.goto(base + "/game");
@@ -510,8 +535,55 @@ try {
   await nativePage.locator('[data-position="1"]').waitFor();
   await nativeContext.close();
 
+  // Use the active expedition from the no-JavaScript check to verify defeat.
+  applicationDatabase
+    .prepare(
+      "UPDATE users SET hp = 1, speed = 1, ruins_enemies = ? WHERE id = 1",
+    )
+    .run(JSON.stringify([{ enemyId: "vault-scavenger", tile: 2 }]));
+  await page.goto(base + "/game/ruins");
+  try {
+    Math.random = () => 0.99;
+    await page.locator('button[name="destination"][value="2"]').click();
+    await page
+      .getByRole("heading", { name: "Expedition ended in defeat" })
+      .waitFor();
+  } finally {
+    Math.random = originalRandom;
+  }
+  assert.match(
+    await page.locator(":focus").innerText(),
+    /Expedition ended in defeat/,
+  );
+  const defeatLog = page.locator(".battle-details > summary");
+  await defeatLog.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("table", { name: "Combat actions" }).waitFor();
+  await scan("expedition-defeat");
+  await page.reload();
+  await page.getByRole("heading", { name: "Battle summary" }).waitFor();
+  await page.getByRole("button", { name: "Visit Sanctum" }).click();
+  await scan("sanctum-defeated");
+  await page.goBack();
+  await page
+    .getByRole("heading", { name: "Expedition ended in defeat" })
+    .waitFor();
+  await page.getByRole("button", { name: "Visit Sanctum" }).click();
+  await page.getByRole("button", { name: /Revive/ }).click();
+  await page.getByText(/Revived with 1 HP/).waitFor();
+  await scan("sanctum-revived");
+  assert.equal(
+    applicationDatabase
+      .prepare("SELECT hp FROM users WHERE id = 1")
+      .pluck()
+      .get(),
+    1,
+  );
+
   assert.deepEqual(violations, []);
-  console.log("Accessibility scans and browser interaction checks passed.");
+  console.log(
+    `${scans} accessibility scans and browser interaction checks passed.`,
+  );
 } finally {
   await browser?.close();
   if (server?.listening) {

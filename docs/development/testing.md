@@ -1,0 +1,41 @@
+# Testing Drevan
+
+Run commands from the repository root after `nvm use`. Use the Yarn version in `package.json`.
+
+| Command           | What it verifies                                                               |
+| ----------------- | ------------------------------------------------------------------------------ |
+| `yarn test`       | Node unit, HTTP integration, migration, and production-process tests.          |
+| `yarn test:watch` | The same test files in watch mode.                                             |
+| `yarn check`      | Formatting, lint, application and test types, and the Node suite.              |
+| `yarn test:a11y`  | Chromium player journeys, axe checks, page overflow, and keyboard interaction. |
+| `yarn build`      | Compiled Node application and the Sass build.                                  |
+
+## Choose the smallest useful test
+
+- Keep rule cases in the matching domain file under [tests](../../tests/). Use fixed values for thresholds, controlled rolls for combat or loot, and deliberate Central calendar boundaries for daily limits.
+- Use [game-routes.test.ts](../../tests/game-routes.test.ts) for server validation or game state that crosses routes and SQLite writes. Send real requests, assert the feedback or redirect, and inspect rewards, ownership, balances, or unchanged state after rejection. The suite shares a disposable player and resets its mutable state between cases. Keep cases serial when they use the shared player or mock Date or Math.random.
+- Use [production-runtime.test.ts](../../tests/production-runtime.test.ts) for startup configuration, persistence across genuine process restarts, or interactions between isolated accounts. It uses the real catalog and child processes. Reserve this layer for behavior that depends on the runtime boundary.
+- Use the [Chromium runner](../../scripts/test-accessibility.mjs) when keyboard use, interaction with real forms, result focus, or layout matters. Check named controls and landmarks alongside axe. Use fixture data to set up costly or random states and keep real player actions in the interaction under test.
+
+Run one domain or match one integration case by name.
+
+```sh
+yarn node --import tsx --test tests/fishing.test.ts
+yarn node --import tsx --test --test-name-pattern="Ruins defeat" tests/game-routes.test.ts
+yarn node --import tsx --test tests/production-runtime.test.ts
+```
+
+## Fixtures and diagnosis
+
+The HTTP and browser suites configure absolute paths in fresh temporary directories before importing the runtime or seed. The route suite uses a small synthetic catalog for precise assertions. The browser and production suites load the real catalog. The production suite has a separate temporary session file. Fixtures use disposable accounts and restore mocked rolls or clocks after the case. Tests close browser, server, and database handles and remove their temporary directories.
+
+- For a loopback `listen EPERM`, run in an environment that allows loopback networking. The suites bind only to loopback and never select an existing game database.
+- For native SQLite module errors, verify the pinned Node version and reinstall the pinned dependencies. For schema or seed errors, check the failing temporary fixture and compare it with the checked-in migrations and catalog.
+- For a missing Chromium binary, run `yarn playwright-core install chromium` or set `DREVAN_CHROMIUM` to the absolute path of an installed Chromium executable. The [accessibility guide](../design/accessibility.md#regression-procedure) describes HTML capture and manual checks.
+- For HTTP form fixtures, send the test server's origin. For the production fixture, the HTTP client models the adjacent proxy's HTTPS scheme and the browser's public Host and Origin. Actual Tailscale verification takes place on the deployed service.
+
+## Before a release
+
+Run `yarn check`, `yarn build`, and `yarn test:a11y` on the selected release. Rehearse clean initialization and any changed migration or catalog refresh with disposable data. Follow the [deployment guide](deployment.md) for the selected SHA, private HTTPS, and operational checks.
+
+Observe first-time Floor 1 exploration with a player who has no route hints. Follow the [manual accessibility procedure](../design/accessibility.md#regression-procedure) for screen readers, text sizing, browser zoom, touch and orientation, high contrast, and cross-browser checks. Record tester observations and platforms alongside the automated results.

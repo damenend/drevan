@@ -8,6 +8,6 @@ declare module "express-session" {
     userId?: number;
     trainingReport?: { level: number; battle: TrainingBattle | null };
     fishingReport?: FishingReport;
-    ruinsBattle?: RuinsBattle;
+    ruinsBattle?: { revision: number; battle: RuinsBattle };
   }
 }

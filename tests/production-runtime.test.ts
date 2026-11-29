@@ -1,0 +1,459 @@
+import assert from "node:assert/strict";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { request as httpRequest } from "node:http";
+import { createServer } from "node:net";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+import argon2 from "argon2";
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+
+const root = path.resolve(__dirname, "..");
+const appFile = path.join(root, "src/app.ts");
+const tsx = pathToFileURL(require.resolve("tsx")).href;
+const player = {
+  name: "Alpha Adventurer",
+  email: "alpha@example.test",
+  password: "disposable test password",
+  passwordConfirmation: "disposable test password",
+};
+
+async function findLoopbackPort() {
+  const reservation = createServer().listen(0, "127.0.0.1");
+  await once(reservation, "listening");
+  const { port } = reservation.address() as AddressInfo;
+  await new Promise<void>((resolve, reject) => {
+    reservation.close((error) => (error ? reject(error) : resolve()));
+  });
+  return port;
+}
+
+function startApplication(env: NodeJS.ProcessEnv) {
+  return spawn(process.execPath, ["--import", tsx, appFile], {
+    cwd: env.DOTENV_CONFIG_PATH && path.dirname(env.DOTENV_CONFIG_PATH),
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+async function waitForListening(child: ChildProcess, address: string) {
+  let output = "";
+  await new Promise<void>((resolve, reject) => {
+    const timeout = setTimeout(() => fail("Startup timed out"), 5000);
+    function fail(message: string) {
+      clearTimeout(timeout);
+      reject(new Error(`${message}\n${output}`));
+    }
+    child.once("error", reject);
+    child.once("exit", (code) => fail(`App exited with ${code}`));
+    child.stderr?.on("data", (chunk) => {
+      output += chunk;
+    });
+    child.stdout?.on("data", (chunk) => {
+      output += chunk;
+      if (output.includes(`Server running at ${address}`)) {
+        clearTimeout(timeout);
+        resolve();
+      }
+    });
+  });
+}
+
+async function stopApplication(child?: ChildProcess) {
+  if (!child?.pid || child.exitCode !== null || child.signalCode !== null)
+    return;
+  const exit = once(child, "exit");
+  child.kill("SIGTERM");
+  await exit;
+}
+
+function getCookie(response: { headers: Headers }) {
+  const header = response.headers.get("set-cookie");
+  assert.ok(header);
+  assert.match(header, /; Secure(?:;|$)/);
+  assert.match(header, /; HttpOnly(?:;|$)/);
+  assert.match(header, /; SameSite=Lax(?:;|$)/);
+  assert.match(header, /; Expires=/);
+  return header.split(";")[0];
+}
+
+test("production binds to loopback and preserves an isolated character and session across process restarts", async (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), "drevan-production-"));
+  let child: ChildProcess | undefined;
+  let game: Database.Database | undefined;
+  let sessions: Database.Database | undefined;
+  t.after(async () => {
+    await stopApplication(child);
+    game?.close();
+    sessions?.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  const port = await findLoopbackPort();
+  const env = {
+    ...process.env,
+    NODE_ENV: "production",
+    HOST: "127.0.0.1",
+    PORT: String(port),
+    DATABASE_URL: path.join(directory, "persistent-game.sqlite"),
+    SESSION_DB_PATH: path.join(directory, "private-sessions.sqlite"),
+    SESSION_SECRET: "disposable-production-session-secret",
+    ENABLE_DEV_ADMIN: "true",
+    DOTENV_CONFIG_PATH: path.join(directory, ".env"),
+  };
+  const base = `http://127.0.0.1:${port}`;
+  const publicOrigin = "https://drevan.example.test";
+  game = new Database(env.DATABASE_URL);
+  game.pragma("foreign_keys = ON");
+  migrate(drizzle(game), { migrationsFolder: path.join(root, "drizzle") });
+  function refreshCatalog() {
+    const seed = spawnSync(
+      process.execPath,
+      ["--import", tsx, path.join(root, "src/db/seed.ts")],
+      {
+        cwd: directory,
+        env,
+        encoding: "utf8",
+        timeout: 5000,
+      },
+    );
+    assert.equal(seed.status, 0, seed.stderr);
+  }
+  refreshCatalog();
+  assert.equal(game.prepare("PRAGMA foreign_key_check").all().length, 0);
+
+  const unmigrated = path.join(directory, "unmigrated.sqlite");
+  new Database(unmigrated).close();
+  for (const [overrides, message] of [
+    [{ SESSION_SECRET: " " }, /Set SESSION_SECRET/],
+    [{ NODE_ENV: "prod" }, /NODE_ENV must be/],
+    [{ SESSION_DB_PATH: "" }, /Set SESSION_DB_PATH to an absolute path/],
+    [{ DATABASE_URL: unmigrated }, /Run yarn db:migrate against DATABASE_URL/],
+    [{ HOST: "0.0.0.0" }, /HOST must be a loopback address/],
+    [{ PORT: "0" }, /PORT must be a whole number/],
+    [
+      { DATABASE_URL: "relative.sqlite" },
+      /Set DATABASE_URL to the absolute path/,
+    ],
+    [
+      { DATABASE_URL: path.join(directory, "missing.sqlite") },
+      /Could not open DATABASE_URL/,
+    ],
+    [{ SESSION_DB_PATH: env.DATABASE_URL }, /must be a different file/],
+    [
+      {
+        SESSION_DB_PATH: path.join(
+          directory,
+          "missing-parent",
+          "sessions.sqlite",
+        ),
+      },
+      /Could not initialize SESSION_DB_PATH/,
+    ],
+  ] as const) {
+    const result = spawnSync(process.execPath, ["--import", tsx, appFile], {
+      cwd: directory,
+      env: { ...env, ...overrides },
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, message);
+  }
+
+  async function request(
+    route: string,
+    {
+      cookie,
+      body,
+      origin = publicOrigin,
+      https = true,
+    }: {
+      cookie?: string;
+      body?: object;
+      origin?: string;
+      https?: boolean;
+    } = {},
+  ) {
+    const headers: Record<string, string> = {};
+    if (https) {
+      // Model the Host and scheme supplied by the adjacent TLS terminator.
+      headers["x-forwarded-proto"] = "https";
+      headers.host = new URL(publicOrigin).host;
+    }
+    if (cookie) headers.cookie = cookie;
+    const payload = body ? JSON.stringify(body) : undefined;
+    if (payload) {
+      if (origin) headers.origin = origin;
+      headers["content-type"] = "application/json";
+      headers["content-length"] = String(Buffer.byteLength(payload));
+    }
+    return new Promise<{
+      status: number | undefined;
+      headers: Headers;
+      html: string;
+    }>((resolve, reject) => {
+      const req = httpRequest(
+        base + route,
+        {
+          method: body ? "POST" : "GET",
+          headers,
+          signal: AbortSignal.timeout(5000),
+        },
+        async (res) => {
+          try {
+            res.setEncoding("utf8");
+            let html = "";
+            for await (const chunk of res) html += chunk;
+            const headers = new Headers();
+            for (const [key, value] of Object.entries(res.headers)) {
+              if (value !== undefined) headers.set(key, String(value));
+            }
+            resolve({ status: res.statusCode, headers, html });
+          } catch (error) {
+            reject(error);
+          }
+        },
+      );
+      req.on("error", reject);
+      req.end(payload);
+    });
+  }
+
+  child = startApplication(env);
+  await waitForListening(child, base);
+  assert.equal((await request("/", { https: false })).status, 200);
+  const denied = await request("/signup", {
+    body: player,
+    https: false,
+    origin: base,
+  });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("set-cookie"), null);
+  assert.deepEqual(game.prepare("SELECT count(*) AS count FROM users").get(), {
+    count: 0,
+  });
+
+  const signup = await request("/signup", { body: player });
+  assert.equal(signup.status, 302, signup.html);
+  assert.equal(signup.headers.get("location"), "/game");
+  const firstCookie = getCookie(signup);
+  const row = game
+    .prepare<[string], { id: number; password_hash: string }>(
+      "SELECT id, password_hash FROM users WHERE email = ?",
+    )
+    .get(player.email);
+  assert.ok(row);
+  assert.match(row.password_hash, /^\$argon2id\$/);
+  assert.ok(await argon2.verify(row.password_hash, player.password));
+  const cookie = getCookie(
+    await request("/login", { body: player, cookie: firstCookie }),
+  );
+  assert.notEqual(cookie, firstCookie);
+  assert.equal(
+    (await request("/game", { cookie: firstCookie })).headers.get("location"),
+    "/",
+  );
+
+  const secondPlayer = {
+    ...player,
+    name: "Second Adventurer",
+    email: "second@example.test",
+  };
+  const other = getCookie(await request("/signup", { body: secondPlayer }));
+  const readPlayer = game.prepare(
+    "SELECT id, gold, hp, exp, character_class, speed_points, equipped_weapon_id, ruins_tile, ruins_revision, ruins_stats, ruins_enemies, ruins_discoveries, ruins_explored_tiles FROM users WHERE email = ?",
+  );
+  const initial = readPlayer.get(player.email);
+  const otherBefore = readPlayer.get(secondPlayer.email);
+  const quarters = await request("/game", { cookie });
+  assert.equal(quarters.status, 200);
+  assert.equal(quarters.headers.get("cache-control"), "no-store");
+  assert.doesNotMatch(quarters.html, /\/game\/admin/);
+  assert.equal((await request("/game/admin", { cookie })).status, 403);
+  assert.equal(
+    (await request("/game/admin", { cookie, body: { stats: { gold: 0 } } }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await request("/game/training", {
+        cookie,
+        body: { level: 1 },
+        origin: "",
+      })
+    ).status,
+    403,
+  );
+  assert.deepEqual(readPlayer.get(player.email), initial);
+
+  const sword = game
+    .prepare<[], { id: number }>(
+      "SELECT id FROM items WHERE name = 'Rusted Sword'",
+    )
+    .get()!;
+  assert.equal(
+    (
+      await request("/game/store", {
+        cookie,
+        body: { items: { [`item-${sword.id}`]: 1 } },
+      })
+    ).headers.get("location"),
+    "/game/store?purchased=1",
+  );
+  assert.match(
+    (
+      await request("/game/inventory/equip", {
+        cookie: other,
+        body: { itemId: sword.id },
+      })
+    ).headers.get("location") ?? "",
+    /do%20not%20have/,
+  );
+  assert.match(
+    (
+      await request("/game/inventory/equip", {
+        cookie,
+        body: { itemId: sword.id },
+      })
+    ).headers.get("location") ?? "",
+    /Item%20equipped/,
+  );
+  // Use a near-threshold fixture to exercise specialization before the restart.
+  game.prepare("UPDATE users SET exp = 6300 WHERE id = ?").run(row.id);
+  assert.equal(
+    (
+      await request("/game/conclave", {
+        cookie,
+        body: { characterClass: "ranger" },
+      })
+    ).headers.get("location"),
+    "/game/conclave?update=true",
+  );
+  await request("/game/progression", { cookie, body: { stat: "speed" } });
+  await request("/game/training", { cookie, body: { level: 1 } });
+  assert.equal(
+    (await request("/game/training", { cookie: other })).headers.get(
+      "location",
+    ),
+    "/game/arena",
+  );
+  assert.match(
+    (await request("/game/training", { cookie })).html,
+    /Battle summary/,
+  );
+
+  await request("/game/ruins/action", {
+    cookie,
+    body: { revision: 0, action: "enter" },
+  });
+  const beforeRestart = readPlayer.get(player.email);
+  assert.partialDeepStrictEqual(beforeRestart, {
+    equipped_weapon_id: sword.id,
+    ruins_tile: 0,
+    ruins_revision: 1,
+    character_class: "ranged",
+    speed_points: 1,
+  });
+  const inventoryBefore = game
+    .prepare(
+      "SELECT item_id, quantity FROM inventory WHERE user_id = ? ORDER BY item_id",
+    )
+    .all(row.id);
+  assert.ok(inventoryBefore.length >= 4);
+  assert.deepEqual(readPlayer.get(secondPlayer.email), otherBefore);
+  const registry = await request("/game/users", { cookie: other });
+  assert.match(registry.html, /Alpha Adventurer/);
+  for (const privateValue of [player.email, row.password_hash, cookie]) {
+    assert.ok(!registry.html.includes(privateValue));
+  }
+
+  await stopApplication(child);
+  refreshCatalog();
+  assert.equal(game.prepare("PRAGMA foreign_key_check").all().length, 0);
+  child = startApplication(env);
+  await waitForListening(child, base);
+  assert.deepEqual(readPlayer.get(player.email), beforeRestart);
+  assert.deepEqual(
+    game
+      .prepare(
+        "SELECT item_id, quantity FROM inventory WHERE user_id = ? ORDER BY item_id",
+      )
+      .all(row.id),
+    inventoryBefore,
+  );
+  assert.match(
+    (await request("/game", { cookie })).headers.get("location") ?? "",
+    /^\/game\/ruins/,
+  );
+  assert.match(
+    (await request("/game/ruins", { cookie })).html,
+    /data-position="0"/,
+  );
+  assert.equal((await request("/game", { cookie: other })).status, 200);
+
+  sessions = new Database(env.SESSION_DB_PATH);
+  const stored = sessions
+    .prepare<[number], { id: string; expires_at: number }>(
+      "SELECT id, expires_at FROM sessions WHERE json_extract(data, '$.userId') = ?",
+    )
+    .get(row.id)!;
+  assert.ok(stored.expires_at > Date.now());
+  sessions
+    .prepare("UPDATE sessions SET expires_at = ? WHERE id = ?")
+    .run(Date.now() - 1, stored.id);
+  assert.equal(
+    (await request("/game", { cookie })).headers.get("location"),
+    "/",
+  );
+  await request("/logout", { cookie: other, body: {} });
+  assert.equal(
+    (await request("/game", { cookie: other })).headers.get("location"),
+    "/",
+  );
+  assert.equal(
+    sessions
+      .prepare("SELECT COUNT(*) AS count FROM sessions WHERE id <> ?")
+      .pluck()
+      .get(stored.id),
+    0,
+  );
+
+  await stopApplication(child);
+  child = startApplication(env);
+  await waitForListening(child, base);
+  assert.equal(
+    sessions.prepare("SELECT count(*) FROM sessions").pluck().get(),
+    0,
+  );
+  const resumed = await request("/login", { body: player });
+  assert.equal(resumed.headers.get("location"), "/game/ruins");
+  const resumedCookie = getCookie(resumed);
+  game.prepare("DELETE FROM users WHERE id = ?").run(row.id);
+  const replacement = await request("/login", {
+    cookie: resumedCookie,
+    body: secondPlayer,
+  });
+  assert.equal(replacement.headers.get("location"), "/game", replacement.html);
+  assert.notEqual(getCookie(replacement), resumedCookie);
+  assert.equal(
+    (await request("/game", { cookie: resumedCookie })).headers.get("location"),
+    "/",
+  );
+  assert.equal(
+    sessions
+      .prepare(
+        "SELECT count(*) FROM sessions WHERE json_extract(data, '$.userId') = ?",
+      )
+      .pluck()
+      .get(row.id),
+    0,
+  );
+});

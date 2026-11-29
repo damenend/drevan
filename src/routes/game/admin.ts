@@ -1,3 +1,4 @@
+import { renderError } from "../../middleware/errors";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { Router } from "express";
 import { eq, sql } from "drizzle-orm";
@@ -18,6 +19,11 @@ import { getEffectiveStats } from "../../services/equipment";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 
 const router = Router();
+
+router.use((_req, res, next) => {
+  if (res.app.locals.adminEnabled !== true) return renderError(res, 403);
+  next();
+});
 
 const statLabels = {
   fortitude: "Base Fortitude",

@@ -32,7 +32,7 @@ Show outcome, current HP, and earned rewards before the expandable battle log. N
 ## Regression procedure
 
 1. From the repository root, select the pinned Node with `nvm use`, install dependencies, and run `yarn build` and `yarn check`.
-2. Run `yarn playwright-core install chromium` once, then `yarn test:a11y`. To use an installed Chromium-based browser, set `DREVAN_CHROMIUM` to its executable. The tests open a loopback server and use a temporary database. The suite fails for detected axe violations, document overflow, or a failed interaction assertion.
+2. Run `yarn playwright-core install chromium` once, then `yarn test:a11y`. To use an installed Chromium-based browser, set `DREVAN_CHROMIUM` to its executable. The tests open a loopback server and use a temporary database. The suite fails for detected axe violations, unexpected response statuses, document overflow, or a failed interaction assertion. At 320 CSS pixels it checks defeat summary focus, the keyboard-operated final battle log, back navigation from Sanctum, and initial focus on shared error headings. It also checks the active map and Recall summary at a 1280 CSS pixel viewport.
 3. To validate raw server HTML, set `DREVAN_A11Y_HTML_DIR` to an empty output directory when running the suite. Pass the captured files to a local Nu installation.
 
    ```sh

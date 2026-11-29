@@ -1,3 +1,4 @@
+import type { RuinsBattle } from "./ruins";
 import { getProgression } from "./progression";
 import {
   RECALL_BEACON,
@@ -33,6 +34,7 @@ export type RuinsExpeditionSummary = RuinsExpeditionStats & {
   totalTiles: number;
   remainingHp: number;
   maximumHp: number;
+  terminalBattle?: RuinsBattle;
 };
 
 export const RUINS_EXPLORABLE_TILES = RUINS_SIZE ** 2 - 2;

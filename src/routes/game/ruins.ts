@@ -1,3 +1,6 @@
+import { eq } from "drizzle-orm";
+import { db } from "../../db";
+import { users } from "../../db/schema";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import {
   getPrimaryAttributes,
@@ -45,12 +48,17 @@ const summaryOutcomes = {
 } as const;
 
 router.get("/summary", (_req, res) => {
-  const player = getAuthenticatedPlayer(res);
-  if (!player.ruinsSummary) return res.redirect(303, "/game/ruins");
+  const { id } = getAuthenticatedPlayer(res);
+  const row = db
+    .select({ summary: users.ruinsSummary })
+    .from(users)
+    .where(eq(users.id, id))
+    .get();
+  if (!row?.summary) return res.redirect(303, "/game/ruins");
   return res.render("game/ruins-summary", {
     title: "Expedition summary",
-    summary: player.ruinsSummary,
-    outcome: summaryOutcomes[player.ruinsSummary.outcome],
+    summary: row.summary,
+    outcome: summaryOutcomes[row.summary.outcome],
   });
 });
 
@@ -61,11 +69,12 @@ router.get("/", (req, res) => {
   const discovery = getRuinsDiscovery(player.ruinsDiscoveries, position);
   const message =
     typeof req.query.message === "string" ? req.query.message : undefined;
+  const pendingBattle = req.session.ruinsBattle;
   const battle =
-    position !== null && req.session.ruinsBattle?.outcome === "win"
-      ? req.session.ruinsBattle
+    position !== null && pendingBattle?.revision === player.ruinsRevision
+      ? pendingBattle.battle
       : undefined;
-  if (battle) delete req.session.ruinsBattle;
+  if (pendingBattle) delete req.session.ruinsBattle;
 
   return res.render("game/ruins", {
     title: "The Ruins",
@@ -118,7 +127,16 @@ router.post("/action", (req, res) => {
   if (revision === null || !action) return res.redirect(303, "/game/ruins");
 
   const result = actInRuins(getAuthenticatedPlayer(res).id, revision, action);
-  if (result.battle && !result.left) req.session.ruinsBattle = result.battle;
+  if (result.revision !== undefined) {
+    if (result.battle && !result.left) {
+      req.session.ruinsBattle = {
+        revision: result.revision,
+        battle: result.battle,
+      };
+    } else {
+      delete req.session.ruinsBattle;
+    }
+  }
   const path = result.left ? "/game/ruins/summary" : "/game/ruins";
   const query = new URLSearchParams();
   if (result.message && !result.left) query.set("message", result.message);

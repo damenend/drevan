@@ -7,6 +7,7 @@ Use this index to find the guide that owns the information you need. The [projec
 - [Run Drevan locally](development/getting-started.md) for installation, setup, and a first account.
 - [Application architecture](development/architecture.md) to find where requests, game rules, rendering, and tests live.
 - [Contributor workflow](development/workflow.md) for coding, formatting, validation, hooks, dependency updates, and documentation maintenance.
+- [Testing Drevan](development/testing.md) for test commands, fixtures, troubleshooting, and release checks.
 - [Database development](development/database.md) for migrations, catalog changes, inspection, and recovery.
 - [Deploy Drevan to DigitalOcean](development/deployment.md) for a first private alpha deployment, manual updates, automation, and recovery.
 
@@ -25,6 +26,7 @@ Use this index to find the guide that owns the information you need. The [projec
 - [Open design questions](planning/open-questions.md) records unresolved choices and provisional ideas.
 - [Gameplay playtesting](planning/playtesting.md) explains how to run comparable simulations and full sessions.
 - [Launch architecture](planning/launch-architecture.md) owns alpha access, service and data design, and the future public configuration.
+- [Pre-alpha verification, November 28, 2026](audits/2026-11-28-pre-alpha-verification.md) records gameplay and deployment readiness evidence.
 - [Accessibility audit, November 24, 2026](audits/2026-11-24-accessibility.md) records the audited revisions, findings, and verification limits.
 - [Balance playtest results](audits/balance-playtests.md) preserves previous measurements and their test conditions.
 
