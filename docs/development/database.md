@@ -4,6 +4,8 @@ Drevan stores its local game data in a SQLite file at `data/game.sqlite`. Drizzl
 
 Run commands from the repository root after `nvm use`. Runtime, Drizzle Kit, and the seed all read `DATABASE_URL` as a SQLite file path. The local default is `./data/game.sqlite` relative to the working directory. Production requires an absolute path to the migrated file.
 
+[The package manifest](../../package.json) pins the two older `esbuild` dependencies in Drizzle Kit's dependency tree to a patched release. When upgrading Drizzle Kit, check whether its dependency tree has moved to patched versions, then remove the overrides if the audit still passes. Verify `db:generate` and `db:migrate` against a disposable database after changing the pins.
+
 ## Set up a fresh local database
 
 Complete the environment setup in [Run Drevan locally](getting-started.md). Then run the following commands.
