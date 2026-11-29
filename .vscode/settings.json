@@ -1,21 +1,54 @@
 {
-  "files.associations": {
-    "*.ejs": "html"
-  },
+  // ============================================================
+  // FORMATTING
+  // ============================================================
+
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.formatOnSave": true,
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.detectIndentation": false,
+
+  "prettier.requireConfig": true,
+
+  "files.eol": "\n",
+  "files.encoding": "utf8",
+  "files.insertFinalNewline": true,
+  "files.trimFinalNewlines": true,
+
+  // ============================================================
+  // LANGUAGE ASSOCIATIONS
+  // ============================================================
+
+  "files.associations": {
+    "*.ejs": "html",
+    ".env.example": "dotenv",
+    ".env.*": "dotenv",
+    "*.service": "ini"
+  },
+
+  // ============================================================
+  // TYPESCRIPT
+  // ============================================================
+
   "js/ts.experimental.useTsgo": true,
   "js/ts.tsdk.path": "./node_modules/typescript",
+
+  // ============================================================
+  // LINTING
+  // ============================================================
+
   "oxc.enable.oxfmt": false,
-  "search.exclude": {
-    "dist": true,
-    "public/css": true,
-    "drizzle/meta": true
-  },
-  "files.watcherExclude": {
-    "dist/**": true,
-    "data/*.sqlite*": true
-  },
+  "eslint.enable": false,
+  "stylelint.enable": false,
+
+  "css.validate": true,
+  "scss.validate": true,
+
+  // ============================================================
+  // EJS TEMPLATES
+  // ============================================================
+
   "[html]": {
     "editor.defaultFormatter": "j69.ejs-beautify",
     "editor.formatOnSave": true,
@@ -23,6 +56,51 @@
     "editor.insertSpaces": true,
     "editor.detectIndentation": false
   },
+
   "js-beautify.indent_size": 2,
-  "js-beautify.indent_with_tabs": false
+  "js-beautify.indent_with_tabs": false,
+
+  // ============================================================
+  // SEARCH EXCLUSIONS
+  // ============================================================
+
+  "search.exclude": {
+    "dist": true,
+    "public/css": true,
+    "drizzle/meta": true,
+    "data/*.sqlite*": true,
+    "public/images/**/*.webp": true
+  },
+
+  // ============================================================
+  // FILE WATCHER EXCLUSIONS
+  // ============================================================
+
+  "files.watcherExclude": {
+    "dist/**": true,
+    "data/*.sqlite*": true,
+    "public/css/**": true
+  },
+
+  // ============================================================
+  // GENERATED FILE PROTECTION
+  // ============================================================
+
+  "files.readonlyInclude": {
+    "dist/**": true,
+    "public/css/main.css": true,
+    "public/css/main.css.map": true,
+    "drizzle/meta/**": true
+  },
+
+  // ============================================================
+  // FILE NESTING
+  // ============================================================
+
+  "explorer.fileNesting.patterns": {
+    "*.ts": "${capture}.test.ts, ${capture}.spec.ts",
+    "*.scss": "${capture}.scss.map",
+    "*.css": "${capture}.css.map, ${capture}.min.css",
+    "drizzle.config.ts": "drizzle.config.*.ts"
+  }
 }
