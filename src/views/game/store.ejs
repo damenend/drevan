@@ -40,7 +40,7 @@
     <p>You have nothing available to sell here.</p>
     <% } %>
     <% if (sellableItems.length > 0) { %>
-    <form id="sell-form" action="/game/store/sell" method="POST"<% if (hasSellableCopies) { %> data-cart-max-total="<%= saleGoldLimit %>" data-cart-limit-message="<%= saleGoldLimitMessage %>"<% } %>>
+    <form id="sell-form" action="/game/store/sell" method="POST" <% if (hasSellableCopies) { %> data-cart-max-total="<%= saleGoldLimit %>" data-cart-limit-message="<%= saleGoldLimitMessage %>" <% } %>>
       <%- include("../partials/item-table", {
         rows: sellableItems, rowView: "./sell-item-row", scrollLabel: "Items for sale",
         headingId: "sell-heading", columns: ["Item", "Available", "Value", "Sell quantity"],
@@ -57,7 +57,7 @@
     <% if (hasSellableCopies) { %>
     <form action="/game/store/sell-all" method="POST">
       <p id="sell-all-note">Sell all eligible items in your inventory. Equipped items will be retained.</p>
-      <button type="submit" class="button--secondary" aria-describedby="sell-all-note<% if (sellAllExceedsGoldLimit) { %> sell-all-limit<% } %>"<% if (sellAllExceedsGoldLimit) { %> disabled<% } %>>Sell all<% if (Number.isSafeInteger(sellAllTotal)) { %> for <%= formatNumber(sellAllTotal) %> gold<% } %></button>
+      <button type="submit" class="button--secondary" aria-describedby="sell-all-note<% if (sellAllExceedsGoldLimit) { %> sell-all-limit<% } %>" <% if (sellAllExceedsGoldLimit) { %> disabled<% } %>>Sell all<% if (Number.isSafeInteger(sellAllTotal)) { %> for <%= formatNumber(sellAllTotal) %> gold<% } %></button>
       <% if (sellAllExceedsGoldLimit) { %>
       <span id="sell-all-limit"><%= saleGoldLimitMessage %></span>
       <% } %>

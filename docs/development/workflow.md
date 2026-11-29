@@ -7,7 +7,14 @@ Run commands from the repository root with the pinned Node version. [Package scr
 - Follow existing route, service, and view patterns. Use strict TypeScript and keep game state and report data typed. The [TypeScript configuration](../../tsconfig.json) uses NodeNext semantics.
 - Use [Node's test runner](../../tests/) and strict assertions for tests in `tests/*.test.ts`. Use controlled rolls in combat tests. Prefer coverage that exercises the feature's normal entry point. `tsconfig.test.json` checks test types separately.
 - Use TSDoc for functions whose contracts need explanation. Describe rules, prerequisites, side effects, and return values when they help callers. Add `@param` or `@returns` where the purpose is unclear. A short comment is enough for a simple route label.
-- Use two-space indentation for EJS. The workspace recommends EJS Beautify. Prettier excludes EJS, generated CSS, migration metadata, and the lockfile.
+
+## Formatting
+
+Run `yarn format` to apply Prettier and `yarn format:check` to check the same files without writing. Both commands use the installed version from Yarn and share [Prettier configuration](../../.prettierrc.json) and [ignore rules](../../.prettierignore) with VS Code. Prettier uses two spaces and LF line endings and adds a final newline. Keep formatting exclusions for generated and local files in `.prettierignore`.
+
+Format EJS by hand with two spaces, LF line endings, and a final newline. The [recommended EJS syntax extension](../../.vscode/extensions.json) adds highlighting in VS Code's HTML language mode. Prettier handles both format-on-save and **Format Document**, and its ignore rules skip EJS in the editor and in both Yarn commands. The workspace disables the built-in HTML formatter and EJS Beautify's formatter registration. Both the bundled and current CLI versions of js-beautify changed rendered whitespace around EJS trimming delimiters in a test fixture. The Prettier EJS plugin also failed on templates with conditionals inside opening tags.
+
+In VS Code, open the repository root as a trusted workspace after installing dependencies and the recommended Prettier and EJS syntax extensions. Run **Developer: Reload Window** after switching from the old EJS Beautify setup. To verify formatting, run `yarn format`, then explicitly format and save a TypeScript or Sass file and confirm the diff stays the same. The **Prettier** output channel should show the repository's `node_modules/prettier`, the same version as `yarn prettier --version`, and the repository configuration and ignore file. Open an EJS template and confirm the status bar shows **HTML** and highlights both tags and EJS expressions. Add a blank line between blocks, run **Format Document** (Option+Shift+F on macOS), and save. Confirm only the blank line changed, then undo the edit.
 
 VS Code's HTML mode validates embedded CSS before EJS renders. The workspace disables that check so expressions such as the Ruins map's `grid-area` do not produce CSS syntax diagnostics. Standalone CSS and SCSS validation is enabled.
 
@@ -18,6 +25,7 @@ See the [testing guide](testing.md) for targeted commands, disposable fixtures, 
 | Command                         | What it does                                                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `yarn format`                   | Formats supported repository files. Review the diff for unrelated edits.                                                        |
+| `yarn format:check`             | Checks formatting for the same files without writing.                                                                           |
 | `yarn check`                    | Runs formatting checks, Oxlint, TypeScript checks, and tests.                                                                   |
 | `yarn test` / `yarn test:watch` | Runs tests once or reruns them as files change.                                                                                 |
 | `yarn test:a11y`                | Runs separate Chromium and axe checks for UI changes. Follow the [browser setup and manual checks](../design/accessibility.md). |

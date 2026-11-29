@@ -12,7 +12,7 @@
   }) %>
 
   <% if (message) { %>
-  <p tabindex="-1" data-result-focus<% if (discovery) { %> class="callout callout--surface callout--discovery"<% } %>><% if (discovery) { %><strong>Discovery.</strong> <% } %><%= message %></p>
+  <p tabindex="-1" data-result-focus<% if (discovery) { %> class="callout callout--surface callout--discovery" <% } %>><% if (discovery) { %><strong>Discovery.</strong> <% } %><%= message %></p>
   <% } %>
   <p>The depths of the Ruins conceal dangers unseen. Tread carefully, tend to your wounds, and know when to turn back.</p>
   <% if (user.hp > 0) { %>
@@ -82,15 +82,15 @@
 
       <section class="ruins-surroundings" aria-labelledby="ruins-surroundings">
         <h2 id="ruins-surroundings">Surroundings</h2>
-        <div id="ruins-tile-feedback"<% if (!restoreMapFocus && message && !battle) { %> tabindex="-1" data-result-focus<% } %>>
+        <div id="ruins-tile-feedback" <% if (!restoreMapFocus && message && !battle) { %> tabindex="-1" data-result-focus<% } %>>
           <% if (message) { %>
-          <p<% if (discovery) { %> class="callout callout--surface callout--discovery"<% } %>><% if (discovery) { %><strong>Discovery.</strong> <% } %><%= message %></p>
-          <% } %>
-          <% if (atNextFloor) { %>
-          <p class="callout callout--surface callout--discovery"><strong>Floor 2 entrance discovered.</strong> The way down is sealed.</p>
-          <% } else if (emptySquare && !message) { %>
-          <p class="ruins-empty">There’s nothing to do here.</p>
-          <% } %>
+          <p<% if (discovery) { %> class="callout callout--surface callout--discovery" <% } %>><% if (discovery) { %><strong>Discovery.</strong> <% } %><%= message %></p>
+            <% } %>
+            <% if (atNextFloor) { %>
+            <p class="callout callout--surface callout--discovery"><strong>Floor 2 entrance discovered.</strong> The way down is sealed.</p>
+            <% } else if (emptySquare && !message) { %>
+            <p class="ruins-empty">There’s nothing to do here.</p>
+            <% } %>
         </div>
         <% if (position === entrance || atNextFloor) { %>
         <form class="ruins-actions" action="/game/ruins/action" method="post">
@@ -170,7 +170,7 @@
         <% } %>
         <form action="/game/ruins/action" method="post">
           <input type="hidden" name="revision" value="<%= user.ruinsRevision %>">
-          <button class="button--secondary" type="submit" name="action" value="recall"<% if (!hasBeacon || recalledToday) { %> disabled<% } %>>Activate Recall Beacon</button>
+          <button class="button--secondary" type="submit" name="action" value="recall" <% if (!hasBeacon || recalledToday) { %> disabled<% } %>>Activate Recall Beacon</button>
         </form>
       </section>
     </div>

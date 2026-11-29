@@ -39,10 +39,7 @@
         <% const current = user.characterClass === option.characterClass; %>
         <label class="choice-card conclave-class-option" for="<%= option.id %>">
           <span class="conclave-class-option__heading">
-            <input type="radio" name="characterClass" id="<%= option.id %>" value="<%= option.id %>" required
-              aria-labelledby="<%= option.id %>-name<% if (current) { %> <%= option.id %>-current<% } %>"
-              aria-describedby="<%= option.id %>-description <%= option.id %>-attribute <%= option.id %>-passive class-selection-note"
-              <% if (current) { %>checked disabled<% } %> />
+            <input type="radio" name="characterClass" id="<%= option.id %>" value="<%= option.id %>" required aria-labelledby="<%= option.id %>-name<% if (current) { %> <%= option.id %>-current<% } %>" aria-describedby="<%= option.id %>-description <%= option.id %>-attribute <%= option.id %>-passive class-selection-note" <% if (current) { %>checked disabled<% } %> />
             <span id="<%= option.id %>-name"><%= option.name %></span>
             <% if (current) { %><span id="<%= option.id %>-current" class="conclave-class-option__current">Current class</span><% } %>
           </span>

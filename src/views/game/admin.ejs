@@ -28,7 +28,7 @@
           <tr>
             <th scope="row"><label for="<%= key %>"><%= statLabels[key] %></label></th>
             <td>
-              <input type="number" id="<%= key %>" name="stats[<%= key %>]" value="<%= statValues[key] %>" min="0" step="1" required <% if (key === "fishing_casts_used") { %>max="<%= dailyCastLimit %>"<% } %>>
+              <input type="number" id="<%= key %>" name="stats[<%= key %>]" value="<%= statValues[key] %>" min="0" step="1" required <% if (key === "fishing_casts_used") { %>max="<%= dailyCastLimit %>" <% } %>>
             </td>
           </tr>
           <% }) %>

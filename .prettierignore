@@ -1,6 +1,21 @@
+# Generated files and package manager artifacts
 .yarn/
+.pnp.*
 dist/
 public/css/
 drizzle/meta/
 yarn.lock
+
+# Local files
+.env
+.env.*
+!.env.example
+/data/*.sqlite*
+logs/
+coverage/
+.nyc_output/
+.vscode-test/
+.cache/
+
+# EJS templates are formatted manually. See docs/development/workflow.md.
 *.ejs
