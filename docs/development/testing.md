@@ -25,7 +25,7 @@ yarn node --import tsx --test --test-name-pattern="Ruins defeat" tests/game-rout
 yarn node --import tsx --test tests/production-runtime.test.ts
 ```
 
-After `yarn build`, test the compiled application by running `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts`. The test harness and seed still use TypeScript. The application child starts a copy of `dist/app.js` directly under Node with access to the public assets and installed dependencies. It checks that Express serves the browser modules with a JavaScript content type.
+After `yarn build`, test the compiled application by running `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts`. The test harness and seed still use TypeScript. The application child starts a copy of `dist/app.js` directly under Node with access to the public assets and installed dependencies. It checks the version and commit identity in the startup log and verifies that Express serves browser modules with a JavaScript content type.
 
 ## Fixtures and diagnosis
 
@@ -38,6 +38,16 @@ The HTTP and browser suites configure absolute paths in fresh temporary director
 
 ## Before a release
 
-Run `yarn check`, `yarn build`, and `yarn test:a11y` on the selected release. Rehearse clean initialization and any changed migration or catalog refresh with disposable data. Follow the [deployment guide](deployment.md) for the selected SHA, private HTTPS, and operational checks.
+Run these from a clean candidate checkout using the pinned tools. The compiled test uses the output from the build step.
+
+```sh
+yarn install --immutable
+yarn build
+yarn check
+DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts
+yarn test:a11y
+```
+
+Verify the [CI result and build identity](releases.md) for the approved SHA. Rehearse clean initialization and any changed migration or catalog refresh with disposable data. Follow the [deployment guide](deployment.md) for the selected SHA, private HTTPS, and operational checks.
 
 Observe first-time Floor 1 exploration with a player who has no route hints. Follow the [manual accessibility procedure](../design/accessibility.md#regression-procedure) for screen readers, text sizing, browser zoom, touch and orientation, high contrast, and cross-browser checks. Record tester observations and platforms alongside the automated results.

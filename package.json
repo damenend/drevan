@@ -1,6 +1,7 @@
 {
-  "name": "game",
-  "version": "1.0.0",
+  "name": "drevan",
+  "version": "0.1.0-alpha.1",
+  "private": true,
   "main": "dist/app.js",
   "license": "MIT",
   "packageManager": "yarn@4.18.1",
@@ -35,7 +36,7 @@
   },
   "scripts": {
     "dev": "yarn client:build && concurrently \"tsx watch src/app.ts\" \"tsc -p tsconfig.client.json --watch\" \"sass --watch src/scss/main.scss:public/css/main.css\"",
-    "build": "yarn build:clean && tsc && yarn client:build && yarn sass:build",
+    "build": "yarn build:clean && tsc && yarn client:build && yarn sass:build && node scripts/write-build-identity.mjs",
     "clean": "rm -rf node_modules && yarn",
     "start": "node dist/app.js",
     "sass:build": "sass src/scss/main.scss public/css/main.css --style=expanded",

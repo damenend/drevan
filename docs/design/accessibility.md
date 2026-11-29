@@ -17,6 +17,8 @@ Keep native table layout and scoped row and column headers at all widths. Put wi
 
 Use the [native resource meter](../../src/views/components/ResourceMeter.tsx) for bounded values. Supply a visible label and exact count, and use native value and maximum attributes. Show low HP with a Critical label alongside the changed fill.
 
+An in-place Driftwater result keeps focus on **Cast line** while more casts are available and announces the result and remaining allowance through a polite status region. When the last cast disables a focused control, focus moves to the report. Check repeated announcements and the refresh link with a screen reader. [Driftwater module](../../src/client/driftwater.ts)
+
 ## Maps and combat reports
 
 In The Ruins, focus the player square on entry and after successful movement. It describes the current tile and feedback. Arrow keys focus destinations relative to that square. Enter or Space submits the focused move. All legal moves stay in the native Tab order, and without JavaScript the adjacent buttons remain usable directly. The Map markers disclosure exposes only explored landmarks and coordinates. Cache and enemy data stay out of unexplored tile markup and accessible names. Arriving at a cache adds its result to the focused tile's feedback; arriving at an enemy resolves combat and focuses the existing battle summary. When an expedition ends, focus its text-labeled outcome and keep exact reward, exploration, HP, and consumption values available in the completed summary. Its exploration progress element supplements the visible numeric fraction. [Ruins view](../../src/views/pages/game/ruins/RuinsPage.tsx) · [Summary view](../../src/views/pages/game/ruins/RuinsSummaryPage.tsx) · [Map script](../../src/client/ruins-map.ts)
