@@ -57,6 +57,8 @@
     "editor.detectIndentation": false
   },
 
+  // EJS expressions in style attributes are resolved before the browser sees them.
+  "html.validate.styles": false,
   "js-beautify.indent_size": 2,
   "js-beautify.indent_with_tabs": false,
 

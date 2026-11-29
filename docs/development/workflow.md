@@ -9,6 +9,8 @@ Run commands from the repository root with the pinned Node version. [Package scr
 - Use TSDoc for functions whose contracts need explanation. Describe rules, prerequisites, side effects, and return values when they help callers. Add `@param` or `@returns` where the purpose is unclear. A short comment is enough for a simple route label.
 - Use two-space indentation for EJS. The workspace recommends EJS Beautify. Prettier excludes EJS, generated CSS, migration metadata, and the lockfile.
 
+VS Code's HTML mode validates embedded CSS before EJS renders. The workspace disables that check so expressions such as the Ruins map's `grid-area` do not produce CSS syntax diagnostics. Standalone CSS and SCSS validation is enabled.
+
 ## Validate and build
 
 See the [testing guide](testing.md) for targeted commands, disposable fixtures, and release checks.
