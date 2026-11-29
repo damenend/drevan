@@ -1,0 +1,349 @@
+import type { AuthenticatedPlayer } from "../../../../middleware/auth";
+import type { getRuinsMap } from "../../../../presentation/ruins-map";
+import type {
+  getProgression,
+  getStatAllocations,
+} from "../../../../services/progression";
+import type { getRuinsSupplies, RuinsBattle } from "../../../../services/ruins";
+import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins-summary";
+import { formatNumber } from "../../../../utils/format-number";
+import { BattleLog } from "../../../components/BattleLog";
+import { HealthMeter } from "../../../components/HealthMeter";
+import { ItemFigure } from "../../../components/ItemFigure";
+import { LocationImage } from "../../../components/LocationImage";
+import { StatAllocation } from "../../../components/StatAllocation";
+import { RuinsClearBonus } from "./RuinsClearBonus";
+import { RuinsMap } from "./RuinsMap";
+
+type Expedition = {
+  map: ReturnType<typeof getRuinsMap>;
+  atEntrance: boolean;
+  atNextFloor: boolean;
+  emptySquare: boolean;
+  restoreMapFocus: boolean;
+  supplies: ReturnType<typeof getRuinsSupplies>;
+  recalledToday: boolean;
+  progression: ReturnType<typeof getProgression>;
+  statAllocations: ReturnType<typeof getStatAllocations>;
+  fortitude: number;
+  battle?: RuinsBattle;
+  clearBonus?: ClearBonus;
+};
+
+type Explorer = Pick<
+  AuthenticatedPlayer,
+  "name" | "hp" | "maxHp" | "exp" | "gold" | "ruinsRevision"
+>;
+
+function RuinsControls({
+  player,
+  expedition,
+}: {
+  player: Explorer;
+  expedition: Expedition;
+}) {
+  const { progression, statAllocations, supplies, recalledToday, fortitude } =
+    expedition;
+  const { potions, hasBeacon } = supplies;
+  const recallAvailable = hasBeacon && !recalledToday;
+  const recallNotice = recallAvailable
+    ? "Recall Beacon available."
+    : hasBeacon
+      ? "Recall Beacon on cooldown until midnight Central time."
+      : "You do not have a Recall Beacon.";
+  return (
+    <div className="ruins-controls">
+      <LocationImage
+        src="/images/drevan-ruins-interior.webp"
+        width={959}
+        height={540}
+        flush
+        alt="Blue crystals light a stone passage."
+      />
+      <HealthMeter id="ruins-hp" hp={player.hp} maxHp={player.maxHp} />
+      <section aria-labelledby="ruins-character">
+        <h2 id="ruins-character">Character</h2>
+        <dl className="data-list">
+          <dt>Level</dt>
+          <dd>{formatNumber(progression.level)}</dd>
+          <dt>Fortitude</dt>
+          <dd>{formatNumber(fortitude)}</dd>
+          <dt>Lifetime XP</dt>
+          <dd>{formatNumber(player.exp)}</dd>
+          {progression.nextLevelXp !== null && (
+            <>
+              <dt>XP toward next level</dt>
+              <dd>
+                {formatNumber(progression.currentLevelXp)} /{" "}
+                {formatNumber(progression.nextLevelXp)}
+              </dd>
+            </>
+          )}
+          <dt>Unspent attribute points</dt>
+          <dd>{formatNumber(progression.unspentPoints)}</dd>
+          <dt>Gold</dt>
+          <dd className="currency">{formatNumber(player.gold)}</dd>
+        </dl>
+        <StatAllocation
+          points={progression.unspentPoints}
+          options={statAllocations}
+        />
+      </section>
+
+      <section aria-labelledby="ruins-items">
+        <h2 id="ruins-items">Consumables</h2>
+        {potions.length === 0 ? (
+          <p>You have no healing potions.</p>
+        ) : (
+          <form
+            action="/game/inventory/use"
+            method="post"
+            aria-label="Use a healing potion"
+          >
+            <ul className="ruins-consumables">
+              {potions.map((potion) => (
+                <li key={potion.id}>
+                  <ItemFigure
+                    item={potion}
+                    compact
+                    itemQuantity={potion.quantity}
+                  />
+                  <button
+                    type="submit"
+                    name="itemId"
+                    value={potion.id}
+                    aria-label={`Use ${potion.name}`}
+                  >
+                    Use
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </form>
+        )}
+      </section>
+
+      <section aria-labelledby="ruins-beacon">
+        <h2 id="ruins-beacon">Recall Beacon</h2>
+        <p>{recallNotice}</p>
+        <form action="/game/ruins/action" method="post">
+          <input type="hidden" name="revision" value={player.ruinsRevision} />
+          <button
+            className="button--secondary"
+            type="submit"
+            name="action"
+            value="recall"
+            disabled={!recallAvailable}
+          >
+            Activate Recall Beacon
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function RuinsNotice({
+  message,
+  discovery,
+  focus = false,
+}: {
+  message: string;
+  discovery: boolean;
+  focus?: boolean;
+}) {
+  return (
+    <p
+      className={
+        discovery ? "callout callout--surface callout--discovery" : undefined
+      }
+      tabIndex={focus ? -1 : undefined}
+      data-result-focus={focus ? "" : undefined}
+    >
+      {discovery && (
+        <>
+          <strong>Discovery.</strong>{" "}
+        </>
+      )}
+      {message}
+    </p>
+  );
+}
+
+function RuinsEntrance({
+  player,
+  message,
+  discovery,
+}: {
+  player: Explorer;
+  message?: string;
+  discovery: boolean;
+}) {
+  return (
+    <>
+      <LocationImage
+        src="/images/drevan-ruins-banner.webp"
+        caption="The entrance to Floor 1 of The Ruins."
+        alt="Blue runes line a stone archway opening into darkness."
+        width={1774}
+        height={887}
+        banner
+      />
+      {message && <RuinsNotice message={message} discovery={discovery} focus />}
+      <p>
+        The depths of the Ruins conceal dangers unseen. Tread carefully, tend to
+        your wounds, and know when to turn back.
+      </p>
+      {player.hp > 0 ? (
+        <form action="/game/ruins/action" method="post">
+          <input type="hidden" name="revision" value={player.ruinsRevision} />
+          <button type="submit" name="action" value="enter">
+            Enter The Ruins
+          </button>
+        </form>
+      ) : (
+        <p>
+          <a href="/game/hospital">Heal at Sanctum</a> before entering.
+        </p>
+      )}
+    </>
+  );
+}
+
+function RuinsExploration({
+  player,
+  expedition,
+  message,
+  discovery,
+}: {
+  player: Explorer;
+  expedition: Expedition;
+  message?: string;
+  discovery: boolean;
+}) {
+  const {
+    map,
+    restoreMapFocus,
+    clearBonus,
+    atEntrance,
+    atNextFloor,
+    emptySquare,
+    battle,
+  } = expedition;
+  const focusFeedback = !restoreMapFocus && Boolean(message) && !battle;
+
+  return (
+    <div className="activity-layout activity-layout--ruins">
+      <div className="ruins-exploration">
+        <div className="ruins-floor">
+          <h2 id="ruins-floor">Floor 1</h2>
+          <p>Position {map.current.coordinates}</p>
+          {clearBonus ? (
+            <div id="ruins-clear-bonus">
+              <RuinsClearBonus bonus={clearBonus} />
+            </div>
+          ) : (
+            <p>
+              Explore every square and defeat every enemy to earn a completion
+              bonus.
+            </p>
+          )}
+        </div>
+        <RuinsMap
+          map={map}
+          revision={player.ruinsRevision}
+          restoreFocus={restoreMapFocus}
+          hasClearBonus={Boolean(clearBonus)}
+        />
+        <section
+          className="ruins-surroundings"
+          aria-labelledby="ruins-surroundings"
+        >
+          <h2 id="ruins-surroundings">Surroundings</h2>
+          <div
+            id="ruins-tile-feedback"
+            tabIndex={focusFeedback ? -1 : undefined}
+            data-result-focus={focusFeedback ? "" : undefined}
+          >
+            {message && <RuinsNotice message={message} discovery={discovery} />}
+            {atNextFloor ? (
+              <p className="callout callout--surface callout--discovery">
+                <strong>Floor 2 entrance discovered.</strong> The way down is
+                sealed.
+              </p>
+            ) : (
+              emptySquare &&
+              !message && (
+                <p className="ruins-empty">There’s nothing to do here.</p>
+              )
+            )}
+          </div>
+          {(atEntrance || atNextFloor) && (
+            <form
+              className="ruins-actions"
+              action="/game/ruins/action"
+              method="post"
+            >
+              <input
+                type="hidden"
+                name="revision"
+                value={player.ruinsRevision}
+              />
+              {atEntrance ? (
+                <button type="submit" name="action" value="exit">
+                  Return to Nexaris
+                </button>
+              ) : (
+                <button type="button" disabled>
+                  Descend to Floor 2
+                </button>
+              )}
+            </form>
+          )}
+          {battle && (
+            <BattleLog
+              report={battle}
+              playerName={player.name}
+              enemyName={battle.enemyName}
+              loot={battle.loot}
+              focusSummary
+            />
+          )}
+        </section>
+      </div>
+      <RuinsControls player={player} expedition={expedition} />
+    </div>
+  );
+}
+
+export function RuinsPage({
+  player,
+  expedition,
+  message,
+  discovery,
+}: {
+  player: Explorer;
+  expedition?: Expedition;
+  message?: string;
+  discovery: boolean;
+}) {
+  return (
+    <section aria-labelledby="ruins-heading">
+      <h1 id="ruins-heading">The Ruins</h1>
+      {expedition ? (
+        <RuinsExploration
+          player={player}
+          expedition={expedition}
+          message={message}
+          discovery={discovery}
+        />
+      ) : (
+        <RuinsEntrance
+          player={player}
+          message={message}
+          discovery={discovery}
+        />
+      )}
+    </section>
+  );
+}

@@ -4,7 +4,7 @@ Drevan is a text-driven browser RPG inspired by early-2000s web games such as Al
 
 > The old world is gone. The unknown awaits.
 
-The game uses Node.js, TypeScript, Express, and EJS for server-rendered pages, SQLite and Drizzle for persistence, and Sass for styling. Yarn manages dependencies and development commands.
+The game uses Node.js, TypeScript, Express, and React for server-rendered pages, SQLite and Drizzle for persistence, and Sass for styling. Yarn manages dependencies and development commands.
 
 Start with [Run Drevan locally](docs/development/getting-started.md) to install dependencies, initialize the local catalog, and make a test account. Use the [contributor workflow](docs/development/workflow.md) before submitting changes.
 

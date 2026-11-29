@@ -1,0 +1,41 @@
+export type RecoveryLink = {
+  href: "/" | "/game" | "/game#equipped" | "/game/users" | "/?view=register";
+  label: string;
+};
+
+export function ErrorPage({
+  status,
+  title,
+  message,
+  recoveryLink,
+  signedIn,
+}: {
+  status: number;
+  title: string;
+  message: string;
+  recoveryLink?: RecoveryLink;
+  signedIn: boolean;
+}) {
+  const link =
+    recoveryLink ??
+    (signedIn
+      ? { href: "/game", label: "Return to The Quarters" }
+      : { href: "/", label: "Return to the homepage" });
+
+  return (
+    <section aria-labelledby="error-heading">
+      <h1
+        id="error-heading"
+        tabIndex={-1}
+        data-result-focus=""
+        aria-describedby="error-message"
+      >
+        {status} · {title}
+      </h1>
+      <p id="error-message">{message}</p>
+      <p>
+        <a href={link.href}>{link.label}</a>
+      </p>
+    </section>
+  );
+}

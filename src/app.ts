@@ -1,6 +1,5 @@
 import express from "express";
 import path from "path";
-import expressLayouts from "express-ejs-layouts";
 import session from "express-session";
 import { getRuntimeConfig } from "./config/runtime";
 import { SqliteSessionStore, SESSION_MAX_AGE } from "./db/session-store";
@@ -9,10 +8,6 @@ import { loadUser } from "./middleware/auth";
 import { requireSameOrigin } from "./middleware/request-origin";
 import { handleError, handleNotFound } from "./middleware/errors";
 import indexRouter from "./routes/index";
-import { formatNumber } from "./utils/format-number";
-import { formatPlayerName } from "./utils/format-player-name";
-import { formatBattleModifiers } from "./presentation/battle";
-import { formatCharacterClass } from "./presentation/characters";
 
 export const app = express();
 const config = getRuntimeConfig();
@@ -42,19 +37,8 @@ const store = openSessionStore();
 app.locals.adminEnabled = config.adminEnabled;
 app.disable("x-powered-by");
 
-// View engine configuration
-app.set("view engine", "ejs");
-app.locals.formatNumber = formatNumber;
-app.locals.formatPlayerName = formatPlayerName;
-app.locals.formatBattleModifiers = formatBattleModifiers;
-app.locals.formatCharacterClass = formatCharacterClass;
-app.set("views", path.join(__dirname, "../src/views"));
-
-// Layout configuration
-app.use(expressLayouts);
-app.set("layout", "layouts/main");
-
 // Middleware
+app.use("/js", express.static(path.join(__dirname, "../dist/client")));
 app.use(express.static(path.join(__dirname, "../public")));
 app.use((_req, res, next) => {
   res.set("Cache-Control", "no-store");

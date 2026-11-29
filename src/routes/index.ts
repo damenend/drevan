@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import authRouter from "./auth";
+import authRouter, { renderAuthPage } from "./auth";
 import gameRouter from "./game";
 
 const router = Router();
@@ -8,10 +8,7 @@ const router = Router();
 // Public homepage
 router.get("/", (req, res) => {
   const registering = req.query.view === "register";
-  return res.render("index", {
-    title: registering ? "Create an account" : "Log in",
-    authView: registering ? "register" : "login",
-  });
+  return renderAuthPage(res, { mode: registering ? "register" : "login" });
 });
 
 // Application routes

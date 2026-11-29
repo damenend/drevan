@@ -12,26 +12,26 @@ Run commands from the repository root with the pinned Node version. [Package scr
 
 Run `yarn format` to apply Prettier and `yarn format:check` to check the same files without writing. Both commands use the installed version from Yarn and share [Prettier configuration](../../.prettierrc.json) and [ignore rules](../../.prettierignore) with VS Code. Prettier uses two spaces and LF line endings and adds a final newline. Keep formatting exclusions for generated and local files in `.prettierignore`.
 
-Format EJS by hand with two spaces, LF line endings, and a final newline. The [recommended EJS syntax extension](../../.vscode/extensions.json) adds highlighting in VS Code's HTML language mode. Prettier handles both format-on-save and **Format Document**, and its ignore rules skip EJS in the editor and in both Yarn commands. The workspace disables the built-in HTML formatter and EJS Beautify's formatter registration. Both the bundled and current CLI versions of js-beautify changed rendered whitespace around EJS trimming delimiters in a test fixture. The Prettier EJS plugin also failed on templates with conditionals inside opening tags.
+Open the repository root as a trusted workspace in VS Code or Bob and install the recommended Prettier and TypeScript extensions. Open `src/views/pages/game/FishingPage.tsx` and verify the status bar shows **TypeScript React**. Completion and hover should show the prop types on `ResourceMeter`. Save or use **Format Document** and compare with `yarn prettier --check src/views/pages/game/FishingPage.tsx`. The **Prettier** output channel should show the repository's `node_modules/prettier`, the same version as `yarn prettier --version`, and the repository configuration and ignore file.
 
-In VS Code, open the repository root as a trusted workspace after installing dependencies and the recommended Prettier and EJS syntax extensions. Run **Developer: Reload Window** after switching from the old EJS Beautify setup. To verify formatting, run `yarn format`, then explicitly format and save a TypeScript or Sass file and confirm the diff stays the same. The **Prettier** output channel should show the repository's `node_modules/prettier`, the same version as `yarn prettier --version`, and the repository configuration and ignore file. Open an EJS template and confirm the status bar shows **HTML** and highlights both tags and EJS expressions. Add a blank line between blocks, run **Format Document** (Option+Shift+F on macOS), and save. Confirm only the blank line changed, then undo the edit.
+For a new page, add a typed component under `src/views/pages/` and pass it to [`renderPage`](../../src/views/render.tsx) from its Express handler. Keep page-specific components alongside the page. Use `src/views/components/` when several pages share the same markup and prop contract. Use existing styles and native HTML links, buttons, and forms. Oxlint checks JSX keys and accessibility attributes in TSX. Run Chromium for keyboard and interaction checks.
 
-VS Code's HTML mode validates embedded CSS before EJS renders. The workspace disables that check so expressions such as the Ruins map's `grid-area` do not produce CSS syntax diagnostics. Standalone CSS and SCSS validation is enabled.
+Browser code lives in `src/client/` and uses DOM types without Node globals. `yarn dev` builds the browser files and then watches the server, browser modules, and Sass. Each client entry compiles to `dist/client/<name>.js` and is served at `/js/<name>.js`. Use explicit `.js` suffixes for relative browser imports. Page-specific modules are selected by the document renderer.
 
 ## Validate and build
 
 See the [testing guide](testing.md) for targeted commands, disposable fixtures, and release checks.
 
-| Command                         | What it does                                                                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `yarn format`                   | Formats supported repository files. Review the diff for unrelated edits.                                                        |
-| `yarn format:check`             | Checks formatting for the same files without writing.                                                                           |
-| `yarn check`                    | Runs formatting checks, Oxlint, TypeScript checks, and tests.                                                                   |
-| `yarn test` / `yarn test:watch` | Runs tests once or reruns them as files change.                                                                                 |
-| `yarn test:a11y`                | Runs separate Chromium and axe checks for UI changes. Follow the [browser setup and manual checks](../design/accessibility.md). |
-| `yarn sass:build`               | Rebuilds tracked CSS and its source map. Include both when changing Sass.                                                       |
-| `yarn build`                    | Compiles TypeScript to `dist/` and rebuilds Sass.                                                                               |
-| `yarn start`                    | Runs `dist/app.js` after a build. Keep `src/views/` and `public/` available.                                                    |
+| Command                         | What it does                                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn format`                   | Formats supported repository files. Review the diff for unrelated edits.                                                                          |
+| `yarn format:check`             | Checks formatting for the same files without writing.                                                                                             |
+| `yarn check`                    | Runs formatting checks, Oxlint, TypeScript checks, and tests.                                                                                     |
+| `yarn test` / `yarn test:watch` | Runs tests once or reruns them as files change.                                                                                                   |
+| `yarn test:a11y`                | Builds browser modules and runs Chromium and axe checks for UI changes. Follow the [browser setup and manual checks](../design/accessibility.md). |
+| `yarn sass:build`               | Rebuilds tracked CSS and its source map. Include both when changing Sass.                                                                         |
+| `yarn build`                    | Clears generated `dist/`, compiles server and browser modules, and rebuilds Sass.                                                                 |
+| `yarn start`                    | Runs `dist/app.js` after a build. Keep `dist/` and `public/` available.                                                                           |
 
 ## Git hooks and commits
 

@@ -291,7 +291,10 @@ test("homepage renders only the requested authentication form", async () => {
   assert.match(signup.html, /href="\/\?view=register" aria-current="page"/);
   assert.match(signup.html, /action="\/signup"/);
   assert.doesNotMatch(signup.html, /action="\/login"/);
-  assert.match(signup.html, /value="male"[^>]* checked/);
+  assert.match(
+    signup.html,
+    /<input\b(?=[^>]*\svalue="male")(?=[^>]*\schecked(?:="")?(?=\s|\/?>))[^>]*>/,
+  );
 });
 
 test("signup errors restore safe values and identify the affected field", async () => {
@@ -307,7 +310,10 @@ test("signup errors restore safe values and identify the affected field", async 
     /id="signup-passwordConfirmation"[^>]*aria-invalid="true"/,
   );
   assert.match(signup.html, /Passwords must match/);
-  assert.match(signup.html, /value="female"[^>]* checked/);
+  assert.match(
+    signup.html,
+    /<input\b(?=[^>]*\svalue="female")(?=[^>]*\schecked(?:="")?(?=\s|\/?>))[^>]*>/,
+  );
   assert.ok(signup.html.includes(`value="${account.name}"`));
   assert.ok(signup.html.includes(`value="${account.email}"`));
   assert.ok(!signup.html.includes(account.password));
@@ -355,8 +361,21 @@ test("signup rolls back the account when starter supplies cannot be saved", asyn
 
 test("Nexaris links to each location using its display name", async () => {
   const headers = { cookie };
-  const nexaris = await request("/game/nexaris", { headers });
+  const message = "<b>Expedition feedback</b>";
+  const nexaris = await request(
+    `/game/nexaris?message=${encodeURIComponent(message)}`,
+    { headers },
+  );
   assert.equal(nexaris.status, 200);
+  assert.equal(nexaris.headers.get("cache-control"), "no-store");
+  assert.match(nexaris.headers.get("content-type") ?? "", /^text\/html\b/);
+  assert.match(nexaris.html, /^<!doctype html>/i);
+  assert.equal(nexaris.html.match(/<!doctype html>/gi)?.length, 1);
+  assert.equal(nexaris.html.match(/<main\b/g)?.length, 1);
+  assert.match(nexaris.html, /href="\/game\/nexaris" aria-current="page"/);
+  assert.match(nexaris.html, /<a href="\/game\/admin">Admin<\/a>/);
+  assert.match(nexaris.html, /&lt;b&gt;Expedition feedback&lt;\/b&gt;/);
+  assert.ok(!nexaris.html.includes(message));
 
   for (const [route, name] of [
     ["/game", "The Quarters"],
@@ -506,7 +525,7 @@ test("Admin edits Speed but leaves the class read-only", async () => {
   assert.match(admin.html, /Attack Power: <strong>12<\/strong>/);
   assert.match(
     admin.html,
-    /name="stats\[speed\]" value="5" min="0" step="1" required/,
+    /<input\b(?=[^>]*\sname="stats\[speed\]")(?=[^>]*\svalue="5")(?=[^>]*\smin="0")(?=[^>]*\sstep="1")(?=[^>]*\srequired(?:="")?(?=\s|\/?>))[^>]*>/,
   );
   assert.doesNotMatch(admin.html, /name="stats\[characterClass\]"/);
 
@@ -514,7 +533,10 @@ test("Admin edits Speed but leaves the class read-only", async () => {
   assert.equal(saved.headers.get("location"), "/game/admin?message=success");
   const updated = await request("/game/admin", { headers });
   assert.match(updated.html, /Attack Power: <strong>12<\/strong>/);
-  assert.match(updated.html, /name="stats\[speed\]" value="9"/);
+  assert.match(
+    updated.html,
+    /<input\b(?=[^>]*\sname="stats\[speed\]")(?=[^>]*\svalue="9")[^>]*>/,
+  );
 });
 
 test("The Conclave validates level and permits class changes", async () => {
@@ -530,7 +552,10 @@ test("The Conclave validates level and permits class changes", async () => {
   sqlite.exec("UPDATE users SET exp = 6300");
   const available = await request("/game/conclave", { headers });
   assert.match(available.html, /name="characterClass"/);
-  assert.match(available.html, /value="vanguard" required/);
+  assert.match(
+    available.html,
+    /<input\b(?=[^>]*\svalue="vanguard")(?=[^>]*\srequired(?:="")?(?=\s|\/?>))[^>]*>/,
+  );
   assert.match(available.html, />Vanguard</);
   assert.match(available.html, />Ranger</);
   assert.match(available.html, />Arcanist</);
@@ -929,7 +954,10 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
   const originalInventory = ownedItems();
   sqlite.exec(`UPDATE users SET gold = ${Number.MAX_SAFE_INTEGER}`);
   const atGoldLimit = await request("/game/store", { headers: { cookie } });
-  assert.match(atGoldLimit.html, /disabled>Sell all for 57 gold<\/button>/);
+  assert.match(
+    atGoldLimit.html,
+    /disabled(?:="")?>Sell all for 57 gold<\/button>/,
+  );
   assert.match(
     atGoldLimit.html,
     /id="sell-all-limit">This sale would exceed the supported gold limit/,
@@ -959,7 +987,7 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
   });
   assert.match(
     empty.html,
-    /data-result-focus>You have nothing available to sell here/,
+    /data-result-focus(?:="")?>You have nothing available to sell here/,
   );
   assert.doesNotMatch(empty.html, /action="\/game\/store\/sell-all"/);
 });
@@ -1266,7 +1294,7 @@ test("Revival Potions revive defeated players once and preserve normal healing",
   const revivalLocation = revival.headers.get("location");
   assert.ok(revivalLocation);
   const revived = await request(revivalLocation, { headers: { cookie } });
-  assert.match(revived.html, /data-result-focus>Revived with 1 HP\./);
+  assert.match(revived.html, /data-result-focus(?:="")?>Revived with 1 HP\./);
   assert.equal(player().hp, 1);
   assert.deepEqual(ownedItems(), [
     { item_id: 1, quantity: 1 },
@@ -1604,9 +1632,9 @@ test("only one request spends the last fishing cast and awards a catch", async (
     );
     assert.match(
       html,
-      /<button class="button--full" type="submit" disabled>Cast line<\/button>/,
+      /<button class="button--full" type="submit" disabled(?:="")?>Cast line<\/button>/,
     );
-    assert.match(html, /You've used all your casts for today/);
+    assert.match(html, /You(?:'|&#x27;)ve used all your casts for today/);
   }
   assert.deepEqual(ownedItems(), [{ item_id: 3, quantity: 1 }]);
   assert.equal(player().fishing_casts_used, 50);
@@ -1649,7 +1677,10 @@ test("Cast net spends the remaining casts once and totals all outcomes", async (
   assert.match(html, /<li>Murkfin x 1<\/li>/);
   assert.match(html, /Released 1 × Murkfin/);
   assert.match(html, /1 empty cast/);
-  assert.match(html, /disabled>Cast net<\/button>/);
+  assert.match(
+    html,
+    /<button\b[^>]*\sdisabled(?:="")?(?=\s|>)[^>]*>Cast net<\/button>/,
+  );
   assert.equal(player().fishing_casts_used, DAILY_CAST_LIMIT);
   assert.deepEqual(ownedItems(), [
     { item_id: 3, quantity: Number.MAX_SAFE_INTEGER },
@@ -1785,14 +1816,14 @@ test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit
   assert.match(start.html, /Position \(0, 0\)/);
   assert.match(
     start.html,
-    /class="ruins-map" data-ruins-map data-position="0" data-size="7" action=/,
+    /class="ruins-map" data-ruins-map(?:="")? data-position="0" data-size="7"[^>]* action="\/game\/ruins\/action"/,
   );
   assert.match(
     start.html,
-    /data-player-tile role="img" aria-label="Your position \(0, 0\), entrance and exit"/,
+    /data-player-tile(?:="")? role="img" aria-label="Your position \(0, 0\), entrance and exit"/,
   );
-  assert.match(start.html, /src="\/js\/ruins-map\.js" defer/);
-  assert.match(start.html, /aria-label="Move east to \(1, 0\)">·</);
+  assert.match(start.html, /<script type="module" src="\/js\/ruins-map\.js"/);
+  assert.match(start.html, /aria-label="Move east to \(1, 0\)"[^>]*>·</);
   assert.doesNotMatch(
     start.html,
     /gold discovery|item discovery|gold-cache|potion-cache|ruins-tile--gold|ruins-tile--item|loose slab|cracked supply case/i,
@@ -2451,7 +2482,7 @@ test("Ruins use normal healing and attribute allocation without moving", async (
   const before = await viewRuins();
   assert.match(
     before.html,
-    /Quantity: 2[\s\S]*aria-label="Use Lesser Potion">Use/,
+    /Quantity: 2[\s\S]*aria-label="Use Lesser Potion"[^>]*>Use/,
   );
   assert.match(before.html, /max="25" value="20"/);
   assert.match(before.html, /Unspent attribute points<\/dt>\s*<dd>1<\/dd>/);
@@ -2501,19 +2532,19 @@ test("Ruins marks the sealed Floor 2 entrance and shows descent only on the stai
   assert.match(discovered, /Floor 2 entrance discovered/);
   assert.match(
     discovered,
-    /ruins-tile--explored ruins-tile--stairs ruins-tile--player" data-player-tile role="img" aria-label="Your position \(2, 0\), Floor 2 entrance"[^>]*>P2</,
+    /ruins-tile--explored ruins-tile--stairs ruins-tile--player" data-player-tile(?:="")? role="img" aria-label="Your position \(2, 0\), Floor 2 entrance"[^>]*>P2</,
   );
   assert.match(discovered, /id="ruins-floor">Floor 1</);
   assert.match(
     discovered,
-    /<button type="button" disabled>Descend to Floor 2<\/button>/,
+    /<button type="button" disabled(?:="")?>Descend to Floor 2<\/button>/,
   );
 
   await explore("move", 1);
   const nearby = (await viewRuins()).html;
   assert.match(
     nearby,
-    /aria-label="Move east to \(2, 0\), Floor 2 entrance">2</,
+    /aria-label="Move east to \(2, 0\), Floor 2 entrance"[^>]*>2</,
   );
   assert.doesNotMatch(nearby, /Descend to Floor 2/);
 });
@@ -2654,12 +2685,12 @@ test("rendered pages expose a primary heading, main landmark, and skip target", 
 
 test("Emporium gives explicit result feedback for purchase and empty selection", async () => {
   const empty = await followAction(await post("/game/store", { items: {} }));
-  assert.match(empty.html, /data-result-focus>Enter a whole quantity/);
+  assert.match(empty.html, /data-result-focus(?:="")?>Enter a whole quantity/);
 
   const purchased = await followAction(
     await post("/game/store", { items: { "item-1": 1 } }),
   );
-  assert.match(purchased.html, /data-result-focus>Purchase complete\./);
+  assert.match(purchased.html, /data-result-focus(?:="")?>Purchase complete\./);
   assert.deepEqual(ownedItems(), [{ item_id: 1, quantity: 1 }]);
 });
 
@@ -2743,11 +2774,13 @@ test("signup rejects invalid addresses and duplicate normalized emails without g
     .get();
   const invalid = await post(
     "/signup",
-    { ...account, name: "Invalid Player", email: "invalid-email" },
+    { ...account, name: "Invalid Player", email: 'invalid"<b>' },
     "",
   );
   assert.equal(invalid.status, 400);
   assert.match(invalid.html, /Enter a valid email address/);
+  assert.match(invalid.html, /value="invalid&quot;&lt;b&gt;"/);
+  assert.doesNotMatch(invalid.html, /invalid"<b>/);
   const duplicate = await post(
     "/signup",
     {

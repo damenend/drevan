@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import { db } from "../db";
 import { effectiveMaxHp, users } from "../db/schema";
 
-type AuthenticatedPlayer = NonNullable<ReturnType<typeof findPlayer>>;
+export type AuthenticatedPlayer = NonNullable<ReturnType<typeof findPlayer>>;
 type PlayerLocals = { user?: AuthenticatedPlayer | null };
 type PlayerResponse = Response<unknown, PlayerLocals>;
 

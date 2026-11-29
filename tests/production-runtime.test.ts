@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { createServer } from "node:net";
 import type { AddressInfo } from "node:net";
@@ -15,7 +15,6 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
 const root = path.resolve(__dirname, "..");
-const appFile = path.join(root, "src/app.ts");
 const tsx = pathToFileURL(require.resolve("tsx")).href;
 const player = {
   name: "Alpha Adventurer",
@@ -34,8 +33,8 @@ async function findLoopbackPort() {
   return port;
 }
 
-function startApplication(env: NodeJS.ProcessEnv) {
-  return spawn(process.execPath, ["--import", tsx, appFile], {
+function startApplication(appArgs: string[], env: NodeJS.ProcessEnv) {
+  return spawn(process.execPath, appArgs, {
     cwd: env.DOTENV_CONFIG_PATH && path.dirname(env.DOTENV_CONFIG_PATH),
     env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -95,6 +94,18 @@ test("production binds to loopback and preserves an isolated character and sessi
     rmSync(directory, { recursive: true, force: true });
   });
 
+  let appArgs = ["--import", tsx, path.join(root, "src/app.ts")];
+  if (process.env.DREVAN_TEST_COMPILED === "1") {
+    // Exercise deployment output in a directory without source modules.
+    cpSync(path.join(root, "dist"), path.join(directory, "dist"), {
+      recursive: true,
+    });
+    for (const folder of ["public", "node_modules"]) {
+      symlinkSync(path.join(root, folder), path.join(directory, folder), "dir");
+    }
+    appArgs = [path.join(directory, "dist/app.js")];
+  }
+
   const port = await findLoopbackPort();
   const env = {
     ...process.env,
@@ -106,6 +117,8 @@ test("production binds to loopback and preserves an isolated character and sessi
     SESSION_SECRET: "disposable-production-session-secret",
     ENABLE_DEV_ADMIN: "true",
     DOTENV_CONFIG_PATH: path.join(directory, ".env"),
+    // The source-mode child starts outside the repository.
+    TSX_TSCONFIG_PATH: path.join(root, "tsconfig.json"),
   };
   const base = `http://127.0.0.1:${port}`;
   const publicOrigin = "https://drevan.example.test";
@@ -157,7 +170,7 @@ test("production binds to loopback and preserves an isolated character and sessi
       /Could not initialize SESSION_DB_PATH/,
     ],
   ] as const) {
-    const result = spawnSync(process.execPath, ["--import", tsx, appFile], {
+    const result = spawnSync(process.execPath, appArgs, {
       cwd: directory,
       env: { ...env, ...overrides },
       encoding: "utf8",
@@ -226,16 +239,32 @@ test("production binds to loopback and preserves an isolated character and sessi
     });
   }
 
-  child = startApplication(env);
+  child = startApplication(appArgs, env);
   await waitForListening(child, base);
-  assert.equal((await request("/", { https: false })).status, 200);
+  const home = await request("/", { https: false });
+  assert.equal(home.status, 200);
+  assert.match(home.html, /<title>Log in \| Drevan<\/title>/);
+  assert.match(home.html, /<form action="\/login" method="POST">/);
+  if (process.env.DREVAN_TEST_COMPILED === "1") {
+    for (const name of ["page-accessibility", "ruins-map", "signup", "store"]) {
+      const asset = await request(`/js/${name}.js`);
+      assert.equal(asset.status, 200, name);
+      assert.match(
+        asset.headers.get("content-type") ?? "",
+        /^(?:text|application)\/javascript\b/,
+      );
+    }
+  }
   const denied = await request("/signup", {
     body: player,
     https: false,
     origin: base,
   });
-  assert.equal(denied.status, 403);
+  assert.equal(denied.status, 403, denied.html);
   assert.equal(denied.headers.get("set-cookie"), null);
+  assert.match(denied.html, /<title>Access denied \| Drevan<\/title>/);
+  assert.match(denied.html, /<a href="\/">Return to the homepage<\/a>/);
+  assert.doesNotMatch(denied.html, /Log out/);
   assert.deepEqual(game.prepare("SELECT count(*) AS count FROM users").get(), {
     count: 0,
   });
@@ -276,6 +305,17 @@ test("production binds to loopback and preserves an isolated character and sessi
   assert.equal(quarters.status, 200);
   assert.equal(quarters.headers.get("cache-control"), "no-store");
   assert.doesNotMatch(quarters.html, /\/game\/admin/);
+  for (const [route, title] of [
+    ["/game/nexaris", "Nexaris"],
+    ["/game/fishing", "The Driftwater"],
+  ]) {
+    const page = await request(route, { cookie });
+    assert.equal(page.status, 200, route);
+    assert.equal(page.headers.get("cache-control"), "no-store");
+    assert.match(page.headers.get("content-type") ?? "", /^text\/html\b/);
+    assert.ok(page.html.includes(`<title>${title} | Drevan</title>`));
+    assert.doesNotMatch(page.html, /\/game\/admin/);
+  }
   assert.equal((await request("/game/admin", { cookie })).status, 403);
   assert.equal(
     (await request("/game/admin", { cookie, body: { stats: { gold: 0 } } }))
@@ -378,7 +418,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   await stopApplication(child);
   refreshCatalog();
   assert.equal(game.prepare("PRAGMA foreign_key_check").all().length, 0);
-  child = startApplication(env);
+  child = startApplication(appArgs, env);
   await waitForListening(child, base);
   assert.deepEqual(readPlayer.get(player.email), beforeRestart);
   assert.deepEqual(
@@ -427,7 +467,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   );
 
   await stopApplication(child);
-  child = startApplication(env);
+  child = startApplication(appArgs, env);
   await waitForListening(child, base);
   assert.equal(
     sessions.prepare("SELECT count(*) FROM sessions").pluck().get(),

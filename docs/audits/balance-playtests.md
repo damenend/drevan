@@ -163,7 +163,7 @@ HP left on wins. That matters for the cost of repeated training.
 The CSV includes average training reward, Sanctum cost, and net gold per
 fight for training dummies in the enemy slot. The calculation uses the
 [training reward](../../src/services/training.ts) of 10 gold per dummy level
-on a win and the [Sanctum rate](../../src/routes/game/hospital.ts) of one gold
+on a win and the [Sanctum rate](https://github.com/damenend/drevan/blob/0a0398d3f59c6668d5762b5b0fd42576229021c0/src/routes/game/hospital.ts) of one gold
 per missing HP after every fight. A loss pays zero gold and healing from
 zero HP costs the build's full max HP. Each run starts at full HP and
 assumes the player can afford to heal. This measures gold per fight.

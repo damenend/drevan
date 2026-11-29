@@ -12,7 +12,7 @@ export const inventoryCategories = {
   other: "Other",
 } as const;
 
-type ItemCategory = keyof typeof inventoryCategories;
+export type ItemCategory = keyof typeof inventoryCategories;
 
 /** Resolves the requested category against the filters available on this page. */
 export function getInventoryCategory(

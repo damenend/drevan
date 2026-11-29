@@ -27,7 +27,6 @@
   // ============================================================
 
   "files.associations": {
-    "*.ejs": "html",
     ".env.example": "dotenv",
     ".env.*": "dotenv",
     "*.service": "ini"
@@ -50,20 +49,6 @@
 
   "css.validate": true,
   "scss.validate": true,
-
-  // ============================================================
-  // EJS TEMPLATES
-  // ============================================================
-
-  // The EJS grammar injects highlighting into HTML. Prettier skips *.ejs.
-  "[html]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
-  },
-
-  "html.format.enable": false,
-  // EJS expressions in style attributes are resolved before the browser sees them.
-  "html.validate.styles": false,
-  "js-beautify.formatting": false,
 
   // ============================================================
   // SEARCH EXCLUSIONS
