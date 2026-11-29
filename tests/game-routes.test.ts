@@ -1884,10 +1884,10 @@ test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit
   const summaryPage = await request("/game/ruins/summary", {
     headers: { cookie },
   });
-  assert.match(summaryPage.html, /Expedition complete/);
+  assert.match(summaryPage.html, /Returned to Nexaris/);
   assert.match(summaryPage.html, /8 gold/);
   assert.match(summaryPage.html, /Lesser Potion/);
-  assert.match(summaryPage.html, /Tiles explored[\s\S]*3 \/ 47/);
+  assert.match(summaryPage.html, /Tiles explored[\s\S]*4 \/ 49/);
   assert.match(summaryPage.html, /Discoveries made[\s\S]*2/);
   assert.equal(expeditionSummary().goldAcquired, 8);
   assert.equal(expeditionSummary().discoveriesMade, 2);
@@ -2146,6 +2146,76 @@ test("entering an occupied Ruins tile fights and clears the enemy once", async (
   await explore("move", 2);
   await explore("move", 9);
   assert.equal(ruinsState().exp, 60);
+});
+
+test("the last unexplored square awards the completion bonus once", async () => {
+  await explore("enter");
+  const explored = Array.from({ length: 49 }, (_, tile) => tile).filter(
+    (tile) => tile !== 2,
+  );
+  sqlite
+    .prepare(
+      "UPDATE users SET ruins_tile = 1, ruins_explored_tiles = ?, ruins_enemies = '[]', ruins_discoveries = NULL",
+    )
+    .run(JSON.stringify(explored));
+  assert.equal(expeditionStats().clearBonus, undefined);
+
+  const revision = ruinsState().ruins_revision;
+  await Promise.all([
+    explore("move", 2, revision),
+    explore("move", 2, revision),
+  ]);
+  assert.match(
+    (await viewRuins()).html,
+    /Floor 1 cleared[\s\S]*50 gold, 60 XP, 1 × Lesser Potion/,
+  );
+
+  for (const tile of [1, 2, 1, 0]) await explore("move", tile);
+  await explore("exit");
+  const summary = expeditionSummary();
+  assert.equal(player().gold, 150);
+  assert.equal(ruinsState().exp, 60);
+  assert.deepEqual(ownedItems(), [
+    { item_id: 1, quantity: 1 },
+    { item_id: 4, quantity: 1 },
+  ]);
+  assert.deepEqual(summary.itemsAcquired, [summary.clearBonus.potion]);
+  assert.equal(summary.goldAcquired, 50);
+  assert.equal(summary.xpGained, 60);
+  assert.equal(summary.levelsGained, 1);
+  assert.equal(summary.tilesExplored, 49);
+  const page = await request("/game/ruins/summary", { headers: { cookie } });
+  assert.match(page.html, /Expedition complete[\s\S]*Floor 1 cleared/);
+  await explore("enter");
+  assert.equal(expeditionStats().clearBonus, undefined);
+});
+
+test("full exploration still requires clearing the last enemy", async (t) => {
+  await explore("enter");
+  sqlite
+    .prepare(
+      `UPDATE users SET ruins_explored_tiles = ?, ruins_discoveries = NULL,
+        ruins_enemies = '[{"enemyId":"vault-scavenger","tile":7}]',
+        strength = 100, speed = 100, exp = 30`,
+    )
+    .run(JSON.stringify(Array.from({ length: 49 }, (_, tile) => tile)));
+  t.mock.method(Math, "random", () => 0.99);
+  await explore("move", 1);
+  await explore("move", 0);
+  assert.equal(expeditionStats().clearBonus, undefined);
+
+  await explore("move", 7);
+  const stats = expeditionStats();
+  assert.equal(stats.enemiesDefeated, 1);
+  assert.equal(stats.goldAcquired, 85);
+  assert.equal(stats.xpGained, 90);
+  assert.equal(stats.levelsGained, 1);
+  assert.equal(player().gold, 185);
+  assert.equal(ruinsState().exp, 120);
+  assert.match(
+    (await viewRuins()).html,
+    /Floor 1 cleared[\s\S]*Reward: 35 gold, 30 XP/,
+  );
 });
 
 function equipmentId(name: (typeof ruinsEquipment)[number]["name"]) {

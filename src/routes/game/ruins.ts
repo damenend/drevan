@@ -30,7 +30,7 @@ const router = Router();
 
 const summaryOutcomes = {
   exit: {
-    heading: "Expedition complete",
+    heading: "Returned to Nexaris",
     text: "You emerge from the Ruins, carrying the spoils of your journey.",
   },
   recall: {
@@ -54,11 +54,16 @@ router.get("/summary", (_req, res) => {
     .from(users)
     .where(eq(users.id, id))
     .get();
-  if (!row?.summary) return res.redirect(303, "/game/ruins");
+  const summary = row?.summary;
+  if (!summary) return res.redirect(303, "/game/ruins");
+  const outcome = summaryOutcomes[summary.outcome];
   return res.render("game/ruins-summary", {
     title: "Expedition summary",
-    summary: row.summary,
-    outcome: summaryOutcomes[row.summary.outcome],
+    summary,
+    outcome:
+      summary.outcome === "exit" && summary.clearBonus
+        ? { ...outcome, heading: "Expedition complete" }
+        : outcome,
   });
 });
 

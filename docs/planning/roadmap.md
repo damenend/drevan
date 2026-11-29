@@ -57,6 +57,7 @@ These milestones preserve delivered history and remain dependencies for later wo
 
 - **Status.** Complete.
 - Floor 1 has persistent fog of war, randomized finite enemy populations, mandatory fights, discoveries, walkout, Recall, and durable expedition summaries. Victories permanently clear generated enemies for that expedition.
+- Exploring every square and defeating every enemy earns a [completion bonus](../gameplay/ruins.md#completion-bonus) once per expedition.
 
 ### 6a. Adopt split Floor 1 cache claims (Medium)
 

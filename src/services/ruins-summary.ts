@@ -1,17 +1,18 @@
 import type { RuinsBattle } from "./ruins";
 import { getProgression } from "./progression";
-import {
-  RECALL_BEACON,
-  RUINS_ENTRANCE,
-  RUINS_NEXT_FLOOR,
-  RUINS_SIZE,
-} from "./ruins-map";
+import { RECALL_BEACON, RUINS_ENTRANCE, RUINS_SIZE } from "./ruins-map";
 
 export type RuinsSummaryItem = {
   id: number;
   name: string;
   image: string | null;
   quantity: number;
+};
+
+export type RuinsClearBonus = {
+  gold: number;
+  xp: number;
+  potion?: RuinsSummaryItem;
 };
 
 export type RuinsExpeditionStats = {
@@ -24,6 +25,7 @@ export type RuinsExpeditionStats = {
   discoveriesMade: number;
   hpLost: number;
   consumablesUsed: RuinsSummaryItem[];
+  clearBonus?: RuinsClearBonus;
 };
 
 export type RuinsExpeditionOutcome = "exit" | "recall" | "defeat" | "draw";
@@ -37,7 +39,7 @@ export type RuinsExpeditionSummary = RuinsExpeditionStats & {
   terminalBattle?: RuinsBattle;
 };
 
-export const RUINS_EXPLORABLE_TILES = RUINS_SIZE ** 2 - 2;
+export const RUINS_EXPLORABLE_TILES = RUINS_SIZE ** 2;
 
 export function emptyRuinsStats(): RuinsExpeditionStats {
   return {
@@ -76,14 +78,9 @@ export function levelsGained(startingXp: number, xpGained: number) {
   );
 }
 
-/** Counts unique Floor 1 exploration tiles, excluding entrance and sealed stairs. */
+/** Counts unique Floor 1 squares, including the entrance explored on entry. */
 export function countExploredRuinsTiles(tiles: number[] | null) {
-  return Math.max(
-    0,
-    new Set(tiles ?? []).size -
-      Number(tiles?.includes(RUINS_ENTRANCE) ?? false) -
-      Number(tiles?.includes(RUINS_NEXT_FLOOR) ?? false),
-  );
+  return new Set([RUINS_ENTRANCE, ...(tiles ?? [])]).size;
 }
 
 export const recallBeaconSummaryItem = (id: number, image: string | null) => ({

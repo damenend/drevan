@@ -11,9 +11,15 @@ The Ruins is Drevan’s first playable dungeon. Players leave Nexaris, explore a
 
 A victory awards gold, XP, and any loot that reaches inventory, saves remaining HP, and leaves the player on the same square. The battle report appears once in The Ruins. Defeat and draw save remaining HP and rewards from earlier actions, award nothing for that fight, and conclude the expedition with its summary and final battle log. A player at zero HP must recover before entering again.
 
+## Completion bonus
+
+Explore all 49 squares and defeat every enemy on Floor 1 to earn one Lesser Potion, 50 gold, and 60 XP. The entrance counts on entry, and you must visit the sealed stairs. Claiming caches is optional.
+
+The bonus is awarded once per expedition, on the move that satisfies both conditions. The floor stays open for movement, and you can leave by walking out or using Recall. The map shows the bonus and the expedition summary includes it in the reward totals. Gold and XP are limited by available balance capacity. A full potion stack or missing catalog item skips the potion.
+
 ## Expedition summary
 
-Walking out, Recall, defeat, and a combat draw each finalize a durable expedition summary. The summary records successfully awarded gold, XP, and grouped items; levels crossed by that XP; encounters and victories; claimed discoveries; unique explored tiles; cumulative actual HP lost; successful consumable use; and final HP. Recall is included in consumption even though the permanent Beacon remains in inventory. Floor 1's exploration denominator is 47: the entrance and sealed stairs are excluded from both the explored count and total.
+Walking out, Recall, defeat, and a combat draw each finalize a durable expedition summary. The summary records successfully awarded gold, XP, and grouped items; levels crossed by that XP; encounters and victories; claimed discoveries; unique explored tiles; cumulative actual HP lost; successful consumable use; and final HP. Recall is included in consumption even though the permanent Beacon remains in inventory. New Floor 1 summaries count all 49 squares. Earlier summaries retain their recorded exploration totals.
 
 Counters describe events rather than the difference between starting and ending inventory or HP. Healing therefore does not reduce HP lost, and acquiring then consuming an item reports both events. Failed awards, blocked item use, revisited tiles, rejected actions, and stale revisions do not increment counters.
 

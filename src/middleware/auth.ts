@@ -56,6 +56,7 @@ function findPlayer(userId: number) {
       ruinsDiscoveries: users.ruinsDiscoveries,
       ruinsEnemies: users.ruinsEnemies,
       ruinsExploredTiles: users.ruinsExploredTiles,
+      ruinsStats: users.ruinsStats,
       recallDate: users.recallDate,
     })
     .from(users)

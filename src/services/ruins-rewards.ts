@@ -1,5 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import type { db } from "../db";
+import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import { items, type users } from "../db/schema";
 import { formatNumber } from "../utils/format-number";
 import { getGameDate } from "../utils/game-date";
@@ -10,6 +11,7 @@ import {
   getRuinsDiscovery,
 } from "./ruins-discoveries";
 import { rollRuinsLoot, type RuinsEnemyId } from "./ruins-loot";
+import type { RuinsClearBonus } from "./ruins-summary";
 
 type RewardDatabase = Pick<typeof db, "select" | "insert">;
 type GoldCacheState = Pick<
@@ -53,7 +55,7 @@ function awardGoldCache(player: GoldCacheState, amount: number): CacheAward {
   };
 }
 
-function awardItemCache(
+function awardNamedItem(
   database: RewardDatabase,
   userId: number,
   definition: { item: string; quantity: number },
@@ -101,7 +103,7 @@ export function claimRuinsDiscovery(
   const award =
     definition.kind === "gold"
       ? awardGoldCache(player, definition.amount)
-      : awardItemCache(database, player.id, definition);
+      : awardNamedItem(database, player.id, definition);
   const message = `${definition.description} ${award.message}`;
   if (!award.granted) return { message };
 
@@ -115,6 +117,21 @@ export function claimRuinsDiscovery(
     },
     awardedGold: award.awardedGold,
     awardedItem: award.awardedItem,
+  };
+}
+
+/** Awards the Floor 1 bonus using the balances and inventory after the move. */
+export function grantRuinsClearBonus(
+  database: RewardDatabase,
+  player: Pick<typeof users.$inferSelect, "id" | "gold" | "exp">,
+): RuinsClearBonus {
+  return {
+    gold: Math.min(50, Math.max(0, Number.MAX_SAFE_INTEGER - player.gold)),
+    xp: Math.min(60, Math.max(0, Number.MAX_SAFE_INTEGER - player.exp)),
+    potion: awardNamedItem(database, player.id, {
+      item: LESSER_POTION,
+      quantity: 1,
+    }).awardedItem,
   };
 }
 

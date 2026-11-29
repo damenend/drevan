@@ -14,7 +14,11 @@ import {
   RUINS_ENTRANCE,
   type RuinsEnemy,
 } from "./ruins-map";
-import { claimRuinsDiscovery, grantRuinsLoot } from "./ruins-rewards";
+import {
+  claimRuinsDiscovery,
+  grantRuinsClearBonus,
+  grantRuinsLoot,
+} from "./ruins-rewards";
 import {
   addSummaryItem,
   countExploredRuinsTiles,
@@ -322,11 +326,37 @@ export function actInRuins(
         changes.ruinsEnemies ??= legacyEnemies;
         changes.ruinsExploredTiles ??= expeditionPlayer.ruinsExploredTiles;
       }
+      const stats =
+        changes.ruinsStats ?? expeditionPlayer.ruinsStats ?? emptyRuinsStats();
+      const tilesExplored = countExploredRuinsTiles(
+        changes.ruinsExploredTiles ?? expeditionPlayer.ruinsExploredTiles,
+      );
+      const remainingEnemies =
+        changes.ruinsEnemies ?? expeditionPlayer.ruinsEnemies;
+      if (
+        action.kind === "move" &&
+        !result.left &&
+        !stats.clearBonus &&
+        remainingEnemies?.length === 0 &&
+        tilesExplored === RUINS_EXPLORABLE_TILES
+      ) {
+        const gold = changes.gold ?? player.gold;
+        const exp = changes.exp ?? player.exp;
+        const clearBonus = grantRuinsClearBonus(tx, { id: userId, gold, exp });
+        changes.gold = gold + clearBonus.gold;
+        changes.exp = exp + clearBonus.xp;
+        changes.ruinsStats = {
+          ...stats,
+          clearBonus,
+          goldAcquired: stats.goldAcquired + clearBonus.gold,
+          xpGained: stats.xpGained + clearBonus.xp,
+          levelsGained: stats.levelsGained + levelsGained(exp, clearBonus.xp),
+          itemsAcquired: clearBonus.potion
+            ? addSummaryItem(stats.itemsAcquired, clearBonus.potion)
+            : stats.itemsAcquired,
+        };
+      }
       if (result.left) {
-        const stats =
-          changes.ruinsStats ??
-          expeditionPlayer.ruinsStats ??
-          emptyRuinsStats();
         const outcome: RuinsExpeditionOutcome =
           action.kind === "recall"
             ? "recall"
@@ -343,9 +373,7 @@ export function actInRuins(
         changes.ruinsSummary = {
           ...stats,
           outcome,
-          tilesExplored: countExploredRuinsTiles(
-            changes.ruinsExploredTiles ?? expeditionPlayer.ruinsExploredTiles,
-          ),
+          tilesExplored,
           totalTiles: RUINS_EXPLORABLE_TILES,
           remainingHp: finalHp,
           maximumHp: getMaximumHp(attributes.fortitude),

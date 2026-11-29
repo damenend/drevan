@@ -1,0 +1,11 @@
+<p class="callout callout--accent">
+  <strong>Floor 1 cleared.</strong>
+  <% const rewards = [
+    bonus.gold && `${formatNumber(bonus.gold)} gold`,
+    bonus.xp && `${formatNumber(bonus.xp)} XP`,
+    bonus.potion && `${formatNumber(bonus.potion.quantity)} × ${bonus.potion.name}`,
+  ].filter(Boolean); %>
+  <% if (rewards.length) { %>
+  Completion bonus earned: <%= rewards.join(", ") %>.
+  <% } %>
+</p>

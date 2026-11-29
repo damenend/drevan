@@ -29,6 +29,13 @@
       <div class="ruins-floor">
         <h2 id="ruins-floor">Floor 1</h2>
         <p>Position (<%= position % size %>, <%= Math.floor(position / size) %>)</p>
+        <% if (user.ruinsStats?.clearBonus) { %>
+        <div id="ruins-clear-bonus">
+          <%- include("../partials/ruins-clear-bonus", { bonus: user.ruinsStats.clearBonus }) %>
+        </div>
+        <% } else { %>
+        <p>Explore every square and defeat every enemy to earn a completion bonus.</p>
+        <% } %>
       </div>
 
       <div class="ruins-navigation">
@@ -46,7 +53,7 @@
         <form class="ruins-map" data-ruins-map data-position="<%= position %>" data-size="<%= size %>"<% if (restoreMapFocus) { %> data-restore-focus<% } %> action="/game/ruins/action" method="post" aria-label="Move to an adjacent square">
           <input type="hidden" name="revision" value="<%= user.ruinsRevision %>">
           <input type="hidden" name="action" value="move">
-          <span class="<%= current.style %> ruins-tile--player" data-player-tile role="img" aria-label="Your position <%= current.coordinates %><%= current.description ? ', ' + current.description : '' %>" tabindex="0" style="grid-area: <%= Math.floor(position / size) + 1 %> / <%= position % size + 1 %>" aria-describedby="ruins-map-keys ruins-tile-feedback">P<%= current.symbol %></span>
+          <span class="<%= current.style %> ruins-tile--player" data-player-tile role="img" aria-label="Your position <%= current.coordinates %><%= current.description ? ', ' + current.description : '' %>" tabindex="0" style="grid-area: <%= Math.floor(position / size) + 1 %> / <%= position % size + 1 %>" aria-describedby="ruins-map-keys ruins-tile-feedback<% if (user.ruinsStats?.clearBonus) { %> ruins-clear-bonus<% } %>">P<%= current.symbol %></span>
           <% for (let tile = 0; tile < size ** 2; tile++) { %>
           <% if (tile === position) continue;
           const { coordinates, symbol, description, style } = tileDetails(tile);

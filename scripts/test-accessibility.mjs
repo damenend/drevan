@@ -457,11 +457,29 @@ try {
   await page.getByText("Restored 10 HP.", { exact: false }).waitFor();
   await page.locator('[data-position="9"]').waitFor();
 
+  applicationDatabase
+    .prepare("UPDATE users SET ruins_explored_tiles = ? WHERE id = 1")
+    .run(
+      JSON.stringify(
+        Array.from({ length: 49 }, (_, tile) => tile).filter(
+          (tile) => tile !== 10,
+        ),
+      ),
+    );
+  await page.locator('button[name="destination"][value="10"]').click();
+  await page.getByText("Floor 1 cleared.", { exact: true }).waitFor();
+  assert.match(
+    await playerTile.getAttribute("aria-describedby"),
+    /ruins-clear-bonus/,
+  );
+  await scan("expedition-clear");
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await scan("expedition-wide");
   await page.getByRole("button", { name: "Activate Recall Beacon" }).click();
   assert.match(page.url(), /\/game\/ruins\/summary$/);
   await page.getByRole("heading", { name: "Emergency extraction" }).waitFor();
+  await page.getByText("Floor 1 cleared.", { exact: true }).waitFor();
   assert.equal(
     await page.locator(":focus").getAttribute("data-result-focus"),
     "",

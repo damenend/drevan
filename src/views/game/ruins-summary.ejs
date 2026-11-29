@@ -15,6 +15,9 @@
 
   <section aria-labelledby="ruins-summary-rewards">
     <h2 id="ruins-summary-rewards">Rewards acquired</h2>
+    <% if (summary.clearBonus) { %>
+    <%- include("../partials/ruins-clear-bonus", { bonus: summary.clearBonus }) %>
+    <% } %>
     <p class="ruins-summary__rewards">
       <strong class="currency"><%= formatNumber(summary.goldAcquired) %> gold</strong>
       <span aria-hidden="true"> · </span>
