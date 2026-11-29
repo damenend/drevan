@@ -44,6 +44,19 @@ This baseline does not cover an actual phone, assistive technology, editor inter
 - The CI workflow passed `actionlint` 1.7.12 locally. Its Linux runner and dependency installation still need a GitHub-hosted run.
 - Gate 1 must be repeated on the selected release SHA. The [release guide](releases.md) links the publication and manual deployment steps. Editor, assistive technology and real-device checks remain manual.
 
+## Phase 6 candidate verification
+
+Local Gate 1 passed for `5d8e0f63869aae0f42b1d585b1f5799a6644af10` on November 29, 2026. The clean checkout used Node 26.13.1 and Yarn 4.18.1. The build and production startup reported `0.1.0-alpha.1` and that full SHA.
+
+| Area                          | Local evidence                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tooling and browser           | `yarn install --immutable`, `yarn build`, and `yarn check` passed, including all 102 tests. `yarn test:a11y` passed 51 scans and interaction checks on Chromium 159.0.8154.6 with axe-core 4.14.1. The suite covers keyboard focus, viewport reflow, native forms and the Driftwater pilot's recovery and no-replay behavior.      |
+| Rendering and account privacy | The compiled smoke check served the guest page and 11 signed-in pages. Each signed-in page had one doctype, one main landmark, and `Cache-Control: no-store`. The responses omitted the fixture email, password and password hash. The same run checked the guest guard, production Admin denial and the missing-profile response. |
+| Gameplay and persistence      | The compiled production test verified secure cookies with simulated forwarding, session rotation and recovery, isolated accounts, browser assets, and saved progress across a real process restart. Route tests covered inventory, progression, combat, fishing, and expeditions.                                                  |
+| Database and assets           | `yarn db:migrate` applied all 19 migrations to a disposable file. The real catalog seeded successfully, and SQLite integrity and foreign-key checks passed. The schema, migrations, seed, Sass and tracked CSS match the pre-refactor baseline.                                                                                    |
+
+This is local evidence for the named commit. Verify hosted Linux CI and rerun [Gate 1](../planning/roadmap.md#alpha-deployment-gates) on the selected release SHA if it differs. VS Code or Bob save formatting, native screen-reader behavior, real-device checks, and the live deployment gates remain open. The [release guide](releases.md) covers approval, publication, and the manual rollout.
+
 ## Pages and request contracts
 
 Each former EJS path is relative to `src/views` in the baseline. Successful GETs return 200 unless noted.
