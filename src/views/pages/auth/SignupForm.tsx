@@ -1,4 +1,3 @@
-/* oxlint-disable jsx-a11y/autocomplete-valid, jsx-a11y/role-supports-aria-props -- Preserve the HTML nickname token and field-level invalid feedback for the avatar choices. */
 const avatars = [
   { value: "male", label: "Male", width: 1024, height: 1536 },
   { value: "female", label: "Female", width: 765, height: 1024 },
@@ -35,6 +34,7 @@ export function SignupForm({ error, values }: SignupFormProps) {
       <form id="signup-form" action="/signup" method="POST">
         <div className="form-group">
           <label htmlFor="signup-name">Player name</label>
+          {/* oxlint-disable jsx-a11y/autocomplete-valid -- Keep the HTML nickname token. */}
           <input
             type="text"
             id="signup-name"
@@ -48,6 +48,7 @@ export function SignupForm({ error, values }: SignupFormProps) {
             pattern={String.raw`[A-Za-z0-9_\-][A-Za-z0-9_ \-]{1,22}[A-Za-z0-9_\-]`}
             required
           />
+          {/* oxlint-enable jsx-a11y/autocomplete-valid */}
           <p
             id="signup-name-error"
             className="text-error form-note"
@@ -78,6 +79,7 @@ export function SignupForm({ error, values }: SignupFormProps) {
                   height={avatar.height}
                 />
                 <span>
+                  {/* oxlint-disable jsx-a11y/role-supports-aria-props -- Retain invalid feedback on the avatar choices. */}
                   <input
                     type="radio"
                     id={
@@ -94,6 +96,7 @@ export function SignupForm({ error, values }: SignupFormProps) {
                     }
                     required
                   />
+                  {/* oxlint-enable jsx-a11y/role-supports-aria-props */}
                   {avatar.label}
                 </span>
               </label>

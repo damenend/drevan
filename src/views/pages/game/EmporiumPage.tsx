@@ -1,4 +1,3 @@
-/* oxlint-disable jsx-a11y/prefer-tag-over-role -- Cart error text uses a status live region separate from each calculated total. */
 import {
   getItemEffectLabel,
   type ItemCategory,
@@ -137,12 +136,14 @@ function PurchaseForm({
           <PurchaseRow key={item.id} item={item} />
         ))}
       </ItemTable>
+      {/* oxlint-disable jsx-a11y/prefer-tag-over-role -- Announce cart errors in a status region. */}
       <p
         id="purchase-message"
         className="text-error"
         role="status"
         data-cart-message=""
       />
+      {/* oxlint-enable jsx-a11y/prefer-tag-over-role */}
       <button type="submit" className="button--spaced">
         Purchase
         <span data-cart-summary="" hidden>
@@ -213,12 +214,14 @@ function SaleSection({
                 </output>{" "}
                 gold
               </p>
+              {/* oxlint-disable jsx-a11y/prefer-tag-over-role -- Announce cart errors in a status region. */}
               <p
                 id="sell-message"
                 className="text-error"
                 role="status"
                 data-cart-message=""
               />
+              {/* oxlint-enable jsx-a11y/prefer-tag-over-role */}
               <button type="submit" className="button--spaced">
                 Sell
               </button>

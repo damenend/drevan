@@ -1,4 +1,3 @@
-/* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-tabindex -- The text tile has an image label and serves as the keyboard focus anchor for map movement. */
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
 
 export function RuinsMap({
@@ -27,6 +26,7 @@ export function RuinsMap({
       >
         <input type="hidden" name="revision" value={revision} />
         <input type="hidden" name="action" value="move" />
+        {/* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-tabindex -- This labeled text tile anchors keyboard focus for map movement. */}
         <span
           className={`${current.className} ruins-tile--player`}
           data-player-tile=""
@@ -42,6 +42,7 @@ export function RuinsMap({
         >
           P{current.symbol}
         </span>
+        {/* oxlint-enable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-tabindex */}
         {tiles.map(
           ({ tile, className, direction, coordinates, marker, symbol }) =>
             direction ? (
