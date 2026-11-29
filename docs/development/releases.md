@@ -19,7 +19,7 @@ A package version describes what players and operators receive. An annotated tag
 ## Prepare and publish an approved release
 
 1. Prepare the manifest and changelog. From a clean candidate checkout, use the pinned Node and Yarn versions and follow the [release checks](testing.md#before-a-release).
-2. Commit the candidate, open or update its pull request, and review the CI result. After merge, verify the successful **CI** run on the exact commit you plan to release. A pull request run checks the proposed merge. The run on main verifies the commit selected for release.
+2. Follow the [branch and pull request workflow](workflow.md#branches-pull-requests-and-ci) and wait for CI before merging. After merge, verify the successful **CI** run on the exact `main` commit you plan to release.
 3. Once the maintainer approves the version, SHA, and publication, confirm the manifest at that SHA matches the intended tag. Create and push the annotated tag. Use a fresh tag for each published version.
 
    ```sh

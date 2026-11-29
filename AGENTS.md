@@ -13,6 +13,8 @@ Drevan is a server-rendered, text-driven science-fantasy RPG with an early-2000s
 
 ## Validation and collaboration
 
+- For code changes targeting `main`, follow the [branch and pull request workflow](docs/development/workflow.md#branches-pull-requests-and-ci). Push a feature branch, reserve updates to `main` for pull request merges, and wait for the CI `validate` job to pass before merging.
+- When opening a pull request, write a detailed body for a junior developer. Start with the goal and why the change is needed. Explain every substantive change, grouping related edits so readers can follow how they fit together. Describe how you verified the work, what remains unverified, and any setup, migration, deployment, or rollout steps the reviewer needs to know. Explain unfamiliar terms when they first appear and link to relevant issues or docs when they add context.
 - Use [the contributor workflow](docs/development/workflow.md) for commands. Run `yarn check` and run `yarn test:a11y` for player-facing UI changes. Rebuild with `yarn sass:build` for Sass changes and keep the tracked stylesheet and map together.
 - Follow the [formatting workflow](docs/development/workflow.md#formatting) and preserve whitespace that affects rendered output.
 - Explain backend, database, API, and game-design decisions in plain language for a frontend developer. Explain what changed, why, and which trade-offs matter. Use short examples and TSDoc where a function's signature leaves a rule, side effect, or contract unclear. Review nearby comments when behavior changes.
