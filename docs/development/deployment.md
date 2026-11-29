@@ -1,12 +1,51 @@
 # Deploy Drevan to DigitalOcean
 
-Follow the milestones in order. At each checklist, stop if a check fails. Resolve it and repeat the check before moving on. The first deployment and update use your Mac and the Droplet directly. The [roadmap](../planning/roadmap.md#alpha-deployment-gates) defines when each deployment gate closes.
+This guide takes you from running Drevan on your Mac to playing a private alpha on your phone, then automates updates with GitHub Actions. No domain name is required.
+
+## Quick start: the whole process
+
+Work through these stages in order. Each stage links to the full instructions and has a clear stopping point.
+
+### First deployment (one-time setup)
+
+- [ ] [Before you begin](#before-you-begin): confirm the app is ready for deployment and your local checks pass. **Gate 1.**
+- [ ] [Create a Droplet](#creating-your-first-digitalocean-droplet): rent an Ubuntu server and restrict its public firewall to your SSH connection.
+- [ ] [Connect](#connecting-to-your-server-for-the-first-time) and [prepare the server](#preparing-and-securing-your-server): verify SSH, create an administrator, install tools and the pinned Node version. **Gate 2:** you can reconnect as the administrator and the firewall is restricted.
+- [ ] [Deploy manually](#performing-your-first-deployment): fetch the approved commit, build it, configure private settings, initialize the database, start Drevan and enable private HTTPS.
+- [ ] [Play on your phone](#accessing-drevan-from-your-phone): sign in over Tailscale, save progress, and verify that both the session and progress survive a restart and reboot. Check that outsiders cannot reach the site. **Gate 3.**
+
+You can stop here and play on your own devices.
+
+### Updates and automation
+
+- [ ] [Perform a manual update](#performing-your-first-manual-update): change a line of copy, push it, build the new release, back up the database, switch releases and practice rolling back. **Gate 4.**
+- [ ] [Set up GitHub Actions](#configuring-your-first-automated-deployment): configure GitHub, Tailscale and the restricted server deployment command. This requires implementing the workflow and helper; they are not supplied by this guide yet.
+- [ ] [Verify automation](#verifying-your-first-automated-deployment): push another copy change, confirm the live commit matches CI and verify that failing checks block deployment. **Gate 5.**
+- [ ] [Practice recovery](#troubleshooting-and-recovering-your-application) and [set up maintenance](#routine-server-maintenance): test restoring an off-server backup, establish routine checks, and verify capacity and tester access. **Gate 6:** invite external alpha testers only after this passes.
+
+See the [roadmap](../planning/roadmap.md#alpha-deployment-gates) for the authoritative gate requirements.
+
+### How to follow this guide
+
+- Keep one terminal tab on your Mac and another connected to the Droplet. Each command block says where it runs.
+- Replace example values such as `DROPLET_IP` and `PASTE_FIRST_COMMIT_ID` with your own values. Keep shell variables such as `"$RELEASE"` as written. They refer to values you set earlier in that terminal.
+- Run commands in order. If a command fails or a verification check does not pass, stop at that step and use [troubleshooting](#troubleshooting-and-recovering-your-application). Do not start over by deleting the database.
+- For definitions of unfamiliar terms, use [Understanding what you are building](#understanding-what-you-are-building), [shell basics](#shell-basics-you-will-use) and [GitHub Actions concepts](#understanding-github-actions) at the end.
+
+The manual stages are executable walkthroughs after Gate 1. The automated stage is currently an implementation plan.
 
 ## Before You Begin
 
-You need a Mac with a working Drevan checkout, access to the GitHub repository, a DigitalOcean account with MFA, a Tailscale account, and an iOS or Android phone. This walkthrough uses one Ubuntu 24.04 LTS x64 Droplet. Review its monthly price before you create it. The private HTTPS address comes with Tailscale. Choose an encrypted backup destination on your Mac or an encrypted external drive and confirm you can read it again. [DigitalOcean pricing](https://www.digitalocean.com/pricing/droplets) · [Tailscale free plans](https://tailscale.com/docs/account/manage-plans/free-plans-discounts)
+Have these ready:
 
-**Gate 1 comes first.** Run the [release checks](testing.md#before-a-release) on the commit you plan to deploy. The application uses a loopback listener, a separate persistent session database, secure cookies behind the local HTTPS proxy, and a production-wide Admin restriction. The [pre-alpha report](../audits/2026-11-28-pre-alpha-verification.md) records local evidence. Record the selected release SHA before starting server work. Verify actual Serve connectivity and secure sign-in during the first manual deployment.
+- A Mac with a working Drevan checkout and GitHub access.
+- A DigitalOcean account with MFA and a Tailscale account.
+- An iOS or Android phone.
+- An encrypted backup folder on your Mac or an encrypted external drive that you can read back.
+
+This guide uses one Ubuntu 24.04 LTS x64 Droplet. Check the [monthly price](https://www.digitalocean.com/pricing/droplets) before creating it and confirm your [Tailscale plan](https://tailscale.com/docs/account/manage-plans/free-plans-discounts).
+
+**Complete Gate 1 before deploying a live app.** Run the [release checks](testing.md#before-a-release) on the commit you plan to deploy. The application listens on loopback, stores sessions separately from game data, uses secure cookies behind the local HTTPS proxy, and disables Admin in production. The [pre-alpha report](../audits/2026-11-28-pre-alpha-verification.md) records the local checks. Test the actual Serve URL during the first manual deployment.
 
 **Run on your Mac**, in your Drevan checkout.
 
@@ -16,49 +55,21 @@ node --version
 yarn --version
 yarn check
 yarn build
+yarn test:a11y
 git status --short
 git rev-parse HEAD
 ```
 
-`.nvmrc` and `package.json` pin Node and Yarn. The examples currently use Node 26.13.1 and Yarn 4.18.1. If Corepack or Yarn is missing, follow [local setup](getting-started.md#run-drevan-locally). Record the full Git commit ID and confirm it is on your approved GitHub branch. The guide calls that branch `main`. Substitute the real name throughout if it differs. Replace uppercase example values such as `DROPLET_IP`, `OWNER/REPO`, `FIRST_SHA`, and `SERVE_HOSTNAME` before running commands. Quoted shell variables such as `"$FIRST_SHA"` expand to the value you assigned in that terminal.
+Expect the versions pinned in `.nvmrc` and `package.json` (currently Node 26.13.1 and Yarn 4.18.1). See [local setup](getting-started.md#run-drevan-locally) if tools are missing. Confirm the checkout is clean, the checks pass and the full commit ID is on GitHub's approved branch (`main` in this guide). Record that ID.
 
 **Verification checklist**
 
 - [ ] The selected release satisfies Gate 1 and its runtime settings are confirmed against the release.
 - [ ] Checks and build pass with the pinned tools. The approved commit is in GitHub and its full ID is recorded.
 
-You now have a vetted release to deploy and know the accounts and devices you will use.
-
-## Understanding What You Are Building
-
-A **Droplet** is a rented virtual machine. It has its own disk, operating system, processes, and network interfaces. An **interface** is an entry and exit point for network traffic. This server has an interface for cloud networking, a loopback interface for talking to itself, and a virtual Tailscale interface once enrolled. An **IP address** identifies a destination on a network. Public addresses are routable across the internet. Private addresses are reachable only within networks that route them, such as a cloud VPC or your Tailscale network.
-
-**IPv4** uses four numbers separated by dots, as in `203.0.113.10`. **IPv6** uses hexadecimal groups separated by colons, as in `2001:db8::10`. These are example addresses. Each protocol has its own routes and firewall coverage. A **port** selects a service at an address. This guide uses 22 for SSH, 443 for HTTPS and 3000 for Node. **Binding** chooses which local addresses and port a process listens on. Binding to `127.0.0.1:3000` allows connections from that machine. A wildcard bind such as `0.0.0.0:3000` accepts traffic on all IPv4 interfaces if the firewall allows it.
-
-| Address                                  | What it reaches                                                                                                              |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `localhost:3000` on your Mac             | A process on your Mac, such as `yarn dev`. `localhost` resolves to loopback, usually `127.0.0.1` for IPv4 or `::1` for IPv6. |
-| `127.0.0.1:3000` on the Droplet          | The deployed Node process, reachable from that Droplet and its local proxy.                                                  |
-| Droplet public IPv4                      | The public interface. Initially only SSH from your approved source can enter.                                                |
-| Droplet Tailscale IP such as `100.x.y.z` | A destination inside the private tailnet. Open the Serve hostname over HTTPS so the certificate matches.                     |
-| Future `play.example.com`                | A name that can point to the public proxy whenever you launch a public site.                                                 |
-
-When you enter `localhost` on your phone, it refers to the phone's own loopback interface. Each machine has its own. An **inbound** connection starts elsewhere and reaches the Droplet, such as SSH from your Mac. An **outbound** connection starts on the Droplet, such as Git fetching from GitHub. A **firewall** applies rules to traffic. The DigitalOcean firewall protects public access. Tailscale grants authorize connections within the tailnet.
-
-A **domain registrar** registers names such as `example.com`. A **subdomain** is a name beneath one, such as `play.example.com`. **DNS** looks up information about names. An `A` record maps a name to an IPv4 address and an `AAAA` record maps it to IPv6. The application runs on the Droplet and DNS supplies an address to reach it. An SSH client can use an IP directly, and Tailscale supplies its own DNS hostname for this alpha, so a server can operate with no domain registration of your own.
-
-**HTTP** carries requests and responses. **HTTPS** adds TLS to authenticate the server and encrypt the exchange. The browser checks that the server's certificate covers the URL's name or IP, is current, and chains to a certificate authority the browser trusts. A **reverse proxy** accepts the browser's connection and forwards the request to a local backend. Here the browser speaks HTTPS to Serve and Serve forwards to Node over Droplet loopback. A **VPN** such as Tailscale creates a private encrypted network across existing internet connections. VPN membership and policy control who can reach Serve. TLS gives the browser its own server identity and a secure origin for cookies. Drevan credentials then identify the player.
-
-**Verification checklist**
-
-- [ ] You can identify which address your browser, SSH client, and the Droplet's local health check will use.
-- [ ] You can trace a phone request through the VPN and Serve to the app, and explain why the phone's loopback stays on the phone.
-
-You now know which network boundaries the setup should enforce.
-
 ## Creating Your First DigitalOcean Droplet
 
-1. **Run on your Mac.** Create an SSH key pair for administration and choose a passphrase. The `.pub` file is safe to upload. Keep the private counterpart on the Mac. If the file already exists, reuse the intended key or pick a different filename.
+1. **Run on your Mac.** Create an SSH key (a credential for connecting to the server). Choose a passphrase. If this filename exists, reuse the intended key or choose another filename. Upload only the `.pub` file.
 
    ```sh
    mkdir -p ~/.ssh
@@ -67,19 +78,17 @@ You now know which network boundaries the setup should enforce.
    cat ~/.ssh/drevan_alpha.pub
    ```
 
-2. **In the DigitalOcean control panel**, choose **Create Droplet**. Pick a nearby region, Ubuntu 24.04 LTS x64, and a shared-CPU Basic plan around 2 GiB. Name it `drevan-alpha`, select SSH-key authentication, and add the public key. Check the quote and optional add-ons before creating. The walkthrough uses separately copied SQLite backups. Record its public IPv4 and leave IPv6 off for this walkthrough. [Create a Droplet](https://docs.digitalocean.com/products/droplets/how-to/create/)
-3. **In the DigitalOcean control panel**, attach a Cloud Firewall to the Droplet, with inbound TCP 22 allowed only from your Mac network's current public IPv4 as a single-address `/32`. Use the public WAN address shown by your router or another trusted source, since the Mac's Wi-Fi address is usually private. Allow outbound traffic for package repositories, GitHub, DNS, and Tailscale. Delete broad inbound starter rules. Keep inbound 80, 443, and 3000 closed on the public network. If SSH later times out after your network changes, update the allowed source in DigitalOcean. [Create a Cloud Firewall](https://docs.digitalocean.com/products/networking/firewalls/how-to/create/)
+2. **In DigitalOcean**, choose **Create Droplet**. Select a nearby region, Ubuntu 24.04 LTS x64, and a shared-CPU Basic plan around 2 GiB. Name it `drevan-alpha`, select SSH-key authentication, and add the public key you just created. Review the price and add-ons, create the Droplet, and record its public IPv4 address. Leave IPv6 off for this walkthrough. [DigitalOcean instructions](https://docs.digitalocean.com/products/droplets/how-to/create/)
+3. **In DigitalOcean**, create and attach a Cloud Firewall. Allow inbound TCP 22 only from your current public IPv4 address with `/32` appended. Find that address using your router's WAN address or another trusted source (not your Mac's local Wi-Fi IP). Allow outbound traffic. Remove broad inbound rules; do not open public ports 80, 443 or 3000. If your public IP changes, update the SSH rule. [Cloud Firewall instructions](https://docs.digitalocean.com/products/networking/firewalls/how-to/create/)
 
 **Verification checklist**
 
 - [ ] The control panel shows the active Droplet, public IPv4, and selected SSH key.
 - [ ] The firewall is attached and only your approved IPv4 source can open public TCP 22.
 
-You now have a server with a narrowly scoped public management entry point.
-
 ## Connecting to Your Server for the First Time
 
-SSH opens an encrypted remote shell. In the DigitalOcean control panel, open the Droplet's web console and run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the Droplet to display its Ed25519 fingerprint. If the console cannot open through the restricted network, use DigitalOcean's out-of-band Recovery Console procedure to obtain the fingerprint. On the first SSH connection from your Mac, compare its displayed fingerprint with the value you recorded. Accept the matching key. If a previously saved key changes, verify the machine and reason for the change first. [DigitalOcean console access](https://docs.digitalocean.com/products/droplets/how-to/connect-with-console/) · [Recovery Console](https://docs.digitalocean.com/products/droplets/how-to/recovery/recovery-console/)
+SSH lets you run terminal commands on the Droplet from your Mac. Before connecting, open the Droplet's console in DigitalOcean and run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Record the fingerprint. If the normal console is unavailable, use the [Recovery Console](https://docs.digitalocean.com/products/droplets/how-to/recovery/recovery-console/). Compare the fingerprint when SSH asks whether to trust the server; accept only a match. If it ever changes unexpectedly, verify why before accepting. [DigitalOcean console instructions](https://docs.digitalocean.com/products/droplets/how-to/connect-with-console/)
 
 **Run on your Mac**
 
@@ -96,27 +105,16 @@ pwd
 cat /etc/os-release
 ```
 
-Expect `drevan-alpha`, `root`, `/root`, and Ubuntu 24.04. Run the first three commands in a separate Mac tab to compare. `exit` closes the remote shell and returns the tab to your Mac. For a timeout check the IP and Cloud Firewall. For `Permission denied (publickey)` check the selected private key, username, and which public key was installed.
-
-### Shell basics you will use
-
-- An **absolute path** begins at the filesystem root, as in `/srv/drevan`. A **relative path** begins at the current directory, as in `./data/game.sqlite`. `pwd` prints the current directory. `~` means your current user's **home directory** and changes when the user or machine changes.
-- **Hidden files** start with a dot. Use `ls -la` to see them. **Ownership** names the user and group that control a file. **Permissions** decide who can read, write, and execute it. A directory also needs execute permission to be traversed. `chmod 600` lets only the owner read and write a regular file. `sudo` runs a command with the permitted elevated identity.
-- A **symbolic link** is a filesystem pointer. `current` points to a release, and each release's `data` points to shared storage. `readlink -f` prints the resolved path.
-- An **environment variable** is a named value a process can read. `export` makes it available to child commands in this shell. Close the session and shell variables disappear. A **configuration file** saves settings for future runs. systemd reads its own environment file at startup.
-- Commands write results to **standard output** and diagnostics to **standard error**. The **exit code** is a number that tells the shell whether the command succeeded. Run `echo $?` immediately afterward to see it. Zero generally means success. Check both the exit code and any expected output, such as SQLite's `ok`.
-- A **background service** keeps running after you close SSH. systemd manages its startup, restarts, and logs. To edit a file with nano, open `nano PATH` or `sudo nano PATH`, edit, press **Ctrl+O** then **Enter** to save, and press **Ctrl+X** to exit.
+**Expected:** `drevan-alpha`, `root`, `/root` and Ubuntu 24.04. You are now running commands on the Droplet. Type `exit` to return to your Mac. If SSH times out, check the IP and Cloud Firewall. If you see `Permission denied (publickey)`, check the username and selected SSH key.
 
 **Verification checklist**
 
 - [ ] The SSH fingerprint matches the one independently obtained from the Droplet.
 - [ ] The server shell shows Ubuntu 24.04 and you can distinguish it from a Mac shell.
 
-You now have verified terminal access to the intended server.
-
 ## Preparing and Securing Your Server
 
-1. **Run on your DigitalOcean Droplet** in the first root session. Create a named administrator and copy the public-key authorization. `adduser` prompts for a password for local administration and `sudo`. Use a strong one. Keep the original terminal open while testing. [Ubuntu OpenSSH configuration](https://ubuntu.com/server/docs/how-to/security/openssh/)
+1. **Run on the Droplet as root.** Create your regular administrator account. Choose a strong password for `sudo` when prompted. Keep this root terminal open until you verify the new login.
 
    ```sh
    adduser operator
@@ -125,7 +123,7 @@ You now have verified terminal access to the intended server.
    install -m 600 -o operator -g operator /root/.ssh/authorized_keys /home/operator/.ssh/authorized_keys
    ```
 
-2. **Run on your Mac**, in a second tab, `ssh -i ~/.ssh/drevan_alpha operator@DROPLET_IP`. **On the Droplet** in that session, run `sudo -v`. After it succeeds, use `sudo nano /etc/ssh/sshd_config.d/00-drevan.conf` and enter the following. This allows key-based login and closes remote root and password login.
+2. **Run on your Mac**, in a second tab: `ssh -i ~/.ssh/drevan_alpha operator@DROPLET_IP`. **On the Droplet**, run `sudo -v` to check administrator access. If it works, open `sudo nano /etc/ssh/sshd_config.d/00-drevan.conf` and paste the following settings to disable remote root and password login. In nano, save with **Ctrl+O**, **Enter**, then exit with **Ctrl+X**.
 
    ```text
    PermitRootLogin no
@@ -142,9 +140,9 @@ You now have verified terminal access to the intended server.
    sudo systemctl reload ssh
    ```
 
-   Check syntax and the effective settings before reload. Open another operator connection and confirm `sudo -v` again before closing the original root session. If new logins fail, use the still-open session or verified recovery console to repair ownership, permissions, or the SSH configuration.
+   Check syntax and effective settings before reloading SSH. Expect root, password and keyboard-interactive login to be disabled and public-key login enabled. Open a fresh operator connection and run `sudo -v` again before closing the root terminal. If login fails, use your open session or the recovery console to repair the settings. [Ubuntu SSH guide](https://ubuntu.com/server/docs/how-to/security/openssh/)
 
-3. **Run on your DigitalOcean Droplet** as `operator`. Refresh Ubuntu's package listings and security updates. Install Git for releases, SQLite for checks and snapshots, curl for downloads and health probes, OpenSSL for the session secret, nano for editing, and the compiler and Python in case a native dependency must build.
+3. **Run on the Droplet as operator.** Update Ubuntu and install the tools needed to build, run and inspect Drevan.
 
    ```sh
    sudo apt update
@@ -155,9 +153,9 @@ You now have verified terminal access to the intended server.
    uname -m
    ```
 
-   Expect `x86_64`. Read the package prompts and reboot if Ubuntu reports `/var/run/reboot-required`. If downloads fail, check outgoing connectivity and DNS with `getent hosts archive.ubuntu.com` and retry.
+   **Expected:** Git and SQLite versions, and `x86_64`. Read package prompts; reboot if `/var/run/reboot-required` exists, then reconnect. If downloads fail, check DNS with `getent hosts archive.ubuntu.com`.
 
-4. **Run on your DigitalOcean Droplet.** Install the project-pinned Node in a system-wide directory so the service account and operator use the same executable. Use the verified release archive for your OS and CPU. Replace `26.13.1` if the intended commit pins a different version. The temporary directory keeps this download separate. Fetch the archive and manifest, verify the manifest using the Node project's published signing procedure, then run the checksum check before extracting. [Node binary verification](https://github.com/nodejs/node#verifying-binaries)
+4. **Run on the Droplet.** Install the same Node version that the selected commit pins in `.nvmrc`. Both the operator and the app will use this installation. Replace `26.13.1` if the release uses a different version.
 
    ```sh
    NODE_VERSION=26.13.1
@@ -169,7 +167,7 @@ You now have verified terminal access to the intended server.
    curl -fLO "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt.sig"
    ```
 
-   After importing and verifying the Node release keys using the linked instructions, verify the detached signature with `gpg --verify SHASUMS256.txt.sig SHASUMS256.txt`. Expect a good signature from a trusted release key and `OK` from the archive checksum below. A mismatch or unexplained signing error means stop and verify the release files. Extract the verified archive and add a stable path for the service. On this fresh machine `/opt/drevan-node` should be absent before creating the link.
+   Follow the [Node release verification instructions](https://github.com/nodejs/node#verifying-binaries) to import and verify the release signing keys. Run `gpg --verify SHASUMS256.txt.sig SHASUMS256.txt`. Continue only with a good signature from a trusted release key. The checksum below must also report `OK`. Stop on a mismatch. On a fresh Droplet, `/opt/drevan-node` should not exist before creating the link.
 
    ```sh
    sha256sum --check --ignore-missing SHASUMS256.txt
@@ -181,7 +179,7 @@ You now have verified terminal access to the intended server.
    sudo env PATH="/opt/drevan-node/bin:/usr/bin:/bin" corepack enable --install-directory /opt/drevan-node/bin yarn
    ```
 
-   Node 26 needs Corepack installed separately. Its shim uses the project `packageManager` value once you run Yarn inside a release. Add `export PATH="/opt/drevan-node/bin:$PATH"` to `~/.profile` with nano so future operator logins find it. Check `command -v node` in a new shell. If the command points elsewhere, check the profile and use the same export in that shell. [Corepack in Node.js](https://nodejs.org/download/release/v25.8.0/docs/api/corepack.html)
+   Node 26 requires a separate [Corepack installation](https://nodejs.org/download/release/v25.8.0/docs/api/corepack.html) (included above) to select the project's Yarn version. Add `export PATH="/opt/drevan-node/bin:$PATH"` to `~/.profile` using nano. Reconnect and run `command -v node`; it should point into `/opt/drevan-node/bin`.
 
 **Verification checklist**
 
@@ -189,11 +187,9 @@ You now have verified terminal access to the intended server.
 - [ ] Updated Ubuntu packages and tools are present, and the pinned Node version is available from `/opt/drevan-node/bin`.
 - [ ] The DigitalOcean firewall still allows only the approved public SSH source.
 
-The Droplet now has the operator access and tools needed to deploy Drevan.
-
 ## PERFORMING YOUR FIRST DEPLOYMENT
 
-Begin only after the previous checklists pass. In the shell blocks below, run each line after its predecessor succeeds. The release will use a dedicated `drevan` service account and keep persistent files separate from Git.
+Complete the setup checks above first. You will now install a release (one specific Git commit), connect it to persistent storage and start the app. These commands are for a fresh Droplet, not an existing installation.
 
 ### 1. Reconnect and establish the directories
 
@@ -221,19 +217,18 @@ ls -ld /srv/drevan /srv/drevan/*
 getent passwd drevan
 ```
 
-Expect the pinned Node version and the `operator` shell. The operator owns the release directories and reads backups. The app identity can write `shared/` for both SQLite files and their sidecars, and read the release files. `/etc/drevan` is root-owned and holds service settings. If the account already exists, verify that it is the intended non-login account. Correct the specific owner or mode if a path is inaccessible. Keep the release trees readable by `drevan` and the state directory private.
+**Expected:** the pinned Node version, the `operator` user, and the listed directories. The `drevan` service user can write to `shared/` but does not have a login shell. If it already exists, verify its identity and permissions instead of recreating it. See [the directory layout](#where-drevan-stores-files).
 
 ### 2. Fetch the exact release from GitHub
 
 **Run on your DigitalOcean Droplet**
 
-For a public repository use `https://github.com/OWNER/REPO.git` as `REPO_URL`. For a private repository generate a dedicated key with `ssh-keygen -t ed25519 -f ~/.ssh/drevan_repo -C drevan-alpha-read`. Add the `.pub` file under **Settings → Deploy keys** in the repository with write access unchecked. Verify GitHub's host fingerprint on first use. If you set a passphrase, use an SSH agent (`eval "$(ssh-agent -s)"`, then `ssh-add ~/.ssh/drevan_repo`) and unlock the key in this operator session. The agent keeps the key available for Git through the session. Copy only the public key to GitHub. [GitHub deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) · [GitHub host fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)
+Drevan is currently a public repository. The Droplet can download it without a GitHub credential. If it becomes private, use the [private repository instructions](#optional-private-repository-access) instead.
 
-For the private repository path, these values select the Git credential and remote. For the public path set `REPO_URL` to the HTTPS URL and skip `GIT_SSH_COMMAND`.
+Set the repository URL:
 
 ```sh
-export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/drevan_repo -o IdentitiesOnly=yes"
-REPO_URL=git@github.com:OWNER/REPO.git
+REPO_URL=https://github.com/damenend/drevan.git
 ```
 
 ```sh
@@ -248,7 +243,7 @@ git rev-parse HEAD
 cat .nvmrc
 ```
 
-The clone holds Git history. A worktree gives the chosen commit a separate directory, and `--detach` keeps it independent of branch movement. `umask 022` gives release files readable defaults. The ancestry check exits silently with status zero when the commit is on the approved branch. Stop on failure and confirm the pushed SHA and branch. A repository error usually means the URL or read key is wrong. If a release directory already exists, inspect it before retrying and keep any active release intact.
+**Expected:** the approved full commit ID and the pinned Node version. If the ancestry check fails, confirm the commit is on `main`. If a release directory already exists, inspect it before retrying. Do not delete the active release.
 
 ### 3. Install locked dependencies and build
 
@@ -262,7 +257,7 @@ yarn build
 ls -ld dist/app.js src/views public drizzle
 ```
 
-Match `.nvmrc` and the Yarn version in `package.json`. Corepack may download Yarn on first use. `--immutable` refuses changes to the lockfile. TypeScript compiles to `dist/` and Sass builds the stylesheet in `public/`. Keep the templates and migration files in the release. If a native module install fails, read Yarn's build log and check the compiler, Python, architecture, and pinned Node version. If the lockfile is inconsistent, fix and validate it on the Mac and deploy the corrected commit.
+**Expected:** the pinned Node and Yarn versions, a successful build, and the listed files. `--immutable` prevents changes to the lockfile. If installation or build fails, check the pinned tools and Yarn build log. Fix a bad lockfile or code change on your Mac, not on the server.
 
 ### 4. Create private settings and check shared storage
 
@@ -274,7 +269,7 @@ openssl rand -hex 32
 sudo nano /etc/drevan/drevan.env
 ```
 
-The first command creates an empty settings file. Use it only on the first setup. The second prints a random secret in your private SSH session. Paste it for `SESSION_SECRET`. Keep it out of shell commands, Git, screenshots, and logs.
+The first command creates an empty settings file. Use it **only during first setup**. Copy the random output from the second command into `SESSION_SECRET` in the file below. Never commit or share that value.
 
 ```ini
 NODE_ENV=production
@@ -294,7 +289,7 @@ sudo -u drevan test -w /srv/drevan/shared
 sudo ls -la /srv/drevan/shared
 ```
 
-Expect `root 600` for the settings file and an empty shared directory on the first deployment. `NODE_ENV=production` requires a nonempty secret and two distinct absolute SQLite paths. The app, migrations, and seed all read `DATABASE_URL`. Keep both SQLite files under `shared/` so a release change keeps them in place. The service creates the session database and expiry index on startup. Leave `ENABLE_DEV_ADMIN=false`. Production disables Admin even if that setting is enabled. If a game database already exists, follow the update and backup procedure.
+**Expected:** the settings file shows `root 600`, the write check succeeds, and the shared directory is empty on first setup. The app, migrations, and seed all use `DATABASE_URL`. Production requires a nonempty secret and two distinct absolute SQLite paths. Drevan creates the session database when the service starts. Production disables Admin even if the development setting is enabled. If a game database already exists, follow the update and backup procedure.
 
 ### 5. Apply checked-in migrations and seed the first catalog
 
@@ -308,7 +303,7 @@ sudo -u drevan sqlite3 -readonly /srv/drevan/shared/game.sqlite '.tables'
 sudo -u drevan sqlite3 -readonly /srv/drevan/shared/game.sqlite "SELECT name FROM items WHERE name = 'Lesser Potion';"
 ```
 
-Migrations create the game tables and record which versions ran. The seed loads the initial item catalog. Both commands use the app identity so it owns the resulting database. `COREPACK_HOME` gives that account a private Yarn cache since it has no home directory. Expect successful migration output, `Database seeded!`, the game tables, and `Lesser Potion`. If a table is missing, check the working directory and DATABASE_URL first. If Yarn cannot access the cache or SQLite reports read-only, check ownership and directory access. Use the tracked migrations for deployment. Avoid `db:push`, which bypasses migration history. [Database development](database.md)
+**Expected:** successful migration output, `Database seeded!`, game tables and `Lesser Potion`. Migrations create the tables; seeding adds the initial items. Use checked-in migrations, not `db:push`. If SQLite reports read-only or Yarn cannot access its cache, check the shared directory ownership and current working directory. [Database development](database.md)
 
 ### 6. Set up and start the service
 
@@ -319,7 +314,7 @@ ln -s "$RELEASE" /srv/drevan/current
 sudo nano /etc/systemd/system/drevan.service
 ```
 
-Use this unit, which tells systemd how to run the service. `WorkingDirectory` affects where relative database paths resolve. `ExecStart` names the real Node binary instead of depending on a login shell. `UMask` makes files created by the process private by default. `Restart` restarts a process that exits with an error, and the install section makes boot startup possible.
+Paste this service definition into nano. systemd keeps Drevan running when you disconnect and starts it automatically when the Droplet boots. Save and exit nano.
 
 ```ini
 [Unit]
@@ -355,11 +350,13 @@ sudo ss -ltnp 'sport = :3000'
 sudo -u drevan ls -l /srv/drevan/shared
 ```
 
-`daemon-reload` tells systemd to read the new unit. Enablement starts Drevan on future boots and `--now` starts it now. Expect `active (running)`, HTTP `200`, and a listener on `127.0.0.1:3000` alone. The main page check exercises the HTTP server and template rendering. If the service just started and the connection is refused, retry briefly and check the journal if it keeps failing. Login and gameplay below exercise the database. Confirm `/srv/drevan/shared/sessions.sqlite` appears at startup. Inspect the journal if the service exits. A missing JavaScript file usually means the build or current link is wrong. A missing secret or permission error points to the settings file or shared directory. If the listener is on a wildcard address, stop the service and correct the Gate 1 release or settings before continuing. Use loopback HTTP only for local health probes.
+**Expected:** `active (running)`, HTTP `200`, and a Node listener on `127.0.0.1:3000` only. Verify that `/srv/drevan/shared/sessions.sqlite` appears when the service starts. If the page fails, check the journal. If Node listens on all interfaces, stop the service and fix the binding before proceeding.
 
 ### 7. Enroll the server and publish private HTTPS
 
-**In the Tailscale admin console**, enable MagicDNS and HTTPS Certificates under **DNS**. Choose neutral server and tailnet names because the certificate hostname appears in public certificate transparency logs. Enable device approval where available. Under **Access controls**, set up the following policy for a dedicated Drevan tailnet. In an existing tailnet, merge only the Drevan rules and review any existing grants and ACLs that could also permit access. Replace both example addresses with the operator's real Tailscale login. The initial group has just you. Add exact tester identities after the operational gate. `tagOwners` names who may assign the server tag. The grant permits TCP 443 to that tag from the player group. Remove the starter allow-all rule from a dedicated tailnet. [Tailscale HTTPS setup](https://tailscale.com/docs/how-to/set-up-https-certificates) · [Tailscale grants](https://tailscale.com/docs/features/access-control/grants) · [Tailscale tags](https://tailscale.com/docs/features/tags)
+Tailscale provides a private network and a trusted HTTPS URL for Drevan without buying a domain. **In the Tailscale admin console**, enable MagicDNS and HTTPS Certificates under **DNS**, and device approval if available. Choose neutral names because certificate hostnames are publicly logged.
+
+Under **Access controls**, use the following policy for a dedicated Drevan tailnet. Replace both email addresses with your Tailscale login and remove the default allow-all rule. For an existing tailnet, merge these rules carefully and review existing grants and ACLs. This policy lets only the alpha player group reach the server's HTTPS port. Do not add external testers yet. [HTTPS setup](https://tailscale.com/docs/how-to/set-up-https-certificates) · [Grants](https://tailscale.com/docs/features/access-control/grants) · [Tags](https://tailscale.com/docs/features/tags)
 
 ```json
 {
@@ -375,7 +372,7 @@ sudo -u drevan ls -l /srv/drevan/shared
 }
 ```
 
-**Run on your DigitalOcean Droplet.** Download the Ubuntu 24.04 package signing key and repository definition. Install the key where the definition expects it, then install the package with APT so Ubuntu can pick up future updates. [Tailscale stable Ubuntu packages](https://pkgs.tailscale.com/stable/)
+**Run on the Droplet.** Install Tailscale from its [Ubuntu package repository](https://pkgs.tailscale.com/stable/), then connect the Droplet and enable Serve (the private HTTPS proxy).
 
 ```sh
 cd ~
@@ -392,9 +389,9 @@ sudo tailscale serve --bg http://127.0.0.1:3000
 tailscale serve status
 ```
 
-Open the enrollment URL on your Mac, sign in to the intended tailnet as an authorized tag owner, and approve the device if prompted. After `tailscale up` succeeds, Serve in background mode persists across restarts. Record the full `https://…ts.net` URL from Serve and confirm the status says it is available within the tailnet. Use Serve with the public Cloud Firewall still closed on 80, 443, and 3000. If certificate setup fails, check DNS and HTTPS settings, outbound connectivity, system time, and the tag. If you see a 502 after enrollment, check loopback health and the Serve target. [Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve) · [Tailscale firewall requirements](https://tailscale.com/docs/reference/faq/firewall-ports)
+Open the enrollment URL on your Mac, sign in as an authorized tag owner, and approve the Droplet if prompted. Record the full `https://…ts.net` URL from Serve. **Expected:** Serve reports that the site is available within your tailnet. Background mode persists across restarts. Keep public ports 80, 443 and 3000 closed. [Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve) · [Firewall requirements](https://tailscale.com/docs/reference/faq/firewall-ports)
 
-Drevan trusts forwarding information only from the directly connected loopback address. Serve's TCP proxy preserves the public Host and supplies the HTTPS scheme. Keep Drevan on loopback and use the public Serve URL for account and gameplay forms. Keep loopback HTTP for health checks. [Serve forwarding implementation](https://github.com/tailscale/tailscale/blob/main/ipn/ipnlocal/serve.go#L934) · [Express proxy configuration](https://expressjs.com/en/guide/behind-proxies/)
+Drevan trusts forwarding information only from the directly connected loopback address. Serve's TCP proxy preserves the public Host and supplies the HTTPS scheme. Use the Serve URL for signing in and playing. Use loopback HTTP for local health checks. [Serve forwarding implementation](https://github.com/tailscale/tailscale/blob/main/ipn/ipnlocal/serve.go#L934) · [Express proxy configuration](https://expressjs.com/en/guide/behind-proxies/)
 
 ### 8. Verify access on your Mac
 
@@ -404,15 +401,13 @@ Install Tailscale on your Mac, sign in to the intended tailnet, and approve the 
 curl -fsS -o /dev/null -w '%{http_code}\n' https://SERVE_HOSTNAME/
 ```
 
-Expect `200` and an ordinary login page in the browser without a certificate warning. If DNS fails, verify the client is connected and the URL is the complete Serve hostname. If it times out, check device approval and the grant. If the browser reports a certificate error, fix it before entering a password.
+**Expected:** HTTP `200` and the login page with no certificate warning. If it fails, check the full hostname, Tailscale connection, device approval and grant. Never enter a password through a certificate warning.
 
 **Verification checklist**
 
 - [ ] `current` points to the expected commit. The runtime opens shared persistent game and session storage using the confirmed Gate 1 settings.
 - [ ] Drevan is enabled and running. Its local page returns HTTP 200 and the Node listener is loopback-only.
 - [ ] The enrolled Mac reaches the login page over private, trusted HTTPS and public web ports remain closed.
-
-The release is installed and works from your Mac. Finish the [phone, sign-in, and restart checks](#accessing-drevan-from-your-phone) to close Gate 3.
 
 ## Accessing Drevan From Your Phone
 
@@ -458,11 +453,11 @@ Gate 3 is complete when these checks pass. You can play privately on your own de
 
 ## PERFORMING YOUR FIRST MANUAL UPDATE
 
-An update replaces the release the service runs. Existing accounts, sessions, and game state live under `shared/` and the secret stays in `/etc/drevan`. Deleting the application tree and rebuilding it with a fresh database would discard those records. Keep the previous release and use a backup to protect data during any migration.
+An update changes the running code, not your saved game data. Keep the database and sessions in `shared/` and the secret in `/etc/drevan`. For the first update, use a harmless text change so you can practice without changing the database.
 
 ### 1. Make and publish a change you can recognize
 
-**Run on your Mac** in your checkout. For the exercise, edit a harmless line of login-page copy in the relevant template, and make no schema, runtime, catalog, or session changes. Note the exact text before and after. Run `nvm use`, `yarn check`, `yarn test:a11y` and `yarn build`. Review the diff, commit the template change, and push or merge it through your normal branch process. Leave Git hooks enabled. [Contributor workflow](workflow.md)
+**Run on your Mac**, in your checkout. Edit one line of login-page copy. Make no schema, runtime, catalog or session changes. Record the old and new text. Run `nvm use`, `yarn check`, `yarn test:a11y` and `yarn build`. Review, commit and push or merge normally. Leave Git hooks enabled. [Contributor workflow](workflow.md)
 
 Once the code is merged, **run on your Mac** `git fetch origin` then `git log -1 --oneline origin/main` and `git rev-parse origin/main`. Confirm the commit on the approved branch includes the expected change and record the full SHA. If a merge changes the commit ID, deploy the merged commit.
 
@@ -485,7 +480,7 @@ printf '%s\n' "$PREVIOUS_RELEASE"
 git -C "$PREVIOUS_RELEASE" rev-parse HEAD
 ```
 
-For a private repo, load the same read-only deploy key from the first deployment in this SSH session and set `GIT_SSH_COMMAND` as before. Then **run on your DigitalOcean Droplet**.
+If the repository is private, load the [read-only repository key](#optional-private-repository-access) again. **Run on the Droplet:**
 
 ```sh
 umask 022
@@ -507,11 +502,11 @@ PREVIOUS_SHA=$(git -C "$PREVIOUS_RELEASE" rev-parse HEAD)
 git diff --name-status "$PREVIOUS_SHA" "$NEXT_SHA"
 ```
 
-Expect the new commit to build and the diff for this exercise to show only the intended copy change. Review migration, schema, and seed diffs on real updates and test any change against a disposable restored snapshot first. Confirm tool versions before installation. Plan and test a separately staged runtime upgrade if `.nvmrc` changes. The currently running release should continue to serve while you build. If the candidate build fails, fix it on your Mac and repeat with the corrected commit.
+**Expected:** the candidate builds and only the intended copy change appears in the diff. The service will keep using the database paths in `drevan.env`. The old release keeps running during the build. For later real updates, review migration, schema and seed changes; test them on a disposable restored snapshot. If the Node pin changes, plan a separate tested runtime upgrade.
 
 ### 3. Stop writes and make a consistent backup
 
-Schedule a short maintenance window so testers know when the site will be unavailable. Stop Drevan to freeze game and session writes. The SQLite `.backup` command produces a consistent snapshot, including committed changes still in a write-ahead log. Use a fresh timestamped backup directory and keep it private. [SQLite command-line shell](https://www.sqlite.org/cli.html)
+Tell testers about the maintenance window. Stop Drevan so it cannot change the game or session database while you prepare the update. SQLite's `.backup` makes a consistent game snapshot. [SQLite backup command](https://www.sqlite.org/cli.html)
 
 **Run on your DigitalOcean Droplet**
 
@@ -529,7 +524,7 @@ sqlite3 -readonly "$BACKUP_DIR/game.sqlite" 'PRAGMA integrity_check;'
 printf '%s\n' "$BACKUP_DIR"
 ```
 
-After a stop, `is-active` prints `inactive` and returns a nonzero exit code. Expect `ok` from the integrity check. This procedure backs up durable game data. Normal updates retain the existing session store, while disaster recovery uses new sessions and players sign in again. Keep the secret in a separate password manager if you need it for rebuilds, and generate a fresh one when recovering from suspected compromise. If backup fails, resolve disk, permissions, or SQLite errors before proceeding. If you need to restore availability at this point, restart the current release before making any schema changes.
+**Expected:** `inactive` (a nonzero exit code here is normal) and SQLite `ok`. Normal updates keep the session database; recovery uses fresh sessions. Keep the session secret separately in a password manager if needed for a rebuild, and replace it after suspected compromise. If the backup fails, fix the problem before continuing. You can restart the old release if no schema changes have occurred.
 
 **Run on your Mac**. Copy the backup folder to your encrypted backup location. Substitute the directory name printed above. Run the integrity check on this copy too. Both game files contain private player data.
 
@@ -540,7 +535,7 @@ sqlite3 -readonly /path/to/encrypted/backups/BACKUP_FOLDER/game.sqlite 'PRAGMA i
 
 ### 4. Run reviewed migrations if required and activate the candidate
 
-The copy-only exercise skips migrations and seed. For real releases with new tracked migrations, run the following in the **candidate release on your DigitalOcean Droplet**. Run the seed command separately, only when you reviewed a catalog change that needs it. The seed updates catalog rows and can unequip items that no longer meet level requirements. Keep the app stopped during these steps.
+**Skip both commands for the copy-only exercise.** For later releases, run reviewed migrations only when needed and seed separately only for an approved catalog change. Seeding can unequip items that no longer meet level requirements. Keep Drevan stopped. **Run on the Droplet:**
 
 ```sh
 cd "$NEXT_RELEASE"
@@ -551,7 +546,7 @@ sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/
 sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:seed
 ```
 
-Check the exit status and output before proceeding. A migration error requires inspecting the journal and the database with the service still stopped. Verify what committed and follow the recovery section before restarting any version that might be incompatible.
+If a migration fails, keep Drevan stopped. Inspect the migration output and database state before restarting any potentially incompatible release. See [recovery](#decide-whether-to-switch-code-or-restore-data).
 
 **Run on your DigitalOcean Droplet**
 
@@ -568,7 +563,7 @@ readlink -f current
 readlink -f previous
 ```
 
-The temporary links and the same-directory rename make each link switch atomic. `mv -T` treats the destination as the link itself. If a temporary link already exists, inspect the active and staged links before retrying. The app should return HTTP 200 locally, and `current` and `previous` should resolve to the candidate and former release respectively. If status is healthy but the page is wrong, verify the actual SHA and the Serve connection.
+**Expected:** HTTP 200, `current` pointing to the candidate and `previous` to the old release. The temporary links and rename switch the active release without a partially written link. If a temporary link already exists, inspect it before retrying.
 
 ### 5. Verify player state and rehearse a release rollback
 
@@ -585,7 +580,9 @@ curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/
 readlink -f current
 ```
 
-Look for the old copy over HTTPS and confirm the same player data. Both releases use the same schema and session format, so this rollback needs only a code switch and restart. A migration can make an older release incompatible. Switching its code does not reverse that migration. Use the recovery decision below in that case. To finish the exercise, repeat the `current.next` switch with `"$NEXT_RELEASE"`, restart, and verify the new page again. Record the current and previous SHAs with the snapshot path. That record will guide the automated version of this procedure.
+Confirm the old text and unchanged game data over HTTPS. Then repeat the link switch with `"$NEXT_RELEASE"`, restart, and verify the new text again. Record the current and previous SHAs and the backup path.
+
+**Important:** this rollback works because both releases have compatible database and session schemas. Switching code does not undo a migration. Use [recovery](#decide-whether-to-switch-code-or-restore-data) if the schemas are incompatible.
 
 **Verification checklist**
 
@@ -593,51 +590,39 @@ Look for the old copy over HTTPS and confirm the same player data. Both releases
 - [ ] The snapshot passes the integrity check on the Droplet and off-server. Existing gameplay data and sessions survived.
 - [ ] The previous release worked against the same database during the rollback rehearsal, and the intended release is running again.
 
-Gate 4 is complete. You now have a repeatable manual procedure to automate.
-
-## Understanding GitHub Actions
-
-Continuous integration (CI) checks a commit in a clean environment. Continuous deployment (CD) takes an approved, validated commit through the release steps you just performed. A **workflow** is a process definition stored in the repository under `.github/workflows/`. A **job** is a group of actions and commands run on a **runner**, a machine provided by GitHub in this plan. Step logs and exit codes tell GitHub where a run failed. [GitHub Actions concepts](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows)
-
-| Manual operation           | Automated equivalent                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------- |
-| Select the intended commit | Checkout the triggering SHA and carry that SHA into deployment                            |
-| Install dependencies       | Set up Node from `.nvmrc`, enable Corepack, run `yarn install --immutable`                |
-| Validate the application   | CI job runs `yarn check` and the applicable browser checks                                |
-| Build assets               | CI runs `yarn build`; the Droplet builds the same SHA with its pinned tools               |
-| Connect to the Droplet     | Hosted runner joins the tailnet with its own identity and authenticates over SSH          |
-| Back up the database       | Server deploy command stops writes and verifies a SQLite snapshot                         |
-| Apply migrations           | Server deploy command applies reviewed migrations and seeds approved catalog changes      |
-| Activate a release         | Server deploy command switches the `current` link                                         |
-| Restart Drevan             | Restricted systemd operation for `drevan.service`                                         |
-| Verify application health  | Local HTTP probe, running service and expected active SHA checks, then browser smoke test |
-
-A successful CI build verifies the commit in a clean environment. The Droplet prepares its own release so native SQLite and password hashing modules match its OS, architecture, and Node installation. The deploy job sends the exact CI-validated commit, so another push cannot silently change which version goes live.
-
-**Verification checklist**
-
-- [ ] Both manual gates are recorded as passed.
-- [ ] You can point to the manual step behind each automated operation and where its output will appear.
-
-You now have a sequence to translate into CI and CD and know which machine performs each part.
-
 ## Configuring Your First Automated Deployment
 
-Use this design during Gate 5, after the manual update succeeds. The documentation milestone leaves the workflow, helper, and credentials for that implementation.
+Start only after Gate 4. This is a setup plan for the Gate 5 implementation, not a ready-to-run workflow. The workflow file, server-side deploy helper and credentials still need to be implemented and tested. Do not create an unrestricted deployment login as a shortcut.
 
-1. **On GitHub**, protect `main` using the controls available to the repository and choose it as the only automatic deploy trigger. Run CI for pull requests and on pushes to `main`. Allow the deploy job only after CI for that exact `main` push succeeds. Create an `alpha` environment and scope deploy secrets and branch restrictions there where supported. Check plan and repository visibility before relying on specific protection features. A failed CI or a pull request cannot get deployment credentials. Use a single deploy concurrency group and keep `cancel-in-progress` disabled so a later push does not interrupt database work. Pin third-party actions to full commit SHAs and grant minimal token permissions. [GitHub deployment controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments) · [Environment availability](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) · [GitHub Actions security](https://docs.github.com/en/actions/reference/security/secure-use)
-2. **In the Tailscale admin console**, add an independent `tag:drevan-ci` whose tag owners control runner identity. Add a grant from that tag to `tag:drevan-alpha` on `tcp:22` only. Keep the player grant on TCP 443. Configure Tailscale workload identity federation for GitHub Actions with the Auth Keys write scope limited to the CI tag. Restrict the federated subject to this repository and the chosen protected deployment environment or branch, as appropriate for the GitHub identity token. The deploy job needs `id-token: write` to obtain the short-lived identity. Confirm the runner appears as an ephemeral member and cannot reach the player HTTPS port. Keep the public firewall rules in place. The developer's public SSH path remains available if the automation or tailnet has an issue. [Tailscale GitHub Action](https://tailscale.com/docs/integrations/github/github-action)
-3. **On your DigitalOcean Droplet**, use native OpenSSH over the Tailscale address. Set up a dedicated deployment login and SSH key for the runner, with a forced command and forwarding, interactive shell, and PTY disabled. Install the launcher in a root-owned location outside the checkout. Accept exactly one full commit SHA and require it to match the freshly fetched tip of the protected deployment branch. If a newer push has landed, report the candidate as superseded and let the newer commit pass CI before deployment. Pass the SHA as data and never evaluate shell text from the runner. If using a private GitHub repository, give the server-side release builder its own narrowly scoped read-only repository credential. A key for SSH into the Droplet and one to fetch GitHub have different purposes. Store only the deployment client key in the deploy environment and pin the Droplet host key using the verified fingerprint. Avoid generic sudo permissions, and allow only reviewed operations for this service through the helper. Anyone allowed to deploy changes what code the service runs, so review deployable commits accordingly.
-4. **On your DigitalOcean Droplet**, use a server-side lock for automated deployments and use that same lock for future manual maintenance. GitHub concurrency only coordinates GitHub jobs. Prepare the candidate and confirm its revision before stopping the service. Then perform the manual backup, migration, link, restart, and health checks in order. Record the prior and intended SHA before switching. As a first automation exercise, limit deployment to changes that need no migration or seed. Have the helper stop with an actionable message for schema or catalog changes until it can handle them with reviewed migration and recovery rules. Stop and hold for operator diagnosis on a partial migration or unknown schema state. Return a nonzero exit code on failures, including a failed health check after a successful rollback. Publish release IDs, timestamps, backup identifiers, and health status to the run log without exposing keys, cookies, or database contents.
-5. **Executed automatically by GitHub Actions**, the CI job checks out the triggering SHA, installs locked dependencies, validates, and builds. The deploy job joins the tailnet, checks the Droplet host key, and invokes the server-side helper over SSH with that same SHA. The helper verifies systemd status and retries the loopback HTTP probe for a bounded startup window. It exits successfully only after the candidate is active and healthy. Keep the end-to-end browser check on an authorized Mac or phone.
+### What you are setting up
+
+GitHub Actions is GitHub's way of running commands for you. CI checks your code; deployment runs the same steps you just practiced manually. A GitHub environment is a named deployment target (here, `alpha`). A secret is a protected value a workflow can use, such as its SSH private key.
+
+The flow is: push to `main` → CI passes → deploy job connects through Tailscale → server prepares and switches the exact validated release → health check passes.
+
+### Setup checklist
+
+1. **On GitHub**, open the repository settings. Protect `main` and set up an `alpha` environment under **Settings → Environments**. Restrict deployments to `main` where supported. Store the dedicated deployment SSH private key as an environment secret once it exists; never paste it into a workflow file. The public key belongs on the Droplet. See [GitHub environment controls](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) for availability and [deployment controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments).
+2. **In Tailscale**, configure a separate CI identity (`tag:drevan-ci`) that can reach only SSH (TCP 22) on the Droplet. Use short-lived GitHub workload identity rather than a reusable Tailscale key. The player group keeps access only to HTTPS (TCP 443). [Tailscale GitHub Action](https://tailscale.com/docs/integrations/github/github-action)
+3. **On the Droplet**, implement a restricted deployment login and helper command. The runner must be able to ask for a specific release, not open an unrestricted shell or run arbitrary commands.
+4. **In the repository**, implement the CI and deployment workflow in `.github/workflows/`. CI runs on pull requests and pushes to `main`; deployment runs only after CI passes for that exact `main` commit. The workflow uses the `alpha` environment and calls the server helper through SSH.
+5. **On GitHub and the Droplet**, verify the connection and restrictions before running a deployment. Then follow [the first automated deployment exercise](#verifying-your-first-automated-deployment).
+
+### Implementation requirements
+
+Use these details when writing or reviewing the workflow and server helper. They are requirements for the future implementation, not extra manual setup steps.
+
+- **GitHub:** use a single deploy concurrency group with `cancel-in-progress` disabled; pin third-party actions to full commit SHAs; give jobs minimal token permissions. PRs and failed CI jobs cannot obtain deployment credentials. [Actions security](https://docs.github.com/en/actions/reference/security/secure-use)
+- **Tailscale:** restrict tag ownership, workload identity federation's repository/environment or branch subject, and Auth Keys write scope to the CI tag. Give only the deploy job `id-token: write`. Verify the ephemeral runner cannot reach HTTPS and players cannot reach deployment SSH. Keep public SSH restricted to the operator.
+- **Server access:** use native OpenSSH with a dedicated key and forced command; disable forwarding, interactive shell and PTY. Pin the verified Droplet host key. Keep the launcher root-owned outside the checkout. Give it only reviewed service operations, not generic sudo. For a private repo, use a separate read-only fetch credential.
+- **Release safety:** accept exactly one full SHA as data, never shell text. Fetch and require it to match the protected branch tip; report a superseded candidate rather than deploying a newer unvalidated commit. Use a server-side lock shared with manual maintenance. Build before stopping the service, then back up, verify, switch, restart and check the active SHA and health with bounded retries. Initially refuse migration or seed changes; extend this only with reviewed migration and recovery rules. Hold for operator diagnosis after partial migrations or unknown schema state.
+- **Workflow output:** CI checks out the triggering SHA, installs locked dependencies, validates and builds; the deploy job passes that same SHA. Log timestamps, previous/active SHA, backup identifier and health status, never keys, cookies or database contents. Any failure exits nonzero, including a failed health check followed by successful rollback. Keep an enrolled-device browser smoke test.
 
 **Verification checklist**
 
 - [ ] The workflow stages, exact SHA handoff, branch restrictions, and deploy secret scope have been reviewed.
 - [ ] The runner can reach only the intended server SSH port via its tag. A player device allowed over the tailnet cannot open deployment SSH.
 - [ ] The server accepts only the restricted deploy operation and serializes it with manual updates. Host key verification stays enabled.
-
-The automated path can now be exercised with a harmless, schema-compatible commit.
 
 ## Verifying Your First Automated Deployment
 
@@ -662,11 +647,9 @@ The automated path can now be exercised with a harmless, schema-compatible commi
 - [ ] The server recorded the backup, the prior release, and the health check. Player data is still present.
 - [ ] Unvalidated code cannot deploy, and a failed release reports failure.
 
-Gate 5 now closes. GitHub Actions can repeat a verified manual procedure without relying on a player device.
-
 ## Troubleshooting and Recovering Your Application
 
-Start with the smallest failing hop. Check whether SSH connects, the service runs, loopback responds, Serve responds, and authentication works, in that order. Record the first failing check before changing anything.
+Start with the first failing step, not a fresh installation. Work through the checks in this order: SSH → service → local HTTP → Tailscale HTTPS → login and saved data. Record the first failure and its error. If SSH is unavailable, start in the DigitalOcean control panel instead of running server commands.
 
 **Run on your DigitalOcean Droplet**
 
@@ -735,11 +718,9 @@ Use a backup from the manual update and its `release.txt`. This drill creates a 
 - [ ] A copy brought back from off-server passes integrity checks and the matching code starts against it in isolation. The expected game data is present.
 - [ ] The compatible rollback exercise passed, and you recorded when switching code would require a restore instead.
 
-You have a verified recovery point and can choose the recovery procedure based on the state of the app and its database.
-
 ## Routine Server Maintenance
 
-Start with a recurring calendar reminder. A private alpha can use the tools already installed and an encrypted backup location you control.
+Once the alpha works, use this schedule as a maintenance reference rather than a deployment prerequisite.
 
 | When                             | What to do                                                                                                                                                                                                                                                                                                                              |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -770,9 +751,103 @@ Use `sudo apt upgrade` during a maintenance window and check `/var/run/reboot-re
 
 Gate 6 is complete when these checks pass. You can now invite the small external alpha using private HTTPS and operate it with verified recovery procedures.
 
+## Reference: concepts and optional setup
+
+You do not need to read these sections before creating the Droplet. Return here when a term or command is unfamiliar.
+
+## Where Drevan stores files
+
+```text
+/srv/drevan/
+  repo/        Git history
+  releases/    One built directory per commit
+  current      Link to the live release
+  previous     Link to the former release
+  shared/      Game and session databases
+  backups/     Private database snapshots
+
+/etc/drevan/
+  drevan.env   Private runtime settings and session secret
+```
+
+The operator manages releases. The app runs as the separate `drevan` user and writes to shared storage. The paths in `drevan.env` point every release to the same files under `shared/`. Keep an off-server backup so you can recover if the Droplet is lost.
+
+## Optional: private repository access
+
+The public repository requires no fetch key. If Drevan becomes private, run the following on the Droplet as `operator`:
+
+```sh
+ssh-keygen -t ed25519 -f ~/.ssh/drevan_repo -C drevan-alpha-read
+cat ~/.ssh/drevan_repo.pub
+```
+
+In GitHub, open **Settings → Deploy keys** and add the public key with write access unchecked. Verify [GitHub's SSH fingerprint](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) on first connection. If the key has a passphrase, start an agent and unlock the key in the current shell:
+
+```sh
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/drevan_repo
+```
+
+Set the connection details in that shell before cloning or fetching:
+
+```sh
+export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/drevan_repo -o IdentitiesOnly=yes"
+REPO_URL=git@github.com:damenend/drevan.git
+```
+
+The fetch key is not the key GitHub Actions will use to connect to the Droplet. If an existing clone changes from public HTTPS to private SSH, update and verify its origin before fetching. [GitHub deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
+
+## Understanding What You Are Building
+
+A **Droplet** is a rented virtual machine. It has its own disk, operating system, processes, and network interfaces. An **interface** is an entry and exit point for network traffic. This server has an interface for cloud networking, a loopback interface for talking to itself, and a virtual Tailscale interface once enrolled. An **IP address** identifies a destination on a network. Public addresses are routable across the internet. Private addresses are reachable only within networks that route them, such as a cloud VPC or your Tailscale network.
+
+**IPv4** uses four numbers separated by dots, as in `203.0.113.10`. **IPv6** uses hexadecimal groups separated by colons, as in `2001:db8::10`. These are example addresses. Each protocol has its own routes and firewall coverage. A **port** selects a service at an address. This guide uses 22 for SSH, 443 for HTTPS and 3000 for Node. **Binding** chooses which local addresses and port a process listens on. Binding to `127.0.0.1:3000` allows connections from that machine. A wildcard bind such as `0.0.0.0:3000` accepts traffic on all IPv4 interfaces if the firewall allows it.
+
+| Address                                  | What it reaches                                                                                                              |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `localhost:3000` on your Mac             | A process on your Mac, such as `yarn dev`. `localhost` resolves to loopback, usually `127.0.0.1` for IPv4 or `::1` for IPv6. |
+| `127.0.0.1:3000` on the Droplet          | The deployed Node process, reachable from that Droplet and its local proxy.                                                  |
+| Droplet public IPv4                      | The public interface. Initially only SSH from your approved source can enter.                                                |
+| Droplet Tailscale IP such as `100.x.y.z` | A destination inside the private tailnet. Open the Serve hostname over HTTPS so the certificate matches.                     |
+| Future `play.example.com`                | A name that can point to the public proxy whenever you launch a public site.                                                 |
+
+When you enter `localhost` on your phone, it refers to the phone's own loopback interface. Each machine has its own. An **inbound** connection starts elsewhere and reaches the Droplet, such as SSH from your Mac. An **outbound** connection starts on the Droplet, such as Git fetching from GitHub. A **firewall** applies rules to traffic. The DigitalOcean firewall protects public access. Tailscale grants authorize connections within the tailnet.
+
+A **domain registrar** registers names such as `example.com`. A **subdomain** is a name beneath one, such as `play.example.com`. **DNS** looks up information about names. An `A` record maps a name to an IPv4 address and an `AAAA` record maps it to IPv6. The application runs on the Droplet and DNS supplies an address to reach it. An SSH client can use an IP directly, and Tailscale supplies its own DNS hostname for this alpha, so a server can operate with no domain registration of your own.
+
+**HTTP** carries requests and responses. **HTTPS** adds TLS to authenticate the server and encrypt the exchange. The browser checks that the server's certificate covers the URL's name or IP, is current, and chains to a certificate authority the browser trusts. A **reverse proxy** accepts the browser's connection and forwards the request to a local backend. Here the browser speaks HTTPS to Serve and Serve forwards to Node over Droplet loopback. A **VPN** such as Tailscale creates a private encrypted network across existing internet connections. VPN membership and policy control who can reach Serve. TLS gives the browser its own server identity and a secure origin for cookies. Drevan credentials then identify the player.
+
+## Shell basics you will use
+
+- An **absolute path** begins at the filesystem root, as in `/srv/drevan`. A **relative path** begins at the current directory, as in `./data/game.sqlite`. `pwd` prints the current directory. `~` means your current user's **home directory** and changes when the user or machine changes.
+- **Hidden files** start with a dot. Use `ls -la` to see them. **Ownership** names the user and group that control a file. **Permissions** decide who can read, write, and execute it. A directory also needs execute permission to be traversed. `chmod 600` lets only the owner read and write a regular file. `sudo` runs a command with the permitted elevated identity.
+- A **symbolic link** is a filesystem pointer. `current` points to a release, and each release's `data` points to shared storage. `readlink -f` prints the resolved path.
+- An **environment variable** is a named value a process can read. `export` makes it available to child commands in this shell. Close the session and shell variables disappear. A **configuration file** saves settings for future runs. systemd reads its own environment file at startup.
+- Commands write results to **standard output** and diagnostics to **standard error**. The **exit code** is a number that tells the shell whether the command succeeded. Run `echo $?` immediately afterward to see it. Zero generally means success. Check both the exit code and any expected output, such as SQLite's `ok`.
+- A **background service** keeps running after you close SSH. systemd manages its startup, restarts, and logs. To edit a file with nano, open `nano PATH` or `sudo nano PATH`, edit, press **Ctrl+O** then **Enter** to save, and press **Ctrl+X** to exit.
+
+## Understanding GitHub Actions
+
+Continuous integration (CI) checks a commit in a clean environment. Continuous deployment (CD) takes an approved, validated commit through the release steps you just performed. A **workflow** is a process definition stored in the repository under `.github/workflows/`. A **job** is a group of actions and commands run on a **runner**, a machine provided by GitHub in this plan. Step logs and exit codes tell GitHub where a run failed. [GitHub Actions concepts](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows)
+
+| Manual operation           | Automated equivalent                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| Select the intended commit | Checkout the triggering SHA and carry that SHA into deployment                            |
+| Install dependencies       | Set up Node from `.nvmrc`, enable Corepack, run `yarn install --immutable`                |
+| Validate the application   | CI job runs `yarn check` and the applicable browser checks                                |
+| Build assets               | CI runs `yarn build`; the Droplet builds the same SHA with its pinned tools               |
+| Connect to the Droplet     | Hosted runner joins the tailnet with its own identity and authenticates over SSH          |
+| Back up the database       | Server deploy command stops writes and verifies a SQLite snapshot                         |
+| Apply migrations           | Server deploy command applies reviewed migrations and seeds approved catalog changes      |
+| Activate a release         | Server deploy command switches the `current` link                                         |
+| Restart Drevan             | Restricted systemd operation for `drevan.service`                                         |
+| Verify application health  | Local HTTP probe, running service and expected active SHA checks, then browser smoke test |
+
+A successful CI build verifies the commit in a clean environment. The Droplet prepares its own release so native SQLite and password hashing modules match its OS, architecture, and Node installation. The deploy job sends the exact CI-validated commit, so another push cannot silently change which version goes live.
+
 ## Optional: Connecting a Domain Name Later
 
-Start this milestone when a public launch is planned. Keep the private alpha endpoint during evaluation. The new hostname has its own session cookie, so players sign in again while their accounts and characters stay in the same game database.
+Skip this section for the private alpha. Tailscale already provides a trusted HTTPS hostname. When you plan a public launch, use the steps below. Accounts and characters stay in the same database, but players sign in again at the new hostname.
 
 1. Register the chosen domain with a registrar. In the authoritative DNS panel, create an `A` record for the desired subdomain, such as `play.example.com`, pointing to the Droplet public IPv4. Add an `AAAA` record only if you configured publicly routed IPv6 and tested its firewall and listener. DNS only directs browsers to the server. **Run on your Mac** `dig +short play.example.com A` and, if using IPv6, `dig +short play.example.com AAAA` to confirm the answers match.
 2. **On your DigitalOcean Droplet**, install Caddy using the official Debian/Ubuntu package instructions. Secure public registration or decide to allow it before exposing the app. With public web ports still closed, use `sudo nano /etc/caddy/Caddyfile` and enter the real hostname in place of the sample. Verify that Caddy preserves the public Host and supplies the HTTPS scheme to the adjacent loopback listener. [Caddy installation](https://caddyserver.com/docs/install) · [Caddy reverse proxy](https://caddyserver.com/docs/quick-starts/reverse-proxy)
@@ -808,5 +883,3 @@ Start this milestone when a public launch is planned. Keep the private alpha end
 - [ ] Public DNS resolves to the intended address and Caddy serves browser-trusted HTTPS. Public HTTP redirects before credentials are submitted.
 - [ ] Node stays on loopback. Existing accounts work through public HTTPS and the deploy channel still works.
 - [ ] Proxy and certificate monitoring are in place and the alpha URL transition is recorded.
-
-Drevan can now serve the public hostname using the same release and game data.
