@@ -34,6 +34,10 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
+  "resolutions": {
+    "drizzle-kit/esbuild": "0.28.2",
+    "@esbuild-kit/core-utils/esbuild": "0.28.2"
+  },
   "scripts": {
     "dev": "yarn client:build && concurrently \"tsx watch src/app.ts\" \"tsc -p src/client/tsconfig.json --watch\" \"sass --watch src/scss/main.scss:public/css/main.css\"",
     "build": "yarn build:clean && tsc && yarn client:build && yarn sass:build && node scripts/write-build-identity.mjs",
