@@ -1,5 +1,6 @@
 import type { FishingReport } from "../../../services/fishing-cast";
 import { formatNumber } from "../../../utils/format-number";
+import { isCatalogImage } from "../../components/ItemFigure";
 import { LocationImage } from "../../components/LocationImage";
 import { ResourceMeter } from "../../components/ResourceMeter";
 
@@ -35,7 +36,7 @@ function CastResult({ report }: { report?: FishingReport }) {
     case "caught":
       return (
         <div className="item-group">
-          {report.image && /^\/images\/[\w-]+\.webp$/i.test(report.image) && (
+          {isCatalogImage(report.image) && (
             <img
               src={report.image}
               alt=""

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { getAuthenticatedPlayer, requireAuth } from "../../middleware/auth";
 import { NexarisPage } from "../../views/pages/game/NexarisPage";
+import { ReliquaryPage } from "../../views/pages/game/ReliquaryPage";
 import { renderPage } from "../../views/render";
 import arenaRouter from "./arena";
 import hospitalRouter from "./hospital";
@@ -52,7 +53,10 @@ router.get("/nexaris", (req, res) => {
 
 // Lore library
 router.get("/reliquary", (_req, res) => {
-  return res.render("game/reliquary", { title: "The Reliquary" });
+  return renderPage(res, {
+    title: "The Reliquary",
+    content: <ReliquaryPage />,
+  });
 });
 
 // Game locations

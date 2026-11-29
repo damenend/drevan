@@ -9,9 +9,7 @@
     "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
-    "ejs": "^7.0.2",
     "express": "^5.3.0",
-    "express-ejs-layouts": "^2.5.1",
     "express-session": "^1.19.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -19,9 +17,7 @@
   "devDependencies": {
     "@openai/codex": "^0.172.0",
     "@types/better-sqlite3": "^9.6.0",
-    "@types/ejs": "^3.1.5",
     "@types/express": "^5.0.6",
-    "@types/express-ejs-layouts": "^2.5.4",
     "@types/express-session": "^1.19.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -38,8 +34,8 @@
     "typescript": "^7.0.2"
   },
   "scripts": {
-    "dev": "concurrently \"tsx watch src/app.ts\" \"sass --watch src/scss/main.scss:public/css/main.css\"",
-    "build": "tsc && yarn sass:build",
+    "dev": "yarn client:build && concurrently \"tsx watch src/app.ts\" \"tsc -p tsconfig.client.json --watch\" \"sass --watch src/scss/main.scss:public/css/main.css\"",
+    "build": "yarn build:clean && tsc && yarn client:build && yarn sass:build",
     "clean": "rm -rf node_modules && yarn",
     "start": "node dist/app.js",
     "sass:build": "sass src/scss/main.scss public/css/main.css --style=expanded",
@@ -50,16 +46,18 @@
     "format": "prettier --config .prettierrc.json --no-editorconfig --ignore-path .prettierignore --write .",
     "format:check": "prettier --config .prettierrc.json --no-editorconfig --ignore-path .prettierignore --check .",
     "lint": "oxlint --deny-warnings src drizzle.config.ts scripts tests",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json && tsc -p tsconfig.client.json --noEmit",
     "check": "yarn format:check && yarn lint && yarn typecheck && yarn test",
     "deps:update": "yarn up '*@latest' '@*/*@latest'",
     "deps:refresh": "yarn deps:update --mode=update-lockfile && yarn clean && yarn check",
     "node:update": "bash scripts/update-node.sh",
     "hooks:install": "node scripts/install-hooks.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:a11y": "node --import tsx scripts/test-accessibility.mjs",
+    "test:a11y": "yarn client:build && node --import tsx scripts/test-accessibility.mjs",
     "test:watch": "node --import tsx --test --watch tests/*.test.ts",
     "docs:agents": "yarn docs:audit",
-    "docs:audit": "codex exec --sandbox workspace-write - < scripts/docs-audit.txt"
+    "docs:audit": "codex exec --sandbox workspace-write - < scripts/docs-audit.txt",
+    "build:clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "client:build": "tsc -p tsconfig.client.json"
   }
 }

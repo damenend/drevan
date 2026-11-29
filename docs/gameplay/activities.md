@@ -1,6 +1,6 @@
 # Activities in Nexaris
 
-Nexaris at `/game/nexaris` is the signed-in location directory. Start at [The Quarters](character.md) to prepare, then choose [Dominion](combat.md), [the Emporium or Sanctum](economy.md), The Driftwater, or [The Ruins](ruins.md). [The Reliquary](../../src/views/game/reliquary.ejs) preserves Drevan's lore. [The Registry](../../src/routes/game/users.ts) at `/game/users` lists players and links to their profiles.
+Nexaris at `/game/nexaris` is the signed-in location directory. Start at [The Quarters](character.md) to prepare, then choose [Dominion](combat.md), [the Emporium or Sanctum](economy.md), The Driftwater, or [The Ruins](ruins.md). [The Reliquary](../../src/views/pages/game/ReliquaryPage.tsx) preserves Drevan's lore. [The Registry](../../src/routes/game/users.tsx) at `/game/users` lists players and links to their profiles.
 
 ## The Driftwater
 

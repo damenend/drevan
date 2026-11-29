@@ -1,0 +1,197 @@
+import { formatBattleModifiers } from "../../presentation/battle";
+import type { BattleLogEntry } from "../../services/battle";
+import type { PlayerBattleReport } from "../../services/player-battle";
+import { formatNumber } from "../../utils/format-number";
+import { formatPlayerName } from "../../utils/format-player-name";
+
+type BattleLogProps = {
+  report: PlayerBattleReport;
+  playerName: string;
+  enemyName: string;
+  loot?: { name: string; quantity: number }[];
+  headingLevel?: 2 | 3;
+  focusSummary?: boolean;
+};
+
+function BattleSummary({
+  entry,
+  report,
+  playerName,
+  enemyName,
+  loot,
+  headingLevel = 3,
+  focusSummary,
+}: BattleLogProps & { entry: Extract<BattleLogEntry, { type: "outcome" }> }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
+  return (
+    <div className="panel panel--bordered panel--small-radius battle-stats">
+      <Heading
+        className={headingLevel === 3 ? "section-heading" : undefined}
+        tabIndex={focusSummary ? -1 : undefined}
+        data-result-focus={focusSummary ? "" : undefined}
+        aria-describedby={focusSummary ? "battle-summary-values" : undefined}
+      >
+        Battle summary
+      </Heading>
+      <div id="battle-summary-values">
+        <p>
+          <span className="battle-actor battle-actor--player">
+            {formatPlayerName(playerName)}
+          </span>{" "}
+          HP changed from {formatNumber(report.startingPlayerHp)} to{" "}
+          {formatNumber(report.playerHp)}
+        </p>
+        <p>
+          <span className="battle-actor battle-actor--enemy">{enemyName}</span>{" "}
+          HP changed from {formatNumber(report.startingEnemyHp)} to{" "}
+          {formatNumber(report.enemyHp)}
+        </p>
+        {entry.result === "win" && (
+          <>
+            <p>
+              <span className="battle-actor battle-actor--player">
+                {entry.player}
+              </span>{" "}
+              wins.
+            </p>
+            <p>
+              Reward: {formatNumber(entry.reward ?? 0)} gold,{" "}
+              {formatNumber(report.xpEarned)} XP
+            </p>
+            {loot && loot.length > 0 && (
+              <p>
+                Loot:{" "}
+                {loot
+                  .map((item) => `${item.name} ×${formatNumber(item.quantity)}`)
+                  .join(", ")}
+              </p>
+            )}
+          </>
+        )}
+        {entry.result === "loss" && (
+          <p>
+            <span className="battle-actor battle-actor--player">
+              {entry.player}
+            </span>{" "}
+            was defeated.
+          </p>
+        )}
+        {entry.result === "draw" && (
+          <p>
+            The battle ended in a draw. You keep your remaining HP and earn no
+            reward.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CombatLedger({
+  attacks,
+}: {
+  attacks: Extract<BattleLogEntry, { type: "attack" }>[];
+}) {
+  return (
+    <details className="battle-details">
+      <summary>
+        Battle log · {formatNumber(attacks.length)}{" "}
+        {attacks.length === 1 ? "action" : "actions"}
+      </summary>
+      {attacks.length === 0 ? (
+        <p>No combat actions were logged.</p>
+      ) : (
+        <>
+          <p id="battle-damage-note" className="text-muted">
+            Damage totals include modifiers.
+          </p>
+          <div className="table-responsive" data-scroll-label="Combat actions">
+            <table
+              className="table table--ledger battle-log"
+              aria-describedby="battle-damage-note"
+            >
+              <caption className="visually-hidden">Combat actions</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="battle-log__number">
+                    <span aria-hidden="true">#</span>
+                    <span className="visually-hidden">Action number</span>
+                  </th>
+                  <th scope="col">Attacker</th>
+                  <th scope="col">Target</th>
+                  <th scope="col" className="battle-log__damage">
+                    Damage
+                  </th>
+                  <th scope="col">Modifiers</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attacks.map((entry, index) => {
+                  const modifiers = formatBattleModifiers(entry);
+                  const sameName = entry.player === entry.target;
+                  const playerAttack = entry.actor === "player";
+                  const actionNumber = index + 1;
+                  return (
+                    <tr key={actionNumber}>
+                      <th scope="row" className="battle-log__number">
+                        {formatNumber(actionNumber)}
+                      </th>
+                      <td
+                        className={`battle-actor battle-actor--${entry.actor}`}
+                      >
+                        {entry.player}
+                        {sameName &&
+                          (playerAttack ? " (player)" : " (opponent)")}
+                      </td>
+                      <td className="battle-log__target">
+                        {entry.target}
+                        {sameName &&
+                          (playerAttack ? " (opponent)" : " (player)")}
+                      </td>
+                      <td className="battle-log__damage">
+                        {formatNumber(entry.damage)}
+                      </td>
+                      <td
+                        className={
+                          modifiers ? "battle-log__modifiers" : "text-muted"
+                        }
+                      >
+                        {modifiers || "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </details>
+  );
+}
+
+export function BattleLog(props: BattleLogProps) {
+  const { battleLog } = props.report;
+  const encounter = battleLog.find((entry) => entry.type === "encounter");
+  const outcome = battleLog.find((entry) => entry.type === "outcome");
+  return (
+    <>
+      {encounter && (
+        <p>
+          <span className="battle-actor battle-actor--player">
+            {encounter.player}
+          </span>{" "}
+          encounters{" "}
+          <span className="battle-actor battle-actor--enemy">
+            {encounter.target}
+          </span>
+          .
+        </p>
+      )}
+      {outcome && <BattleSummary {...props} entry={outcome} />}
+      <CombatLedger
+        attacks={battleLog.filter((entry) => entry.type === "attack")}
+      />
+    </>
+  );
+}

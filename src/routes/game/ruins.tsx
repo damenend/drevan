@@ -1,0 +1,169 @@
+import { eq } from "drizzle-orm";
+import { db } from "../../db";
+import { users } from "../../db/schema";
+import { getAuthenticatedPlayer } from "../../middleware/auth";
+import { getRuinsMap } from "../../presentation/ruins-map";
+import {
+  getPrimaryAttributes,
+  getSpentPoints,
+} from "../../services/character-stats";
+import { Router } from "express";
+import { getProgression, getStatAllocations } from "../../services/progression";
+import {
+  describeRuinsDiscovery,
+  getRuinsDiscovery,
+} from "../../services/ruins-discoveries";
+import {
+  actInRuins,
+  getRuinsSupplies,
+  type RuinsAction,
+} from "../../services/ruins";
+import { RUINS_ENTRANCE, RUINS_NEXT_FLOOR } from "../../services/ruins-map";
+import { getGameDate } from "../../utils/game-date";
+import { parseFormInteger } from "../../utils/parse-form-integer";
+
+import { RuinsPage } from "../../views/pages/game/ruins/RuinsPage";
+import { RuinsSummaryPage } from "../../views/pages/game/ruins/RuinsSummaryPage";
+import { renderPage } from "../../views/render";
+
+const router = Router();
+
+const summaryOutcomes = {
+  exit: {
+    heading: "Returned to Nexaris",
+    text: "You emerge from the Ruins, carrying the spoils of your journey.",
+  },
+  recall: {
+    heading: "Emergency extraction",
+    text: "Your Recall Beacon carries you safely from the depths.",
+  },
+  defeat: {
+    heading: "Expedition ended in defeat",
+    text: "The Ruins have claimed another adventurer. Your journey ends here, for now.",
+  },
+  draw: {
+    heading: "Expedition ended in stalemate",
+    text: "Neither combatant prevailed. Your expedition has come to an end.",
+  },
+} as const;
+
+router.get("/summary", (_req, res) => {
+  const player = getAuthenticatedPlayer(res);
+  const row = db
+    .select({ summary: users.ruinsSummary })
+    .from(users)
+    .where(eq(users.id, player.id))
+    .get();
+  const summary = row?.summary;
+  if (!summary) return res.redirect(303, "/game/ruins");
+  const outcome = summaryOutcomes[summary.outcome];
+  return renderPage(res, {
+    title: "Expedition summary",
+    content: (
+      <RuinsSummaryPage
+        player={player}
+        summary={summary}
+        outcome={
+          summary.outcome === "exit" && summary.clearBonus
+            ? { ...outcome, heading: "Expedition complete" }
+            : outcome
+        }
+      />
+    ),
+  });
+});
+
+router.get("/", (req, res) => {
+  const player = getAuthenticatedPlayer(res);
+  const position = player.ruinsTile;
+  const atNextFloor = position === RUINS_NEXT_FLOOR;
+  const discovery = getRuinsDiscovery(player.ruinsDiscoveries, position);
+  const message =
+    typeof req.query.message === "string" ? req.query.message : undefined;
+  const pendingBattle = req.session.ruinsBattle;
+  const battle =
+    position !== null && pendingBattle?.revision === player.ruinsRevision
+      ? pendingBattle.battle
+      : undefined;
+  if (pendingBattle) delete req.session.ruinsBattle;
+
+  const expedition =
+    position === null
+      ? undefined
+      : {
+          map: getRuinsMap(position, player.ruinsExploredTiles ?? [position]),
+          atEntrance: position === RUINS_ENTRANCE,
+          atNextFloor,
+          emptySquare:
+            position !== RUINS_ENTRANCE && !atNextFloor && !discovery,
+          restoreMapFocus: req.query.focus === "map",
+          supplies: getRuinsSupplies(player.id),
+          recalledToday: player.recallDate === getGameDate(),
+          progression: getProgression(player.exp, getSpentPoints(player)),
+          statAllocations: getStatAllocations(player.characterClass),
+          fortitude: getPrimaryAttributes(player).fortitude,
+          battle,
+          clearBonus: player.ruinsStats?.clearBonus,
+        };
+
+  return renderPage(res, {
+    title: "The Ruins",
+    script: expedition ? "/js/ruins-map.js" : undefined,
+    content: (
+      <RuinsPage
+        player={player}
+        expedition={expedition}
+        discovery={Boolean(discovery)}
+        message={message ?? (discovery && describeRuinsDiscovery(discovery))}
+      />
+    ),
+  });
+});
+
+function parseRuinsAction(
+  kind: unknown,
+  rawDestination: unknown,
+): RuinsAction | null {
+  switch (kind) {
+    case "enter":
+    case "exit":
+    case "recall":
+      return { kind };
+    case "move": {
+      const destination = parseFormInteger(rawDestination);
+      return destination === null ? null : { kind, destination };
+    }
+    default:
+      return null;
+  }
+}
+
+router.post("/action", (req, res) => {
+  const revision = parseFormInteger(req.body?.revision);
+  const action = parseRuinsAction(req.body?.action, req.body?.destination);
+  if (revision === null || !action) return res.redirect(303, "/game/ruins");
+
+  const result = actInRuins(getAuthenticatedPlayer(res).id, revision, action);
+  if (result.revision !== undefined) {
+    if (result.battle && !result.left) {
+      req.session.ruinsBattle = {
+        revision: result.revision,
+        battle: result.battle,
+      };
+    } else {
+      delete req.session.ruinsBattle;
+    }
+  }
+  const path = result.left ? "/game/ruins/summary" : "/game/ruins";
+  const query = new URLSearchParams();
+  if (result.message && !result.left) query.set("message", result.message);
+  if (
+    !result.left &&
+    !result.battle &&
+    (action.kind === "enter" || action.kind === "move")
+  )
+    query.set("focus", "map");
+  return res.redirect(303, query.size ? `${path}?${query}` : path);
+});
+
+export default router;

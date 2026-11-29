@@ -2,13 +2,13 @@
 
 Run commands from the repository root after `nvm use`. Use the Yarn version in `package.json`.
 
-| Command           | What it verifies                                                               |
-| ----------------- | ------------------------------------------------------------------------------ |
-| `yarn test`       | Node unit, HTTP integration, migration, and production-process tests.          |
-| `yarn test:watch` | The same test files in watch mode.                                             |
-| `yarn check`      | Formatting, lint, application and test types, and the Node suite.              |
-| `yarn test:a11y`  | Chromium player journeys, axe checks, page overflow, and keyboard interaction. |
-| `yarn build`      | Compiled Node application and the Sass build.                                  |
+| Command           | What it verifies                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `yarn test`       | Node unit, HTTP integration, migration, and production-process tests.                          |
+| `yarn test:watch` | The same test files in watch mode.                                                             |
+| `yarn check`      | Formatting, lint, application and test types, and the Node suite.                              |
+| `yarn test:a11y`  | Browser module compilation, Chromium journeys, axe checks, overflow, and keyboard interaction. |
+| `yarn build`      | Compiled Node application and the Sass build.                                                  |
 
 ## Choose the smallest useful test
 
@@ -25,7 +25,7 @@ yarn node --import tsx --test --test-name-pattern="Ruins defeat" tests/game-rout
 yarn node --import tsx --test tests/production-runtime.test.ts
 ```
 
-After `yarn build`, test the compiled application by running `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts`. The test harness and seed still use TypeScript. The application child starts `dist/app.js` directly under Node.
+After `yarn build`, test the compiled application by running `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts`. The test harness and seed still use TypeScript. The application child starts a copy of `dist/app.js` directly under Node with access to the public assets and installed dependencies. It checks that Express serves the browser modules with a JavaScript content type.
 
 ## Fixtures and diagnosis
 

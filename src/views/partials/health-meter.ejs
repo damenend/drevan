@@ -1,8 +1,0 @@
-<%- include("resource-meter", {
-  id,
-  label: "HP",
-  value: user.hp,
-  max: user.maxHp,
-  unit: "HP",
-  critical: user.hp / user.maxHp < 0.25,
-}) %>

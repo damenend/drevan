@@ -5,11 +5,17 @@ type NavigationContext = {
   player?: Pick<AuthenticatedPlayer, "ruinsTile"> | null;
   currentPath?: string;
   adminEnabled: boolean;
+  registering?: boolean;
 };
 
-export type PageScript = "/js/ruins-map.js" | "/js/store.js";
+export type PageScript = "/js/ruins-map.js" | "/js/store.js" | "/js/signup.js";
 
-function Navigation({ player, currentPath, adminEnabled }: NavigationContext) {
+function Navigation({
+  player,
+  currentPath,
+  adminEnabled,
+  registering,
+}: NavigationContext) {
   const current = (path: string) => (path === currentPath ? "page" : undefined);
   return (
     <nav className="link-nav link-nav--site" aria-label="Main navigation">
@@ -41,7 +47,7 @@ function Navigation({ player, currentPath, adminEnabled }: NavigationContext) {
           </form>
         </>
       ) : (
-        <a href="/" aria-current={current("/")}>
+        <a href="/" aria-current={registering ? undefined : current("/")}>
           Home
         </a>
       )}
@@ -54,11 +60,13 @@ export function MainLayout({
   context,
   script,
   children,
+  year,
 }: {
   title: string;
   context: NavigationContext;
   script?: PageScript;
   children: ReactNode;
+  year: number;
 }) {
   return (
     <html lang="en">
@@ -81,8 +89,8 @@ export function MainLayout({
           rel="stylesheet"
         />
         <link rel="stylesheet" href="/css/main.css" />
-        <script src="/js/page-accessibility.js" defer />
-        {script && <script src={script} defer />}
+        <script type="module" src="/js/page-accessibility.js" />
+        {script && <script type="module" src={script} />}
       </head>
       <body>
         <a className="skip-link" href="#main-content">
@@ -102,7 +110,7 @@ export function MainLayout({
         </main>
         <footer className="site-footer">
           <div className="container">
-            <small>© {new Date().getFullYear()} Drevan</small>
+            <small>© {year} Drevan</small>
           </div>
         </footer>
       </body>

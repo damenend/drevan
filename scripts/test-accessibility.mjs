@@ -554,6 +554,26 @@ try {
     javaScriptEnabled: false,
   });
   const nativePage = await nativeContext.newPage();
+  await nativePage.goto(base + "/?view=register");
+  await nativePage.getByLabel("Player name").fill(form.name);
+  await nativePage.getByLabel("Email").fill(form.email);
+  await nativePage.getByLabel("Password", { exact: true }).fill(form.password);
+  await nativePage.getByLabel("Confirm password").fill("mismatch");
+  const [nativeSignup] = await Promise.all([
+    nativePage.waitForResponse(
+      (response) =>
+        response.url() === base + "/signup" &&
+        response.request().method() === "POST",
+    ),
+    nativePage.getByRole("button", { name: "Create account" }).click(),
+  ]);
+  assert.equal(nativeSignup.status(), 400);
+  assert.equal(await nativePage.getByLabel("Email").inputValue(), form.email);
+  assert.equal(
+    await nativePage.getByLabel("Password", { exact: true }).inputValue(),
+    "",
+  );
+
   // Keep the date of the earlier casts and leave two for the native forms.
   applicationDatabase.exec(
     "UPDATE users SET fishing_casts_used = fishing_casts_used - 2 WHERE id = 1",

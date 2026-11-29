@@ -1,6 +1,6 @@
 # Drevan lore reference
 
-[The Reliquary](../../src/views/game/reliquary.ejs) is the player-facing account of Drevan’s history. Use this reference to check what the game establishes and where the surviving account leaves questions open. Use the [roadmap](../planning/roadmap.md) for planned content and the [writing guide](writing-guide.md) for style. Use [terminology](terminology.md) for names and articles.
+[The Reliquary](../../src/views/pages/game/ReliquaryPage.tsx) is the player-facing account of Drevan’s history. Use this reference to check what the game establishes and where the surviving account leaves questions open. Use the [roadmap](../planning/roadmap.md) for planned content and the [writing guide](writing-guide.md) for style. Use [terminology](terminology.md) for names and articles.
 
 ## Established setting
 

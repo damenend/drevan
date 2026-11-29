@@ -1,0 +1,177 @@
+import type { AuthenticatedPlayer } from "../../../../middleware/auth";
+import type {
+  RuinsExpeditionSummary,
+  RuinsSummaryItem,
+} from "../../../../services/ruins-summary";
+import { formatNumber } from "../../../../utils/format-number";
+import { BattleLog } from "../../../components/BattleLog";
+import { ItemFigure } from "../../../components/ItemFigure";
+import { RuinsClearBonus } from "./RuinsClearBonus";
+
+const outcomeStyles = {
+  exit: "callout--accent",
+  recall: "callout--info",
+  defeat: "callout--danger",
+  draw: "callout--muted",
+} satisfies Record<RuinsExpeditionSummary["outcome"], string>;
+
+function SummaryItems({
+  items,
+  empty,
+}: {
+  items: RuinsSummaryItem[];
+  empty: string;
+}) {
+  if (items.length === 0) return <p>{empty}</p>;
+  return (
+    <ul className="ruins-summary__items">
+      {items.map((item) => (
+        <li key={item.id}>
+          <ItemFigure item={item} compact itemQuantity={item.quantity} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function RuinsSummaryPage({
+  player,
+  summary,
+  outcome,
+}: {
+  player: Pick<AuthenticatedPlayer, "name" | "hp" | "ruinsRevision">;
+  summary: RuinsExpeditionSummary;
+  outcome: { heading: string; text: string };
+}) {
+  const defeated = player.hp <= 0;
+  const battle = summary.terminalBattle;
+  return (
+    <article
+      className={`ruins-summary ruins-summary--${summary.outcome}`}
+      aria-labelledby="ruins-summary-heading"
+    >
+      <header
+        className={`callout ${outcomeStyles[summary.outcome]} ruins-summary__outcome`}
+        tabIndex={-1}
+        data-result-focus=""
+      >
+        <h1 id="ruins-summary-heading">{outcome.heading}</h1>
+        <p>{outcome.text}</p>
+        {defeated && (
+          <p>
+            <strong>
+              You must recover at Sanctum before entering the Ruins again.
+            </strong>
+          </p>
+        )}
+      </header>
+      {battle && (
+        <section aria-label="Final encounter">
+          <BattleLog
+            report={battle}
+            playerName={player.name}
+            enemyName={battle.enemyName}
+            loot={battle.loot}
+            headingLevel={2}
+          />
+        </section>
+      )}
+      <section aria-labelledby="ruins-summary-rewards">
+        <h2 id="ruins-summary-rewards">Rewards acquired</h2>
+        {summary.clearBonus && <RuinsClearBonus bonus={summary.clearBonus} />}
+        <p className="ruins-summary__rewards">
+          <strong className="currency">
+            {formatNumber(summary.goldAcquired)} gold
+          </strong>
+          <span aria-hidden="true"> · </span>
+          <strong>{formatNumber(summary.xpGained)} XP</strong>
+        </p>
+        {summary.levelsGained > 0 && (
+          <p>Levels gained: {formatNumber(summary.levelsGained)}</p>
+        )}
+      </section>
+      <section aria-labelledby="ruins-summary-items">
+        <h2 id="ruins-summary-items">Items acquired</h2>
+        <SummaryItems
+          items={summary.itemsAcquired}
+          empty="No items acquired."
+        />
+      </section>
+      <section aria-labelledby="ruins-summary-exploration">
+        <h2 id="ruins-summary-exploration">Expedition statistics</h2>
+        <dl className="data-list">
+          <dt>Enemies encountered</dt>
+          <dd>{formatNumber(summary.enemiesEncountered)}</dd>
+          <dt>Enemies defeated</dt>
+          <dd>{formatNumber(summary.enemiesDefeated)}</dd>
+          <dt>Tiles explored</dt>
+          <dd>
+            {formatNumber(summary.tilesExplored)} /{" "}
+            {formatNumber(summary.totalTiles)}
+          </dd>
+          <dt>Discoveries made</dt>
+          <dd>{formatNumber(summary.discoveriesMade)}</dd>
+        </dl>
+        <progress
+          className="ruins-summary__progress"
+          max={summary.totalTiles}
+          value={summary.tilesExplored}
+          aria-label="Tiles explored"
+        >
+          {summary.tilesExplored} of {summary.totalTiles}
+        </progress>
+      </section>
+      <section aria-labelledby="ruins-summary-resources">
+        <h2 id="ruins-summary-resources">Resource consumption</h2>
+        <dl className="data-list">
+          <dt>Total HP lost</dt>
+          <dd>{formatNumber(summary.hpLost)}</dd>
+          <dt>Remaining HP</dt>
+          <dd>
+            {formatNumber(summary.remainingHp)} /{" "}
+            {formatNumber(summary.maximumHp)}
+          </dd>
+        </dl>
+        <h3>Consumables used</h3>
+        <SummaryItems
+          items={summary.consumablesUsed}
+          empty="No consumables used."
+        />
+      </section>
+      <nav
+        className="cluster ruins-summary__actions"
+        aria-label="Expedition next actions"
+      >
+        {defeated ? (
+          <>
+            <form action="/game/hospital" method="get">
+              <button type="submit">Visit Sanctum</button>
+            </form>
+            <a href="/game/nexaris">Return to Nexaris</a>
+          </>
+        ) : (
+          <>
+            <form action="/game/nexaris" method="get">
+              <button type="submit">Return to Nexaris</button>
+            </form>
+            <form action="/game/ruins/action" method="post">
+              <input
+                type="hidden"
+                name="revision"
+                value={player.ruinsRevision}
+              />
+              <button
+                className="button--secondary"
+                type="submit"
+                name="action"
+                value="enter"
+              >
+                Begin another expedition
+              </button>
+            </form>
+          </>
+        )}
+      </nav>
+    </article>
+  );
+}

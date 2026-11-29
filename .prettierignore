@@ -16,6 +16,3 @@ coverage/
 .nyc_output/
 .vscode-test/
 .cache/
-
-# EJS templates are formatted manually. See docs/development/workflow.md.
-*.ejs

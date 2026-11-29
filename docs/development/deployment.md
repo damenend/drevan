@@ -254,10 +254,10 @@ node --version
 yarn --version
 yarn install --immutable
 yarn build
-ls -ld dist/app.js src/views public drizzle
+ls -ld dist/app.js dist/views dist/client public drizzle
 ```
 
-**Expected:** the pinned Node and Yarn versions, a successful build, and the listed files. `--immutable` prevents changes to the lockfile. If installation or build fails, check the pinned tools and Yarn build log. Fix a bad lockfile or code change on your Mac, not on the server.
+**Expected:** the pinned Node and Yarn versions, a successful build, and the listed files. `--immutable` prevents changes to the lockfile. `dist/views` contains the compiled page components, and `dist/client` contains the browser modules served at `/js/`. Keep the entire `dist` directory with the public assets and migration files. If installation or build fails, check the pinned tools and Yarn build log. Fix a bad lockfile or code change on your Mac, not on the server.
 
 ### 4. Create private settings and check shared storage
 

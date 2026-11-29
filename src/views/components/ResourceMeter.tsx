@@ -6,12 +6,20 @@ export function ResourceMeter({
   value,
   max,
   descriptionId,
+  unit,
+  critical = false,
+  valueText,
+  ariaValueText,
 }: {
   id: string;
   label: string;
   value: number;
   max: number;
   descriptionId?: string;
+  unit?: string;
+  critical?: boolean;
+  valueText?: string;
+  ariaValueText?: string;
 }) {
   const valueId = `${id}-value`;
   return (
@@ -19,7 +27,13 @@ export function ResourceMeter({
       <div className="resource-meter__label">
         <label htmlFor={id}>{label}</label>
         <span id={valueId}>
-          {formatNumber(value)} / {formatNumber(max)}
+          {valueText || (
+            <>
+              {formatNumber(value)} / {formatNumber(max)}
+              {unit && <span className="visually-hidden"> {unit}</span>}
+            </>
+          )}
+          {critical && " · Critical"}
         </span>
       </div>
       <meter
@@ -27,7 +41,12 @@ export function ResourceMeter({
         min={0}
         max={max}
         value={value}
-        className="resource-meter__track"
+        className={
+          critical
+            ? "resource-meter__track resource-meter__track--critical"
+            : "resource-meter__track"
+        }
+        aria-valuetext={ariaValueText}
         aria-describedby={
           descriptionId ? `${valueId} ${descriptionId}` : valueId
         }

@@ -15,16 +15,27 @@ export type PageResponse = Response<
 /** Sends a complete HTML document with the status already selected by the caller. */
 export function renderPage(
   res: PageResponse,
-  options: { title: string; content: ReactElement; script?: PageScript },
+  options: {
+    title: string;
+    content: ReactElement;
+    script?: PageScript;
+    registering?: boolean;
+  },
 ) {
   // Errors can arrive before the session and path middleware have run.
   const context = {
     player: res.locals.user,
     currentPath: res.locals.currentPath,
+    registering: options.registering,
     adminEnabled: res.app.locals.adminEnabled === true,
   };
   const html = renderToStaticMarkup(
-    <MainLayout title={options.title} context={context} script={options.script}>
+    <MainLayout
+      title={options.title}
+      context={context}
+      script={options.script}
+      year={new Date().getFullYear()}
+    >
       {options.content}
     </MainLayout>,
   );

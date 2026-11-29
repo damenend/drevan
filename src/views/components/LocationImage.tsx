@@ -5,22 +5,24 @@ export function LocationImage({
   alt,
   caption,
   flush = false,
+  banner = false,
+  compact = false,
 }: {
   src: `/images/${string}.webp`;
   width: number;
   height: number;
   alt: string;
-  caption: string;
+  caption?: string;
   flush?: boolean;
+  banner?: boolean;
+  compact?: boolean;
 }) {
   return (
     <figure
-      className={
-        flush ? "location-image location-image--flush" : "location-image"
-      }
+      className={`location-image${banner ? " location-image--banner" : ""}${flush ? " location-image--flush" : ""}${compact ? " location-image--compact" : ""}`}
     >
       <img src={src} alt={alt} width={width} height={height} decoding="async" />
-      <figcaption>{caption}</figcaption>
+      {caption && <figcaption>{caption}</figcaption>}
     </figure>
   );
 }
