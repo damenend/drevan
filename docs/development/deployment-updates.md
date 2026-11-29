@@ -4,7 +4,7 @@ Start after the [first private deployment](deployment.md) passes Gate 3. For the
 
 ## 1. Make and publish a change you can recognize
 
-**Run on your Mac**, in your checkout. Edit one line of login-page copy. Make no schema, runtime, catalog or session changes. Record the old and new text. Run `nvm use`, `yarn check`, `yarn test:a11y` and `yarn build`. Review, commit and push or merge normally. Leave Git hooks enabled. [Contributor workflow](workflow.md)
+**Run on your Mac**, in your checkout. Edit one line of login-page copy and record the old and new text. Keep the schema, runtime, catalog, and sessions unchanged for this rehearsal. Run `nvm use`, `yarn check`, `yarn test:a11y`, and `yarn build`. Follow the [branch and pull request workflow](workflow.md#branches-pull-requests-and-ci) and wait for CI before merging.
 
 Once the code is merged, **run on your Mac** `git fetch origin` then `git log -1 --oneline origin/main` and `git rev-parse origin/main`. Confirm the commit on the approved branch includes the expected change and record the full SHA. If a merge changes the commit ID, deploy the merged commit.
 

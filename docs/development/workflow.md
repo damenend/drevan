@@ -33,6 +33,17 @@ See the [testing guide](testing.md) for targeted commands, disposable fixtures, 
 | `yarn build`                    | Clears generated `dist/`, compiles server and browser modules, and rebuilds Sass.                                                                 |
 | `yarn start`                    | Runs `dist/app.js` after a build. Keep `dist/` and `public/` available.                                                                           |
 
+## Branches, pull requests, and CI
+
+Use a branch and pull request for changes going into `main`. Reserve updates to `main` for pull request merges.
+
+1. Start from the latest `origin/main` and create a branch for the change.
+2. Run the relevant local checks, commit your work, and push your branch to GitHub.
+3. Open a pull request targeting `main`. Keep related commits in the same PR. CI runs when you open it and when you push more commits to its branch.
+4. Wait for the `validate` job in the **CI** workflow to pass before merging. If it fails, open the failed step, fix the issue on your branch, and push again. After merging, CI checks the result on `main`. Check that run before selecting a release commit.
+
+A push to a feature branch triggers CI when that branch has an open pull request. A direct push to `main` triggers CI after the change has landed. To enforce the merge workflow, configure GitHub branch protection for `main` to require a pull request and a passing `validate` check. [CI workflow](../../.github/workflows/ci.yml)
+
 ## Git hooks and commits
 
 Run `yarn hooks:install` once per clone. The installer preserves existing hook configurations. Vault Radar runs the executable [pre-commit hook](../../.husky/pre-commit) directly. For another hook setup, configure it to invoke that hook or run `yarn check` before committing. The hook checks staged whitespace and runs the check suite. Leave secret scanning enabled.
