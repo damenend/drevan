@@ -37,7 +37,6 @@
   "scripts": {
     "dev": "yarn client:build && concurrently \"tsx watch src/app.ts\" \"tsc -p src/client/tsconfig.json --watch\" \"sass --watch src/scss/main.scss:public/css/main.css\"",
     "build": "yarn build:clean && tsc && yarn client:build && yarn sass:build && node scripts/write-build-identity.mjs",
-    "clean": "rm -rf node_modules && yarn",
     "start": "node dist/app.js",
     "sass:build": "sass src/scss/main.scss public/css/main.css --style=expanded",
     "db:generate": "drizzle-kit generate",
@@ -49,14 +48,12 @@
     "lint": "oxlint --deny-warnings src drizzle.config.ts scripts tests",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json && tsc -p src/client/tsconfig.json --noEmit",
     "check": "yarn format:check && yarn lint && yarn typecheck && yarn test",
-    "deps:update": "yarn up '*@latest' '@*/*@latest'",
-    "deps:refresh": "yarn deps:update --mode=update-lockfile && yarn clean && yarn check",
+    "deps:audit": "yarn npm audit --recursive --no-deprecations",
     "node:update": "bash scripts/update-node.sh",
     "hooks:install": "node scripts/install-hooks.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:a11y": "yarn client:build && node --import tsx scripts/test-accessibility.mjs",
     "test:watch": "node --import tsx --test --watch tests/*.test.ts",
-    "docs:agents": "yarn docs:audit",
     "docs:audit": "codex exec --sandbox workspace-write - < scripts/docs-audit.txt",
     "build:clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "client:build": "tsc -p src/client/tsconfig.json"
