@@ -2,15 +2,13 @@ import {
   getItemEffectLabel,
   type ItemCategory,
 } from "../../../presentation/items";
-import type { getEmporiumItems } from "../../../services/emporium";
+import type { EmporiumStock } from "../../../services/emporium";
 import { formatNumber } from "../../../utils/format-number";
 import { ItemCategoryNav } from "../../components/ItemCategoryNav";
 import { ItemFigure } from "../../components/ItemFigure";
 import { ItemTable } from "../../components/ItemTable";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerGold } from "../../components/PlayerGold";
-
-type Stock = ReturnType<typeof getEmporiumItems>;
 
 function CartQuantity({
   fieldId,
@@ -45,9 +43,12 @@ function CartQuantity({
   );
 }
 
-function PurchaseRow({ item }: { item: Stock["purchaseItems"][number] }) {
+function PurchaseRow({
+  item,
+}: {
+  item: EmporiumStock["purchaseItems"][number];
+}) {
   const { id, name, description, effect, effectValue, price, level } = item;
-  if (price === null) return null;
   return (
     <tr>
       <th scope="row">
@@ -70,9 +71,8 @@ function PurchaseRow({ item }: { item: Stock["purchaseItems"][number] }) {
   );
 }
 
-function SaleRow({ item }: { item: Stock["sellableItems"][number] }) {
+function SaleRow({ item }: { item: EmporiumStock["sellableItems"][number] }) {
   const { id, name, available, sellPrice } = item;
-  if (sellPrice === null) return null;
   return (
     <tr>
       <th scope="row">
@@ -103,7 +103,7 @@ function PurchaseForm({
   gold,
   limitMessage,
 }: {
-  items: Stock["purchaseItems"];
+  items: EmporiumStock["purchaseItems"];
   category: ItemCategory;
   gold: number;
   limitMessage: string;
@@ -165,7 +165,7 @@ function SaleSection({
   limitMessage,
   saleResult,
 }: {
-  stock: Omit<Stock, "purchaseItems">;
+  stock: Omit<EmporiumStock, "purchaseItems">;
   limit: number;
   limitMessage: string;
   saleResult?: "sold" | "empty";
@@ -271,7 +271,7 @@ export function EmporiumPage({
   saleLimitMessage,
   saleResult,
 }: {
-  stock: Stock;
+  stock: EmporiumStock;
   category: ItemCategory;
   purchaseCategories: Partial<Record<ItemCategory, string>>;
   gold: number;

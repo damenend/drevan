@@ -5,11 +5,11 @@
     "moduleResolution": "Bundler",
     "moduleDetection": "force",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "rootDir": "src/client",
-    "outDir": "dist/client",
+    "rootDir": ".",
+    "outDir": "../../dist/client",
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "types": []
   },
-  "include": ["src/client/**/*.ts"]
+  "include": ["**/*.ts"]
 }

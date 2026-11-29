@@ -36,10 +36,14 @@ A package version describes what players and operators receive. An annotated tag
    Stop before tagging if the ancestry check fails or the manifest version differs. Leave an existing published tag in place.
 
 4. On GitHub, draft the release from the existing tag, attach the changelog notes, and mark an alpha as a prerelease. [GitHub release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
-5. Deploy only the approved full SHA through the [manual deployment guide](deployment.md#performing-your-first-deployment). Record the version, tag, deployed SHA, CI run, backup, startup identity, and verification results. Follow the guide's recovery instructions if the startup identity or smoke tests differ from expectations.
+5. Deploy the approved full SHA through the [first deployment guide](deployment.md#performing-your-first-deployment) or the [manual update guide](deployment-updates.md). Record the version, tag, deployed SHA, CI run, backup, startup identity, and verification results. If startup identity or smoke tests differ from expectations, use [troubleshooting and recovery](deployment-recovery.md).
 
-## CI and deployment boundaries
+## Verify the release in CI
 
-The [CI workflow](../../.github/workflows/ci.yml) builds and checks each pull request and each push to main. It uses the installed Playwright Core to set up Chromium on Linux and exercises disposable SQLite fixtures. It checks that the generated build identity matches the triggering SHA. Read each job's results before relying on a release candidate. [Playwright CI documentation](https://playwright.dev/docs/ci)
+Continuous integration (CI) runs repository checks in a clean GitHub-hosted environment. The [CI workflow](../../.github/workflows/ci.yml) checks pull requests and pushes to `main`. It verifies that the generated build identity matches the commit, starts the compiled app against disposable SQLite files, and runs the accessibility suite in Chromium.
 
-The alpha deployment and first update remain manual gates. After that rehearsal and separate maintainer approval, a deployment workflow can use a restricted `alpha` environment, an approved SHA from CI, and a deployment-only identity. The server checks ancestry, keeps the previous release and backup, and verifies the actual startup identity before calling the update successful. The [deployment guide](deployment.md#configuring-your-first-automated-deployment) owns the operational plan.
+1. On GitHub, open **Actions**, select **CI**, and open the run for the approved SHA on `main`.
+2. Open the **validate** job. Expect a successful job and the intended version and full commit in **Verify build identity**.
+3. If a step fails, open its log and start with the first reported error. Use the [testing guide](testing.md) to reproduce it locally. Resume release preparation with a successful run on the fixed SHA.
+
+Deployments to the alpha Droplet are manual. Continuous deployment (CD) would deliver an approved build after CI passes. The [automation plan](../planning/deployment-automation.md) covers that future workflow and its rehearsal.

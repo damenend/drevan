@@ -1,38 +1,21 @@
 # Deploy Drevan to DigitalOcean
 
-This guide takes you from running Drevan on your Mac to playing a private alpha on your phone, then automates updates with GitHub Actions. No domain name is required.
+Use this guide to set up your first private alpha on one DigitalOcean Droplet. Tailscale supplies the HTTPS hostname, so you can play from your Mac and phone without buying a domain.
 
-## Quick start: the whole process
+## Start here
 
-Work through these stages in order. Each stage links to the full instructions and has a clear stopping point.
-
-### First deployment (one-time setup)
-
-- [ ] [Before you begin](#before-you-begin): confirm the app is ready for deployment and your local checks pass. **Gate 1.**
-- [ ] [Create a Droplet](#creating-your-first-digitalocean-droplet): rent an Ubuntu server and restrict its public firewall to your SSH connection.
-- [ ] [Connect](#connecting-to-your-server-for-the-first-time) and [prepare the server](#preparing-and-securing-your-server): verify SSH, create an administrator, install tools and the pinned Node version. **Gate 2:** you can reconnect as the administrator and the firewall is restricted.
-- [ ] [Deploy manually](#performing-your-first-deployment): fetch the approved commit, build it, configure private settings, initialize the database, start Drevan and enable private HTTPS.
-- [ ] [Play on your phone](#accessing-drevan-from-your-phone): sign in over Tailscale, save progress, and verify that both the session and progress survive a restart and reboot. Check that outsiders cannot reach the site. **Gate 3.**
-
-You can stop here and play on your own devices.
-
-### Updates and automation
-
-- [ ] [Perform a manual update](#performing-your-first-manual-update): change a line of copy, push it, build the new release, back up the database, switch releases and practice rolling back. **Gate 4.**
-- [ ] [Set up GitHub Actions](#configuring-your-first-automated-deployment): configure GitHub, Tailscale and the restricted server deployment command. This requires implementing the workflow and helper; they are not supplied by this guide yet.
-- [ ] [Verify automation](#verifying-your-first-automated-deployment): push another copy change, confirm the live commit matches CI and verify that failing checks block deployment. **Gate 5.**
-- [ ] [Practice recovery](#troubleshooting-and-recovering-your-application) and [set up maintenance](#routine-server-maintenance): test restoring an off-server backup, establish routine checks, and verify capacity and tester access. **Gate 6:** invite external alpha testers only after this passes.
-
-See the [roadmap](../planning/roadmap.md#alpha-deployment-gates) for the authoritative gate requirements.
+1. [Check the release and prerequisites](#before-you-begin). This covers Gate 1.
+2. [Create the Droplet](#creating-your-first-digitalocean-droplet), [connect over SSH](#connecting-to-your-server-for-the-first-time), and [prepare the server](#preparing-and-securing-your-server). Gate 2 passes when you can reconnect as the operator and the public firewall is restricted.
+3. [Deploy the approved commit](#performing-your-first-deployment) and [verify access and saved progress on your phone](#accessing-drevan-from-your-phone). This completes Gate 3.
 
 ### How to follow this guide
 
 - Keep one terminal tab on your Mac and another connected to the Droplet. Each command block says where it runs.
 - Replace example values such as `DROPLET_IP` and `PASTE_FIRST_COMMIT_ID` with your own values. Keep shell variables such as `"$RELEASE"` as written. They refer to values you set earlier in that terminal.
-- Run commands in order. If a command fails or a verification check does not pass, stop at that step and use [troubleshooting](#troubleshooting-and-recovering-your-application). Do not start over by deleting the database.
-- For definitions of unfamiliar terms, use [Understanding what you are building](#understanding-what-you-are-building), [shell basics](#shell-basics-you-will-use) and [GitHub Actions concepts](#understanding-github-actions) at the end.
+- Run commands in order. Lines ending in `&&` continue only when the previous command succeeds. If a check fails, stop at that step and use [troubleshooting](deployment-recovery.md).
+- Use the [reference](#reference) to look up paths and unfamiliar terms.
 
-The manual stages are executable walkthroughs after Gate 1. The automated stage is currently an implementation plan.
+GitHub Actions runs [CI checks](releases.md#verify-the-release-in-ci). Deployment is manual. After first setup, use the [update and rollback guide](deployment-updates.md) and the [recovery and maintenance guide](deployment-recovery.md). The [roadmap](../planning/roadmap.md#alpha-deployment-gates) owns the gates for inviting testers.
 
 ## Before You Begin
 
@@ -160,22 +143,28 @@ cat /etc/os-release
    ```sh
    NODE_VERSION=26.13.1
    NODE_ARCHIVE="node-v${NODE_VERSION}-linux-x64"
-   DOWNLOAD_DIR=$(mktemp -d)
-   cd "$DOWNLOAD_DIR"
-   curl -fLO "https://nodejs.org/dist/v${NODE_VERSION}/${NODE_ARCHIVE}.tar.xz"
-   curl -fLO "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt"
+   DOWNLOAD_DIR=$(mktemp -d) &&
+   cd "$DOWNLOAD_DIR" &&
+   curl -fLO "https://nodejs.org/dist/v${NODE_VERSION}/${NODE_ARCHIVE}.tar.xz" &&
+   curl -fLO "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt" &&
    curl -fLO "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt.sig"
    ```
 
-   Follow the [Node release verification instructions](https://github.com/nodejs/node#verifying-binaries) to import and verify the release signing keys. Run `gpg --verify SHASUMS256.txt.sig SHASUMS256.txt`. Continue only with a good signature from a trusted release key. The checksum below must also report `OK`. Stop on a mismatch. On a fresh Droplet, `/opt/drevan-node` should not exist before creating the link.
+   Follow the [Node release verification instructions](https://github.com/nodejs/node#verifying-binaries) to import the verified release keys. The signature check uses those keys to authenticate the checksum list. The checksum check confirms that the downloaded archive matches the list. Use this block on a fresh Droplet where `/opt/drevan-node` is still unused.
 
    ```sh
-   sha256sum --check --ignore-missing SHASUMS256.txt
-   sudo tar -xJf "${NODE_ARCHIVE}.tar.xz" -C /opt
-   sudo ln -s "/opt/$NODE_ARCHIVE" /opt/drevan-node
+   gpg --verify SHASUMS256.txt.sig SHASUMS256.txt &&
+   sha256sum --check --ignore-missing SHASUMS256.txt &&
+   sudo tar -xJf "${NODE_ARCHIVE}.tar.xz" -C /opt &&
+   sudo ln -sT "/opt/$NODE_ARCHIVE" /opt/drevan-node &&
    export PATH="/opt/drevan-node/bin:$PATH"
+   ```
+
+   Expect a good signature from the verified Node release key and `OK` next to the archive. If either check fails, inspect the signing key or download before retrying. Once both pass and the link exists, enable Yarn through Corepack using the version in the [CI workflow](../../.github/workflows/ci.yml).
+
+   ```sh
    node --version
-   sudo env PATH="/opt/drevan-node/bin:/usr/bin:/bin" npm install --global corepack
+   sudo env PATH="/opt/drevan-node/bin:/usr/bin:/bin" npm install --global corepack@0.36.0 &&
    sudo env PATH="/opt/drevan-node/bin:/usr/bin:/bin" corepack enable --install-directory /opt/drevan-node/bin yarn
    ```
 
@@ -187,7 +176,7 @@ cat /etc/os-release
 - [ ] Updated Ubuntu packages and tools are present, and the pinned Node version is available from `/opt/drevan-node/bin`.
 - [ ] The DigitalOcean firewall still allows only the approved public SSH source.
 
-## PERFORMING YOUR FIRST DEPLOYMENT
+## Performing your first deployment
 
 Complete the setup checks above first. You will now install a release (one specific Git commit), connect it to persistent storage and start the app. These commands are for a fresh Droplet, not an existing installation.
 
@@ -235,30 +224,33 @@ REPO_URL=https://github.com/damenend/drevan.git
 FIRST_SHA=PASTE_FIRST_COMMIT_ID
 RELEASE="/srv/drevan/releases/$FIRST_SHA"
 umask 022
-git clone --no-checkout "$REPO_URL" /srv/drevan/repo
-git -C /srv/drevan/repo merge-base --is-ancestor "$FIRST_SHA" origin/main
-git -C /srv/drevan/repo worktree add --detach "$RELEASE" "$FIRST_SHA"
-cd "$RELEASE"
-git rev-parse HEAD
+git clone --no-checkout "$REPO_URL" /srv/drevan/repo &&
+test "$(git -C /srv/drevan/repo rev-parse --verify "$FIRST_SHA^{commit}")" = "$FIRST_SHA" &&
+git -C /srv/drevan/repo merge-base --is-ancestor "$FIRST_SHA" origin/main &&
+git -C /srv/drevan/repo worktree add --detach "$RELEASE" "$FIRST_SHA" &&
+cd "$RELEASE" &&
+git rev-parse HEAD &&
 cat .nvmrc
 ```
 
-**Expected:** the approved full commit ID and the pinned Node version. If the ancestry check fails, confirm the commit is on `main`. If a release directory already exists, inspect it before retrying. Do not delete the active release.
+**Expected:** the approved full commit ID and the pinned Node version. If the ancestry check fails, confirm the full SHA is on `main`. If the clone already exists, confirm its remote and fetch `origin` before resuming at the SHA check. If the release directory already exists, confirm its Git SHA and clean status before resuming at the build step.
 
 ### 3. Install locked dependencies and build
 
-**Run on your DigitalOcean Droplet**, in `"$RELEASE"`.
+**Run on your DigitalOcean Droplet.** The first checks compare the installed tools to the release pins. The final check confirms that the build records the approved commit.
 
 ```sh
-node --version
-yarn --version
-yarn install --immutable
-yarn build
-ls -ld dist/app.js dist/views dist/client dist/build-identity.json public drizzle
+cd "$RELEASE" &&
+test "$(node --version)" = "v$(cat .nvmrc)" &&
+test "yarn@$(yarn --version)" = "$(node -p 'require("./package.json").packageManager')" &&
+yarn install --immutable &&
+yarn build &&
+node -e 'require("node:assert/strict").equal(require("./dist/build-identity.json").commit, process.argv[1])' "$FIRST_SHA" &&
+ls -ld dist/app.js dist/views dist/client dist/build-identity.json public drizzle &&
 cat dist/build-identity.json
 ```
 
-**Expected:** the pinned Node and Yarn versions, a successful build, and a build identity whose commit equals the selected SHA. If the metadata shows `commit: null`, rebuild from a clean checkout before deployment. `--immutable` prevents changes to the lockfile. `dist/views` contains the compiled page components, and `dist/client` contains the browser modules served at `/js/`. Keep the entire `dist` directory with the public assets and migration files. If installation or build fails, check the pinned tools and Yarn build log. Fix a bad lockfile or code change on your Mac, not on the server.
+Expect a successful build and a JSON record whose `commit` equals `FIRST_SHA`. If the block stops early, compare `node --version` and `yarn --version` to the release pins, then review the first error. A `null` commit requires a clean checkout and a fresh build. `--immutable` keeps the lockfile fixed. Keep all of `dist/`, `public/`, and `drizzle/` with the release so compiled pages, browser scripts, static assets, and migrations stay together.
 
 ### 4. Create private settings and check shared storage
 
@@ -297,10 +289,11 @@ sudo ls -la /srv/drevan/shared
 **Run on your DigitalOcean Droplet**, in `"$RELEASE"`.
 
 ```sh
-sudo -u drevan mkdir -p /srv/drevan/shared/.corepack
-sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:migrate
-sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:seed
-sudo -u drevan sqlite3 -readonly /srv/drevan/shared/game.sqlite '.tables'
+cd "$RELEASE" &&
+sudo -u drevan mkdir -p /srv/drevan/shared/.corepack &&
+sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:migrate &&
+sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:seed &&
+sudo -u drevan sqlite3 -readonly /srv/drevan/shared/game.sqlite '.tables' &&
 sudo -u drevan sqlite3 -readonly /srv/drevan/shared/game.sqlite "SELECT name FROM items WHERE name = 'Lesser Potion';"
 ```
 
@@ -311,7 +304,7 @@ sudo -u drevan sqlite3 -readonly /srv/drevan/shared/game.sqlite "SELECT name FRO
 **Run on your DigitalOcean Droplet**
 
 ```sh
-ln -s "$RELEASE" /srv/drevan/current
+ln -sT "$RELEASE" /srv/drevan/current &&
 sudo nano /etc/systemd/system/drevan.service
 ```
 
@@ -341,10 +334,15 @@ WantedBy=multi-user.target
 **Run on your DigitalOcean Droplet**
 
 ```sh
-sudo systemd-analyze verify /etc/systemd/system/drevan.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now drevan
+sudo systemd-analyze verify /etc/systemd/system/drevan.service &&
+sudo systemctl daemon-reload &&
+sudo systemctl enable --now drevan &&
 sudo systemctl status drevan --no-pager
+```
+
+Once the service is active, **run on the Droplet** to verify the actual listener and response.
+
+```sh
 sudo journalctl -u drevan -n 30 --no-pager
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/
 sudo ss -ltnp 'sport = :3000'
@@ -452,312 +450,11 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://SERVE_HOSTNAME/
 
 Gate 3 is complete when these checks pass. You can play privately on your own devices. Keep external invitations for after Gate 6.
 
-## PERFORMING YOUR FIRST MANUAL UPDATE
-
-An update changes the running code, not your saved game data. Keep the database and sessions in `shared/` and the secret in `/etc/drevan`. For the first update, use a harmless text change so you can practice without changing the database.
-
-### 1. Make and publish a change you can recognize
-
-**Run on your Mac**, in your checkout. Edit one line of login-page copy. Make no schema, runtime, catalog or session changes. Record the old and new text. Run `nvm use`, `yarn check`, `yarn test:a11y` and `yarn build`. Review, commit and push or merge normally. Leave Git hooks enabled. [Contributor workflow](workflow.md)
-
-Once the code is merged, **run on your Mac** `git fetch origin` then `git log -1 --oneline origin/main` and `git rev-parse origin/main`. Confirm the commit on the approved branch includes the expected change and record the full SHA. If a merge changes the commit ID, deploy the merged commit.
-
-### 2. Build the candidate alongside the live release
-
-**Run on your Mac**
-
-```sh
-ssh -i ~/.ssh/drevan_alpha operator@DROPLET_IP
-```
-
-**Run on your DigitalOcean Droplet**
-
-```sh
-export PATH="/opt/drevan-node/bin:$PATH"
-NEXT_SHA=PASTE_UPDATE_COMMIT_ID
-NEXT_RELEASE="/srv/drevan/releases/$NEXT_SHA"
-PREVIOUS_RELEASE=$(readlink -f /srv/drevan/current)
-printf '%s\n' "$PREVIOUS_RELEASE"
-git -C "$PREVIOUS_RELEASE" rev-parse HEAD
-```
-
-If the repository is private, load the [read-only repository key](#optional-private-repository-access) again. **Run on the Droplet:**
-
-```sh
-umask 022
-git -C /srv/drevan/repo fetch origin
-git -C /srv/drevan/repo merge-base --is-ancestor "$NEXT_SHA" origin/main
-git -C /srv/drevan/repo worktree add --detach "$NEXT_RELEASE" "$NEXT_SHA"
-cd "$NEXT_RELEASE"
-cat .nvmrc
-node --version
-yarn --version
-yarn install --immutable
-yarn build
-```
-
-Compare the two commits before touching production data.
-
-```sh
-PREVIOUS_SHA=$(git -C "$PREVIOUS_RELEASE" rev-parse HEAD)
-git diff --name-status "$PREVIOUS_SHA" "$NEXT_SHA"
-```
-
-**Expected:** the candidate builds and only the intended copy change appears in the diff. The service will keep using the database paths in `drevan.env`. The old release keeps running during the build. For later real updates, review migration, schema and seed changes; test them on a disposable restored snapshot. If the Node pin changes, plan a separate tested runtime upgrade.
-
-### 3. Stop writes and make a consistent backup
-
-Tell testers about the maintenance window. Stop Drevan so it cannot change the game or session database while you prepare the update. SQLite's `.backup` makes a consistent game snapshot. [SQLite backup command](https://www.sqlite.org/cli.html)
-
-**Run on your DigitalOcean Droplet**
-
-```sh
-sudo systemctl stop drevan
-sudo systemctl is-active drevan
-BACKUP_DATE=$(date -u +%Y%m%dT%H%M%SZ)
-BACKUP_DIR=$(mktemp -d "/srv/drevan/backups/${BACKUP_DATE}-XXXXXXXX")
-sudo test -s /srv/drevan/shared/game.sqlite
-sudo sqlite3 -readonly /srv/drevan/shared/game.sqlite ".backup '$BACKUP_DIR/game.sqlite'"
-sudo chown operator:operator "$BACKUP_DIR/game.sqlite"
-chmod 600 "$BACKUP_DIR/game.sqlite"
-printf '%s\n' "$PREVIOUS_SHA" > "$BACKUP_DIR/release.txt"
-sqlite3 -readonly "$BACKUP_DIR/game.sqlite" 'PRAGMA integrity_check;'
-printf '%s\n' "$BACKUP_DIR"
-```
-
-**Expected:** `inactive` (a nonzero exit code here is normal) and SQLite `ok`. Normal updates keep the session database; recovery uses fresh sessions. Keep the session secret separately in a password manager if needed for a rebuild, and replace it after suspected compromise. If the backup fails, fix the problem before continuing. You can restart the old release if no schema changes have occurred.
-
-**Run on your Mac**. Copy the backup folder to your encrypted backup location. Substitute the directory name printed above. Run the integrity check on this copy too. Both game files contain private player data.
-
-```sh
-scp -i ~/.ssh/drevan_alpha -r operator@DROPLET_IP:/srv/drevan/backups/BACKUP_FOLDER /path/to/encrypted/backups/
-sqlite3 -readonly /path/to/encrypted/backups/BACKUP_FOLDER/game.sqlite 'PRAGMA integrity_check;'
-```
-
-### 4. Run reviewed migrations if required and activate the candidate
-
-**Skip both commands for the copy-only exercise.** For later releases, run reviewed migrations only when needed and seed separately only for an approved catalog change. Seeding can unequip items that no longer meet level requirements. Keep Drevan stopped. **Run on the Droplet:**
-
-```sh
-cd "$NEXT_RELEASE"
-sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:migrate
-```
-
-```sh
-sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:seed
-```
-
-If a migration fails, keep Drevan stopped. Inspect the migration output and database state before restarting any potentially incompatible release. See [recovery](#decide-whether-to-switch-code-or-restore-data).
-
-**Run on your DigitalOcean Droplet**
-
-```sh
-cd /srv/drevan
-ln -s "$PREVIOUS_RELEASE" previous.next
-mv -Tf previous.next previous
-ln -s "$NEXT_RELEASE" current.next
-mv -Tf current.next current
-sudo systemctl restart drevan
-sudo systemctl status drevan --no-pager
-sudo journalctl -u drevan -n 30 --no-pager
-curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/
-readlink -f current
-readlink -f previous
-```
-
-**Expected:** HTTP 200, `current` pointing to the candidate and `previous` to the old release. Confirm that the startup log shows the candidate SHA. The temporary links and rename switch the active release without a partially written link. If a temporary link already exists, inspect it before retrying.
-
-### 5. Verify player state and rehearse a release rollback
-
-Open the Serve URL on the Mac. Confirm the new copy in a signed-out window. In your original logged-in window, confirm the same account, progression, inventory, equipment, gold, and saved activity from before the update. Your existing session should still work.
-
-For this schema-compatible copy-only exercise, **run on your DigitalOcean Droplet** to return to the previous release.
-
-```sh
-cd /srv/drevan
-ln -s "$PREVIOUS_RELEASE" current.next
-mv -Tf current.next current
-sudo systemctl restart drevan
-curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/
-readlink -f current
-```
-
-Confirm the old text and unchanged game data over HTTPS. Then repeat the link switch with `"$NEXT_RELEASE"`, restart, and verify the new text again. Record the current and previous SHAs and the backup path.
-
-**Important:** this rollback works because both releases have compatible database and session schemas. Switching code does not undo a migration. Use [recovery](#decide-whether-to-switch-code-or-restore-data) if the schemas are incompatible.
-
-**Verification checklist**
-
-- [ ] The verified new commit is active, the expected change appears through Serve, and the previous commit is identified.
-- [ ] The snapshot passes the integrity check on the Droplet and off-server. Existing gameplay data and sessions survived.
-- [ ] The previous release worked against the same database during the rollback rehearsal, and the intended release is running again.
-
-## Configuring Your First Automated Deployment
-
-Start only after Gate 4. This is a setup plan for the Gate 5 implementation, not a ready-to-run workflow. The workflow file, server-side deploy helper and credentials still need to be implemented and tested. Do not create an unrestricted deployment login as a shortcut.
-
-### What you are setting up
-
-GitHub Actions is GitHub's way of running commands for you. The [CI workflow](../../.github/workflows/ci.yml) checks pull requests and pushes to main. The future deployment workflow would run the steps you just practiced manually. A GitHub environment is a named deployment target (here, `alpha`). A secret is a protected value a workflow can use, such as its SSH private key.
-
-The flow is: push to `main` → CI passes → deploy job connects through Tailscale → server prepares and switches the exact validated release → health check passes.
-
-### Setup checklist
-
-1. **On GitHub**, open the repository settings. Protect `main` and set up an `alpha` environment under **Settings → Environments**. Restrict deployments to `main` where supported. Store the dedicated deployment SSH private key as an environment secret once it exists; never paste it into a workflow file. The public key belongs on the Droplet. See [GitHub environment controls](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) for availability and [deployment controls](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments).
-2. **In Tailscale**, configure a separate CI identity (`tag:drevan-ci`) that can reach only SSH (TCP 22) on the Droplet. Use short-lived GitHub workload identity rather than a reusable Tailscale key. The player group keeps access only to HTTPS (TCP 443). [Tailscale GitHub Action](https://tailscale.com/docs/integrations/github/github-action)
-3. **On the Droplet**, implement a restricted deployment login and helper command. The runner must be able to ask for a specific release, not open an unrestricted shell or run arbitrary commands.
-4. **In the repository**, add the deployment workflow after the manual gates and maintainer approval. Base deployment on the successful CI result for the exact `main` commit. The deployment workflow uses the `alpha` environment and calls the server helper through SSH.
-5. **On GitHub and the Droplet**, verify the connection and restrictions before running a deployment. Then follow [the first automated deployment exercise](#verifying-your-first-automated-deployment).
-
-### Implementation requirements
-
-Use these details when writing or reviewing the workflow and server helper. They are requirements for the future implementation, not extra manual setup steps.
-
-- **GitHub:** use a single deploy concurrency group with `cancel-in-progress` disabled; pin third-party actions to full commit SHAs; give jobs minimal token permissions. PRs and failed CI jobs cannot obtain deployment credentials. [Actions security](https://docs.github.com/en/actions/reference/security/secure-use)
-- **Tailscale:** restrict tag ownership, workload identity federation's repository/environment or branch subject, and Auth Keys write scope to the CI tag. Give only the deploy job `id-token: write`. Verify the ephemeral runner cannot reach HTTPS and players cannot reach deployment SSH. Keep public SSH restricted to the operator.
-- **Server access:** use native OpenSSH with a dedicated key and forced command; disable forwarding, interactive shell and PTY. Pin the verified Droplet host key. Keep the launcher root-owned outside the checkout. Give it only reviewed service operations, not generic sudo. For a private repo, use a separate read-only fetch credential.
-- **Release safety:** accept exactly one full SHA as data, never shell text. Fetch and require it to match the protected branch tip; report a superseded candidate rather than deploying a newer unvalidated commit. Use a server-side lock shared with manual maintenance. Build before stopping the service, then back up, verify, switch, restart and check the active SHA and health with bounded retries. Initially refuse migration or seed changes; extend this only with reviewed migration and recovery rules. Hold for operator diagnosis after partial migrations or unknown schema state.
-- **Workflow output:** CI checks out the triggering SHA, installs locked dependencies, validates and builds; the deploy job passes that same SHA. Log timestamps, previous/active SHA, backup identifier and health status, never keys, cookies or database contents. Any failure exits nonzero, including a failed health check followed by successful rollback. Keep an enrolled-device browser smoke test.
-
-**Verification checklist**
-
-- [ ] The workflow stages, exact SHA handoff, branch restrictions, and deploy secret scope have been reviewed.
-- [ ] The runner can reach only the intended server SSH port via its tag. A player device allowed over the tailnet cannot open deployment SSH.
-- [ ] The server accepts only the restricted deploy operation and serializes it with manual updates. Host key verification stays enabled.
-
-## Verifying Your First Automated Deployment
-
-1. **On your Mac**, prepare and validate a second visible copy-only change as in the manual exercise. Record the SHA after it lands on `main` and compare the signed-in player's XP, equipment, gold, and inventory against your baseline.
-2. **On GitHub**, open the workflow run for that SHA. Confirm CI succeeded before deployment. Inspect the logged backup identifier, previous and active SHAs, restart and local health result. A green CI job alone says nothing about which release is live. [View workflow run history](https://docs.github.com/en/actions/how-tos/monitor-workflows/view-workflow-run-history)
-3. **Run on your DigitalOcean Droplet** to cross-check what Actions reported.
-
-   ```sh
-   git -C /srv/drevan/current rev-parse HEAD
-   readlink -f /srv/drevan/previous
-   sudo systemctl is-active drevan
-   curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/
-   ```
-
-   Expect the merged SHA, the previous release path, `active`, and HTTP 200. **On your Mac or phone**, open Serve and confirm the new copy, existing session, and persistent game state.
-
-4. **On GitHub**, open a test pull request with a harmless failing check on a separate branch and verify the deploy job never runs. Revert that test change or close the branch without merging it. In a disposable environment, also rehearse a bad candidate or failed health probe and verify the workflow reports failure and leaves the operator a clear recovery path. Use the logs, the live SHA, and the Troubleshooting milestone if the production candidate fails.
-
-**Verification checklist**
-
-- [ ] A validated push deploys the same SHA automatically and the expected game page works from an enrolled device.
-- [ ] The server recorded the backup, the prior release, and the health check. Player data is still present.
-- [ ] Unvalidated code cannot deploy, and a failed release reports failure.
-
-## Troubleshooting and Recovering Your Application
-
-Start with the first failing step, not a fresh installation. Work through the checks in this order: SSH → service → local HTTP → Tailscale HTTPS → login and saved data. Record the first failure and its error. If SSH is unavailable, start in the DigitalOcean control panel instead of running server commands.
-
-**Run on your DigitalOcean Droplet**
-
-```sh
-sudo systemctl status drevan tailscaled --no-pager
-sudo journalctl -u drevan -n 60 --no-pager
-sudo journalctl -u tailscaled -n 60 --no-pager
-curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/
-sudo ss -ltnp 'sport = :3000'
-readlink -f /srv/drevan/current /srv/drevan/previous
-df -h /srv/drevan
-```
-
-| Symptom                            | First check                                                                                                                                                      |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public SSH times out               | Verify Droplet status, IP, your current public source, and Cloud Firewall. Use DigitalOcean recovery access if necessary.                                        |
-| Service exits immediately          | Read the first error in the journal. Check the current link, Node binary, secret configuration, and DB ownership.                                                |
-| Page opens locally and Serve fails | Check `tailscale status`, `tailscale serve status`, device approval, the grant, and the full hostname. A certificate warning requires a certificate or name fix. |
-| New account or login fails         | Confirm the correct shared database and starter catalog, session file write permissions, and secure cookie handling through Serve.                               |
-| Disk is full or SQLite is busy     | Pause deployment, inspect available space and identify other writers. Free reviewed expendable files and preserve the active release and database files.         |
-| Migration stops with an error      | Keep the app stopped. Save the migration output and snapshot of the resulting state before deciding if it is safe to resume or roll back.                        |
-
-### Decide whether to switch code or restore data
-
-Use the manual link-switch rollback when the old code supports the database and session schema now on disk. Use a restored backup with the release SHA saved alongside it when data is corrupted, the VM was lost, or the schema cannot safely run with either available release. Restoring an older snapshot discards later writes. Before an actual production restore, obtain the maintainer's approval for the recovery point, stop Drevan and any other writers, preserve copies of the current game database and associated SQLite sidecars, and record the incident.
-
-On a new Droplet, rebuild the OS setup, check out the backup's release, and stage the restored game file under `shared/` with owner `drevan` and mode `0600`. For an in-place recovery after approval, move the existing database and its `-wal`, `-shm`, and `-journal` files if present out of the live directory as a set before placing the recovered database there. A stale sidecar must never accompany the restored game file. Use a fresh session store and plan for players to sign in again. Confirm the secret and proxy configuration, activate the matching release, and repeat the service, HTTPS, and player checks. Only apply later migrations after the matching release works and a new snapshot exists.
-
-### Rehearse with an off-server copy
-
-Use a backup from the manual update and its `release.txt`. This drill creates a separate game database and separate sessions. It leaves the production service running and exposes the rehearsal on Droplet loopback only.
-
-1. **Run on your Mac** to transfer the verified copy back into the operator home directory. Replace the encrypted backup path, folder name, and IP.
-
-   ```sh
-   scp -i ~/.ssh/drevan_alpha /path/to/encrypted/backups/BACKUP_FOLDER/game.sqlite operator@DROPLET_IP:~/drevan-recovery.sqlite
-   ```
-
-2. **Run on your DigitalOcean Droplet**. Substitute the SHA recorded next to the backup. Confirm the matching built release exists and its Git SHA matches. If needed, prepare that commit using the same worktree and build procedure without changing `current`.
-
-   ```sh
-   BACKUP_RELEASE=/srv/drevan/releases/PASTE_BACKUP_RELEASE_SHA
-   git -C "$BACKUP_RELEASE" rev-parse HEAD
-   chmod 600 ~/drevan-recovery.sqlite
-   DRILL_DIR=$(sudo -u drevan mktemp -d /srv/drevan/shared/recovery.XXXXXXXX)
-   sudo -u drevan mkdir "$DRILL_DIR/data"
-   sudo install -m 0600 -o drevan -g drevan ~/drevan-recovery.sqlite "$DRILL_DIR/data/game.sqlite"
-   sudo -u drevan sqlite3 -readonly "$DRILL_DIR/data/game.sqlite" 'PRAGMA integrity_check;'
-   sudo -u drevan sqlite3 -readonly "$DRILL_DIR/data/game.sqlite" 'PRAGMA foreign_key_check;'
-   sudo -u drevan sqlite3 -readonly "$DRILL_DIR/data/game.sqlite" 'SELECT count(*) FROM users;'
-   ```
-
-   Expect `ok`, no foreign key violations, and the expected account count at the snapshot. If the backup is unusable, try the last known-good backup, then diagnose and verify the backup process again.
-
-3. **Run on your DigitalOcean Droplet** to start the matching build on a spare loopback port. Set the production variables for this isolated directory. Generate an ephemeral secret and keep the service's production secret and session file out of the drill.
-
-   ```sh
-   sudo -u drevan env HOST=127.0.0.1 PORT=3001 NODE_ENV=production SESSION_SECRET="$(openssl rand -hex 32)" DATABASE_URL="$DRILL_DIR/data/game.sqlite" SESSION_DB_PATH="$DRILL_DIR/data/sessions.sqlite" /bin/sh -c 'cd "$1" && exec /opt/drevan-node/bin/node "$2/dist/app.js"' sh "$DRILL_DIR" "$BACKUP_RELEASE"
-   ```
-
-   The small shell command enters the private working directory as the service account and starts Node there. The app reads the rehearsal game and session paths from the environment and loads templates from the original release. In a second **Droplet** shell, check `sudo ss -ltnp 'sport = :3001'` for the loopback bind and run `curl -fsS http://127.0.0.1:3001/ -o /dev/null`. Confirm the snapshot's expected character values in SQLite using the schema for the backup release. If you also want to rehearse sign-in, use a separate verified private HTTPS origin for the drill. Stop the foreground process with **Ctrl+C** and securely dispose of the drill copy and transferred snapshot under your backup retention policy.
-
-**Verification checklist**
-
-- [ ] You can identify which hop failed using host, app, and tailnet checks.
-- [ ] A copy brought back from off-server passes integrity checks and the matching code starts against it in isolation. The expected game data is present.
-- [ ] The compatible rollback exercise passed, and you recorded when switching code would require a restore instead.
-
-## Routine Server Maintenance
-
-Once the alpha works, use this schedule as a maintenance reference rather than a deployment prerequisite.
-
-| When                             | What to do                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Before each update               | Check available disk space, validate the release, take and verify the off-server snapshot, and keep the previous compatible release.                                                                                                                                                                                                    |
-| Daily while people play          | Check `systemctl is-active drevan tailscaled`, run the loopback and enrolled-device HTTPS checks, review recent journal errors, and confirm the latest backup timestamp. Pick a backup cadence based on how much game progress testers could accept losing. For active daily play, start with daily snapshots and copy them off-server. |
-| Weekly                           | Review CPU, RAM, disk, and burst-test results. Check Tailscale device and tester membership, service and OS updates, and the HTTPS certificate's expiry from an enrolled browser. Check the deploy job history and rotate credentials when access changes.                                                                              |
-| Monthly and after backup changes | Restore an off-server copy in isolation, record how long recovery took and what data the snapshot contains, and review backup and release retention. Keep the current and a verified previous release and multiple known-good backups.                                                                                                  |
-
-For a routine game-only snapshot you can use SQLite's `.backup` while the service runs. Reuse the manual backup commands without the service stop, use a new output path, and record the active SHA. Avoid running a routine backup during deployment or migration. If SQLite reports a lock or the backup fails its integrity check, retry when no maintenance is underway. Test that you would notice missed backups, low disk space, a near-expiry certificate, or downtime. Start with an operator-owned check and alert path. Any later end-to-end automated monitor needs its own tailnet access.
-
-**Run on your DigitalOcean Droplet** to review routine OS updates and resource usage.
-
-```sh
-sudo apt update
-apt list --upgradable
-df -h /srv/drevan
-free -h
-sudo journalctl -u drevan --since today -p warning
-```
-
-Use `sudo apt upgrade` during a maintenance window and check `/var/run/reboot-required`. After a reboot, repeat the service and phone checks. Update Node through the project pin and a tested release, since a runtime change can require rebuilding native dependencies. Before inviting testers, perform a small, realistic burst of signups and training with disposable accounts and record response times, failures, and disk or memory pressure.
-
-**Verification checklist**
-
-- [ ] Backup cadence, retention, checks, and an alert path are in use, and the off-server restore drill passed.
-- [ ] A rehearsal verified failure diagnosis and release recovery. The app recovers after routine SSH reconnects and service or server restarts.
-- [ ] Capacity checks are recorded, and you can enroll and remove testers without giving them administrative or deployment access.
-
-Gate 6 is complete when these checks pass. You can now invite the small external alpha using private HTTPS and operate it with verified recovery procedures.
-
-## Reference: concepts and optional setup
+## Reference
 
 You do not need to read these sections before creating the Droplet. Return here when a term or command is unfamiliar.
 
-## Where Drevan stores files
+### Where Drevan stores files
 
 ```text
 /srv/drevan/
@@ -774,7 +471,7 @@ You do not need to read these sections before creating the Droplet. Return here 
 
 The operator manages releases. The app runs as the separate `drevan` user and writes to shared storage. The paths in `drevan.env` point every release to the same files under `shared/`. Keep an off-server backup so you can recover if the Droplet is lost.
 
-## Optional: private repository access
+### Optional private repository access
 
 The public repository requires no fetch key. If Drevan becomes private, run the following on the Droplet as `operator`:
 
@@ -797,9 +494,9 @@ export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/drevan_repo -o IdentitiesOnly=yes"
 REPO_URL=git@github.com:damenend/drevan.git
 ```
 
-The fetch key is not the key GitHub Actions will use to connect to the Droplet. If an existing clone changes from public HTTPS to private SSH, update and verify its origin before fetching. [GitHub deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
+This read-only key gives the Droplet access to GitHub. If an existing clone changes from public HTTPS to private SSH, update and verify its origin before fetching. [GitHub deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
 
-## Understanding What You Are Building
+### Network terms
 
 A **Droplet** is a rented virtual machine. It has its own disk, operating system, processes, and network interfaces. An **interface** is an entry and exit point for network traffic. This server has an interface for cloud networking, a loopback interface for talking to itself, and a virtual Tailscale interface once enrolled. An **IP address** identifies a destination on a network. Public addresses are routable across the internet. Private addresses are reachable only within networks that route them, such as a cloud VPC or your Tailscale network.
 
@@ -819,69 +516,11 @@ A **domain registrar** registers names such as `example.com`. A **subdomain** is
 
 **HTTP** carries requests and responses. **HTTPS** adds TLS to authenticate the server and encrypt the exchange. The browser checks that the server's certificate covers the URL's name or IP, is current, and chains to a certificate authority the browser trusts. A **reverse proxy** accepts the browser's connection and forwards the request to a local backend. Here the browser speaks HTTPS to Serve and Serve forwards to Node over Droplet loopback. A **VPN** such as Tailscale creates a private encrypted network across existing internet connections. VPN membership and policy control who can reach Serve. TLS gives the browser its own server identity and a secure origin for cookies. Drevan credentials then identify the player.
 
-## Shell basics you will use
+### Shell basics
 
 - An **absolute path** begins at the filesystem root, as in `/srv/drevan`. A **relative path** begins at the current directory, as in `./data/game.sqlite`. `pwd` prints the current directory. `~` means your current user's **home directory** and changes when the user or machine changes.
 - **Hidden files** start with a dot. Use `ls -la` to see them. **Ownership** names the user and group that control a file. **Permissions** decide who can read, write, and execute it. A directory also needs execute permission to be traversed. `chmod 600` lets only the owner read and write a regular file. `sudo` runs a command with the permitted elevated identity.
-- A **symbolic link** is a filesystem pointer. `current` points to a release, and each release's `data` points to shared storage. `readlink -f` prints the resolved path.
+- A **symbolic link** is a filesystem pointer. `current` points to the active release. `readlink -e` prints the resolved path when it exists. The settings file points Drevan to its shared databases.
 - An **environment variable** is a named value a process can read. `export` makes it available to child commands in this shell. Close the session and shell variables disappear. A **configuration file** saves settings for future runs. systemd reads its own environment file at startup.
 - Commands write results to **standard output** and diagnostics to **standard error**. The **exit code** is a number that tells the shell whether the command succeeded. Run `echo $?` immediately afterward to see it. Zero generally means success. Check both the exit code and any expected output, such as SQLite's `ok`.
 - A **background service** keeps running after you close SSH. systemd manages its startup, restarts, and logs. To edit a file with nano, open `nano PATH` or `sudo nano PATH`, edit, press **Ctrl+O** then **Enter** to save, and press **Ctrl+X** to exit.
-
-## Understanding GitHub Actions
-
-Continuous integration (CI) checks a commit in a clean environment. Continuous deployment (CD) takes an approved, validated commit through the release steps you just performed. A **workflow** is a process definition stored in the repository under `.github/workflows/`. A **job** is a group of actions and commands run on a **runner**, a machine provided by GitHub in this plan. Step logs and exit codes tell GitHub where a run failed. [GitHub Actions concepts](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows)
-
-| Manual operation           | Automated equivalent                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------- |
-| Select the intended commit | Checkout the triggering SHA and carry that SHA into deployment                            |
-| Install dependencies       | Set up Node from `.nvmrc`, enable Corepack, run `yarn install --immutable`                |
-| Validate the application   | CI job runs `yarn check` and the applicable browser checks                                |
-| Build assets               | CI runs `yarn build`; the Droplet builds the same SHA with its pinned tools               |
-| Connect to the Droplet     | Hosted runner joins the tailnet with its own identity and authenticates over SSH          |
-| Back up the database       | Server deploy command stops writes and verifies a SQLite snapshot                         |
-| Apply migrations           | Server deploy command applies reviewed migrations and seeds approved catalog changes      |
-| Activate a release         | Server deploy command switches the `current` link                                         |
-| Restart Drevan             | Restricted systemd operation for `drevan.service`                                         |
-| Verify application health  | Local HTTP probe, running service and expected active SHA checks, then browser smoke test |
-
-A successful CI build verifies the commit in a clean environment. The Droplet prepares its own release so native SQLite and password hashing modules match its OS, architecture, and Node installation. The deploy job sends the exact CI-validated commit, so another push cannot silently change which version goes live.
-
-## Optional: Connecting a Domain Name Later
-
-Skip this section for the private alpha. Tailscale already provides a trusted HTTPS hostname. When you plan a public launch, use the steps below. Accounts and characters stay in the same database, but players sign in again at the new hostname.
-
-1. Register the chosen domain with a registrar. In the authoritative DNS panel, create an `A` record for the desired subdomain, such as `play.example.com`, pointing to the Droplet public IPv4. Add an `AAAA` record only if you configured publicly routed IPv6 and tested its firewall and listener. DNS only directs browsers to the server. **Run on your Mac** `dig +short play.example.com A` and, if using IPv6, `dig +short play.example.com AAAA` to confirm the answers match.
-2. **On your DigitalOcean Droplet**, install Caddy using the official Debian/Ubuntu package instructions. Secure public registration or decide to allow it before exposing the app. With public web ports still closed, use `sudo nano /etc/caddy/Caddyfile` and enter the real hostname in place of the sample. Verify that Caddy preserves the public Host and supplies the HTTPS scheme to the adjacent loopback listener. [Caddy installation](https://caddyserver.com/docs/install) · [Caddy reverse proxy](https://caddyserver.com/docs/quick-starts/reverse-proxy)
-
-   ```caddyfile
-   play.example.com {
-       reverse_proxy 127.0.0.1:3000
-   }
-   ```
-
-3. **Run on your DigitalOcean Droplet** to validate and apply the configuration.
-
-   ```sh
-   sudo caddy validate --config /etc/caddy/Caddyfile
-   sudo systemctl enable --now caddy
-   sudo systemctl reload caddy
-   sudo journalctl -u caddy -n 50 --no-pager
-   ```
-
-   **In DigitalOcean**, allow public TCP 80 and 443 to the proxy for challenges, redirects, and HTTPS. Keep 3000 closed and leave SSH restrictions in place. Caddy automatically provisions and renews a certificate for the DNS name when its validation can reach the server. If HTTPS fails, check the DNS answers, firewall, proxy listeners, and Caddy's journal. If Tailscale Serve is still running, verify both endpoints separately. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
-
-4. **Run on your Mac** with Tailscale disconnected to test the actual public route.
-
-   ```sh
-   curl -I http://play.example.com/
-   curl -fsS -o /dev/null -w '%{http_code}\n' https://play.example.com/
-   ```
-
-   Expect an HTTP redirect to the HTTPS URL and HTTP 200 over HTTPS. Test the public HTTPS page on desktop and phone, then sign in with your existing account and compare saved progress. Verify the secure cookie and the intended registration policy. Confirm GitHub Actions still deploys through its independent connection. Once the new endpoint is established, retire private Serve access if you no longer need it. A public uptime monitor can now check the public HTTPS address.
-
-**Verification checklist**
-
-- [ ] Public DNS resolves to the intended address and Caddy serves browser-trusted HTTPS. Public HTTP redirects before credentials are submitted.
-- [ ] Node stays on loopback. Existing accounts work through public HTTPS and the deploy channel still works.
-- [ ] Proxy and certificate monitoring are in place and the alpha URL transition is recorded.

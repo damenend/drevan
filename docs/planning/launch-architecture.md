@@ -25,7 +25,7 @@ flowchart LR
     end
     Player -->|"Tailnet HTTPS on 443"| Serve
     Operator -->|"Key-based SSH from allowed public IP"| SSH
-    Runner -->|"Separate tailnet identity and SSH key on 22"| SSH
+    Runner -.->|"Planned separate tailnet identity and SSH key on 22"| SSH
     Backup --> Copy
 ```
 
@@ -53,7 +53,7 @@ All options share the Droplet cost. Start with Ubuntu 24.04 LTS on a shared-CPU 
 
 ### Conventional domain-based HTTPS — future configuration
 
-- **Setup and certificates.** Register a domain, publish DNS address records, and run Caddy with the chosen hostname and public ports 80 and 443. It can provision and renew a publicly trusted certificate automatically when public DNS and ACME validation reach the proxy. The [optional walkthrough](../development/deployment.md#optional-connecting-a-domain-name-later) explains the cutover. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+- **Setup and certificates.** Register a domain, publish DNS address records, and run Caddy with the chosen hostname and public ports 80 and 443. It can provision and renew a publicly trusted certificate automatically when public DNS and ACME validation reach the proxy. See the [public HTTPS cutover plan](#public-https-cutover-plan). [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
 - **Security and mobile.** Works in ordinary desktop and phone browsers without VPN enrollment. A public proxy invites internet traffic, so decide whether registration is public or protected by a separate access gate. TLS secures the connection and verifies the hostname.
 - **Cost, CI, and fit.** Budget for recurring registrar fees. Caddy and public ACME certificates require no paid subscription. Keep deployment SSH independent of the web hostname. This is the natural public configuration, with little benefit for a handful of enrolled testers. Keep the same releases and database and have users sign in again at the new origin.
 
@@ -61,6 +61,45 @@ All options share the Droplet cost. Start with Ubuntu 24.04 LTS on a shared-CPU 
 
 - **Listener and cookies.** Production binds explicitly to loopback. Express trusts only the adjacent loopback proxy. A separate SQLite file saves sessions across restarts, and the cookie uses Secure, HttpOnly, and SameSite=Lax. Use the first manual deployment to verify the installed Serve release supplies the expected forwarding headers and secure sign-in works. [Application wiring](../../src/app.ts) · [Pre-alpha verification](../audits/2026-11-28-pre-alpha-verification.md#gate-1-evidence)
 - **Authorization.** The self-editing Admin tool is available only with explicit development or test opt-in. Production denies the page and mutations and omits its link. [Application architecture](../development/architecture.md#requests-authentication-and-sessions)
-- **Persistence.** The app, seed, and migrations use the same absolute production `DATABASE_URL`. The private shared directory holds the game and session files. Each release holds the exact commit, pinned dependencies, build, templates, static assets, and migrations. A separate path holds secrets. Back up consistent game snapshots off-server and rehearse recovery before inviting external testers. [Database development](../development/database.md)
+- **Persistence.** The app, seed, and migrations use the same absolute production `DATABASE_URL`. The private shared directory holds the game and session files. Each release holds the exact commit, pinned dependencies, compiled app and views, static assets, and migrations. A separate path holds secrets. Back up consistent game snapshots off-server and rehearse recovery before inviting external testers. [Database development](../development/database.md)
 - **Service and monitoring.** Run under a dedicated system account. systemd starts the app at boot and restarts it on failure. Monitor service status, HTTP availability, disk space, backup freshness, and certificate validity. A public uptime monitor cannot probe a private Serve endpoint. Use a permitted tailnet device for an end-to-end check and the Droplet for the loopback check. Observe logs and set an alert path before external testing.
 - **Capacity.** One machine keeps operations simple and remains a single point of failure. Track response time, memory, disk space, and SQLite lock errors under realistic use. Revisit managed PostgreSQL and a shared session store if write contention becomes frequent or more app servers need to share state.
+
+## Public HTTPS cutover plan
+
+This is a plan for a future public launch. The private alpha uses the Tailscale HTTPS hostname. At cutover, accounts and characters stay in the same database, and players sign in again at the new hostname.
+
+1. Register the chosen domain with a registrar. In the authoritative DNS panel, create an `A` record for the desired subdomain, such as `play.example.com`, pointing to the Droplet public IPv4. Add an `AAAA` record only if you configured publicly routed IPv6 and tested its firewall and listener. DNS only directs browsers to the server. **Run on your Mac** `dig +short play.example.com A` and, if using IPv6, `dig +short play.example.com AAAA` to confirm the answers match.
+2. **On your DigitalOcean Droplet**, install Caddy using the official Debian/Ubuntu package instructions. Secure public registration or decide to allow it before exposing the app. With public web ports still closed, use `sudo nano /etc/caddy/Caddyfile` and enter the real hostname in place of the sample. Verify that Caddy preserves the public Host and supplies the HTTPS scheme to the adjacent loopback listener. [Caddy installation](https://caddyserver.com/docs/install) · [Caddy reverse proxy](https://caddyserver.com/docs/quick-starts/reverse-proxy)
+
+   ```caddyfile
+   play.example.com {
+       reverse_proxy 127.0.0.1:3000
+   }
+   ```
+
+3. **Run on your DigitalOcean Droplet** to validate and apply the configuration.
+
+   ```sh
+   sudo caddy validate --config /etc/caddy/Caddyfile
+   sudo systemctl enable --now caddy
+   sudo systemctl reload caddy
+   sudo journalctl -u caddy -n 50 --no-pager
+   ```
+
+   **In DigitalOcean**, allow public TCP 80 and 443 to the proxy for challenges, redirects, and HTTPS. Keep 3000 closed and leave SSH restrictions in place. Caddy automatically provisions and renews a certificate for the DNS name when its validation can reach the server. If HTTPS fails, check the DNS answers, firewall, proxy listeners, and Caddy's journal. If Tailscale Serve is still running, verify both endpoints separately. [Caddy automatic HTTPS](https://caddyserver.com/docs/automatic-https)
+
+4. **Run on your Mac** with Tailscale disconnected to test the actual public route.
+
+   ```sh
+   curl -I http://play.example.com/
+   curl -fsS -o /dev/null -w '%{http_code}\n' https://play.example.com/
+   ```
+
+   Expect an HTTP redirect to the HTTPS URL and HTTP 200 over HTTPS. Test the public HTTPS page on desktop and phone, then sign in with your existing account and compare saved progress. Verify the secure cookie, registration policy, and independent deployment connection in use at cutover. Once the new endpoint is established, retire private Serve access if you no longer need it. A public uptime monitor can now check the public HTTPS address.
+
+**Verification checklist**
+
+- [ ] Public DNS resolves to the intended address and Caddy serves browser-trusted HTTPS. Public HTTP redirects before credentials are submitted.
+- [ ] Node stays on loopback. Existing accounts work through public HTTPS and the deploy channel still works.
+- [ ] Proxy and certificate monitoring are in place and the alpha URL transition is recorded.
