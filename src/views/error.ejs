@@ -1,6 +1,6 @@
 <section aria-labelledby="error-heading">
-  <h1 id="error-heading"><%= status %> · <%= title %></h1>
-  <p><%= message %></p>
+  <h1 id="error-heading" tabindex="-1" data-result-focus aria-describedby="error-message"><%= status %> · <%= title %></h1>
+  <p id="error-message"><%= message %></p>
   <% if (recoveryLink) { %>
   <p><a href="<%= recoveryLink.href %>"><%= recoveryLink.label %></a></p>
   <% } else { %>

@@ -7,6 +7,12 @@
     <% } %>
   </header>
 
+  <% if (summary.terminalBattle) { %>
+  <section aria-label="Final encounter">
+    <%- include("../partials/battle-log", { ...summary.terminalBattle, battleHeadingLevel: 2 }) %>
+  </section>
+  <% } %>
+
   <section aria-labelledby="ruins-summary-rewards">
     <h2 id="ruins-summary-rewards">Rewards acquired</h2>
     <p class="ruins-summary__rewards">

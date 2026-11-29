@@ -30,6 +30,7 @@ import { DAILY_CAST_LIMIT, getFishingDate } from "../src/services/fishing";
 const originalDirectory = process.cwd();
 const testDirectory = mkdtempSync(path.join(tmpdir(), "drevan-routes-"));
 let sqlite: Database.Database;
+let applicationDatabase: Database.Database;
 let server: Server;
 let baseUrl: string;
 let cookie: string;
@@ -43,11 +44,16 @@ const account = {
 };
 
 before(async () => {
-  // The app opens ./data/game.sqlite on import. Use a private working directory
-  // so these HTTP tests exercise the real routes without touching local saves.
+  // Pin the environment and path before importing anything that opens SQLite.
   mkdirSync(path.join(testDirectory, "data"));
   process.chdir(testDirectory);
+  process.env.NODE_ENV = "test";
+  process.env.HOST = "127.0.0.1";
+  process.env.PORT = "3000";
   process.env.SESSION_SECRET = "drevan-route-test-secret";
+  process.env.DATABASE_URL = path.join(testDirectory, "data/game.sqlite");
+  process.env.SESSION_DB_PATH = "";
+  process.env.ENABLE_DEV_ADMIN = "true";
 
   sqlite = new Database("data/game.sqlite");
   sqlite.pragma("foreign_keys = ON");
@@ -95,6 +101,7 @@ before(async () => {
     );
   }
 
+  applicationDatabase = (await import("../src/db/index.js")).db.$client;
   const { app } = await import("../src/app.js");
   server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -125,6 +132,7 @@ after(async () => {
       server.close((error) => (error ? reject(error) : resolve()));
     });
   }
+  applicationDatabase?.close();
   sqlite?.close();
   process.chdir(originalDirectory);
   rmSync(testDirectory, { recursive: true, force: true });
@@ -172,6 +180,7 @@ function post(
     method: "POST",
     headers: {
       cookie: session,
+      origin: baseUrl,
       "content-type": form
         ? "application/x-www-form-urlencoded"
         : "application/json",
@@ -2309,6 +2318,13 @@ test("Ruins defeat preserves earlier rewards, returns to Nexaris, and requires h
   const defeat = await request("/game/ruins/summary", { headers: { cookie } });
   assert.match(defeat.html, /Expedition ended in defeat/);
   assert.match(defeat.html, /Visit Sanctum/);
+  assert.match(defeat.html, /Battle summary/);
+  assert.match(defeat.html, /Vault Scavenger/);
+  assert.equal(expeditionSummary().terminalBattle?.playerHp, 0);
+  assert.match(
+    (await request("/game/ruins/summary", { headers: { cookie } })).html,
+    /Battle summary/,
+  );
   assert.equal(expeditionSummary().enemiesEncountered, 1);
   assert.equal(expeditionSummary().enemiesDefeated, 0);
   assert.equal(expeditionSummary().hpLost, 1);
@@ -2348,6 +2364,8 @@ test("Ruins draw applies damage but ends the expedition without combat rewards",
   assert.deepEqual(ownedItems(), [{ item_id: 4, quantity: 1 }]);
   const draw = await request("/game/ruins/summary", { headers: { cookie } });
   assert.match(draw.html, /Expedition ended in stalemate/);
+  assert.match(draw.html, /The battle ended in a draw/);
+  assert.equal(expeditionSummary().terminalBattle?.playerHp, player().hp);
   assert.equal(expeditionSummary().enemiesEncountered, 1);
   assert.equal(expeditionSummary().enemiesDefeated, 0);
   assert.equal(expeditionSummary().hpLost, 100000 - player().hp);
@@ -2646,4 +2664,152 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       else assert.doesNotMatch(inventory.html, action);
     }
   }
+});
+
+test("signup rejects invalid addresses and duplicate normalized emails without granting starter supplies", async () => {
+  const baselineAccounts = sqlite
+    .prepare("SELECT count(*) FROM users")
+    .pluck()
+    .get();
+  const invalid = await post(
+    "/signup",
+    { ...account, name: "Invalid Player", email: "invalid-email" },
+    "",
+  );
+  assert.equal(invalid.status, 400);
+  assert.match(invalid.html, /Enter a valid email address/);
+  const duplicate = await post(
+    "/signup",
+    {
+      ...account,
+      name: "Duplicate Player",
+      email: ` ${account.email.toUpperCase()} `,
+    },
+    "",
+  );
+  assert.equal(duplicate.status, 409);
+  assert.equal(
+    sqlite.prepare("SELECT count(*) FROM users").pluck().get(),
+    baselineAccounts,
+  );
+  assert.deepEqual(ownedItems(), []);
+});
+
+test("game forms require same-origin submissions before changing state", async () => {
+  const baseline = player();
+  for (const origin of [undefined, "null", "http://other.example.test"]) {
+    const result = await request("/game/admin", {
+      method: "POST",
+      headers: {
+        cookie,
+        "content-type": "application/json",
+        ...(origin === undefined ? {} : { origin }),
+      },
+      body: JSON.stringify({ stats: { gold: 999 } }),
+    });
+    assert.equal(result.status, 403);
+  }
+  assert.deepEqual(player(), baseline);
+  const sameOrigin = await request("/game/admin", {
+    method: "POST",
+    headers: {
+      cookie,
+      referer: baseUrl + "/game/admin",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ stats: { gold: 101 } }),
+  });
+  assert.equal(
+    sameOrigin.headers.get("location"),
+    "/game/admin?message=success",
+  );
+  assert.equal(player().gold, 101);
+});
+
+test("fish caught at The Driftwater reach inventory and can be sold exactly once", async (t) => {
+  t.mock.method(Math, "random", () => 0);
+  const cast = await followAction(await post("/game/fishing"));
+  assert.match(cast.html, /Murkfin/);
+  assert.deepEqual(ownedItems(), [{ item_id: 3, quantity: 1 }]);
+  assert.equal(player().fishing_casts_used, 1);
+  const inventoryPage = await request("/game?category=fish", {
+    headers: { cookie },
+  });
+  assert.match(inventoryPage.html, /Murkfin/);
+
+  const sale = await followAction(await post("/game/store/sell-all"));
+  assert.match(sale.html, /Sale complete/);
+  assert.equal(player().gold, 101);
+  assert.deepEqual(ownedItems(), []);
+  await post("/game/store/sell-all");
+  assert.equal(player().gold, 101);
+});
+
+test("concurrent purchases can only spend the same gold once", async () => {
+  const responses = await Promise.all(
+    Array.from({ length: 2 }, () =>
+      post("/game/store", { items: { "item-2": 1 } }),
+    ),
+  );
+  assert.deepEqual(
+    responses.map(({ headers }) => headers.get("location")).sort(),
+    ["/game/store?err=gold", "/game/store?purchased=1"],
+  );
+  assert.equal(player().gold, 0);
+  assert.deepEqual(ownedItems(), [{ item_id: 2, quantity: 1 }]);
+});
+
+test("a pending victory report follows its own Ruins revision", async (t) => {
+  t.mock.method(Math, "random", () => 0);
+  sqlite.exec("UPDATE users SET strength = 100, speed = 100");
+  await reachScavenger();
+  await explore("move", 9);
+  assert.equal(ruinsState().exp, 30);
+  // A second tab can move before the victory page loads in the first tab.
+  await explore("move", 2);
+  const nextTile = await viewRuins();
+  assert.match(nextTile.html, /data-position="2"/);
+  assert.doesNotMatch(nextTile.html, /Battle summary|Vault Scavenger/);
+  assert.equal(ruinsState().exp, 30);
+});
+
+test("a new adventurer can earn a first Dominion reward and recover at Sanctum", async (t) => {
+  const email = "first-expedition@example.test";
+  const signup = await post(
+    "/signup",
+    { ...account, name: "New Adventurer", email },
+    "",
+  );
+  assert.equal(signup.headers.get("location"), "/game");
+  const session = sessionCookie(signup);
+  t.after(() => {
+    sqlite.prepare("DELETE FROM users WHERE email = ?").run(email);
+  });
+  const state = () =>
+    sqlite
+      .prepare("SELECT hp, exp, gold FROM users WHERE email = ?")
+      .get(email);
+  assert.deepEqual(state(), { hp: 25, exp: 0, gold: 125 });
+  assert.match(
+    (await request("/game", { headers: { cookie: session } })).html,
+    /Level 1 · Unaligned/,
+  );
+  assert.match(
+    (await request("/game/nexaris", { headers: { cookie: session } })).html,
+    /href="\/game\/arena">Dominion/,
+  );
+
+  // The dummy opens and deals two damage. The starter's first attack wins.
+  t.mock.method(Math, "random", () => 0.99);
+  const training = await post("/game/training", { level: 1 }, session);
+  assert.equal(training.headers.get("location"), "/game/training");
+  assert.match(
+    (await request("/game/training", { headers: { cookie: session } })).html,
+    /Reward: 10 gold, 10 XP/,
+  );
+  assert.deepEqual(state(), { hp: 23, exp: 10, gold: 135 });
+
+  const healing = await post("/game/hospital/heal", {}, session);
+  assert.equal(healing.headers.get("location"), "/game/hospital?healed=2");
+  assert.deepEqual(state(), { hp: 25, exp: 10, gold: 133 });
 });

@@ -9,7 +9,7 @@ type PlayerResponse = Response<unknown, PlayerLocals>;
 
 /**
  * Loads the user identified by the session into `res.locals.user`.
- * Sets it to null when there is no session user or the account no longer exists.
+ * Replaces an orphaned session so the guest can sign in again on this request.
  */
 export function loadUser(
   req: Request,
@@ -18,6 +18,9 @@ export function loadUser(
 ) {
   const userId = req.session.userId;
   res.locals.user = userId ? (findPlayer(userId) ?? null) : null;
+  if (userId && !res.locals.user) {
+    return req.session.regenerate(next);
+  }
   next();
 }
 
@@ -53,7 +56,6 @@ function findPlayer(userId: number) {
       ruinsDiscoveries: users.ruinsDiscoveries,
       ruinsEnemies: users.ruinsEnemies,
       ruinsExploredTiles: users.ruinsExploredTiles,
-      ruinsSummary: users.ruinsSummary,
       recallDate: users.recallDate,
     })
     .from(users)

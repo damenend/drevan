@@ -37,6 +37,7 @@ type ActionResult = {
   message?: string;
   left?: boolean;
   battle?: RuinsBattle;
+  revision?: number;
 };
 
 type ExpeditionPlayer = typeof users.$inferSelect;
@@ -348,6 +349,7 @@ export function actInRuins(
           totalTiles: RUINS_EXPLORABLE_TILES,
           remainingHp: finalHp,
           maximumHp: getMaximumHp(attributes.fortitude),
+          terminalBattle: result.battle,
         };
         changes.ruinsTile = null;
         changes.ruinsDiscoveries = null;
@@ -359,7 +361,7 @@ export function actInRuins(
         .set({ ...changes, ruinsRevision: revision + 1 })
         .where(playerFilter)
         .run();
-      return result;
+      return { ...result, revision: revision + 1 };
     },
     { behavior: "immediate" },
   );

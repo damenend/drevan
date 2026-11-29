@@ -6,6 +6,9 @@ import argon2 from "argon2";
 import { renderError } from "../middleware/errors";
 
 const router = Router();
+// Match the browser's email field syntax for direct form submissions as well.
+const emailPattern =
+  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
 const playerNamePattern = /^[A-Za-z0-9_-][A-Za-z0-9 _-]{1,22}[A-Za-z0-9_-]$/;
 
 /** Starts a fresh session and saves it before redirecting to the game. */
@@ -102,6 +105,11 @@ router.post("/signup", async (req, res) => {
     return renderSignupError(400, "Check your account details and try again.");
   }
 
+  const normalizedEmail = email.trim().toLowerCase();
+  if (normalizedEmail.length > 254 || !emailPattern.test(normalizedEmail)) {
+    return renderSignupError(400, "Enter a valid email address.", "email");
+  }
+
   if (passwordConfirmation !== password) {
     return renderSignupError(
       400,
@@ -145,7 +153,7 @@ router.post("/signup", async (req, res) => {
         .values({
           name,
           avatarModel,
-          email: email.trim().toLowerCase(),
+          email: normalizedEmail,
           passwordHash,
         })
         .onConflictDoNothing()

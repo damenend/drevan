@@ -6,7 +6,7 @@ During current development, prefer small independently playable features, provis
 
 ## Manual gameplay experience
 
-Play a fresh character without Admin changes when evaluating progression or enjoyment. Admin-assisted setup remains useful for isolating a rule, but it cannot show whether the acquisition path or pacing is satisfying. During a session, ask:
+Play a fresh character without Admin changes when evaluating progression or enjoyment. Use the [local Admin playtest controls](../gameplay/character.md#admin-playtest-controls) to set up isolated rule checks. During a session, ask:
 
 - Does the player have a meaningful objective?
 - Does productive play advance that objective?

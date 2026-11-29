@@ -6,7 +6,7 @@ Follow the milestones in order. At each checklist, stop if a check fails. Resolv
 
 You need a Mac with a working Drevan checkout, access to the GitHub repository, a DigitalOcean account with MFA, a Tailscale account, and an iOS or Android phone. This walkthrough uses one Ubuntu 24.04 LTS x64 Droplet. Review its monthly price before you create it. The private HTTPS address comes with Tailscale. Choose an encrypted backup destination on your Mac or an encrypted external drive and confirm you can read it again. [DigitalOcean pricing](https://www.digitalocean.com/pricing/droplets) · [Tailscale free plans](https://tailscale.com/docs/account/manage-plans/free-plans-discounts)
 
-**Gate 1 comes first.** The current app uses in-memory sessions, lacks an explicit loopback bind, and lets signed-in players use the self-editing Admin portal. Before following the live deployment steps, ship and verify a release that binds to loopback, persists sessions across restart, handles secure cookies behind Serve, and restricts Admin on the server. The walkthrough uses `HOST` and `SESSION_DB_PATH` as proposed names for that release. Confirm the actual names, session storage path, initialization procedure, and proxy settings against the Gate 1 release and reconcile the examples before running them. Test the behavior with disposable data and verify the project checks and player-facing changes. [Launch architecture](../planning/launch-architecture.md#application-readiness-and-operations)
+**Gate 1 comes first.** Run the [release checks](testing.md#before-a-release) on the commit you plan to deploy. The application uses a loopback listener, a separate persistent session database, secure cookies behind the local HTTPS proxy, and a production-wide Admin restriction. The [pre-alpha report](../audits/2026-11-28-pre-alpha-verification.md) records local evidence. Record the selected release SHA before starting server work. Verify actual Serve connectivity and secure sign-in during the first manual deployment.
 
 **Run on your Mac**, in your Drevan checkout.
 
@@ -264,7 +264,7 @@ ls -ld dist/app.js src/views public drizzle
 
 Match `.nvmrc` and the Yarn version in `package.json`. Corepack may download Yarn on first use. `--immutable` refuses changes to the lockfile. TypeScript compiles to `dist/` and Sass builds the stylesheet in `public/`. Keep the templates and migration files in the release. If a native module install fails, read Yarn's build log and check the compiler, Python, architecture, and pinned Node version. If the lockfile is inconsistent, fix and validate it on the Mac and deploy the corrected commit.
 
-### 4. Create private settings and attach shared storage
+### 4. Create private settings and check shared storage
 
 **Run on your DigitalOcean Droplet**
 
@@ -274,7 +274,7 @@ openssl rand -hex 32
 sudo nano /etc/drevan/drevan.env
 ```
 
-The first command creates an empty settings file. Use it only on the first setup. The second prints a random secret in your private SSH session. Paste it for `SESSION_SECRET`. Keep it out of shell commands, Git, screenshots, and logs. Use the confirmed Gate 1 settings if the proposed names differ.
+The first command creates an empty settings file. Use it only on the first setup. The second prints a random secret in your private SSH session. Paste it for `SESSION_SECRET`. Keep it out of shell commands, Git, screenshots, and logs.
 
 ```ini
 NODE_ENV=production
@@ -283,19 +283,18 @@ PORT=3000
 SESSION_SECRET=PASTE_RANDOM_HEX_HERE
 DATABASE_URL=/srv/drevan/shared/game.sqlite
 SESSION_DB_PATH=/srv/drevan/shared/sessions.sqlite
+ENABLE_DEV_ADMIN=false
 ```
 
 **Run on your DigitalOcean Droplet**
 
 ```sh
-ln -s /srv/drevan/shared "$RELEASE/data"
-readlink -f "$RELEASE/data"
 sudo stat -c '%U %a %n' /etc/drevan/drevan.env
 sudo -u drevan test -w /srv/drevan/shared
 sudo ls -la /srv/drevan/shared
 ```
 
-Expect `/srv/drevan/shared`, `root 600` for the settings file, and an empty shared directory on the first deployment. The app and seed resolve `./data/game.sqlite` relative to the release. Drizzle uses the absolute `DATABASE_URL`. Both paths must reach the same file. This guide assumes the separate session database is created by the verified session-store implementation at startup. If it requires its own initialization, run that release's procedure before starting the service. If a database already exists, use the update and backup procedure. If the link cannot be created because `data` exists, inspect it before moving anything.
+Expect `root 600` for the settings file and an empty shared directory on the first deployment. `NODE_ENV=production` requires a nonempty secret and two distinct absolute SQLite paths. The app, migrations, and seed all read `DATABASE_URL`. Keep both SQLite files under `shared/` so a release change keeps them in place. The service creates the session database and expiry index on startup. Leave `ENABLE_DEV_ADMIN=false`. Production disables Admin even if that setting is enabled. If a game database already exists, follow the update and backup procedure.
 
 ### 5. Apply checked-in migrations and seed the first catalog
 
@@ -304,12 +303,12 @@ Expect `/srv/drevan/shared`, `root 600` for the settings file, and an empty shar
 ```sh
 sudo -u drevan mkdir -p /srv/drevan/shared/.corepack
 sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:migrate
-sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack yarn db:seed
+sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:seed
 sudo -u drevan sqlite3 -readonly /srv/drevan/shared/game.sqlite '.tables'
 sudo -u drevan sqlite3 -readonly /srv/drevan/shared/game.sqlite "SELECT name FROM items WHERE name = 'Lesser Potion';"
 ```
 
-Migrations create the game tables and record which versions ran. The seed loads the initial item catalog. Both commands use the app identity so it owns the resulting database. `COREPACK_HOME` gives that account a private Yarn cache since it has no home directory. Expect successful migration output, `Database seeded!`, the game tables, and `Lesser Potion`. If a table is missing, check the working directory, link, and migration path first. If Yarn cannot access the cache or SQLite reports read-only, check ownership and directory access. Use the tracked migrations for deployment. Avoid `db:push`, which bypasses migration history. [Database development](database.md)
+Migrations create the game tables and record which versions ran. The seed loads the initial item catalog. Both commands use the app identity so it owns the resulting database. `COREPACK_HOME` gives that account a private Yarn cache since it has no home directory. Expect successful migration output, `Database seeded!`, the game tables, and `Lesser Potion`. If a table is missing, check the working directory and DATABASE_URL first. If Yarn cannot access the cache or SQLite reports read-only, check ownership and directory access. Use the tracked migrations for deployment. Avoid `db:push`, which bypasses migration history. [Database development](database.md)
 
 ### 6. Set up and start the service
 
@@ -356,7 +355,7 @@ sudo ss -ltnp 'sport = :3000'
 sudo -u drevan ls -l /srv/drevan/shared
 ```
 
-`daemon-reload` tells systemd to read the new unit. Enablement starts Drevan on future boots and `--now` starts it now. Expect `active (running)`, HTTP `200`, and a listener on `127.0.0.1:3000` alone. The main page check exercises the HTTP server and template rendering. If the service just started and the connection is refused, retry briefly and check the journal if it keeps failing. Login and gameplay below exercise the database. Confirm the session store's file appears at startup or after first login according to its implementation. Inspect the journal if the service exits. A missing JavaScript file usually means the build or current link is wrong. A missing secret or permission error points to the settings file or shared directory. If the listener is on a wildcard address, stop the service and correct the Gate 1 release or settings before continuing. Use loopback HTTP only for local health probes.
+`daemon-reload` tells systemd to read the new unit. Enablement starts Drevan on future boots and `--now` starts it now. Expect `active (running)`, HTTP `200`, and a listener on `127.0.0.1:3000` alone. The main page check exercises the HTTP server and template rendering. If the service just started and the connection is refused, retry briefly and check the journal if it keeps failing. Login and gameplay below exercise the database. Confirm `/srv/drevan/shared/sessions.sqlite` appears at startup. Inspect the journal if the service exits. A missing JavaScript file usually means the build or current link is wrong. A missing secret or permission error points to the settings file or shared directory. If the listener is on a wildcard address, stop the service and correct the Gate 1 release or settings before continuing. Use loopback HTTP only for local health probes.
 
 ### 7. Enroll the server and publish private HTTPS
 
@@ -395,6 +394,8 @@ tailscale serve status
 
 Open the enrollment URL on your Mac, sign in to the intended tailnet as an authorized tag owner, and approve the device if prompted. After `tailscale up` succeeds, Serve in background mode persists across restarts. Record the full `https://…ts.net` URL from Serve and confirm the status says it is available within the tailnet. Use Serve with the public Cloud Firewall still closed on 80, 443, and 3000. If certificate setup fails, check DNS and HTTPS settings, outbound connectivity, system time, and the tag. If you see a 502 after enrollment, check loopback health and the Serve target. [Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve) · [Tailscale firewall requirements](https://tailscale.com/docs/reference/faq/firewall-ports)
 
+Drevan trusts forwarding information only from the directly connected loopback address. Serve's TCP proxy preserves the public Host and supplies the HTTPS scheme. Keep Drevan on loopback and use the public Serve URL for account and gameplay forms. Keep loopback HTTP for health checks. [Serve forwarding implementation](https://github.com/tailscale/tailscale/blob/main/ipn/ipnlocal/serve.go#L934) · [Express proxy configuration](https://expressjs.com/en/guide/behind-proxies/)
+
 ### 8. Verify access on your Mac
 
 Install Tailscale on your Mac, sign in to the intended tailnet, and approve the device. Open the Serve URL. **Run on your Mac** to test browser-trusted HTTPS independently of the browser UI. Substitute the hostname printed by Serve.
@@ -416,7 +417,7 @@ The release is installed and works from your Mac. Finish the [phone, sign-in, an
 ## Accessing Drevan From Your Phone
 
 1. **On your phone**, install Tailscale from the App Store or Google Play. Sign in to the same tailnet, allow the OS to add a VPN profile, and approve the device in the admin console if required. If the phone already uses another VPN, check whether that profile must be paused. Open the recorded Serve HTTPS URL in Safari or Chrome. Repeat on cellular to check that the connection works away from your home Wi-Fi. [Tailscale device installation](https://tailscale.com/docs/install)
-2. Open **Create an account** on the login page or sign in with a dedicated alpha test account. Make a lasting game change, such as one training result or a purchase. Record the character, level or XP, gold, inventory, and relevant progress. On the Mac, sign in as the same player through the Serve URL and compare. Check that an ordinary account cannot open or submit changes to the Admin tool. Open `/game` in a private window and verify that unauthenticated users are sent to sign-in. In the Mac browser developer tools, check that the session cookie is marked Secure and HttpOnly.
+2. Open **Create an account** on the login page or sign in with a dedicated alpha test account. Make a lasting game change, such as one training result or a purchase. Record the character, level or XP, gold, inventory, and relevant progress. On the Mac, sign in as the same player through the Serve URL and compare. Check that an ordinary account cannot open or submit changes to the Admin tool. Open `/game` in a private window and verify that unauthenticated users are sent to sign-in. In the Mac browser developer tools, check that the session cookie is marked Secure, HttpOnly, and SameSite=Lax.
 3. **On a device outside the tailnet**, try opening the Serve URL. You should see a connection or DNS failure before the application responds. Repeat on your phone after disconnecting Tailscale and leaving Wi-Fi off, then reconnect. **Run on your Mac** and replace `DROPLET_IP` to check the public route. These requests should fail to connect even from the allowed SSH source.
 
    ```sh
@@ -497,8 +498,6 @@ node --version
 yarn --version
 yarn install --immutable
 yarn build
-ln -s /srv/drevan/shared "$NEXT_RELEASE/data"
-readlink -f "$NEXT_RELEASE/data"
 ```
 
 Compare the two commits before touching production data.
@@ -549,7 +548,7 @@ sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/
 ```
 
 ```sh
-sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack yarn db:seed
+sudo -u drevan env PATH="/opt/drevan-node/bin:/usr/bin:/bin" COREPACK_HOME=/srv/drevan/shared/.corepack DATABASE_URL=/srv/drevan/shared/game.sqlite yarn db:seed
 ```
 
 Check the exit status and output before proceeding. A migration error requires inspecting the journal and the database with the service still stopped. Verify what committed and follow the recovery section before restarting any version that might be incompatible.
@@ -722,13 +721,13 @@ Use a backup from the manual update and its `release.txt`. This drill creates a 
 
    Expect `ok`, no foreign key violations, and the expected account count at the snapshot. If the backup is unusable, try the last known-good backup, then diagnose and verify the backup process again.
 
-3. **Run on your DigitalOcean Droplet** to start the matching build on a spare loopback port. Set the confirmed Gate 1 variables for this isolated directory. Generate an ephemeral secret and keep the service's production secret and session file out of the drill.
+3. **Run on your DigitalOcean Droplet** to start the matching build on a spare loopback port. Set the production variables for this isolated directory. Generate an ephemeral secret and keep the service's production secret and session file out of the drill.
 
    ```sh
    sudo -u drevan env HOST=127.0.0.1 PORT=3001 NODE_ENV=production SESSION_SECRET="$(openssl rand -hex 32)" DATABASE_URL="$DRILL_DIR/data/game.sqlite" SESSION_DB_PATH="$DRILL_DIR/data/sessions.sqlite" /bin/sh -c 'cd "$1" && exec /opt/drevan-node/bin/node "$2/dist/app.js"' sh "$DRILL_DIR" "$BACKUP_RELEASE"
    ```
 
-   The small shell command enters the private working directory as the service account and starts Node there. The app finds its game data using the rehearsal working directory and templates from the original build. In a second **Droplet** shell, check `sudo ss -ltnp 'sport = :3001'` for the loopback bind and run `curl -fsS http://127.0.0.1:3001/ -o /dev/null`. Confirm the snapshot's expected character values in SQLite using the schema for the backup release. If you also want to rehearse sign-in, use a separate verified private HTTPS origin for the drill. Stop the foreground process with **Ctrl+C** and securely dispose of the drill copy and transferred snapshot under your backup retention policy.
+   The small shell command enters the private working directory as the service account and starts Node there. The app reads the rehearsal game and session paths from the environment and loads templates from the original release. In a second **Droplet** shell, check `sudo ss -ltnp 'sport = :3001'` for the loopback bind and run `curl -fsS http://127.0.0.1:3001/ -o /dev/null`. Confirm the snapshot's expected character values in SQLite using the schema for the backup release. If you also want to rehearse sign-in, use a separate verified private HTTPS origin for the drill. Stop the foreground process with **Ctrl+C** and securely dispose of the drill copy and transferred snapshot under your backup retention policy.
 
 **Verification checklist**
 
@@ -776,7 +775,7 @@ Gate 6 is complete when these checks pass. You can now invite the small external
 Start this milestone when a public launch is planned. Keep the private alpha endpoint during evaluation. The new hostname has its own session cookie, so players sign in again while their accounts and characters stay in the same game database.
 
 1. Register the chosen domain with a registrar. In the authoritative DNS panel, create an `A` record for the desired subdomain, such as `play.example.com`, pointing to the Droplet public IPv4. Add an `AAAA` record only if you configured publicly routed IPv6 and tested its firewall and listener. DNS only directs browsers to the server. **Run on your Mac** `dig +short play.example.com A` and, if using IPv6, `dig +short play.example.com AAAA` to confirm the answers match.
-2. **On your DigitalOcean Droplet**, install Caddy using the official Debian/Ubuntu package instructions. Secure public registration or decide to allow it before exposing the app. With public web ports still closed, use `sudo nano /etc/caddy/Caddyfile` and enter the real hostname in place of the sample. Confirm proxy trust and secure cookie settings with the Gate 1 implementation. [Caddy installation](https://caddyserver.com/docs/install) · [Caddy reverse proxy](https://caddyserver.com/docs/quick-starts/reverse-proxy)
+2. **On your DigitalOcean Droplet**, install Caddy using the official Debian/Ubuntu package instructions. Secure public registration or decide to allow it before exposing the app. With public web ports still closed, use `sudo nano /etc/caddy/Caddyfile` and enter the real hostname in place of the sample. Verify that Caddy preserves the public Host and supplies the HTTPS scheme to the adjacent loopback listener. [Caddy installation](https://caddyserver.com/docs/install) · [Caddy reverse proxy](https://caddyserver.com/docs/quick-starts/reverse-proxy)
 
    ```caddyfile
    play.example.com {

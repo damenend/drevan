@@ -2,7 +2,7 @@
 
 Drevan stores its local game data in a SQLite file at `data/game.sqlite`. Drizzle Kit manages changes to the tables, and Drevan's seed script loads the item catalog.
 
-Run commands from the repository root after `nvm use`. Drizzle Kit reads `DATABASE_URL` from the environment, and Drevan opens `./data/game.sqlite` relative to its working directory. Keep both pointed at the same file for local development.
+Run commands from the repository root after `nvm use`. Runtime, Drizzle Kit, and the seed all read `DATABASE_URL` as a SQLite file path. The local default is `./data/game.sqlite` relative to the working directory. Production requires an absolute path to the migrated file.
 
 ## Set up a fresh local database
 
@@ -65,11 +65,15 @@ The November 25 Ruins changes use migration 0014 for discovery persistence and t
 
 ### Ruins expedition summary migration
 
-[Migration 0016](../../drizzle/0016_ruins_expedition_summary.sql) adds JSON columns for active expedition counters and the latest finalized summary. Existing active expeditions keep their map and character state. They start recording newly completed events after migration; existing explored tile IDs remain the source for their final unique-tile count. No earlier rewards or resource use are inferred. Starting a new expedition initializes a complete counter record, and completing it replaces the player's previous summary. Apply the migration before starting the updated app.
+[Migration 0016](../../drizzle/0016_ruins_expedition_summary.sql) adds JSON columns for active expedition counters and the latest finalized summary. Existing active expeditions keep their map and character state. They start recording newly completed events after migration; existing explored tile IDs remain the source for their final unique-tile count. No earlier rewards or resource use are inferred. Starting a new expedition initializes a complete counter record, and completing it replaces the player's previous summary. New defeat and draw summaries include the final battle in the same JSON column. Older summaries continue to render their saved totals. Apply the migration before starting the updated app.
 
 ### Randomized Ruins discovery migration
 
 [Migration 0014](../../drizzle/0014_randomized_ruins_discoveries.sql) adds nullable columns for the expedition's discovery records and the last Central gold claim date. Active expeditions retain their position, pending enemy, and earned rewards. The former repeatable caches had no claim history to backfill, so these expeditions receive no caches until their next entry. The first expedition started under the new rules generates fresh caches and starts tracking claims. Apply the migration before starting the updated app.
+
+## Session storage
+
+Production keeps sessions in a distinct `SESSION_DB_PATH`. Drevan creates the table and expiry index in that file at startup. Apply the tracked Drizzle migrations only to the game database. Keep the session directory private and writable by the service account. The [deployment recovery procedure](deployment.md#decide-whether-to-switch-code-or-restore-data) restores the game with a fresh session store and players sign in again.
 
 ## Troubleshooting
 
@@ -78,7 +82,7 @@ Start with the command that failed and its first error message. Run the checks b
 ### SQLite cannot open the database, or a command uses the wrong file
 
 - For `unable to open database file`, check that `data/` exists and is writable. On a fresh checkout, run `mkdir -p data` before migrating.
-- If migration succeeds but the app or seed reports `no such table` or `no such column`, check the path first. Drizzle Kit uses `DATABASE_URL`, while the app and seed open `./data/game.sqlite` relative to the working directory. An exported `DATABASE_URL` can override the value in `.env`. To target Drevan's local file explicitly, run `DATABASE_URL=./data/game.sqlite yarn db:migrate`.
+- If migration succeeds but the app or seed reports `no such table` or `no such column`, check the path first. Runtime, Drizzle Kit, and seed all use `DATABASE_URL`. An exported value overrides `.env`. To target Drevan's local file explicitly, run `DATABASE_URL=./data/game.sqlite yarn db:migrate`.
 
 ### The SQLite driver fails to load
 

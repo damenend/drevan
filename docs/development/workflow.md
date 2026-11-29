@@ -11,6 +11,8 @@ Run commands from the repository root with the pinned Node version. [Package scr
 
 ## Validate and build
 
+See the [testing guide](testing.md) for targeted commands, disposable fixtures, and release checks.
+
 | Command                         | What it does                                                                                                                    |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `yarn format`                   | Formats supported repository files. Review the diff for unrelated edits.                                                        |

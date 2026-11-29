@@ -14,13 +14,6 @@
   <% if (message) { %>
   <p tabindex="-1" data-result-focus><%= message %></p>
   <% } %>
-  <% if (battle) { %>
-  <h2>Expedition ended</h2>
-  <%- include("../partials/battle-log", { ...battle, focusBattleSummary: !message }) %>
-  <% if (battle.playerHp === 0) { %>
-  <p><a href="/game/hospital">Heal at Sanctum</a> before starting another expedition.</p>
-  <% } %>
-  <% } %>
 
   <div class="table-responsive" data-scroll-label="Nexaris destinations">
     <table class="table">
