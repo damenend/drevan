@@ -55,7 +55,7 @@ function CombatReadiness({
       </div>
       <dl className="data-list data-list--cards player-status__stats">
         <div>
-          <dt>Combat Strength</dt>
+          <dt>Attack Power</dt>
           <dd>{formatNumber(effectiveStats.attackPower)}</dd>
         </div>
         <div>
@@ -157,7 +157,7 @@ export function DominionPage({
             <p>
               You reached level {formatNumber(battle.gainedLevel)}.{" "}
               <a href="/game#character-heading">
-                Spend attribute points in The Quarters
+                Allocate Attribute Points in The Quarters
               </a>
               .
             </p>

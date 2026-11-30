@@ -24,9 +24,27 @@ Armor starts one point above Worn Leather Armor and increases by one point per t
 
 Catalog seeding clears an equipped slot when a newly applied requirement exceeds the player's current level. The item remains in inventory.
 
+### Emporium equipment above level 10
+
+Curious Emporium stocks one weapon and armor pair at each ten-level milestone from level 20 through level 100. Players of any class and Unaligned characters can buy them at any level and equip them once they meet the level requirement. These tiers are acquired at the Emporium and reuse the existing weapon and armor images.
+
+| Required level | Tier (Sword and Armor) | Attack Power | Defense | Purchase per item | Buyback per item |
+| -------------: | ---------------------: | -----------: | ------: | ----------------: | ---------------: |
+|             20 |                     +1 |           +9 |     +10 |               300 |              150 |
+|             30 |                     +2 |          +12 |     +12 |               420 |              210 |
+|             40 |                     +3 |          +15 |     +14 |               540 |              270 |
+|             50 |                     +4 |          +18 |     +16 |               660 |              330 |
+|             60 |                     +5 |          +21 |     +18 |               780 |              390 |
+|             70 |                     +6 |          +24 |     +20 |               900 |              450 |
+|             80 |                     +7 |          +27 |     +22 |             1,020 |              510 |
+|             90 |                     +8 |          +30 |     +24 |             1,140 |              570 |
+|            100 |                     +9 |          +33 |     +26 |             1,260 |              630 |
+
+Each ten-level step from the Corrupt pair adds 3 Attack Power to the weapon, 2 Defense to the armor, and 120 gold to each purchase price. Buyback stays at half the purchase price. These fixed increments give the solo alpha a predictable upgrade path. Their combat impact and affordability are provisional.
+
 ## Buy and sell
 
-Use the purchase category links to browse all items, equipment, weapons, armor, or consumables. Changing categories opens a fresh purchase form. Checkout returns to the selected category. Use **All items** to buy from several categories in one checkout.
+Use the purchase category links to browse all items, equipment, weapons, armor, or consumables. Purchase lists show items without a level requirement first, then items in ascending required-level order. Lower prices come first within each group. Changing categories opens a fresh purchase form. Checkout returns to the selected category. Use **All items** to buy from several categories in one checkout.
 
 The Emporium uses server-side catalog prices. A null purchase price keeps the item off the purchase list. A blank quantity counts as zero. Purchases read current prices, balance, and owned counts, then deduct gold and add inventory in one transaction. Reject totals or stacks outside JavaScript's safe integer range and show the result after redirect.
 
@@ -57,7 +75,17 @@ Rarities are provisional design labels. The game uses the same inventory rules a
 
 ## Heal
 
-Lesser Potion, Potion, and Greater Potion restore up to 10, 50, and 100 HP respectively. Healing potions require positive HP and restore at most the missing amount. Healing and consumption save together. At full HP there is no item effect to save.
+| Potion          | Maximum HP restored | Purchase (gold) |
+| --------------- | ------------------: | --------------: |
+| Lesser Potion   |                  10 |               5 |
+| Potion          |                  50 |              25 |
+| Greater Potion  |                 100 |              50 |
+| Superior Potion |                 180 |              90 |
+| Supreme Potion  |                 300 |             150 |
+
+With starting Fortitude 5, maximum HP is 25. At level 100 the 99 earned points give an ordinary range of 25 to 322 maximum HP, depending on Fortitude investment. The two larger potions cover deeper injuries at the existing rate of one gold per two points of healing capacity. All ordinary potions are usable at any level.
+
+Healing potions require positive HP and restore at most the missing amount, including while exploring The Ruins. Healing and consumption save together. At full HP the potion stays in inventory.
 
 Revival Potion is a provisional 25-gold Emporium consumable, and each new character starts with one. A defeated character can consume one at zero HP to revive with exactly 1 HP without visiting Sanctum. Living characters cannot use it. The HP change and consumption save together, so a repeated request after revival cannot consume another potion. Revival does not restore an expedition or reverse other defeat consequences.
 

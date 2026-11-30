@@ -12,8 +12,39 @@ const equipmentImages = {
   armor: "/images/worn-leather-armor.webp",
 } as const;
 
+// The level-10 Corrupt pair starts at +6 Attack Power, +8 Defense,
+// 180 gold to buy, and 90 gold to sell. Each step adds a fixed increment.
+const baselineEquipment = Array.from({ length: 9 }, (_, index) => {
+  const tier = index + 1;
+  const stock = {
+    level: 10 + 10 * tier,
+    price: 180 + 120 * tier,
+    sellPrice: 90 + 60 * tier,
+  };
+  return [
+    {
+      ...stock,
+      name: `Sword +${tier}`,
+      description: "A standard Emporium sword.",
+      type: "weapon",
+      effect: "attack_power",
+      effectValue: 6 + 3 * tier,
+      image: equipmentImages.weapon,
+    },
+    {
+      ...stock,
+      name: `Armor +${tier}`,
+      description: "A standard Emporium armor set.",
+      type: "armor",
+      effect: "defense",
+      effectValue: 8 + 2 * tier,
+      image: equipmentImages.armor,
+    },
+  ] satisfies Item[];
+}).flat();
+
 /**
- * Inserts starter items and updates matching names while preserving their IDs
+ * Inserts catalog items and updates matching names while preserving their IDs
  * and any inventory rows that refer to them.
  */
 async function seed() {
@@ -56,6 +87,27 @@ async function seed() {
       effect: "revive",
       effectValue: 1,
       image: "/images/potion.webp",
+    },
+  ];
+
+  const largerPotions: Item[] = [
+    {
+      name: "Superior Potion",
+      description: "A strong restorative for deeper wounds.",
+      price: 90,
+      type: "consumable",
+      effect: "heal",
+      effectValue: 180,
+      image: "/images/greater-potion.webp",
+    },
+    {
+      name: "Supreme Potion",
+      description: "A highly concentrated restorative for severe wounds.",
+      price: 150,
+      type: "consumable",
+      effect: "heal",
+      effectValue: 300,
+      image: "/images/greater-potion.webp",
     },
   ];
 
@@ -150,6 +202,8 @@ async function seed() {
           type: "utility",
           image: "/images/recall-beacon.webp",
         },
+        ...baselineEquipment,
+        ...largerPotions,
       ])
       .onConflictDoUpdate({
         target: items.name,

@@ -66,7 +66,7 @@ export function getBaseAttackPower(stats: AttackPowerStats) {
   );
 }
 
-/** Counts spent attribute points across all five allocatable stats. */
+/** Counts spent Attribute Points across all five allocatable stats. */
 export function getSpentPoints(player: AttributePoints) {
   return (
     player.strengthPoints +
@@ -77,7 +77,7 @@ export function getSpentPoints(player: AttributePoints) {
   );
 }
 
-/** Builds a SQL health cap expression from total Fortitude, including spent AP. */
+/** Builds a SQL health cap expression from total Fortitude, including allocated Fortitude. */
 export function maximumHp(fortitude: SQLWrapper | number) {
   return sql<number>`(${MINIMUM_MAX_HP} + ${fortitude} * ${HP_PER_FORTITUDE})`;
 }

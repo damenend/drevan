@@ -41,7 +41,7 @@ export function NexarisPage({ message }: { message?: string }) {
               <th scope="row">
                 <a href="/game">The Quarters</a>
               </th>
-              <td>Manage your gear and spend attribute points.</td>
+              <td>Manage your gear and allocate Attribute Points.</td>
             </tr>
             <tr>
               <th scope="row">

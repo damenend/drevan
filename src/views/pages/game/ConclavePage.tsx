@@ -1,5 +1,6 @@
 import type { CharacterClass } from "../../../db/schema";
 import { formatCharacterClass } from "../../../presentation/characters";
+import type { getAttributeReset } from "../../../services/attribute-reset";
 import type { ClassPassive } from "../../../services/class-passives";
 import { formatNumber } from "../../../utils/format-number";
 import { LocationImage } from "../../components/LocationImage";
@@ -12,6 +13,63 @@ type ClassOption = {
   preferredAttribute: string;
   passive: Pick<ClassPassive, "name" | "flavor" | "description">;
 };
+
+type AttributeReset = ReturnType<typeof getAttributeReset> & {
+  currentHp: number;
+  currentMaxHp: number;
+  message?: string;
+};
+
+function AttributeResetSection({
+  spentPoints,
+  maxHp,
+  hp,
+  preview,
+  currentHp,
+  currentMaxHp,
+  message,
+}: AttributeReset) {
+  return (
+    <section aria-labelledby="attribute-reset-heading">
+      <h2 id="attribute-reset-heading">Reset attributes</h2>
+      {message && (
+        <p id="attribute-reset-result" tabIndex={-1} data-result-focus="">
+          {message}
+        </p>
+      )}
+      <p>Spent Attribute Points: {formatNumber(spentPoints)}</p>
+      {spentPoints === 0 ? (
+        !message && <p>You have no Spent Attribute Points to reset.</p>
+      ) : (
+        <>
+          <p>
+            Resetting is free and keeps your class and level. Allocate the
+            recovered points in <a href="/game">The Quarters</a>.
+          </p>
+          {maxHp < currentMaxHp && (
+            <p>
+              Maximum HP will drop from {formatNumber(currentMaxHp)} to{" "}
+              {formatNumber(maxHp)}.{" "}
+              {hp < currentHp
+                ? `Your current HP will drop from ${formatNumber(currentHp)} to ${formatNumber(hp)}.`
+                : `Your current HP will stay at ${formatNumber(hp)}.`}
+            </p>
+          )}
+          <form action="/game/conclave/reset-attributes" method="POST">
+            <input type="hidden" name="preview" value={preview} />
+            <p>
+              <label>
+                <input name="confirm" type="checkbox" value="yes" required />{" "}
+                Confirm reset of all allocated Attribute Points
+              </label>
+            </p>
+            <button type="submit">Reset attributes</button>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}
 
 function ClassChoice({
   option,
@@ -64,11 +122,13 @@ export function ConclavePage({
   characterClass,
   classOptions,
   message,
+  attributeReset,
 }: {
   level: number;
   characterClass: CharacterClass;
   classOptions: ClassOption[];
   message?: string;
+  attributeReset: AttributeReset;
 }) {
   return (
     <section aria-labelledby="conclave-heading">
@@ -109,7 +169,8 @@ export function ConclavePage({
                 The Conclave preserves three ancient disciplines. Choose the
                 path that best reflects your approach to combat. Your preferred
                 attribute grants 3 Attack Power per point instead of 1. You may
-                return and change your class later.
+                return and change your class later while keeping your allocated
+                Attribute Points.
               </p>
               <div className="choice-grid choice-grid--three">
                 {classOptions.map((option) => (
@@ -121,10 +182,13 @@ export function ConclavePage({
                 ))}
               </div>
             </fieldset>
-            <button type="submit">Choose class</button>
+            <button type="submit">
+              {characterClass === "unaligned" ? "Choose class" : "Change class"}
+            </button>
           </form>
         </>
       )}
+      <AttributeResetSection {...attributeReset} />
     </section>
   );
 }

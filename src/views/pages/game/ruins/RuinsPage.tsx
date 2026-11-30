@@ -79,7 +79,7 @@ function RuinsControls({
               </dd>
             </>
           )}
-          <dt>Unspent attribute points</dt>
+          <dt>Unspent Attribute Points</dt>
           <dd>{formatNumber(progression.unspentPoints)}</dd>
           <dt>Gold</dt>
           <dd className="currency">{formatNumber(player.gold)}</dd>

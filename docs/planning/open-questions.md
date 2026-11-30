@@ -5,7 +5,7 @@ Use this reference for unresolved gameplay decisions and candidate values. The [
 ## Basic progression
 
 - How should future encounter modes award XP, and does the current per-level cost still fit now that Floor 1 expeditions award XP?
-- Should Defense be directly allocatable? How should point costs and gains fit future class attributes and Artificer refunds?
+- Should Defense be directly allocatable? How should future class attributes interact with free Conclave resets and possible equipment requirements?
 
 ## Combat and PvP
 

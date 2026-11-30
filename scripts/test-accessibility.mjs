@@ -209,6 +209,9 @@ try {
   await page.setViewportSize({ width: 1280, height: 800 });
   await scan("nexaris-desktop", "/game/nexaris");
   await scan("driftwater-desktop", "/game/fishing");
+  await scan("emporium-catalog-desktop", "/game/store?category=equipment");
+  await page.getByLabel("Quantity of Sword +9", { exact: true }).waitFor();
+  await page.getByLabel("Quantity of Armor +9", { exact: true }).waitFor();
   await page.setViewportSize({ width: 320, height: 768 });
 
   await page.goto(base + "/game");
@@ -262,6 +265,7 @@ try {
   assert.equal(await weaponsFilter.getAttribute("aria-current"), "page");
   assert.equal(await page.getByLabel("Quantity of Lesser Potion").count(), 0);
   await page.getByLabel("Quantity of Rusted Sword", { exact: true }).waitFor();
+  await page.getByLabel("Quantity of Sword +9", { exact: true }).waitFor();
   await scan("purchase-weapons");
 
   await page.goto(base + "/game");
@@ -293,10 +297,10 @@ try {
     /Critical/,
   );
   await page
-    .getByRole("button", { name: /spend one attribute point.*$/ })
+    .getByRole("button", { name: /allocate one Attribute Point.*$/ })
     .first()
     .click();
-  await page.getByText(/Point spent/).waitFor();
+  await page.getByText(/Attribute Point allocated/).waitFor();
   await page.getByRole("button", { name: "Use Lesser Potion" }).click();
   await page.getByText(/restored.*HP/i).waitFor();
   await page.goto(base + "/game/hospital");
@@ -704,7 +708,9 @@ try {
   await page.waitForURL("**/game/store?sold=1#sale-result");
   assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
 
-  applicationDatabase.exec("UPDATE users SET exp = 6300 WHERE id = 1");
+  applicationDatabase.exec(
+    "UPDATE users SET exp = 6300, fortitude_points = 1 WHERE id = 1",
+  );
   await scan("conclave", "/game/conclave");
   const ranger = page.getByRole("radio", { name: "Ranger", exact: true });
   await ranger.focus();
@@ -713,6 +719,32 @@ try {
   await page.getByRole("button", { name: "Choose class" }).click();
   await page.waitForURL("**/game/conclave?update=true");
   await scan("conclave-selected");
+  const confirmReset = page.getByRole("checkbox", {
+    name: "Confirm reset of all allocated Attribute Points",
+  });
+  const reset = page.getByRole("button", { name: "Reset attributes" });
+  await reset.click();
+  assert.equal(
+    await confirmReset.evaluate((element) => element.validity.valueMissing),
+    true,
+  );
+  assert.equal(
+    await confirmReset.evaluate(
+      (element) => element === document.activeElement,
+    ),
+    true,
+  );
+  await page.keyboard.press("Space");
+  assert.equal(await confirmReset.isChecked(), true);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").innerText(), "Reset attributes");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(
+    "**/game/conclave?reset=success#attribute-reset-result",
+  );
+  await scan("conclave-reset-result");
+  assert.match(await page.locator(":focus").innerText(), /^Attributes reset\./);
+  assert.equal(await reset.count(), 0);
   await scan("profile-with-passive", "/game/users/1");
 
   const nativeContext = await browser.newContext({
@@ -785,6 +817,16 @@ try {
     .getByRole("button", { name: "Purchase", exact: true })
     .click();
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
+
+  applicationDatabase.exec("UPDATE users SET speed_points = 1 WHERE id = 1");
+  await nativePage.goto(base + "/game/conclave");
+  await nativePage
+    .getByRole("checkbox", {
+      name: "Confirm reset of all allocated Attribute Points",
+    })
+    .check();
+  await nativePage.getByRole("button", { name: "Reset attributes" }).click();
+  await nativePage.getByText(/^Attributes reset\./).waitFor();
 
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();

@@ -47,7 +47,7 @@ router.post("/", (req, res) => {
       if (!player) return "Player not found.";
 
       if (!getProgression(player.exp, getSpentPoints(player)).unspentPoints) {
-        return "You have no attribute points to spend.";
+        return "You have no Attribute Points to allocate.";
       }
       const nextValue =
         stat === "fortitude"
@@ -61,7 +61,7 @@ router.post("/", (req, res) => {
         .set({ [pointColumn]: sql`${users[pointColumn]} + 1` })
         .where(eq(users.id, id))
         .run();
-      return `Point spent. ${getStatAllocations(player.characterClass)[stat].label}.`;
+      return `Attribute Point allocated. ${getStatAllocations(player.characterClass)[stat].label}.`;
     },
     { behavior: "immediate" },
   );

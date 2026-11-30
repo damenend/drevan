@@ -67,7 +67,7 @@ export function getEmporiumItems(player: Seller) {
     })
     .from(items)
     .where(purchaseStock)
-    .orderBy(asc(items.price))
+    .orderBy(asc(items.level), asc(items.price), asc(items.id))
     .all()
     .flatMap(({ price, ...item }) =>
       price === null ? [] : [{ ...item, price }],
