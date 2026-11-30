@@ -13,7 +13,7 @@ export function StatAllocation({
       className="cluster cluster--gap-small stat-allocation"
       action="/game/progression"
       method="POST"
-      aria-label="Spend one attribute point"
+      aria-label="Allocate one Attribute Point"
     >
       {Object.entries(options).map(([stat, { label }]) => (
         <button
@@ -21,7 +21,7 @@ export function StatAllocation({
           type="submit"
           name="stat"
           value={stat}
-          aria-label={`${label} (spend one attribute point)`}
+          aria-label={`${label} (allocate one Attribute Point)`}
         >
           {label}
         </button>

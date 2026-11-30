@@ -1,6 +1,6 @@
 # Drevan gameplay roadmap
 
-**Next milestone.** Finish Floor 1 exploration, usability, and accessibility verification (6b), then implement the named Dominion boss and its first persistent victory record (4a). The approved Vanguard, Ranger, and Arcanist names are now in place. The first boss should establish an aspirational PvE reward path; multiple-modifier equipment and requirements (9) follow as the next character-building layer.
+**Next milestone.** Verify and privately deploy the solo alpha foundations (12a), then spend about a week playing a fresh character on desktop and mobile. Evaluate the findings before committing to the next gameplay feature. Keep the dedicated Floor 1 first-time-player and accessibility verification (6b) separate from casual sessions.
 
 The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction. This roadmap owns commitments, priorities, dependencies, and completion criteria. Technical prerequisites enable work; they do not by themselves determine gameplay priority. Prefer small, complete loops that connect an objective, acquisition, use, and visible progress.
 
@@ -18,7 +18,7 @@ The November 2026 UI pass updated authentication, The Quarters, The Driftwater, 
 
 ## Alpha deployment gates
 
-**Current milestone.** Complete Gates 1–3 to open private solo staging for the maintainer on their Mac and phone. Use the current verified commit for the first deployment. Record the release SHA and verification results at each gate. External testing is deferred with no date. Complete Gates 4–6 in order if and when the maintainer decides to invite testers. [First deployment guide](../development/deployment.md) · [Launch architecture](launch-architecture.md)
+**Current milestone.** Complete Gates 1–3 once the maintainer selects a solo alpha candidate. The November 30 audit records Gate 1 for an earlier commit. Verify the selected candidate's clean build identity, hosted CI, persistent databases, production Admin denial, and catalog refresh on disposable existing data before deployment. Record the version, SHA, and verification results at each gate. External testing is deferred with no date. Complete Gates 4–6 in order if and when the maintainer decides to invite testers. [First deployment guide](../development/deployment.md) · [Launch architecture](launch-architecture.md)
 
 1. **Application deployment readiness.** Resolve the application-side launch blockers. Verify an explicit loopback bind, persistent sessions and secure cookies through the trusted proxy, persistent game data and checked-in migrations, and a server-side restriction on the self-editing Admin portal. Local verification covers configuration failures, the production process listener, secure cookies using Serve-style forwarding, Admin denial, and a full restart with disposable game and session files. Rerun the release checks whenever the selected SHA changes. Actual Serve HTTPS and restart on the Droplet belong to Gate 3. [Current Gate 1 evidence](../audits/2026-11-30-solo-staging.md#release-verification)
 2. **Server readiness.** Provision the Droplet, verify key-based operator access and the public firewall, apply OS updates, and install the pinned runtime and maintenance tools.
@@ -27,7 +27,13 @@ The November 2026 UI pass updated authentication, The Quarters, The Driftwater, 
 5. **Automated deployment.** Have GitHub Actions deploy the exact commit that passed CI through a restricted deployment identity. Verify live health, the active SHA, and a failed or blocked deployment case. [Automation plan](deployment-automation.md)
 6. **Operational confidence.** Verify off-server backup restoration, failure diagnosis, release recovery, monitoring, and routine maintenance. Record small burst-test results before opening the invited alpha. [Recovery and maintenance guide](../development/deployment-recovery.md)
 
-After Gate 3, start a fresh solo staging character to evaluate pace, allocation, equipment, and the full Floor 1 loop on mobile. Keep the separate first-time-player and accessibility work in milestone 6b. Plan domain selection, branding, registration, and public DNS as a later public launch milestone. [Solo staging baseline and session checks](../audits/2026-11-30-solo-staging.md)
+After Gate 3, start a fresh solo alpha character and use the playtesting guide for the week and its temporary feature freeze. Plan domain selection, branding, registration, and public DNS as a later public launch milestone. [Extended solo alpha playtesting](playtesting.md#extended-solo-alpha)
+
+### 12a. Finish the solo alpha foundations (Medium)
+
+- **Status.** Active. The mechanical foundations are implemented. Candidate verification, private deployment, and the playtesting period remain pending.
+- **Implemented.** Curious Emporium stocks one provisional weapon and armor pair at every ten levels from 20 to 100 and two larger healing potions. The Conclave offers free, independent attribute resets. Player-facing copy uses Attribute Points. [Equipment and potions](../gameplay/economy.md) · [Attribute resets](../gameplay/character.md#reset-attributes)
+- **Done when.** The exact candidate passes Gates 1–3, the maintainer completes the extended solo playtest, and the findings inform the next priorities. Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels.
 
 ## Completed foundations
 
@@ -84,7 +90,7 @@ These milestones preserve delivered history and remain dependencies for later wo
 
 Give players desirable equipment, formidable opponents, and meaningful character-building decisions.
 
-**Recommended order:** finish 6b; deliver 4a and 22a together; then implement 9 and the free reset slice of 12. PvE-exclusive rewards can start with 4a and expand through 9 without waiting for advanced equipment infrastructure.
+**Proposed order after the solo alpha review.** Finish 6b, then consider 4a and 22a together before 9. PvE-exclusive rewards can start with 4a and expand through 9 without waiting for advanced equipment infrastructure.
 
 ### 6b. Verify Floor 1 exploration and reduced markers (Medium)
 
@@ -116,13 +122,11 @@ Give players desirable equipment, formidable opponents, and meaningful character
 - **Scope.** Add a small handcrafted set with signed modifiers, deliberate tradeoffs, visible acquisition sources, and requirements checked against permanent attributes before equipment bonuses. Include baseline merchant choices and more desirable PvE choices. Keep progression tier, rarity, identity, and individual quality distinct; do not add randomized affixes or per-copy storage.
 - **Done when.** The shop, rewards, inventory, comparison UI, Quarters, and combat show the same modifiers and requirements; the server enforces eligibility; at least two pieces create a real build tradeoff; PvE rewards are desirable without making merchant gear useless.
 
-### 12. Open The Artificer for alpha experimentation (Medium)
+### 12. Revisit The Artificer when a distinct role emerges (Medium)
 
-- **Status.** Planned.
-- **Dependencies.** Refundable point accounting (5) and equipment eligibility (9).
-- **Scope.** First provide free, repeatable attribute resets and retain free class changes during alpha. A reset removes only allocated gains, returns those points, preserves XP, level, and permanent gains, unequips newly ineligible gear, and caps current HP at the new maximum without healing. Preview the result.
-- **Done when.** Preview and update agree; point, equipment, and HP changes succeed together; stale or repeated submissions cannot duplicate points; existing permanent gains are preserved.
-- **Deferred.** Gold costs and other friction until the economy and build system are mature enough to justify them.
+- **Status.** Exploratory.
+- **Delivered in 12a.** The Conclave owns free attribute resets alongside class changes.
+- **Revisit when.** Playtesting identifies a distinct service that warrants an NPC. If future attribute-based gear requirements (9) affect resets, enforce those rules when requirements ship and keep unequipped gear in inventory.
 
 ### 22a. Record foundational lifetime statistics (Medium)
 

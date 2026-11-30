@@ -433,7 +433,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://SERVE_HOSTNAME/
 - [ ] The alpha player can log in and save progress. Authentication, secure cookies, and Admin restrictions work.
 - [ ] The player remains signed in with the same saved state across both a service restart and a reboot.
 
-Gate 3 is complete when these checks pass. Start your [solo staging playtest](../audits/2026-11-30-solo-staging.md#first-solo-sessions), and use the [backup guide](deployment-recovery.md) as the save grows.
+Gate 3 is complete when these checks pass on the selected candidate. Start your [extended solo alpha playtest](../planning/playtesting.md#extended-solo-alpha), and use the [backup guide](deployment-recovery.md) as the save grows.
 
 ## Reference
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import {
   copyFileSync,
@@ -445,7 +446,10 @@ test("offensive attributes and Speed each spend exactly one point", async () => 
     "speed",
   ].entries()) {
     const spent = await post("/game/progression", { stat });
-    assert.match(spent.headers.get("location") ?? "", /Point%20spent/);
+    assert.match(
+      spent.headers.get("location") ?? "",
+      /Attribute%20Point%20allocated/,
+    );
     const { html } = await request("/game", { headers: { cookie } });
     assert.match(
       html,
@@ -462,7 +466,7 @@ test("offensive attributes and Speed each spend exactly one point", async () => 
   assert.match(home.html, /<dt>Strength<\/dt>\s*<dd>6<\/dd>/);
   assert.match(home.html, /<dt>Agility<\/dt>\s*<dd>6<\/dd>/);
   assert.match(home.html, /<dt>Intellect<\/dt>\s*<dd>1<\/dd>/);
-  assert.match(home.html, /0 unspent attribute points/);
+  assert.match(home.html, /0 unspent Attribute Points/);
 });
 
 test("only offensive attributes and the selected class contribute to Attack Power", () => {
@@ -599,12 +603,15 @@ test("The Conclave validates level and permits class changes", async () => {
   );
   assert.equal(playerClass(), "melee");
 
+  await post("/game/progression", { stat: "speed" });
   const changed = await post("/game/conclave", {
     characterClass: "arcanist",
   });
   assert.equal(changed.headers.get("location"), "/game/conclave?update=true");
   assert.equal(playerClass(), "caster");
   const casterQuarters = await request("/game", { headers });
+  assert.match(casterQuarters.html, /8 unspent Attribute Points/);
+  assert.match(casterQuarters.html, /<dt>Speed<\/dt>\s*<dd>6<\/dd>/);
   assert.match(casterQuarters.html, /Level 10 · Arcanist/);
   assert.match(
     casterQuarters.html,
@@ -623,6 +630,160 @@ test("The Conclave validates level and permits class changes", async () => {
     (await request("/game", { headers })).html,
     /<dt>Attack Power<\/dt>\s*<dd>\s*13\s*<\/dd>/,
   );
+});
+
+function confirmAttributeReset(html: string) {
+  const preview = /name="preview" value="([^"]+)"/.exec(html)?.[1];
+  assert.ok(preview);
+  return { confirm: "yes", preview };
+}
+
+test("resetting attributes at the level cap preserves specialization, gear, and permanent state", async () => {
+  sqlite.exec(`
+    INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 2, 2);
+    UPDATE users SET exp = 5148000, character_class = 'melee', equipped_weapon_id = 2,
+      strength = 9, agility = 7, intellect = 3, speed = 8, defense = 4,
+      fortitude = 10, hp = 75, strength_points = 1, agility_points = 2,
+      intellect_points = 3, speed_points = 4, fortitude_points = 12,
+      gold = 987, fishing_casts_used = 3 WHERE id = 1;
+  `);
+  const storedPlayer = () =>
+    sqlite.prepare("SELECT * FROM users WHERE id = 1").get() as object;
+  const previous = storedPlayer();
+  const route = "/game/conclave/reset-attributes";
+  const headers = { cookie };
+  const preview = await request("/game/conclave", { headers });
+  const confirm = new URLSearchParams(confirmAttributeReset(preview.html));
+  assert.match(preview.html, /Spent Attribute Points: 22/);
+  assert.match(preview.html, /Maximum HP will drop from 76 to 40/);
+  assert.match(preview.html, /Your current HP will drop from 75 to 40/);
+  assert.match(
+    (await request("/game", { headers })).html,
+    /77 unspent Attribute Points/,
+  );
+
+  const { getEffectiveStats } = await import("../src/services/equipment.js");
+  const { db } = await import("../src/db/index.js");
+  const { users } = await import("../src/db/schema.js");
+  const stats = () => getEffectiveStats(db.select().from(users).get()!);
+  assert.deepEqual(stats(), { attackPower: 46, speed: 12, defense: 4 });
+
+  const resets = await Promise.all([
+    post(route, confirm),
+    post(route, confirm),
+  ]);
+  assert.deepEqual(
+    resets.map(({ headers }) => headers.get("location")).sort(),
+    [
+      "/game/conclave?reset=empty#attribute-reset-result",
+      "/game/conclave?reset=success#attribute-reset-result",
+    ],
+  );
+  assert.match(
+    (
+      await followAction(
+        resets.find(({ headers }) =>
+          headers.get("location")?.includes("reset=success"),
+        )!,
+      )
+    ).html,
+    /Attributes reset/,
+  );
+  assert.deepEqual(storedPlayer(), {
+    ...previous,
+    strength_points: 0,
+    agility_points: 0,
+    intellect_points: 0,
+    speed_points: 0,
+    fortitude_points: 0,
+    hp: 40,
+  });
+  assert.deepEqual(stats(), { attackPower: 38, speed: 8, defense: 4 });
+  assert.deepEqual(ownedItems(), [{ item_id: 2, quantity: 2 }]);
+  const quarters = await request("/game", { headers });
+  assert.match(quarters.html, /99 unspent Attribute Points/);
+  assert.match(quarters.html, /Level 100 · Vanguard/);
+  assert.match(
+    (await request("/game/users/1", { headers })).html,
+    /Iron Resolve/,
+  );
+  await post("/game/progression", { stat: "fortitude" });
+  assert.equal(player().hp, 40);
+  assert.match(
+    (await request("/game", { headers })).html,
+    /98 unspent Attribute Points/,
+  );
+});
+
+test("an Unaligned character can reset outside an expedition with confirmation", async () => {
+  const route = "/game/conclave/reset-attributes";
+  const readPlayers = () =>
+    sqlite.prepare("SELECT * FROM users ORDER BY id").all();
+  sqlite.exec(`
+    UPDATE users SET exp = 210, fortitude_points = 1, speed_points = 1, hp = 20 WHERE id = 1;
+    INSERT INTO users (name, email, password_hash, exp, strength_points)
+    VALUES ('Reset boundary', 'reset-boundary@example.test', 'fixture', 60, 1);
+  `);
+  try {
+    const previous = readPlayers();
+    const otherPlayer = previous[1];
+    const unconfirmed = await followAction(
+      await post(route, { confirm: ["yes"] }),
+    );
+    assert.match(unconfirmed.html, /Confirm the reset/);
+    assert.match(unconfirmed.html, /Your current HP will stay at 20/);
+    assert.doesNotMatch(unconfirmed.html, /name="characterClass"/);
+    const confirm = confirmAttributeReset(unconfirmed.html);
+    assert.equal((await post(route, confirm, "")).headers.get("location"), "/");
+    const crossOrigin = await request(route, {
+      method: "POST",
+      headers: {
+        cookie,
+        origin: "http://other.example.test",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(confirm),
+    });
+    assert.equal(crossOrigin.status, 403);
+    assert.deepEqual(readPlayers(), previous);
+
+    sqlite.exec("UPDATE users SET ruins_tile = 1 WHERE id = 1");
+    const inRuins = readPlayers();
+    assert.match(
+      (await post(route, confirm)).headers.get("location") ?? "",
+      /^\/game\/ruins\?/,
+    );
+    assert.deepEqual(readPlayers(), inRuins);
+    sqlite.exec("UPDATE users SET ruins_tile = NULL WHERE id = 1");
+    sqlite.exec("UPDATE users SET hp = 19 WHERE id = 1");
+    const damaged = readPlayers();
+    const stale = await followAction(await post(route, confirm));
+    assert.match(stale.html, /Your attributes or HP changed/);
+    assert.match(stale.html, /Your current HP will stay at 19/);
+    assert.deepEqual(readPlayers(), damaged);
+    await followAction(
+      await post(route, { ...confirmAttributeReset(stale.html), userId: 2 }),
+    );
+    assert.equal(player().hp, 19);
+    assert.equal(playerClass(), "unaligned");
+    assert.deepEqual(readPlayers()[1], otherPlayer);
+
+    const empty = await followAction(await post(route, confirm));
+    assert.match(empty.html, /You have no Spent Attribute Points to reset/);
+    assert.doesNotMatch(empty.html, /name="confirm"/);
+    sqlite.exec("UPDATE users SET fortitude_points = 2, hp = 0 WHERE id = 1");
+    const defeated = await request("/game/conclave", { headers: { cookie } });
+    await post(route, confirmAttributeReset(defeated.html));
+    assert.equal(player().hp, 0);
+    assert.match(
+      (await request("/game", { headers: { cookie } })).html,
+      /2 unspent Attribute Points/,
+    );
+  } finally {
+    sqlite.exec(
+      "DELETE FROM users WHERE email = 'reset-boundary@example.test'",
+    );
+  }
 });
 
 test("profiles and encounters follow the current class after changes and resets", async (t) => {
@@ -673,7 +834,7 @@ test("Dominion and The Ruins use the same calculated player Attack Power", async
   const playerHit =
     /<td class="battle-actor battle-actor--player">[^<]+<\/td>\s*<td class="battle-log__target">[^<]+<\/td>\s*<td class="battle-log__damage">6<\/td>\s*<td class="text-muted">—<\/td>/;
   const dominion = await request("/game/arena", { headers: { cookie } });
-  assert.match(dominion.html, /<dt>Combat Strength<\/dt>\s*<dd>12<\/dd>/);
+  assert.match(dominion.html, /<dt>Attack Power<\/dt>\s*<dd>12<\/dd>/);
   assert.match(
     dominion.html,
     /id="dominion-status-hp"[^>]*max="25"[^>]*value="25"/,
@@ -1479,7 +1640,7 @@ test("training unlocks a point and concurrent spends can only use it once", asyn
     if (win === 1) {
       assert.match(
         fight.html,
-        /You reached level 2\. <a href="\/game#character-heading">Spend attribute points in The Quarters<\/a>/,
+        /You reached level 2\. <a href="\/game#character-heading">Allocate Attribute Points in The Quarters<\/a>/,
       );
     }
     await post("/game/hospital");
@@ -1491,7 +1652,7 @@ test("training unlocks a point and concurrent spends can only use it once", asyn
     home.html,
     /<dt>XP toward next level<\/dt>\s*<dd>0 \/ 150<\/dd>/,
   );
-  assert.match(home.html, /1 unspent attribute point<\/p>/);
+  assert.match(home.html, /1 unspent Attribute Point<\/p>/);
   const registry = await request("/game/users", { headers });
   assert.match(registry.html, /<td>2<\/td>/);
   const profilePath = registry.html.match(/href="(\/game\/users\/\d+)"/)?.[1];
@@ -1511,7 +1672,7 @@ test("training unlocks a point and concurrent spends can only use it once", asyn
   ]);
   assert.equal(
     spends.filter((spend) =>
-      spend.headers.get("location")?.includes("Point%20spent"),
+      spend.headers.get("location")?.includes("Attribute%20Point%20allocated"),
     ).length,
     1,
   );
@@ -1521,7 +1682,7 @@ test("training unlocks a point and concurrent spends can only use it once", asyn
   assert.equal(player().hp, 28);
   assert.match(
     (await request("/game", { headers })).html,
-    /0 unspent attribute points/,
+    /0 unspent Attribute Points/,
   );
   const nextFight = await followAction(
     await post("/game/training", { level: 1 }),
@@ -2536,7 +2697,7 @@ test("Ruins use normal healing and attribute allocation without moving", async (
     /Quantity: 2[\s\S]*aria-label="Use Lesser Potion"[^>]*>Use/,
   );
   assert.match(before.html, /max="25" value="20"/);
-  assert.match(before.html, /Unspent attribute points<\/dt>\s*<dd>1<\/dd>/);
+  assert.match(before.html, /Unspent Attribute Points<\/dt>\s*<dd>1<\/dd>/);
   assert.match(
     (await post("/game/progression", { stat: "fortitude" })).headers.get(
       "location",
@@ -2745,10 +2906,84 @@ test("Emporium gives explicit result feedback for purchase and empty selection",
   assert.deepEqual(ownedItems(), [{ item_id: 1, quantity: 1 }]);
 });
 
+function seedCatalog(
+  databasePath = path.join(testDirectory, "data/game.sqlite"),
+) {
+  execFileSync(process.execPath, ["--import", "tsx", "src/db/seed.ts"], {
+    cwd: originalDirectory,
+    env: { ...process.env, DATABASE_URL: databasePath },
+  });
+}
+
 test("new catalog items are seeded and purchasable through Emporium", async () => {
-  const removeEquipment = sqlite.prepare("DELETE FROM items WHERE name = ?");
-  for (const { name } of ruinsEquipment) removeEquipment.run(name);
-  await import("../src/db/seed.js");
+  const readCatalog = (database: Database.Database) =>
+    database.prepare("SELECT * FROM items ORDER BY id").all();
+  const readIdentities = () =>
+    sqlite.prepare("SELECT id, name FROM items ORDER BY id").all();
+  const savedIdentities = readIdentities();
+  sqlite.exec(`
+    UPDATE users SET exp = 6300, equipped_weapon_id = 2;
+    INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 2, 2);
+  `);
+  const savedPlayer = sqlite.prepare("SELECT * FROM users").get();
+  const savedInventory = ownedItems();
+  seedCatalog();
+  const seededCatalog = readCatalog(sqlite);
+  seedCatalog();
+  assert.deepEqual(readCatalog(sqlite), seededCatalog);
+  assert.deepEqual(
+    readIdentities().slice(0, savedIdentities.length),
+    savedIdentities,
+  );
+  assert.deepEqual(sqlite.prepare("SELECT * FROM users").get(), savedPlayer);
+  assert.deepEqual(ownedItems(), savedInventory);
+  sqlite.exec(
+    "UPDATE users SET equipped_weapon_id = NULL; DELETE FROM inventory",
+  );
+
+  const addedGearSql = `
+    SELECT name, type, level, effect, effect_value, price, sell_price, image
+    FROM items WHERE level > 10 ORDER BY level, type DESC
+  `;
+  const expectedGear = Array.from({ length: 9 }, (_, index) => {
+    const tier = index + 1;
+    const prices = {
+      level: 10 + tier * 10,
+      price: 180 + 120 * tier,
+      sell_price: 90 + 60 * tier,
+    };
+    return [
+      {
+        ...prices,
+        name: `Sword +${tier}`,
+        type: "weapon",
+        effect: "attack_power",
+        effect_value: 6 + 3 * tier,
+        image: "/images/rusted-sword.webp",
+      },
+      {
+        ...prices,
+        name: `Armor +${tier}`,
+        type: "armor",
+        effect: "defense",
+        effect_value: 8 + 2 * tier,
+        image: "/images/worn-leather-armor.webp",
+      },
+    ];
+  }).flat();
+  assert.deepEqual(sqlite.prepare(addedGearSql).all(), expectedGear);
+  const freshPath = path.join(testDirectory, "data/fresh-catalog.sqlite");
+  const fresh = new Database(freshPath);
+  try {
+    migrate(drizzle(fresh), {
+      migrationsFolder: path.resolve(originalDirectory, "drizzle"),
+    });
+    seedCatalog(freshPath);
+    assert.deepEqual(fresh.prepare(addedGearSql).all(), expectedGear);
+  } finally {
+    fresh.close();
+  }
+
   const stock = (await request("/game/store", { headers: { cookie } })).html;
   assert.deepEqual(
     sqlite
@@ -2804,7 +3039,10 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
   const purchase = await post("/game/store", { items: cart });
   assert.equal(purchase.headers.get("location"), "/game/store?purchased=1");
   assert.equal(player().gold, 1000 - total);
-  assert.deepEqual(ownedItems(), purchased);
+  assert.deepEqual(
+    ownedItems(),
+    purchased.sort((a, b) => a.item_id - b.item_id),
+  );
   sqlite.exec("UPDATE users SET exp = 1000000000");
   for (const category of ["weapon", "armor"] as const) {
     const inventory = await request(`/game?category=${category}`, {
@@ -2816,6 +3054,139 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       else assert.doesNotMatch(inventory.html, action);
     }
   }
+});
+
+test("Emporium milestone equipment uses level gates and protects equipped copies", async () => {
+  seedCatalog();
+  const itemId = sqlite
+    .prepare<[string], number>("SELECT id FROM items WHERE name = ?")
+    .pluck();
+  const sword = itemId.get("Sword +9")!;
+  const armor = itemId.get("Armor +9")!;
+  const weaponStock = (
+    await request("/game/store?category=weapon", { headers: { cookie } })
+  ).html;
+  assert.ok(
+    weaponStock.indexOf("Quantity of Rusted Sword") <
+      weaponStock.indexOf("Quantity of Corrupt Staff"),
+  );
+  assert.ok(
+    weaponStock.indexOf("Quantity of Corrupt Staff") <
+      weaponStock.indexOf("Quantity of Sword +1"),
+  );
+  assert.match(
+    weaponStock,
+    /Sword \+9[\s\S]*<td>33<\/td><td>100<\/td><td>1,260 gold<\/td>/,
+  );
+  assert.doesNotMatch(weaponStock, /Quantity of Armor \+9/);
+
+  sqlite.exec("UPDATE users SET gold = 5000, exp = 5147999");
+  await post("/game/store", {
+    items: { [`item-${sword}`]: 2, [`item-${armor}`]: 1 },
+  });
+  assert.equal(player().gold, 1220);
+  for (const itemId of [sword, armor]) {
+    const rejected = await post("/game/inventory/equip", { itemId });
+    assert.match(
+      rejected.headers.get("location") ?? "",
+      /Your%20level%20is%20too%20low%20to%20equip%20this%20item/,
+    );
+  }
+  assert.equal(player().equipped_weapon_id, null);
+  sqlite.exec("UPDATE users SET exp = 5148000");
+  for (const itemId of [sword, armor]) {
+    await post("/game/inventory/equip", { itemId });
+  }
+  const quarters = (await request("/game", { headers: { cookie } })).html;
+  assert.match(quarters, /Sword \+9/);
+  assert.match(quarters, /Armor \+9/);
+  const { getEffectiveStats } = await import("../src/services/equipment.js");
+  const { db } = await import("../src/db/index.js");
+  const { users } = await import("../src/db/schema.js");
+  assert.deepEqual(getEffectiveStats(db.select().from(users).get()!), {
+    attackPower: 43,
+    speed: 5,
+    defense: 26,
+  });
+
+  assert.equal(
+    (
+      await post("/game/store/sell", {
+        items: { [`item-${sword}`]: 2 },
+      })
+    ).status,
+    409,
+  );
+  await post("/game/store/sell-all");
+  assert.equal(player().gold, 1850);
+  assert.equal(player().equipped_weapon_id, sword);
+  assert.deepEqual(ownedItems(), [
+    { item_id: sword, quantity: 1 },
+    { item_id: armor, quantity: 1 },
+  ]);
+});
+
+test("larger Emporium potions heal living players, including in The Ruins", async () => {
+  seedCatalog();
+  const potion = sqlite.prepare<
+    [string],
+    {
+      id: number;
+      price: number;
+      effect: string;
+      effect_value: number;
+      level: number | null;
+      image: string;
+    }
+  >(
+    "SELECT id, price, effect, effect_value, level, image FROM items WHERE name = ?",
+  );
+  const { id: superior, ...superiorItem } = potion.get("Superior Potion")!;
+  const { id: supreme, ...supremeItem } = potion.get("Supreme Potion")!;
+  const shared = {
+    effect: "heal",
+    level: null,
+    image: "/images/greater-potion.webp",
+  };
+  assert.deepEqual(superiorItem, { ...shared, price: 90, effect_value: 180 });
+  assert.deepEqual(supremeItem, { ...shared, price: 150, effect_value: 300 });
+  const stock = (
+    await request("/game/store?category=consumables", { headers: { cookie } })
+  ).html;
+  assert.match(stock, /Quantity of Superior Potion/);
+  assert.match(stock, /Quantity of Supreme Potion/);
+  sqlite.exec("UPDATE users SET gold = 500, hp = 0");
+  await post("/game/store?category=consumables", {
+    items: { [`item-${superior}`]: 1, [`item-${supreme}`]: 2 },
+  });
+  assert.equal(player().gold, 110);
+  await post("/game/inventory/use", { itemId: supreme });
+  assert.equal(player().hp, 0);
+  assert.deepEqual(ownedItems(), [
+    { item_id: superior, quantity: 1 },
+    { item_id: supreme, quantity: 2 },
+  ]);
+  sqlite.exec("UPDATE users SET exp = 5148000, fortitude_points = 99, hp = 1");
+  await post("/game/inventory/use", { itemId: superior });
+  assert.equal(player().hp, 181);
+  await enterWithFixtureCaches();
+  await Promise.all([
+    post("/game/inventory/use", { itemId: supreme }),
+    post("/game/inventory/use", { itemId: supreme }),
+  ]);
+  assert.equal(player().hp, 322);
+  assert.deepEqual(expeditionStats().consumablesUsed, [
+    {
+      id: supreme,
+      name: "Supreme Potion",
+      image: shared.image,
+      quantity: 1,
+    },
+  ]);
+  assert.deepEqual(
+    ownedItems().filter(({ item_id }) => item_id !== 4),
+    [{ item_id: supreme, quantity: 1 }],
+  );
 });
 
 test("signup rejects invalid addresses and duplicate normalized emails without granting starter supplies", async () => {

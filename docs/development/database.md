@@ -46,9 +46,11 @@ Resolve each conflict with the affected players before rerunning `yarn db:migrat
 
 An item is a row in the existing table, so adding one only needs the seed script. If the item needs a new database column, apply the migration first and then run the seed.
 
+The solo alpha catalog adds the level 20–100 Emporium pairs and two healing potions using the existing schema. On an up-to-date database, back up the save and run `yarn db:seed` from the updated checkout with `DATABASE_URL` pointing to the intended game database. The [update guide](deployment-updates.md#4-apply-required-migrations-and-activate-the-candidate) covers catalog refresh on an existing deployment.
+
 ## Review existing player data
 
-Treat schema upgrades and catalog refreshes separately. After pulling catalog changes, apply pending migrations first, then seed. The seed preserves IDs on matching item names, so existing ownership and equipment use any updated bonuses. The Driftwater and The Ruins rely on seeded items.
+Treat schema upgrades and catalog refreshes separately. After pulling catalog changes, apply pending migrations first, then seed. The seed preserves IDs on matching item names and leaves inventory and character progression intact. Equipped gear uses any updated bonuses. If a level requirement now exceeds the character's level, the seed clears that slot and the item stays in inventory. The Driftwater and The Ruins rely on seeded items.
 
 Test migrations on a disposable database first when possible. Before a destructive operation or data reset, get maintainer approval. Take a consistent backup before repairing migration history or changing important existing data.
 

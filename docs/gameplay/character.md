@@ -1,6 +1,6 @@
 # Character and progression
 
-The Quarters shows a player's character, equipment, HP, lifetime XP, and earned attribute points. The Registry derives player levels from that same lifetime XP.
+The Quarters shows a player's character, equipment, HP, lifetime XP, and unspent Attribute Points. The Registry derives player levels from that same lifetime XP.
 
 ## Signup and starting state
 
@@ -36,11 +36,19 @@ Each specialization grants one automatic combat passive in addition to its prefe
 
 The Conclave previews each passive before selection. The Registry profile shows the player's current passive. Changing class replaces the passive, and Unaligned characters have none. See [combat resolution](combat.md#resolve-attacks) for rounding and battle log behavior.
 
-## XP and attribute points
+## XP and Attribute Points
 
 Level-up costs follow `15 × (current level) × (current level + 3)` XP through level 100. The early costs remain 60 XP for level 2, 150 for level 3, and 270 for level 4. Level 10 begins at 6,300 lifetime XP, level 50 at 661,500, and level 100 at 5,148,000. Excess XP carries forward. Lifetime XP remains visible and continues accumulating at the cap. The [level XP reference](leveling-reference.md) lists every incremental cost and lifetime threshold.
 
-Each level-up grants one attribute point, up to 99. Spend one point on +1 Strength, Agility, Intellect, Speed, or Fortitude in The Quarters or The Ruins. Allocated points are saved separately from base attributes. Raising max HP by allocation preserves current HP. Existing characters keep their lifetime XP, so raising the cap can immediately grant levels and unspent points beyond the former level-10 limit. [Progression rules](../../src/services/progression.ts) · [Progression tests](../../tests/progression.test.ts)
+Each level-up grants one Attribute Point, up to 99. In The Quarters or The Ruins, allocate points to Strength, Agility, Intellect, Fortitude, or Speed at +1 each. Speed is a separately allocatable combat stat. Allocations are saved separately from base values. Raising maximum HP by allocating Fortitude preserves current HP. [Progression rules](../../src/services/progression.ts) · [Progression tests](../../tests/progression.test.ts)
+
+## Reset attributes
+
+Visit The Conclave outside an expedition to recover all spent Attribute Points for free. An Unaligned character can reset before level 10. The page shows the spent total and, when maximum HP would fall, the projected HP change. Check the confirmation box to submit. If allocations or HP change in another tab, review the refreshed preview before confirming again. Unspent points stay available, and refunded points can be allocated again in The Quarters or The Ruins. The server derives the available balance from lifetime XP and the allocations still on the character.
+
+Resetting clears all five allocations while preserving class and passive, XP and level, base values and permanent gains, gold, equipment, inventory, and gameplay records. Equipment eligibility depends on level, which stays the same. Derived combat stats reflect the remaining base values, specialization, and equipment. Current HP stays at its prior value or the new maximum, whichever is lower. For example, with a new maximum of 40, 75 current HP drops to 40, 20 stays at 20, and 0 stays at 0.
+
+Class selection still opens at level 10. Changing class updates specialization and its passive while preserving spent and unspent Attribute Points. [Reset service](../../src/services/attribute-reset.ts)
 
 ## Admin playtest controls
 

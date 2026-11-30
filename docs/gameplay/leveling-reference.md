@@ -105,4 +105,4 @@ This table lists the XP earned after reaching the prior level and the total life
 |    99 |             148,470 |            4,996,530 |
 |   100 |             151,470 |            5,148,000 |
 
-[Character and progression](character.md) documents how levels award attribute points and how the game displays XP. The [progression service](../../src/services/progression.ts) implements the curve.
+[Character and progression](character.md) documents how levels award Attribute Points and how the game displays XP. The [progression service](../../src/services/progression.ts) implements the curve.

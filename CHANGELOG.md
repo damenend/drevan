@@ -4,6 +4,8 @@
 
 ### Added
 
+- Curious Emporium stocks weapon and armor tiers through level 100 and two higher-capacity healing potions. Run `yarn db:seed` to refresh an existing catalog. This update adds no migration.
+- The Conclave offers free attribute resets independently of class selection.
 - Line casts at The Driftwater can update the cast count and report in place. Net casts and native forms are available with JavaScript disabled.
 - GitHub Actions validates pull requests and changes to main on Linux. The checks include the compiled production process and browser accessibility tests.
 

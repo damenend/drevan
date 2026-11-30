@@ -270,8 +270,8 @@ export function QuartersPage({
                   Primary attributes
                 </h3>
                 <p className="support-text">
-                  {formatNumber(progression.unspentPoints)} unspent attribute{" "}
-                  {progression.unspentPoints === 1 ? "point" : "points"}
+                  {formatNumber(progression.unspentPoints)} unspent Attribute{" "}
+                  {progression.unspentPoints === 1 ? "Point" : "Points"}
                 </p>
               </div>
               <dl className="character-stats character-stats--compact character-stats--attributes">
