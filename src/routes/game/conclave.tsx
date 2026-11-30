@@ -86,6 +86,7 @@ router.get("/", (req, res) => {
 
   return renderPage(res, {
     title: "The Conclave",
+    script: "/js/conclave.js",
     content: (
       <ConclavePage
         level={getProgression(player.exp).level}

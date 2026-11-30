@@ -210,8 +210,8 @@ try {
   await scan("nexaris-desktop", "/game/nexaris");
   await scan("driftwater-desktop", "/game/fishing");
   await scan("emporium-catalog-desktop", "/game/store?category=equipment");
-  await page.getByLabel("Quantity of Sword +9", { exact: true }).waitFor();
-  await page.getByLabel("Quantity of Armor +9", { exact: true }).waitFor();
+  await page.getByLabel("Quantity of Sword +15", { exact: true }).waitFor();
+  await page.getByLabel("Quantity of Armor +15", { exact: true }).waitFor();
   await page.setViewportSize({ width: 320, height: 768 });
 
   await page.goto(base + "/game");
@@ -235,7 +235,9 @@ try {
     true,
   );
   await page.getByLabel("Quantity of Lesser Potion").fill("1");
-  const swordQuantity = page.getByLabel("Quantity of Rusted Sword");
+  const swordQuantity = page.getByLabel("Quantity of Sword +1", {
+    exact: true,
+  });
   await swordQuantity.fill("10");
   assert.equal(
     await page
@@ -264,20 +266,20 @@ try {
   await page.waitForURL("**/game/store?category=weapon#buy-heading");
   assert.equal(await weaponsFilter.getAttribute("aria-current"), "page");
   assert.equal(await page.getByLabel("Quantity of Lesser Potion").count(), 0);
-  await page.getByLabel("Quantity of Rusted Sword", { exact: true }).waitFor();
-  await page.getByLabel("Quantity of Sword +9", { exact: true }).waitFor();
+  await page.getByLabel("Quantity of Sword +1", { exact: true }).waitFor();
+  await page.getByLabel("Quantity of Sword +15", { exact: true }).waitFor();
   await scan("purchase-weapons");
 
   await page.goto(base + "/game");
   await page.getByRole("link", { name: "Equipment", exact: true }).click();
-  await page.getByRole("button", { name: "Equip Rusted Sword" }).click();
-  await page.getByRole("button", { name: "Unequip Rusted Sword" }).waitFor();
+  await page.getByRole("button", { name: "Equip Sword +1" }).click();
+  await page.getByRole("button", { name: "Unequip Sword +1" }).waitFor();
   await scan("equipped");
-  await page.getByRole("button", { name: "Unequip Rusted Sword" }).click();
-  await page.getByRole("button", { name: "Equip Rusted Sword" }).waitFor();
+  await page.getByRole("button", { name: "Unequip Sword +1" }).click();
+  await page.getByRole("button", { name: "Equip Sword +1" }).waitFor();
   await page.goto(base + "/game/store");
   const sell = page.getByRole("button", { name: "Sell", exact: true });
-  const sellQuantity = page.getByLabel("Quantity of Rusted Sword to sell");
+  const sellQuantity = page.getByLabel("Quantity of Sword +1 to sell");
   assert.equal(await sell.isDisabled(), true);
   await sellQuantity.fill("1");
   assert.equal(await sell.isEnabled(), true);
@@ -629,7 +631,7 @@ try {
       "UPDATE users SET character_class = 'unaligned' WHERE id = 1",
     );
   }
-  await page.getByText(/Wooden Axe ×1, Wooden Shield ×1/).waitFor();
+  await page.getByText(/Sword \+2 ×1, Armor \+2 ×1/).waitFor();
   await scan("victory-loot");
   assert.equal(await page.locator(":focus").innerText(), "Battle summary");
   await battleDisclosure.click();
@@ -684,8 +686,8 @@ try {
   assert.match(page.url(), /\/game\/nexaris\??$/);
   await page.goto(base + "/game");
   for (const [filter, gear] of [
-    ["Weapons", "Wooden Axe"],
-    ["Armor", "Wooden Shield"],
+    ["Weapons", "Sword +2"],
+    ["Armor", "Armor +2"],
   ]) {
     const link = page.getByRole("link", { name: filter, exact: true });
     await link.click();
@@ -723,17 +725,12 @@ try {
     name: "Confirm reset of all allocated Attribute Points",
   });
   const reset = page.getByRole("button", { name: "Reset attributes" });
-  await reset.click();
-  assert.equal(
-    await confirmReset.evaluate((element) => element.validity.valueMissing),
-    true,
-  );
-  assert.equal(
-    await confirmReset.evaluate(
-      (element) => element === document.activeElement,
-    ),
-    true,
-  );
+  assert.equal(await reset.isDisabled(), true);
+  await confirmReset.focus();
+  await page.keyboard.press("Space");
+  assert.equal(await reset.isEnabled(), true);
+  await page.keyboard.press("Space");
+  assert.equal(await reset.isDisabled(), true);
   await page.keyboard.press("Space");
   assert.equal(await confirmReset.isChecked(), true);
   await page.keyboard.press("Tab");
@@ -820,12 +817,27 @@ try {
 
   applicationDatabase.exec("UPDATE users SET speed_points = 1 WHERE id = 1");
   await nativePage.goto(base + "/game/conclave");
-  await nativePage
-    .getByRole("checkbox", {
-      name: "Confirm reset of all allocated Attribute Points",
-    })
-    .check();
-  await nativePage.getByRole("button", { name: "Reset attributes" }).click();
+  const nativeConfirmReset = nativePage.getByRole("checkbox", {
+    name: "Confirm reset of all allocated Attribute Points",
+  });
+  const nativeReset = nativePage.getByRole("button", {
+    name: "Reset attributes",
+  });
+  await nativeReset.click();
+  assert.equal(
+    await nativeConfirmReset.evaluate(
+      (element) => element.validity.valueMissing,
+    ),
+    true,
+  );
+  assert.equal(
+    await nativeConfirmReset.evaluate(
+      (element) => element === document.activeElement,
+    ),
+    true,
+  );
+  await nativeConfirmReset.check();
+  await nativeReset.click();
   await nativePage.getByText(/^Attributes reset\./).waitFor();
 
   await nativePage.goto(base + "/game/ruins");

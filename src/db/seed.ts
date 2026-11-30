@@ -12,7 +12,7 @@ const equipmentImages = {
   armor: "/images/worn-leather-armor.webp",
 } as const;
 
-// The level-10 Corrupt pair starts at +6 Attack Power, +8 Defense,
+// The level-10 +6 pair starts at +6 Attack Power, +8 Defense,
 // 180 gold to buy, and 90 gold to sell. Each step adds a fixed increment.
 const baselineEquipment = Array.from({ length: 9 }, (_, index) => {
   const tier = index + 1;
@@ -24,7 +24,7 @@ const baselineEquipment = Array.from({ length: 9 }, (_, index) => {
   return [
     {
       ...stock,
-      name: `Sword +${tier}`,
+      name: `Sword +${tier + 6}`,
       description: "A standard Emporium sword.",
       type: "weapon",
       effect: "attack_power",
@@ -33,7 +33,7 @@ const baselineEquipment = Array.from({ length: 9 }, (_, index) => {
     },
     {
       ...stock,
-      name: `Armor +${tier}`,
+      name: `Armor +${tier + 6}`,
       description: "A standard Emporium armor set.",
       type: "armor",
       effect: "defense",
@@ -113,7 +113,7 @@ async function seed() {
 
   const weapons: Item[] = [
     {
-      name: "Rusted Sword",
+      name: "Sword +1",
       description: "A weathered blade with a sound edge beneath the rust.",
       price: 100,
       sellPrice: 50,
@@ -127,7 +127,7 @@ async function seed() {
 
   const armor: Item[] = [
     {
-      name: "Worn Leather Armor",
+      name: "Armor +1",
       description:
         "Leather armor patched with hide from an unidentified beast. The previous owner is equally unidentified.",
       price: 100,

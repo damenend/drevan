@@ -42,11 +42,11 @@ Resolve each conflict with the affected players before rerunning `yarn db:migrat
 ## Add an item to the catalog
 
 1. Open [src/db/seed.ts](../../src/db/seed.ts) and add an entry to the appropriate catalog list. The current seed includes potions, weapons, armor, fish, [Ruins materials and equipment](../../src/db/ruins-loot-catalog.ts), and the Recall Beacon. Copy a similar entry to see which fields it uses.
-2. Run `yarn db:seed`. It inserts new item names and updates existing items with matching names. For example, changing the price of `Rusted Sword` updates that row. Changing its name creates a new row and leaves the original in place.
+2. Run `yarn db:seed`. It inserts new item names and updates existing items with matching names. For example, changing the price of `Sword +1` updates that row. Changing its name creates a new row and leaves the original in place.
 
 An item is a row in the existing table, so adding one only needs the seed script. If the item needs a new database column, apply the migration first and then run the seed.
 
-The solo alpha catalog adds the level 20–100 Emporium pairs and two healing potions using the existing schema. On an up-to-date database, back up the save and run `yarn db:seed` from the updated checkout with `DATABASE_URL` pointing to the intended game database. The [update guide](deployment-updates.md#4-apply-required-migrations-and-activate-the-candidate) covers catalog refresh on an existing deployment.
+The solo alpha catalog adds the level 20–100 Emporium pairs and two healing potions. [Migration 0019](../../drizzle/0019_numbered_equipment.sql) renames existing swords and armor in place so their IDs, inventory, and equipped slots are preserved. Back up an existing save, then run `yarn db:migrate` followed by `yarn db:seed` from the updated checkout with `DATABASE_URL` pointing to the intended game database. The earlier app looks up Ruins rewards by their old names, so rolling back to it requires the matching pre-migration backup. Follow the [deployment update and recovery guidance](deployment-updates.md).
 
 ## Review existing player data
 
@@ -128,10 +128,10 @@ Check that the SQL file, snapshot, and journal came from the same change. Restor
 
 1. Check that you added the entry to the appropriate catalog list in `src/db/seed.ts`. Confirm the exact item name and the fields you edited. The seed matches rows by name, so a renamed item will appear alongside the original.
 2. Run `yarn db:seed` and check for `Database seeded!`. If the error mentions a missing table or column, run the pending migrations first, then rerun the seed. For other errors, read the first error message and check the field it names against a working item.
-3. Check what was saved. Replace `Rusted Sword` with the item you added or edited.
+3. Check what was saved. Replace `Sword +1` with the item you added or edited.
 
    ```sh
-   sqlite3 -readonly data/game.sqlite "SELECT name, price, type FROM items WHERE name = 'Rusted Sword';"
+   sqlite3 -readonly data/game.sqlite "SELECT name, price, type FROM items WHERE name = 'Sword +1';"
    ```
 
    If no row is returned, check the spelling and confirm the seed ran from the project root. If the row is correct, check its intended source. A null purchase price keeps an item out of the Emporium purchase list. Reload the relevant game page after seeding. If the page still looks wrong after a local database rebuild, restart the dev server so it opens the current database file.

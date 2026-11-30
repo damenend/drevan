@@ -64,7 +64,7 @@ before(async () => {
   sqlite.exec(`
     INSERT INTO items (id, name, description, price, type, effect, effect_value, level)
     VALUES (1, 'Lesser Potion', 'Test potion', 5, 'consumable', 'heal', 10, NULL),
-           (2, 'Rusted Sword', 'Test sword', 100, 'weapon', 'attack_power', 1, 1),
+           (2, 'Sword +1', 'Test sword', 100, 'weapon', 'attack_power', 1, 1),
            (3, 'Murkfin', 'Test fish', NULL, 'fish', NULL, NULL, NULL),
            (4, 'Recall Beacon', 'Test utility', NULL, 'utility', NULL, NULL, NULL),
            (5, 'Revival Potion', 'Test revival potion', 25, 'consumable', 'revive', 1, NULL);
@@ -985,12 +985,12 @@ test("Emporium filters purchase stock and keeps the selected category at checkou
   const weapons = (await shop("weapon")).html;
   assert.match(weapons, /category=weapon#buy-heading" aria-current="page"/);
   assert.match(weapons, /action="\/game\/store\?category=weapon"/);
-  assert.match(weapons, /Quantity of Rusted Sword/);
+  assert.match(weapons, /Quantity of Sword \+1/);
   assert.doesNotMatch(
     weapons,
-    /Quantity of Lesser Potion|Quantity of Wooden Shield/,
+    /Quantity of Lesser Potion|Quantity of Armor \+2/,
   );
-  assert.match((await shop("armor")).html, /Quantity of Wooden Shield/);
+  assert.match((await shop("armor")).html, /Quantity of Armor \+2/);
   assert.match((await shop("consumables")).html, /Quantity of Lesser Potion/);
   assert.match(
     (await shop("unknown")).html,
@@ -1033,15 +1033,13 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   const [equipment, bag] = equipmentAndInventory.split(
     '<section aria-labelledby="inventory-heading"',
   );
-  assert.match(equipment, /Unequip Rusted Sword/);
-  const swordRow = bag
-    .split("<tr>")
-    .find((row) => row.includes("Rusted Sword"));
+  assert.match(equipment, /Unequip Sword \+1/);
+  const swordRow = bag.split("<tr>").find((row) => row.includes("Sword +1"));
   assert.ok(swordRow);
   assert.match(swordRow, /<td class="quarters-quantity">\s*1\s*<\/td>/);
   assert.match(swordRow, /<td>1<\/td>/);
-  assert.doesNotMatch(swordRow, /Equip Rusted Sword/);
-  assert.doesNotMatch(bag, /Unequip Rusted Sword/);
+  assert.doesNotMatch(swordRow, /Equip Sword \+1/);
+  assert.doesNotMatch(bag, /Unequip Sword \+1/);
 
   const initial = player();
   const inventory = ownedItems();
@@ -1314,7 +1312,7 @@ test("The Quarters filters available items and retains the category after action
   assert.match(fish.html, /aria-current="page">Fish/);
   assert.match(fish.html, /Murkfin/);
   assert.match(fish.html, /9,007,199,254,740,991/);
-  assert.doesNotMatch(fish.html, /Rusted Sword|Lesser Potion|Recall Beacon/);
+  assert.doesNotMatch(fish.html, /Sword \+1|Lesser Potion|Recall Beacon/);
   assert.match((await view("?category=other")).html, /Recall Beacon/);
 
   const consumables = await view("?category=consumables");
@@ -1347,14 +1345,12 @@ test("The Quarters filters available items and retains the category after action
   const unequipLocation = unequip.headers.get("location") ?? "";
   assert.match(unequipLocation, /category=equipment/);
   const unequipped = await request(unequipLocation, { headers: { cookie } });
-  assert.match(unequipped.html, /aria-label="Equip Rusted Sword"/);
+  assert.match(unequipped.html, /aria-label="Equip Sword \+1"/);
 });
 
 test("equipment requires the catalog level on the server", async () => {
   const woodenAxe = sqlite
-    .prepare<[], { id: number }>(
-      "SELECT id FROM items WHERE name = 'Wooden Axe'",
-    )
+    .prepare<[], { id: number }>("SELECT id FROM items WHERE name = 'Sword +2'")
     .get();
   assert.ok(woodenAxe);
   sqlite
@@ -1368,7 +1364,7 @@ test("equipment requires the catalog level on the server", async () => {
     headers: { cookie },
   });
   assert.match(inventory.html, /Level 2 required/);
-  assert.doesNotMatch(inventory.html, /aria-label="Equip Wooden Axe"/);
+  assert.doesNotMatch(inventory.html, /aria-label="Equip Sword \+2"/);
 
   const rejected = await post("/game/inventory/equip?category=weapons", {
     itemId: woodenAxe.id,
@@ -1413,7 +1409,7 @@ test("consumption, gear and Sanctum use current player state", async () => {
   await post("/game/inventory/equip", { itemId: 2 });
   sqlite.exec(`
     INSERT INTO items (id, name, description, type, effect, effect_value)
-    VALUES (6, 'Worn Leather Armor', 'Test armor', 'armor', 'defense', 3);
+    VALUES (6, 'Armor +1', 'Test armor', 'armor', 'defense', 3);
     INSERT INTO inventory (user_id, item_id, quantity) SELECT id, 6, 2 FROM users;
   `);
   await post("/game/inventory/equip", { itemId: 6 });
@@ -2468,13 +2464,13 @@ function equipmentId(name: (typeof ruinsEquipment)[number]["name"]) {
 }
 
 test("a Scavenger victory stacks and reports multiple drops once even if replayed", async (t) => {
-  const axe = equipmentId("Wooden Axe");
-  const shield = equipmentId("Wooden Shield");
+  const sword = equipmentId("Sword +2");
+  const armor = equipmentId("Armor +2");
   sqlite.exec(`
     UPDATE users SET strength = 100, speed = 100;
     INSERT INTO inventory (user_id, item_id, quantity) SELECT id, 1, 2 FROM users
     UNION ALL SELECT id, ${firstMaterialId}, 2 FROM users
-    UNION ALL SELECT id, ${axe}, 1 FROM users;
+    UNION ALL SELECT id, ${sword}, 1 FROM users;
   `);
   t.mock.method(Math, "random", () => 0);
   await reachScavenger();
@@ -2489,10 +2485,10 @@ test("a Scavenger victory stacks and reports multiple drops once even if replaye
       item_id: firstMaterialId + index,
       quantity: index === 0 ? 3 : 1,
     })),
-    { item_id: axe, quantity: 2 },
-    { item_id: equipmentId("Reinforced Sword"), quantity: 1 },
-    { item_id: shield, quantity: 1 },
-    { item_id: equipmentId("Reinforced Bracers"), quantity: 1 },
+    { item_id: sword, quantity: 2 },
+    { item_id: equipmentId("Sword +3"), quantity: 1 },
+    { item_id: armor, quantity: 1 },
+    { item_id: equipmentId("Armor +3"), quantity: 1 },
   ]);
   assert.equal(player().gold, 100 + 8 + 25);
   assert.equal(ruinsState().exp, 30);
@@ -2502,11 +2498,11 @@ test("a Scavenger victory stacks and reports multiple drops once even if replaye
     report,
     /Loot: Lesser Potion ×1, Metal Scraps ×1, Frayed Circuitry ×1/,
   );
-  assert.match(report, /Wooden Axe ×1, Wooden Shield ×1/);
+  assert.match(report, /Sword \+2 ×1, Armor \+2 ×1/);
   assert.doesNotMatch((await viewRuins()).html, /Lesser Potion ×/);
 
   assert.match(
-    (await post("/game/inventory/equip", { itemId: axe })).headers.get(
+    (await post("/game/inventory/equip", { itemId: sword })).headers.get(
       "location",
     ) ?? "",
     /^\/game\/ruins/,
@@ -2516,20 +2512,21 @@ test("a Scavenger victory stacks and reports multiple drops once even if replaye
   const weapons = (
     await request("/game?category=weapon", { headers: { cookie } })
   ).html;
-  assert.match(weapons, /Equip Wooden Axe/);
-  assert.doesNotMatch(weapons, /Equip Wooden Shield/);
-  const armor = (await request("/game?category=armor", { headers: { cookie } }))
-    .html;
-  assert.match(armor, /Equip Wooden Shield/);
-  assert.doesNotMatch(armor, /Equip Wooden Axe/);
+  assert.match(weapons, /Equip Sword \+2/);
+  assert.doesNotMatch(weapons, /Equip Armor \+2/);
+  const armorPage = (
+    await request("/game?category=armor", { headers: { cookie } })
+  ).html;
+  assert.match(armorPage, /Equip Armor \+2/);
+  assert.doesNotMatch(armorPage, /Equip Sword \+2/);
 
   const { getEffectiveStats } = await import("../src/services/equipment.js");
   const { db } = await import("../src/db/index.js");
   const { users } = await import("../src/db/schema.js");
   const readStats = () => getEffectiveStats(db.select().from(users).get()!);
   const base = readStats();
-  await post("/game/inventory/equip?category=weapon", { itemId: axe });
-  await post("/game/inventory/equip?category=armor", { itemId: shield });
+  await post("/game/inventory/equip?category=weapon", { itemId: sword });
+  await post("/game/inventory/equip?category=armor", { itemId: armor });
   assert.deepEqual(readStats(), {
     ...base,
     attackPower: base.attackPower + 2,
@@ -2537,16 +2534,18 @@ test("a Scavenger victory stacks and reports multiple drops once even if replaye
   });
   const gold = player().gold;
   assert.equal(
-    (await post("/game/store/sell", { items: { [`item-${axe}`]: 2 } })).status,
+    (await post("/game/store/sell", { items: { [`item-${sword}`]: 2 } }))
+      .status,
     409,
   );
   assert.equal(
-    (await post("/game/store/sell", { items: { [`item-${axe}`]: 1 } })).status,
+    (await post("/game/store/sell", { items: { [`item-${sword}`]: 1 } }))
+      .status,
     303,
   );
   assert.equal(player().gold, gold + 15);
-  await post("/game/inventory/unequip?category=weapon", { itemId: axe });
-  await post("/game/inventory/unequip?category=armor", { itemId: shield });
+  await post("/game/inventory/unequip?category=weapon", { itemId: sword });
+  await post("/game/inventory/unequip?category=armor", { itemId: armor });
   assert.deepEqual(readStats(), base);
 });
 
@@ -2915,6 +2914,60 @@ function seedCatalog(
   });
 }
 
+test("equipment renaming preserves IDs and owned copies when tier names overlap", () => {
+  const { migrationsFolder, legacyFolder } = copyLegacyMigrations(
+    "0019_numbered_equipment",
+  );
+  const databasePath = path.join(testDirectory, "data/legacy-equipment.sqlite");
+  const legacy = new Database(databasePath);
+  try {
+    const database = drizzle(legacy);
+    migrate(database, { migrationsFolder: legacyFolder });
+    legacy.pragma("foreign_keys = ON");
+    legacy.exec(`
+      INSERT INTO items (id, name, description, type, level, effect, effect_value)
+      VALUES (1, 'Rusted Sword', 'Fixture', 'weapon', 1, 'attack_power', 1),
+             (2, 'Sword +1', 'Fixture', 'weapon', 20, 'attack_power', 9),
+             (3, 'Armor +9', 'Fixture', 'armor', 100, 'defense', 26);
+      INSERT INTO users (id, name, email, password_hash, exp, equipped_weapon_id, equipped_armor_id)
+      VALUES (1, 'Legacy gear', 'legacy-gear@example.test', 'fixture', 5148000, 2, 3);
+      INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 1, 1), (1, 2, 2), (1, 3, 1);
+    `);
+    const readPlayers = () => legacy.prepare("SELECT * FROM users").all();
+    const readInventory = () =>
+      legacy.prepare("SELECT * FROM inventory ORDER BY id").all();
+    const readGear = () =>
+      legacy
+        .prepare(
+          "SELECT id, name, level, effect_value FROM items WHERE id <= 3 ORDER BY id",
+        )
+        .all();
+    const players = readPlayers();
+    const inventory = readInventory();
+    const expectedGear = [
+      { id: 1, name: "Sword +1", level: 1, effect_value: 1 },
+      { id: 2, name: "Sword +7", level: 20, effect_value: 9 },
+      { id: 3, name: "Armor +15", level: 100, effect_value: 26 },
+    ];
+
+    migrate(database, { migrationsFolder });
+    assert.deepEqual(readGear(), expectedGear);
+    seedCatalog(databasePath);
+    assert.deepEqual(readGear(), expectedGear);
+    assert.deepEqual(readPlayers(), players);
+    assert.deepEqual(readInventory(), inventory);
+    assert.equal(
+      legacy
+        .prepare("SELECT count(*) FROM items WHERE type IN ('weapon', 'armor')")
+        .pluck()
+        .get(),
+      30,
+    );
+  } finally {
+    legacy.close();
+  }
+});
+
 test("new catalog items are seeded and purchasable through Emporium", async () => {
   const readCatalog = (database: Database.Database) =>
     database.prepare("SELECT * FROM items ORDER BY id").all();
@@ -2955,7 +3008,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
     return [
       {
         ...prices,
-        name: `Sword +${tier}`,
+        name: `Sword +${tier + 6}`,
         type: "weapon",
         effect: "attack_power",
         effect_value: 6 + 3 * tier,
@@ -2963,7 +3016,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       },
       {
         ...prices,
-        name: `Armor +${tier}`,
+        name: `Armor +${tier + 6}`,
         type: "armor",
         effect: "defense",
         effect_value: 8 + 2 * tier,
@@ -3027,7 +3080,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
             : "/images/worn-leather-armor.webp",
       },
     );
-    assert.match(stock, new RegExp(`Quantity of ${item.name}`));
+    assert.ok(stock.includes(`Quantity of ${item.name}</label>`));
     cart[`item-${id}`] = 1;
     purchased.push({ item_id: id, quantity: 1 });
     total += item.price;
@@ -3049,9 +3102,8 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       headers: { cookie },
     });
     for (const item of ruinsEquipment) {
-      const action = new RegExp(`Equip ${item.name}`);
-      if (item.type === category) assert.match(inventory.html, action);
-      else assert.doesNotMatch(inventory.html, action);
+      const action = `aria-label="Equip ${item.name}"`;
+      assert.equal(inventory.html.includes(action), item.type === category);
     }
   }
 });
@@ -3061,24 +3113,24 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
   const itemId = sqlite
     .prepare<[string], number>("SELECT id FROM items WHERE name = ?")
     .pluck();
-  const sword = itemId.get("Sword +9")!;
-  const armor = itemId.get("Armor +9")!;
+  const sword = itemId.get("Sword +15")!;
+  const armor = itemId.get("Armor +15")!;
   const weaponStock = (
     await request("/game/store?category=weapon", { headers: { cookie } })
   ).html;
   assert.ok(
-    weaponStock.indexOf("Quantity of Rusted Sword") <
-      weaponStock.indexOf("Quantity of Corrupt Staff"),
+    weaponStock.indexOf("Quantity of Sword +1</label>") <
+      weaponStock.indexOf("Quantity of Sword +6"),
   );
   assert.ok(
-    weaponStock.indexOf("Quantity of Corrupt Staff") <
-      weaponStock.indexOf("Quantity of Sword +1"),
+    weaponStock.indexOf("Quantity of Sword +6") <
+      weaponStock.indexOf("Quantity of Sword +7</label>"),
   );
   assert.match(
     weaponStock,
-    /Sword \+9[\s\S]*<td>33<\/td><td>100<\/td><td>1,260 gold<\/td>/,
+    /Sword \+15[\s\S]*<td>33<\/td><td>100<\/td><td>1,260 gold<\/td>/,
   );
-  assert.doesNotMatch(weaponStock, /Quantity of Armor \+9/);
+  assert.doesNotMatch(weaponStock, /Quantity of Armor \+15/);
 
   sqlite.exec("UPDATE users SET gold = 5000, exp = 5147999");
   await post("/game/store", {
@@ -3098,8 +3150,8 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
     await post("/game/inventory/equip", { itemId });
   }
   const quarters = (await request("/game", { headers: { cookie } })).html;
-  assert.match(quarters, /Sword \+9/);
-  assert.match(quarters, /Armor \+9/);
+  assert.match(quarters, /Sword \+15/);
+  assert.match(quarters, /Armor \+15/);
   const { getEffectiveStats } = await import("../src/services/equipment.js");
   const { db } = await import("../src/db/index.js");
   const { users } = await import("../src/db/schema.js");

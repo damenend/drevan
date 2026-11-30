@@ -71,9 +71,8 @@ export const materials = [
 
 export const ruinsEquipment = [
   {
-    name: "Wooden Axe",
-    description:
-      "A crude but dependable axe. Equally suited to harvesting timber and discouraging unwanted company.",
+    name: "Sword +2",
+    description: "A crude but dependable blade.",
     type: "weapon",
     effect: "attack_power",
     effectValue: 2,
@@ -82,7 +81,7 @@ export const ruinsEquipment = [
     level: 2,
   },
   {
-    name: "Reinforced Sword",
+    name: "Sword +3",
     description: "A sturdy blade strengthened with salvaged alloy.",
     type: "weapon",
     effect: "attack_power",
@@ -92,7 +91,7 @@ export const ruinsEquipment = [
     level: 4,
   },
   {
-    name: "Ancient Blade",
+    name: "Sword +4",
     description:
       "A weapon of forgotten origin. Its edge has endured the passage of centuries.",
     type: "weapon",
@@ -103,9 +102,8 @@ export const ruinsEquipment = [
     level: 6,
   },
   {
-    name: "Arcane Mace",
-    description:
-      "Faintly glowing inscriptions adorn the head of this unusual weapon.",
+    name: "Sword +5",
+    description: "Faintly glowing inscriptions adorn the blade.",
     type: "weapon",
     effect: "attack_power",
     effectValue: 5,
@@ -114,7 +112,7 @@ export const ruinsEquipment = [
     level: 8,
   },
   {
-    name: "Corrupt Staff",
+    name: "Sword +6",
     description:
       "A dark instrument that resonates with an unfamiliar and unsettling power.",
     type: "weapon",
@@ -125,7 +123,7 @@ export const ruinsEquipment = [
     level: 10,
   },
   {
-    name: "Wooden Shield",
+    name: "Armor +2",
     description:
       "Bound wooden planks that offer a modest degree of protection.",
     type: "armor",
@@ -136,8 +134,8 @@ export const ruinsEquipment = [
     level: 2,
   },
   {
-    name: "Reinforced Bracers",
-    description: "Protective forearm guards reinforced with old-world metal.",
+    name: "Armor +3",
+    description: "Armor reinforced with old-world metal.",
     type: "armor",
     effect: "defense",
     effectValue: 5,
@@ -146,7 +144,7 @@ export const ruinsEquipment = [
     level: 4,
   },
   {
-    name: "Ancient Plate",
+    name: "Armor +4",
     description:
       "Heavy protective plating recovered from the remnants of an ancient civilization.",
     type: "armor",
@@ -157,9 +155,9 @@ export const ruinsEquipment = [
     level: 6,
   },
   {
-    name: "Arcane Bulwark",
+    name: "Armor +5",
     description:
-      "A shield imbued with an energy that its original creators seemingly understood.",
+      "Armor imbued with an energy that its original creators seemingly understood.",
     type: "armor",
     effect: "defense",
     effectValue: 7,
@@ -168,7 +166,7 @@ export const ruinsEquipment = [
     level: 8,
   },
   {
-    name: "Corrupt Armor",
+    name: "Armor +6",
     description:
       "Twisted armor bearing traces of an unknown corruption. It is surprisingly comfortable.",
     type: "armor",
