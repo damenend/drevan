@@ -46,6 +46,7 @@ export function renderQuarters(req: Request, res: Response) {
 
   return renderPage(res, {
     title: "The Quarters",
+    script: "/js/quarters.js",
     content: (
       <QuartersPage
         user={player}
