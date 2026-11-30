@@ -4,6 +4,10 @@ Evaluate three different things deliberately: functional correctness, the gamepl
 
 During current development, prefer small independently playable features, provisional values, focused deterministic tests, type checking and builds, and manual sessions. Verify persistence, transaction boundaries, stale submissions, eligibility, and edge cases in proportion to the feature's risk. Do not make large simulations, exhaustive matchup matrices, or speculative tuning a default gate.
 
+## Solo staging baseline
+
+The first private deployment is for the maintainer's remote manual sessions. The [staging audit](../audits/2026-11-30-solo-staging.md) records the initial release checks, seeded gameplay measurements, and questions to bring into the first sessions.
+
 ## Manual gameplay experience
 
 Play a fresh character without Admin changes when evaluating progression or enjoyment. Use the [local Admin playtest controls](../gameplay/character.md#admin-playtest-controls) to set up isolated rule checks. During a session, ask:

@@ -75,7 +75,7 @@ Use a backup from the [manual update](deployment-updates.md#3-stop-writes-and-ma
 
 ## Routine server maintenance
 
-Once the alpha works, use this schedule as a maintenance reference rather than a deployment prerequisite.
+Use this schedule as a maintenance reference once solo staging is live.
 
 | When                             | What to do                                                                                                                                                                                                                                                                                                                              |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -104,4 +104,8 @@ Use `sudo apt upgrade` during a maintenance window and check `/var/run/reboot-re
 - [ ] A rehearsal verified failure diagnosis and release recovery. The app recovers after routine SSH reconnects and service or server restarts.
 - [ ] Capacity checks are recorded, and you can enroll and remove testers without giving them administrative or deployment access.
 
-Gate 6 is complete when these checks pass. You can now invite the small external alpha using private HTTPS and operate it with verified recovery procedures.
+Gate 6 is complete when these checks pass. Keep solo staging private until the maintainer chooses to start an invited alpha.
+
+## Future invited alpha
+
+When the maintainer approves invitations after Gate 6, invite testers one at a time through the Tailscale admin console. Add their exact identities to `group:drevan-alpha`, approve their devices, and have them verify private HTTPS and sign in to Drevan. Give testers ordinary tailnet membership with access to TCP 443. To remove access, remove their group entry and revoke membership or devices as appropriate. [Tailscale invitations](https://tailscale.com/docs/features/sharing/how-to/invite-any-user)

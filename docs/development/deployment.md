@@ -1,6 +1,6 @@
 # Deploy Drevan to DigitalOcean
 
-Use this guide to set up your first private alpha on one DigitalOcean Droplet. Tailscale supplies the HTTPS hostname, so you can play from your Mac and phone without buying a domain.
+Use this guide to set up private solo staging on one DigitalOcean Droplet. Tailscale supplies the HTTPS hostname, so you can play from your Mac or from your phone on cellular. Keep access limited to your own Tailscale identity and devices during this phase.
 
 ## Start here
 
@@ -15,7 +15,7 @@ Use this guide to set up your first private alpha on one DigitalOcean Droplet. T
 - Run commands in order. Lines ending in `&&` continue only when the previous command succeeds. If a check fails, stop at that step and use [troubleshooting](deployment-recovery.md).
 - Use the [reference](#reference) to look up paths and unfamiliar terms.
 
-GitHub Actions runs [CI checks](releases.md#verify-the-release-in-ci). Deployment is manual. After first setup, use the [update and rollback guide](deployment-updates.md) and the [recovery and maintenance guide](deployment-recovery.md). The [roadmap](../planning/roadmap.md#alpha-deployment-gates) owns the gates for inviting testers.
+GitHub Actions runs [CI checks](releases.md#verify-the-release-in-ci). Deployment is manual. Solo staging starts when Gate 3 passes. Use the [update and rollback guide](deployment-updates.md) for later releases and the [recovery and maintenance guide](deployment-recovery.md) to protect your playtest save. External invitations are deferred. [Roadmap gates](../planning/roadmap.md#alpha-deployment-gates)
 
 ## Before You Begin
 
@@ -28,22 +28,9 @@ Have these ready:
 
 This guide uses one Ubuntu 24.04 LTS x64 Droplet. Check the [monthly price](https://www.digitalocean.com/pricing/droplets) before creating it and confirm your [Tailscale plan](https://tailscale.com/docs/account/manage-plans/free-plans-discounts).
 
-**Complete Gate 1 before deploying a live app.** Run the [release checks](testing.md#before-a-release) on the commit you plan to deploy. The application listens on loopback, stores sessions separately from game data, uses secure cookies behind the local HTTPS proxy, and disables Admin in production. The [pre-alpha report](../audits/2026-11-28-pre-alpha-verification.md) records the local checks. Test the actual Serve URL during the first manual deployment.
+**Complete Gate 1 before deploying a live app.** Run the [release checks](testing.md#before-a-release) on the commit you plan to deploy. The application listens on loopback, stores sessions separately from game data, uses secure cookies behind the local HTTPS proxy, and disables Admin in production. The [solo staging report](../audits/2026-11-30-solo-staging.md#release-verification) records the verified commit and CI run. Test the actual Serve URL during the first manual deployment.
 
-**Run on your Mac**, in your Drevan checkout.
-
-```sh
-nvm use
-node --version
-yarn --version
-yarn check
-yarn build
-yarn test:a11y
-git status --short
-git rev-parse HEAD
-```
-
-Expect the versions pinned in `.nvmrc` and `package.json` (currently Node 26.13.1 and Yarn 4.18.1). See [local setup](getting-started.md#run-drevan-locally) if tools are missing. Confirm the checkout is clean, the checks pass and the full commit ID is on GitHub's approved branch (`main` in this guide). Record that ID.
+If the deployment commit differs from the verified commit, use a clean checkout of the new candidate to run the full release checklist, including the compiled restart test. Use the versions pinned in `.nvmrc` and `package.json`. Verify the hosted CI run and record the full commit ID on GitHub's approved branch (`main` in this guide).
 
 **Verification checklist**
 
@@ -355,7 +342,7 @@ sudo -u drevan ls -l /srv/drevan/shared
 
 Tailscale provides a private network and a trusted HTTPS URL for Drevan without buying a domain. **In the Tailscale admin console**, enable MagicDNS and HTTPS Certificates under **DNS**, and device approval if available. Choose neutral names because certificate hostnames are publicly logged.
 
-Under **Access controls**, use the following policy for a dedicated Drevan tailnet. Replace both email addresses with your Tailscale login and remove the default allow-all rule. For an existing tailnet, merge these rules carefully and review existing grants and ACLs. This policy lets only the alpha player group reach the server's HTTPS port. Do not add external testers yet. [HTTPS setup](https://tailscale.com/docs/how-to/set-up-https-certificates) · [Grants](https://tailscale.com/docs/features/access-control/grants) · [Tags](https://tailscale.com/docs/features/tags)
+Under **Access controls**, use the following policy for a dedicated Drevan tailnet. Replace both email addresses with your Tailscale login and remove the default allow-all rule. For an existing tailnet, merge these rules carefully and review existing grants and ACLs. This policy lets only the alpha player group reach the server's HTTPS port. Keep that group limited to your identity throughout solo staging. [HTTPS setup](https://tailscale.com/docs/how-to/set-up-https-certificates) · [Grants](https://tailscale.com/docs/features/access-control/grants) · [Tags](https://tailscale.com/docs/features/tags)
 
 ```json
 {
@@ -440,15 +427,13 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://SERVE_HOSTNAME/
 
    Refresh the signed-in tab again and compare the saved values. If either service fails after reboot, check enablement and use `sudo journalctl -b -u drevan -u tailscaled` for this boot. If the app works but the session is lost, check the confirmed session path and whether the secret changed. Resolve these before closing Gate 3.
 
-5. After Gate 6, invite testers one at a time through the Tailscale admin console and send them the private Serve URL. Add their exact Tailscale identities to `group:drevan-alpha`, approve their devices, and have them repeat the HTTPS and game login checks. They need only ordinary tailnet membership and TCP 443. When removing access, remove the identity from the group and revoke its tailnet membership or devices as appropriate. [Invite users](https://tailscale.com/docs/features/sharing/how-to/invite-any-user)
-
 **Verification checklist**
 
 - [ ] The Mac and phone reach HTTPS, and an unenrolled device cannot reach the site. Public web ports and port 3000 are closed.
 - [ ] The alpha player can log in and save progress. Authentication, secure cookies, and Admin restrictions work.
 - [ ] The player remains signed in with the same saved state across both a service restart and a reboot.
 
-Gate 3 is complete when these checks pass. You can play privately on your own devices. Keep external invitations for after Gate 6.
+Gate 3 is complete when these checks pass. Start your [solo staging playtest](../audits/2026-11-30-solo-staging.md#first-solo-sessions), and use the [backup guide](deployment-recovery.md) as the save grows.
 
 ## Reference
 

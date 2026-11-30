@@ -50,4 +50,4 @@ yarn test:a11y
 
 Verify the [CI result and build identity](releases.md) for the approved SHA. Rehearse clean initialization and any changed migration or catalog refresh with disposable data. Follow the [deployment guide](deployment.md) for the selected SHA, private HTTPS, and operational checks.
 
-Observe first-time Floor 1 exploration with a player who has no route hints. Follow the [manual accessibility procedure](../design/accessibility.md#regression-procedure) for screen readers, text sizing, browser zoom, touch and orientation, high contrast, and cross-browser checks. Record tester observations and platforms alongside the automated results.
+For gameplay milestone 6b, observe first-time Floor 1 exploration with a player who has no route hints. Solo staging can begin after Gate 3 while this verification is pending. Follow the [manual accessibility procedure](../design/accessibility.md#regression-procedure) for screen readers, text sizing, browser zoom, touch and orientation, high contrast, and cross-browser checks. Record tester observations and platforms alongside the automated results.
