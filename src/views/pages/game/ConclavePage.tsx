@@ -55,7 +55,11 @@ function AttributeResetSection({
                 : `Your current HP will stay at ${formatNumber(hp)}.`}
             </p>
           )}
-          <form action="/game/conclave/reset-attributes" method="POST">
+          <form
+            action="/game/conclave/reset-attributes"
+            method="POST"
+            data-attribute-reset=""
+          >
             <input type="hidden" name="preview" value={preview} />
             <p>
               <label>

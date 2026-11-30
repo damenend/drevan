@@ -364,9 +364,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   assert.deepEqual(readPlayer.get(player.email), initial);
 
   const sword = game
-    .prepare<[], { id: number }>(
-      "SELECT id FROM items WHERE name = 'Rusted Sword'",
-    )
+    .prepare<[], { id: number }>("SELECT id FROM items WHERE name = 'Sword +1'")
     .get()!;
   assert.equal(
     (

@@ -13,8 +13,8 @@ test("Scavenger entries roll independently and an exact cutoff misses", () => {
     [
       { item: "Metal Scraps", quantity: 1 },
       { item: "Shattered Alloy", quantity: 1 },
-      { item: "Wooden Shield", quantity: 1 },
-      { item: "Reinforced Bracers", quantity: 1 },
+      { item: "Armor +2", quantity: 1 },
+      { item: "Armor +3", quantity: 1 },
     ],
   );
   assert.deepEqual(rolls, []);
@@ -33,10 +33,10 @@ test("Warden can drop every material and its four equipment rewards", () => {
     rollRuinsLoot("alloy-warden", () => 0),
     [
       ...materials.map(({ name }) => name),
-      "Reinforced Sword",
-      "Reinforced Bracers",
-      "Ancient Blade",
-      "Ancient Plate",
+      "Sword +3",
+      "Armor +3",
+      "Sword +4",
+      "Armor +4",
     ].map((item) => ({ item, quantity: 1 })),
   );
   assert.deepEqual(
@@ -45,16 +45,14 @@ test("Warden can drop every material and its four equipment rewards", () => {
   );
 });
 
-test("Scavenger equipment is limited to the Wooden and Reinforced tiers", () => {
+test("Scavenger equipment is limited to the +2 and +3 tiers", () => {
   assert.deepEqual(
     rollRuinsLoot("vault-scavenger", () => 0).filter(({ item }) =>
       ruinsEquipment.some(({ name }) => name === item),
     ),
-    [
-      "Wooden Axe",
-      "Wooden Shield",
-      "Reinforced Sword",
-      "Reinforced Bracers",
-    ].map((item) => ({ item, quantity: 1 })),
+    ["Sword +2", "Armor +2", "Sword +3", "Armor +3"].map((item) => ({
+      item,
+      quantity: 1,
+    })),
   );
 });

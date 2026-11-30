@@ -79,7 +79,7 @@ These milestones preserve delivered history and remain dependencies for later wo
 ### 7. Add basic Ruins loot and material drops (Medium)
 
 - **Status.** Complete.
-- Floor 1 enemies grant fixed-stat equipment and materials through fixed loot tables. The ten-item equipment progression spans levels 2–10 and remains available at Curious Emporium. Arcane and Corrupt equipment are not current Ruins drops.
+- Floor 1 enemies grant fixed-stat equipment and materials through fixed loot tables. The +2 through +4 pairs are also available at Curious Emporium. The +5 and +6 pairs are merchant stock.
 
 ### 13. Add material selling and inventory filtering (Medium)
 

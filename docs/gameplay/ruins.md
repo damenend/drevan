@@ -70,16 +70,16 @@ The server rolls each listed item independently after a win. Each successful rol
 
 Equipment rolls are independent of the material and potion rolls. Each success grants one copy.
 
-| Equipment          | Vault Scavenger | Alloy Warden |
-| ------------------ | --------------: | -----------: |
-| Wooden Axe         |              5% |            — |
-| Wooden Shield      |              5% |            — |
-| Reinforced Sword   |              1% |           5% |
-| Reinforced Bracers |              1% |           5% |
-| Ancient Blade      |               — |           2% |
-| Ancient Plate      |               — |           2% |
+| Equipment | Vault Scavenger | Alloy Warden |
+| --------- | --------------: | -----------: |
+| Sword +2  |              5% |            — |
+| Armor +2  |              5% |            — |
+| Sword +3  |              1% |           5% |
+| Armor +3  |              1% |           5% |
+| Sword +4  |               — |           2% |
+| Armor +4  |               — |           2% |
 
-Arcane and Corrupt equipment are available at Curious Emporium and are outside the current victory loot tables. See the [equipment catalog reference](economy.md#ruins-equipment) for stats and buyback prices.
+The +5 and higher equipment tiers are available at Curious Emporium. See the [equipment catalog reference](economy.md#ruins-equipment) for stats and buyback prices.
 
 The expedition checks the submitted revision before rolling. Drops create or increase normal inventory stacks in the same transaction as HP, gold, XP, and expedition state. An award that would exceed the stack limit is skipped in full. The battle summary lists only items successfully added. If a database write fails, the entire fight update rolls back.
 
