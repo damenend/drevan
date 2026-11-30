@@ -1,6 +1,6 @@
 # Drevan launch architecture
 
-Start the personal and invited alpha on one DigitalOcean Droplet. Use Tailscale Serve for private, browser-trusted HTTPS under a Tailscale-provided `.ts.net` hostname. Defer domain selection, branding, registration, and public DNS until a public launch is planned. Follow the [deployment guide](../development/deployment.md) in order and record the evidence required by the [alpha gates](roadmap.md#alpha-deployment-gates).
+Start with one DigitalOcean Droplet for the maintainer's solo staging sessions on their own devices. Keep the Tailscale access group limited to the maintainer. External alpha testing has no scheduled start. Use Tailscale Serve for private, browser-trusted HTTPS under a Tailscale-provided `.ts.net` hostname. Defer domain selection, branding, registration, and public DNS until a public launch is planned. Follow the [deployment guide](../development/deployment.md) in order and record the evidence required by the [alpha gates](roadmap.md#alpha-deployment-gates).
 
 ```mermaid
 flowchart LR

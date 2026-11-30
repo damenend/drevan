@@ -30,6 +30,7 @@ Use this index to find the guide that owns the information you need. The [projec
 - [Gameplay playtesting](planning/playtesting.md) explains how to run comparable simulations and full sessions.
 - [Launch architecture](planning/launch-architecture.md) owns alpha access, service and data design, and the [future public HTTPS cutover](planning/launch-architecture.md#public-https-cutover-plan).
 - [Alpha deployment automation plan](planning/deployment-automation.md) owns the proposed delivery workflow and its verification gates.
+- [Solo staging baseline, November 30, 2026](audits/2026-11-30-solo-staging.md) records the frozen release checks, current balance measurements, and first manual session plan.
 - [Pre-alpha verification, November 28, 2026](audits/2026-11-28-pre-alpha-verification.md) records gameplay and deployment readiness evidence.
 - [Accessibility audit, November 24, 2026](audits/2026-11-24-accessibility.md) records the audited revisions, findings, and verification limits.
 - [Balance playtest results](audits/balance-playtests.md) preserves previous measurements and their test conditions.
