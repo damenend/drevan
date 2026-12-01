@@ -133,7 +133,9 @@ Use controlled simulations when a numerical question is specific enough to compa
 node --import tsx scripts/playtest-ruins.ts > /tmp/drevan-ruins.csv
 ```
 
-For the current long-term progression check, run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv`. The first section verifies XP checkpoints and carryover under three training policies. The combat section runs 1,000 seeded bouts per allocation, character-level milestone, and representative dummy level. Its net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
+Run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv` for XP checkpoints and carryover under three training policies. Its combat section uses fixed starter gear and Speed, without class bonuses, at every level. It runs 1,000 seeded bouts per allocation plan, character-level milestone, and representative dummy level. Net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
+
+Run `node --import tsx scripts/playtest-staging.ts > /tmp/drevan-staging.csv` to compare builds using the current seeded equipment tiers and class rules. It also models early training sessions with automatic gear purchases and Sanctum recovery. Read the output alongside the assumptions in the [solo staging baseline](../audits/2026-11-30-solo-staging.md#how-the-simulations-ran).
 
 For the historical starter equipment trial, run `node --import tsx scripts/playtest-battle.ts`. Expect 64 data rows, each covering 1,000 fights per combination of dummy level, offensive rating, and Defense. Explicit loadouts keep the trial reproducible after catalog changes.
 

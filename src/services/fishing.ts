@@ -5,6 +5,12 @@ export { getGameDate as getFishingDate };
 export const DAILY_CAST_LIMIT = 50;
 const BITE_CHANCE = 0.8;
 
+export const fishingSpecies = {
+  murkfin: "Murkfin",
+  glassscale: "Glassscale",
+  astralKoi: "Astral Koi",
+} as const;
+
 /** Counts saved casts only when they belong to the current fishing day. */
 export function getDailyCastsUsed(
   castsUsed: number,
@@ -20,7 +26,7 @@ export function rollFishingCatch(random = Math.random): string | null {
 
   // The species thresholds are cumulative: 70%, then 70% + 25%.
   const fishRoll = random();
-  if (fishRoll < 0.7) return "Murkfin";
-  if (fishRoll < 0.95) return "Glassscale";
-  return "Astral Koi";
+  if (fishRoll < 0.7) return fishingSpecies.murkfin;
+  if (fishRoll < 0.95) return fishingSpecies.glassscale;
+  return fishingSpecies.astralKoi;
 }

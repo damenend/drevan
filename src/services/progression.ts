@@ -2,6 +2,7 @@ import { classPrimaryStats, HP_PER_FORTITUDE } from "./character-stats";
 import type { CharacterClass } from "../db/schema";
 
 export const MAX_PLAYER_LEVEL = 100;
+export const CLASS_SELECTION_LEVEL = 10;
 
 const levelXpCosts = Array.from(
   { length: MAX_PLAYER_LEVEL - 1 },

@@ -1,9 +1,11 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "./index";
+import { fishingSpecies } from "../services/fishing";
 import { getProgression } from "../services/progression";
 import { RECALL_BEACON } from "../services/ruins-map";
 import { LESSER_POTION, materials, ruinsEquipment } from "./ruins-loot-catalog";
 import { items, users } from "./schema";
+import { REVIVAL_POTION } from "./starter-supplies";
 
 const itemDescriptions = {
   weapon: "A standard Emporium sword.",
@@ -58,7 +60,7 @@ const baselineEquipment = Array.from({ length: 9 }, (_, index) => {
  * Inserts catalog items and updates matching names while preserving their IDs
  * and any inventory rows that refer to them.
  */
-async function seed() {
+function seed() {
   const potions: CatalogItem[] = [
     {
       name: LESSER_POTION,
@@ -85,7 +87,7 @@ async function seed() {
       image: "/images/greater-potion.webp",
     },
     {
-      name: "Revival Potion",
+      name: REVIVAL_POTION,
       price: 25,
       type: "consumable",
       effect: "revive",
@@ -139,7 +141,7 @@ async function seed() {
 
   const fish: CatalogItem[] = [
     {
-      name: "Murkfin",
+      name: fishingSpecies.murkfin,
       image: "/images/murkfin.webp",
       price: null,
       sellPrice: 1,
@@ -148,7 +150,7 @@ async function seed() {
       effectValue: null,
     },
     {
-      name: "Glassscale",
+      name: fishingSpecies.glassscale,
       image: "/images/glassscale.webp",
       price: null,
       sellPrice: 3,
@@ -157,7 +159,7 @@ async function seed() {
       effectValue: null,
     },
     {
-      name: "Astral Koi",
+      name: fishingSpecies.astralKoi,
       image: "/images/astral-koi.webp",
       price: null,
       sellPrice: 10,
