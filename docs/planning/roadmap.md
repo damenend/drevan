@@ -27,7 +27,7 @@ The November 2026 UI pass updated authentication, The Quarters, The Driftwater, 
 5. **Automated deployment.** Have GitHub Actions deploy the exact commit that passed CI through a restricted deployment identity. Verify live health, the active SHA, and a failed or blocked deployment case. [Automation plan](deployment-automation.md)
 6. **Operational confidence.** Verify off-server backup restoration, failure diagnosis, release recovery, monitoring, and routine maintenance. Record small burst-test results before opening the invited alpha. [Recovery and maintenance guide](../development/deployment-recovery.md)
 
-After Gate 3, start a fresh solo alpha character and use the playtesting guide for the week and its temporary feature freeze. Plan domain selection, branding, registration, and public DNS as a later public launch milestone. [Extended solo alpha playtesting](playtesting.md#extended-solo-alpha)
+Follow the code-freeze process during candidate verification and deployment. After Gate 3, start a fresh solo alpha character and follow the playtesting guide for the week. Plan domain selection, branding, registration, and public DNS as a later public launch milestone. [Code freeze](playtesting.md#code-freeze) · [Extended solo alpha playtesting](playtesting.md#extended-solo-alpha)
 
 ### 12a. Finish the solo alpha foundations (Medium)
 
