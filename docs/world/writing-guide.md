@@ -8,15 +8,17 @@ Consult [the lore reference](lore.md) before adding a claim about the world. Use
 
 ## Write for the moment
 
-| Content            | Approach                                                                                                           | Example                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| Lore               | Attribute uncertain claims to a record, testimony, or belief. Leave a gap for the reader to consider.              | “Those who do speak of impossible architecture.”            |
-| Location page      | Give the reader a concrete detail and orient them toward the activity.                                             | “Old healing apparatus hums in the quiet halls of Sanctum.” |
-| Location directory | Use one short line that helps the player choose where to go.                                                       | “Pay gold to restore HP.”                                   |
-| Item or creature   | Start with a distinct physical detail, ordinary use, or observed behavior. Keep effects and requirements explicit. | “A weathered blade with a sound edge beneath the rust.”     |
-| System feedback    | Lead with the outcome or the action the player can take next. Keep repeated messages brief.                        | “You do not have enough gold to heal.”                      |
+| Content            | Approach                                                                                              | Example                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Lore               | Attribute uncertain claims to a record, testimony, or belief. Leave a gap for the reader to consider. | “Those who do speak of impossible architecture.”            |
+| Location page      | Give the reader a concrete detail and orient them toward the activity.                                | “Old healing apparatus hums in the quiet halls of Sanctum.” |
+| Location directory | Use one short line that helps the player choose where to go.                                          | “Pay gold to restore HP.”                                   |
+| Creature           | Start with a distinct physical detail or observed behavior.                                           | “The scavenger picks through broken wiring.”                |
+| System feedback    | Lead with the outcome or the action the player can take next. Keep repeated messages brief.           | “You do not have enough gold to heal.”                      |
 
 Give each location one or two details specific to its daily life. “A mysterious place full of ancient secrets” gives the player little to picture. The broken wiring a scavenger picks through tells the reader something about the animal and its surroundings.
+
+Use short category placeholders for catalog item descriptions during solo alpha. Show item effects and requirements in their own fields.
 
 ## Humor
 

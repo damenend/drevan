@@ -7,72 +7,51 @@ export const materials = [
   {
     name: "Metal Scraps",
     sellPrice: 2,
-    description:
-      "Twisted remnants of machinery from an age long forgotten. Still worth something to the right merchant.",
   },
   {
     name: "Frayed Circuitry",
     sellPrice: 3,
-    description:
-      "A tangled collection of conductive filaments. Whatever they once powered is unlikely to power anything again.",
   },
   {
     name: "Shattered Alloy",
     sellPrice: 4,
-    description:
-      "Fragments of an exceptionally durable alloy. Apparently, not durable enough.",
   },
   {
     name: "Dormant Microchip",
     sellPrice: 5,
-    description:
-      "A small component bearing microscopic inscriptions. Its original function remains a subject of considerable debate.",
   },
   {
     name: "Enchantment Powder",
     sellPrice: 8,
-    description:
-      "Fine particles that retain traces of arcane energy. Handle with care and refrain from inhaling.",
   },
   {
     name: "Power Cell",
     sellPrice: 10,
-    description:
-      "A compact energy vessel recovered from old-world machinery. A faint hum suggests it has not entirely exhausted its charge.",
   },
   {
     name: "Arcane Residue",
     sellPrice: 12,
-    description:
-      "A viscous substance left behind by unstable magical reactions. It occasionally moves against gravity.",
   },
   {
     name: "Crystallized Aether",
     sellPrice: 25,
-    description:
-      "Arcane energy condensed into a remarkably stable crystalline form. Its light persists even in absolute darkness.",
   },
   {
     name: "Fractured Energy Core",
     sellPrice: 35,
-    description:
-      "The damaged heart of an ancient machine. Despite its fractured casing, something within continues to pulse.",
   },
   {
     name: "Voidstone Fragment",
     sellPrice: 50,
-    description:
-      "A fragment of matter whose origin defies conventional explanation. Prolonged observation produces the unsettling sensation of being observed in return.",
   },
 ] as const satisfies readonly Pick<
   typeof items.$inferInsert,
-  "name" | "sellPrice" | "description" | "image"
+  "name" | "sellPrice" | "image"
 >[];
 
 export const ruinsEquipment = [
   {
     name: "Sword +2",
-    description: "A crude but dependable blade.",
     type: "weapon",
     effect: "attack_power",
     effectValue: 2,
@@ -82,7 +61,6 @@ export const ruinsEquipment = [
   },
   {
     name: "Sword +3",
-    description: "A sturdy blade strengthened with salvaged alloy.",
     type: "weapon",
     effect: "attack_power",
     effectValue: 3,
@@ -92,8 +70,6 @@ export const ruinsEquipment = [
   },
   {
     name: "Sword +4",
-    description:
-      "A weapon of forgotten origin. Its edge has endured the passage of centuries.",
     type: "weapon",
     effect: "attack_power",
     effectValue: 4,
@@ -103,7 +79,6 @@ export const ruinsEquipment = [
   },
   {
     name: "Sword +5",
-    description: "Faintly glowing inscriptions adorn the blade.",
     type: "weapon",
     effect: "attack_power",
     effectValue: 5,
@@ -113,8 +88,6 @@ export const ruinsEquipment = [
   },
   {
     name: "Sword +6",
-    description:
-      "A dark instrument that resonates with an unfamiliar and unsettling power.",
     type: "weapon",
     effect: "attack_power",
     effectValue: 6,
@@ -124,8 +97,6 @@ export const ruinsEquipment = [
   },
   {
     name: "Armor +2",
-    description:
-      "Bound wooden planks that offer a modest degree of protection.",
     type: "armor",
     effect: "defense",
     effectValue: 4,
@@ -135,7 +106,6 @@ export const ruinsEquipment = [
   },
   {
     name: "Armor +3",
-    description: "Armor reinforced with old-world metal.",
     type: "armor",
     effect: "defense",
     effectValue: 5,
@@ -145,8 +115,6 @@ export const ruinsEquipment = [
   },
   {
     name: "Armor +4",
-    description:
-      "Heavy protective plating recovered from the remnants of an ancient civilization.",
     type: "armor",
     effect: "defense",
     effectValue: 6,
@@ -156,8 +124,6 @@ export const ruinsEquipment = [
   },
   {
     name: "Armor +5",
-    description:
-      "Armor imbued with an energy that its original creators seemingly understood.",
     type: "armor",
     effect: "defense",
     effectValue: 7,
@@ -167,8 +133,6 @@ export const ruinsEquipment = [
   },
   {
     name: "Armor +6",
-    description:
-      "Twisted armor bearing traces of an unknown corruption. It is surprisingly comfortable.",
     type: "armor",
     effect: "defense",
     effectValue: 8,
@@ -176,4 +140,4 @@ export const ruinsEquipment = [
     price: 180,
     level: 10,
   },
-] as const satisfies readonly (typeof items.$inferInsert)[];
+] as const satisfies readonly Omit<typeof items.$inferInsert, "description">[];

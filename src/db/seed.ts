@@ -5,7 +5,20 @@ import { RECALL_BEACON } from "../services/ruins-map";
 import { LESSER_POTION, materials, ruinsEquipment } from "./ruins-loot-catalog";
 import { items, users } from "./schema";
 
-type Item = typeof items.$inferInsert;
+const itemDescriptions = {
+  weapon: "A standard Emporium sword.",
+  armor: "A standard Emporium armor set.",
+  consumable: "A standard potion.",
+  fish: "A fish from The Driftwater.",
+  material: "A material from The Ruins.",
+  utility: "A reusable tool for returning from The Ruins.",
+} as const;
+
+type CatalogItem = Omit<typeof items.$inferInsert, "description" | "type"> & {
+  type: keyof typeof itemDescriptions;
+};
+
+const starterEquipmentPrices = { price: 20, sellPrice: 10 };
 
 const equipmentImages = {
   weapon: "/images/rusted-sword.webp",
@@ -25,7 +38,6 @@ const baselineEquipment = Array.from({ length: 9 }, (_, index) => {
     {
       ...stock,
       name: `Sword +${tier + 6}`,
-      description: "A standard Emporium sword.",
       type: "weapon",
       effect: "attack_power",
       effectValue: 6 + 3 * tier,
@@ -34,13 +46,12 @@ const baselineEquipment = Array.from({ length: 9 }, (_, index) => {
     {
       ...stock,
       name: `Armor +${tier + 6}`,
-      description: "A standard Emporium armor set.",
       type: "armor",
       effect: "defense",
       effectValue: 8 + 2 * tier,
       image: equipmentImages.armor,
     },
-  ] satisfies Item[];
+  ] satisfies CatalogItem[];
 }).flat();
 
 /**
@@ -48,10 +59,9 @@ const baselineEquipment = Array.from({ length: 9 }, (_, index) => {
  * and any inventory rows that refer to them.
  */
 async function seed() {
-  const potions: Item[] = [
+  const potions: CatalogItem[] = [
     {
       name: LESSER_POTION,
-      description: "A mild restorative in a travel-sized vial.",
       price: 5,
       type: "consumable",
       effect: "heal",
@@ -60,8 +70,6 @@ async function seed() {
     },
     {
       name: "Potion",
-      description:
-        "A restorative brewed from local plants. The metallic aftertaste is apparently normal.",
       price: 25,
       type: "consumable",
       effect: "heal",
@@ -70,8 +78,6 @@ async function seed() {
     },
     {
       name: "Greater Potion",
-      description:
-        "A concentrated restorative in a thick glass bottle. The seal takes both hands to break.",
       price: 50,
       type: "consumable",
       effect: "heal",
@@ -80,8 +86,6 @@ async function seed() {
     },
     {
       name: "Revival Potion",
-      description:
-        "A potent alchemical remedy that restores life, though it does little for the wounds that ended it.",
       price: 25,
       type: "consumable",
       effect: "revive",
@@ -90,10 +94,9 @@ async function seed() {
     },
   ];
 
-  const largerPotions: Item[] = [
+  const largerPotions: CatalogItem[] = [
     {
       name: "Superior Potion",
-      description: "A strong restorative for deeper wounds.",
       price: 90,
       type: "consumable",
       effect: "heal",
@@ -102,7 +105,6 @@ async function seed() {
     },
     {
       name: "Supreme Potion",
-      description: "A highly concentrated restorative for severe wounds.",
       price: 150,
       type: "consumable",
       effect: "heal",
@@ -111,12 +113,10 @@ async function seed() {
     },
   ];
 
-  const weapons: Item[] = [
+  const weapons: CatalogItem[] = [
     {
       name: "Sword +1",
-      description: "A weathered blade with a sound edge beneath the rust.",
-      price: 100,
-      sellPrice: 50,
+      ...starterEquipmentPrices,
       type: "weapon",
       effect: "attack_power",
       effectValue: 1,
@@ -125,13 +125,10 @@ async function seed() {
     },
   ];
 
-  const armor: Item[] = [
+  const armor: CatalogItem[] = [
     {
       name: "Armor +1",
-      description:
-        "Leather armor patched with hide from an unidentified beast. The previous owner is equally unidentified.",
-      price: 100,
-      sellPrice: 50,
+      ...starterEquipmentPrices,
       type: "armor",
       effect: "defense",
       effectValue: 3,
@@ -140,11 +137,9 @@ async function seed() {
     },
   ];
 
-  const fish: Item[] = [
+  const fish: CatalogItem[] = [
     {
       name: "Murkfin",
-      description:
-        "A hardy bottom-dweller from The Driftwater. A local staple, chiefly among people who have run out of other fish.",
       image: "/images/murkfin.webp",
       price: null,
       sellPrice: 1,
@@ -154,8 +149,6 @@ async function seed() {
     },
     {
       name: "Glassscale",
-      description:
-        "A translucent fish whose scales split the light into shifting colors.",
       image: "/images/glassscale.webp",
       price: null,
       sellPrice: 3,
@@ -165,8 +158,6 @@ async function seed() {
     },
     {
       name: "Astral Koi",
-      description:
-        "A rare fish with luminous markings like constellations. Scholars disagree on whether any of them match the sky.",
       image: "/images/astral-koi.webp",
       price: null,
       sellPrice: 10,
@@ -176,35 +167,40 @@ async function seed() {
     },
   ];
 
+  const catalog: CatalogItem[] = [
+    ...potions,
+    ...weapons,
+    ...armor,
+    ...ruinsEquipment.map((item) => ({
+      image: equipmentImages[item.type],
+      ...item,
+    })),
+    ...fish,
+    ...materials.map<CatalogItem>((material) => ({
+      type: "material",
+      price: null,
+      effect: null,
+      effectValue: null,
+      image: "/images/material-placeholder.webp",
+      ...material,
+    })),
+    {
+      name: RECALL_BEACON,
+      type: "utility",
+      image: "/images/recall-beacon.webp",
+    },
+    ...baselineEquipment,
+    ...largerPotions,
+  ];
+
   db.transaction((tx) => {
     tx.insert(items)
-      .values([
-        ...potions,
-        ...weapons,
-        ...armor,
-        ...ruinsEquipment.map((item) => ({
-          image: equipmentImages[item.type],
+      .values(
+        catalog.map((item) => ({
           ...item,
+          description: itemDescriptions[item.type],
         })),
-        ...fish,
-        ...materials.map((material) => ({
-          type: "material",
-          price: null,
-          effect: null,
-          effectValue: null,
-          image: "/images/material-placeholder.webp",
-          ...material,
-        })),
-        {
-          name: RECALL_BEACON,
-          description:
-            "The mechanism is a mystery, but the destination is reliable. Returns you to Nexaris from The Ruins once per day, resetting at midnight Central time.",
-          type: "utility",
-          image: "/images/recall-beacon.webp",
-        },
-        ...baselineEquipment,
-        ...largerPotions,
-      ])
+      )
       .onConflictDoUpdate({
         target: items.name,
         set: {
