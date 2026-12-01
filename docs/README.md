@@ -19,15 +19,15 @@ Use this index to find the guide that owns the information you need. The [projec
 - [Gameplay rules](gameplay/README.md) routes character, combat, economy, and activity changes to the relevant reference.
 - [Design system](design/design-system.md) defines visual intent and reusable interface patterns.
 - [Accessibility guide](design/accessibility.md) covers requirements, browser checks, and manual verification.
-- [Lore](world/lore.md) records fictional canon and intentional mysteries.
+- [Lore](world/lore.md) records the current setting, surviving accounts, deliberate mysteries, and the scope of future creative review.
 - [Writing guide](world/writing-guide.md) covers narrative and functional copy. [Terminology](world/terminology.md) records approved names, capitalization, and gameplay vocabulary.
 
 ## Plan and verify
 
 - [Gameplay philosophy](planning/gameplay-philosophy.md) defines the durable vision, design principles, and progression pillars.
-- [Gameplay roadmap](planning/roadmap.md) owns priorities, milestone status, and dependencies.
+- [Gameplay roadmap](planning/roadmap.md) owns the release and gameplay sequence, milestone status, and exploratory feature proposals.
 - [Open design questions](planning/open-questions.md) records unresolved choices and provisional ideas.
-- [Gameplay playtesting](planning/playtesting.md) explains how to run comparable simulations and full sessions.
+- [Gameplay playtesting](planning/playtesting.md) owns the gameplay freeze procedure, the extended solo alpha, and methods for focused gameplay checks.
 - [Launch architecture](planning/launch-architecture.md) owns alpha access, service and data design, and the [future public HTTPS cutover](planning/launch-architecture.md#public-https-cutover-plan).
 - [Alpha deployment automation plan](planning/deployment-automation.md) owns the proposed delivery workflow and its verification gates.
 - [Solo staging baseline, November 30, 2026](audits/2026-11-30-solo-staging.md) records the frozen release checks, current balance measurements, and first manual session plan.
@@ -37,6 +37,6 @@ Use this index to find the guide that owns the information you need. The [projec
 
 ## Information ownership
 
-[Package scripts](../package.json) and tool configuration define commands. The [schema](../src/db/schema.ts) and [migrations](../drizzle/) define storage. Source and tests show what the game implements. Gameplay references record implemented behavior and established rules. Sass defines implemented tokens and styles. The design and accessibility guides define interface expectations. Lore owns canon and terminology owns naming. The gameplay philosophy owns durable design direction; roadmap entries own commitments and status. Open questions and audits record design candidates and evidence, respectively.
+[Package scripts](../package.json) and tool configuration define commands. The [schema](../src/db/schema.ts) and [migrations](../drizzle/) define storage. Source and tests show what the game implements. Gameplay references record implemented behavior and established rules. Sass defines implemented tokens and styles. The design and accessibility guides define interface expectations. Lore owns the current setting and terminology owns naming. The gameplay philosophy owns durable design direction. The roadmap tracks priorities and the status of commitments and proposals. Open questions and audits record design candidates and evidence, respectively.
 
 When these sources disagree, inspect the implementing code, tests, and documented intent. Record the discrepancy and identify the decision needed before changing an approved requirement.

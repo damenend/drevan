@@ -1,6 +1,6 @@
 # Drevan gameplay philosophy
 
-Drevan is a persistent, text-driven science-fantasy RPG about building a character worth caring about. Players progress through combat, exploration, equipment acquisition, wealth, discovery, and competition. The game should create lasting accomplishment, aspiration, and personal investment while retaining the accessibility and technical simplicity of an early-2000s browser RPG.
+Drevan is a persistent, text-driven science-fantasy RPG about building a character worth caring about. Players progress through combat, exploration, equipment acquisition, wealth, and discovery. The game should create lasting accomplishment, aspiration, and personal investment while retaining the accessibility and technical simplicity of an early-2000s browser RPG.
 
 Diablo II, World of Warcraft, and Alien Adoption Agency are useful references for character investment and progression, not production scope. Drevan should pursue the satisfaction of becoming stronger, acquiring desirable possessions, accumulating wealth, overcoming challenges, optimizing builds, and earning recognition without recreating the mechanics or scale of an AAA game.
 
@@ -13,7 +13,7 @@ This document owns durable design direction. The [roadmap](roadmap.md) owns comm
 - **Meaningful progression.** Improvements should be noticeable, consequential, and reflected in the challenges a character can overcome.
 - **Aspiration.** Players need goals beyond the next level: rare equipment, formidable opponents, wealth, deeper exploration, and prestigious accomplishments.
 - **Reliable and exceptional progression.** Productive play should consistently advance an objective while preserving the possibility of an exceptional discovery.
-- **Character identity.** Classes, attributes, equipment, and enhancements should support distinct, viable builds, including unconventional ones.
+- **Character identity.** Classes, attributes, and equipment should support distinct, viable builds, including unconventional ones.
 - **Meaningful decisions.** Preparation, resource allocation, equipment, and progression paths should involve understandable tradeoffs.
 - **Economic purpose.** Gold, equipment, fish, and materials should have useful roles beyond immediate sale value.
 - **Accomplishment and prestige.** Players should be able to recognize, measure, and demonstrate what they have achieved.
@@ -27,7 +27,7 @@ Automated combat is a defining constraint, not a missing feature. Combat depth s
 ## Progression pillars
 
 1. **Character power** grows through levels, attributes, and combat effectiveness.
-2. **Equipment** grows through acquisition, specialization, enhancement, and customization.
+2. **Equipment** grows through acquisition and gives players ways to specialize their builds.
 3. **Wealth** provides gold, resources, and long-term economic objectives.
 4. **Discovery** rewards exploration, rare encounters, artifacts, and collections.
 5. **Prestige** records personal bests, achievements, titles, and competition.
@@ -38,27 +38,27 @@ At any point, a player should ideally see objectives at several horizons: an imm
 
 ## Character and itemization direction
 
-Equipment should support both vertical progression toward greater power and horizontal progression through stat distributions, specialized roles, and tradeoffs. A higher-level item need not invalidate every lower-level one. Merchant equipment provides a reliable baseline; PvE equipment should be more desirable, specialized, or occasionally exclusive; named equipment should carry an association with a boss, rare enemy, or discovery; enhancements and enchantments should make owned equipment worth investing in.
+Equipment should support both vertical progression toward greater power and horizontal progression through stat distributions, specialized roles, and tradeoffs. A higher-level item need not invalidate every lower-level one. Merchant equipment provides a reliable baseline. PvE equipment can offer distinctive tradeoffs or desirable rewards associated with an encounter or discovery.
 
-Near-term items should be handcrafted with deliberate, fixed modifiers. Progression tier, rarity, mechanical identity, and the quality of an individual copy are separate concepts. Procedural affixes are not a priority. Per-copy quality can remain exploratory and should not force individual equipment tracking before an actual enhancement, enchantment, or quality feature requires it.
+When adding equipment, favor handcrafted items with deliberate, fixed modifiers. Progression tier, rarity, mechanical identity, and the quality of an individual copy are separate concepts. Keep per-copy quality exploratory. Introduce individual equipment tracking only if a selected feature needs it.
 
 Equipment may favor an attribute or class without rigid class restrictions. Useful tradeoffs include offense for Speed, offense for Defense and Fortitude, frequent attacks versus strong individual attacks, and unusual attribute requirements that invite alternative allocations. Players should have reasons to retain more than one useful piece, but ordinary play should not demand constant swapping.
 
 The approved class identities are **Vanguard** (Strength; endurance and sustained combat), **Ranger** (Agility; precision and opening burst), and **Arcanist** (Intellect; escalating or sustained magical offense). Every class should continue to benefit from all offensive attributes, with stronger scaling from its preferred attribute. These names and identities are direction; the [roadmap](roadmap.md) must track any implementation migration and the gameplay references must continue to report the names actually shipped.
 
-## World and economy direction
+## Solo PvE, worldbuilding, and the economy
 
-The Ruins should expand vertically. Permanent access to deeper floors should represent exploration progress, while temporary keys, sealed rooms, and discoveries can create choices within an expedition. Fixed encounter characteristics should let players return to old challenges and feel their growth; universal player-level scaling would undermine that recognition.
+The Ruins should bring the progression pillars together. A good expedition gives players reasons to prepare, discover something worth pursuing, and decide how far to push. Returning to familiar challenges should make character growth visible. The [roadmap](roadmap.md#primary-gameplay-direction--the-ruins-and-solo-pve) covers the broad expansion priorities.
 
-The Driftwater should become a supporting progression activity through environment, equipment, bait, targeted catches, and processing choices rather than grid movement. A simple Cast action can remain. Net casting should remain convenient for quick income, while future preparation can enable more targeted rewards.
+Worldbuilding can inspire gameplay. Environments, creatures, civilizations, mysteries, and historical events can suggest encounters, expedition locations, equipment, resources, and activities. Some ideas serve the setting through atmosphere or storytelling alone. Let a proposed mechanic take shape as its purpose in the game becomes clear.
 
-Resource acquisition and consumption should arrive as small, complete loops. Selling, salvaging, fish processing, equipment enhancement, enchantment, and stronger encounters should give resources competing uses. Do not create a broad reagent catalog before those reagents have practical purposes, and do not make every valuable recipe require every activity. As items gain uses beyond sale, inventory protection and bulk-sale safety become part of the feature rather than optional polish.
+Give resources uses that create choices. Introduce new ways to acquire and spend them together where practical. Fishing can support expedition preparation through income or supplies while remaining optional. If future systems give items uses beyond sale, protect valuable items from accidental bulk actions.
 
 ## Accomplishment and competition
 
-Foundational lifetime statistics and personal records should precede a broad achievements system. Record qualifying outcomes atomically with the gameplay event, distinguish practice from competitive PvP, and prevent repeated or stale submissions from duplicating progress. Draws are neither wins nor losses.
+If achievements or public records prove worthwhile, start with trusted records of recognizable accomplishments. Achievements, titles, collections, and relic records are possible ways to make personal history and discovery visible.
 
-Practice PvP should help players compare builds without changing either character's persistent HP, gold, XP, or equipment. Rankings, competitive rewards, and player trading require stronger integrity controls and are later commitments. Achievements, titles, collections, and relic records can eventually turn personal history and discovery into visible prestige.
+Build compelling solo PvE before introducing practice PvP. PvE gives the shared combat and progression systems room to develop. Competitive interactions need their own evaluation, and any later rankings, competitive rewards, or player trading would require stronger integrity controls.
 
 ## Evaluating additions
 
