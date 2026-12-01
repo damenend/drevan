@@ -1,6 +1,6 @@
 # Drevan lore reference
 
-[The Reliquary](../../src/views/pages/game/ReliquaryPage.tsx) is the player-facing account of Drevan’s history. Use this reference to check what the game establishes and where the surviving account leaves questions open. Use the [roadmap](../planning/roadmap.md) for planned content and the [writing guide](writing-guide.md) for style. Use [terminology](terminology.md) for names and articles.
+[The Reliquary](../../src/views/pages/game/ReliquaryPage.tsx) is the player-facing account of Drevan’s history. This reference records the current setting, the claims made by surviving accounts, and the mysteries those accounts leave open. Use the [roadmap](../planning/roadmap.md) for gameplay direction, the [writing guide](writing-guide.md) for style, and [terminology](terminology.md) for names and articles.
 
 ## Established setting
 
@@ -26,13 +26,16 @@ The Driftwater yields Murkfin, Glassscale, and Astral Koi. Murkfin are bottom-dw
 
 The Reliquary preserves an account in which scholars built the Axiom Engine beneath Drevan to probe beyond existence. It reached an intelligence they called The Absolute, which regarded existence as an error. The account describes the Great Unmaking as a collapse in which cities and people vanished from history, sometimes leaving physical evidence behind.
 
-In the account, the Final Seal used both magical barriers and mechanical seals. The collapse stopped, and settlements rose over the following millennia. The account holds that the Engine still runs beneath The Ruins and that its connection endures. These details belong to the existing tradition and should remain recognizable when revising it.
+In the account, the Final Seal used both magical barriers and mechanical seals. The collapse stopped, and settlements rose over the following millennia. The account holds that the Engine still runs beneath The Ruins and that its connection endures.
 
 ## Deliberate mysteries
 
 - The scholars’ fate, The Absolute’s full purpose, and the reliability of competing explanations for the fall remain open.
 - Reports from deeper chambers describe impossible architecture, working machinery, and voices. The claim that those chambers formed a prison remains testimony.
 - The origin of the Astral Koi, the source of The Driftwater’s glow, and the original purpose of many relics remain undefined.
-- Leave new factions, deities, governments, regions, and historical events for future canon review. Planned features are tracked in the roadmap.
 
-Proposed locations and features stay in the [roadmap](../planning/roadmap.md) until their setting details are approved.
+## Future creative review
+
+The approved direction retains Drevan’s science-fantasy identity and gives exploration in The Ruins room to reveal its history and mysteries. The current lore is the starting point for that work. Creative review may retain, expand, substantially revise, or replace the Axiom Engine, The Absolute, the Great Unmaking, the Final Seal, and details of the wider world.
+
+Treat proposed factions, deities, governments, regions, and historical events as exploratory until approved. Exploratory ideas leave the current account and its deliberate mysteries open.

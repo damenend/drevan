@@ -2,6 +2,8 @@
 
 Use this reference for unresolved gameplay decisions and candidate values. The [gameplay philosophy](gameplay-philosophy.md) owns durable direction, the [roadmap](roadmap.md) tracks milestone scope, and the [gameplay references](../gameplay/README.md) describe implemented rules.
 
+Use playtest findings and creative review to decide which questions are worth pursuing. Questions about unimplemented systems are exploratory.
+
 ## Basic progression
 
 - How should future encounter modes award XP, and does the current per-level cost still fit now that Floor 1 expeditions award XP?
@@ -11,9 +13,8 @@ Use this reference for unresolved gameplay decisions and candidate values. The [
 
 - How should offensive and defensive stats compare at similar investment? Which builds trade enough for their strengths?
 - How much of Speed's value should come from initiative versus attack frequency? Does fighter position affect later turns, and what should change after classes and gear modifiers are tested?
-- Which fights should qualify for drops, contracts, competitive records, or titles? Would opt-in stakes improve duels?
-
-- What observed problem would justify a PvP-only rule? Which rules must stay shared, how should differences be shown, and when should a capped fight count as a draw?
+- Which fights should qualify for drops or potential contracts, records, and titles?
+- When practice PvP is available, which competitive interactions warrant separate rules, how should differences be shown, and when should a capped fight count as a draw? Would opt-in stakes add value in a later competitive mode?
 
 ## Class passives
 
@@ -40,8 +41,9 @@ The [class passive reference](../gameplay/character.md#class-passives) lists the
 
 ## Exploration
 
-- How should deeper floors change difficulty, and how far will players push before returning to the entrance or using the Recall Beacon?
-- What specific achievement permanently unlocks Floor 2, and when would an earned shortcut avoid unnecessary Floor 1 repetition? Which keys and sealed areas should remain expedition-specific bonuses?
+- How many floors would sustain meaningful exploration? Which environments, enemies, bosses, encounter mechanics, and story discoveries would give each floor a distinct identity?
+- How should deeper floors change difficulty and reward different preparations? How far will players push before returning to the entrance or using the Recall Beacon?
+- Should access to deeper floors persist, be earned within an expedition, or combine both? Would shortcuts, temporary keys, or optional sealed areas improve return trips?
 - What rewards make expeditions worth choosing over another training fight? The [current discovery rules](../gameplay/ruins.md#exploration-discoveries) implement the split limits tested in the [historical cache trial](../audits/balance-playtests.md#floor-1-live-cache-trial). Will players restart trips solely to stock potions, and would that change the value of Scavenger drops?
 
 - After enemy and stair markers are reduced, how will players orient themselves and recognize discoveries? Compare narrow-screen and keyboard flows.
@@ -56,7 +58,7 @@ Base equipment has fixed, deliberately designed attributes. Progression tiers an
 - Would bounded per-copy quality add enough value after equipment instances exist? How would it preserve handcrafted identities and avoid procedural affix sprawl?
 - Should category, quality, source, or enhancement level affect salvage yields?
 - Should every salvage grant materials? Should higher-quality pieces guarantee uncommon rewards? Should previews show exact yields and odds?
-- Should salvaging ever be available outside The Forge? How should inventory present stacked gear alongside several modified copies of the same item?
+- If salvaging is introduced, would it benefit from a dedicated Forge? How should inventory present stacked gear alongside several modified copies of the same item?
 
 ## Enchantments
 
