@@ -18,6 +18,8 @@ yarn db:seed
 
 The migrations build the tables. The seed loads the starter catalog and prints `Database seeded!` on success.
 
+Production startup checks that the migrated catalog can supply starter potions, Driftwater catches, and the Recall Beacon. If startup reports missing or invalid items, seed the intended database before restarting. An upgrade still needs the release's migration and catalog refresh steps.
+
 ## Add a column or change a table
 
 1. Edit [src/db/schema.ts](../../src/db/schema.ts). For example, `defense: integer("defense").notNull().default(0)` makes defense required and gives existing users a starting value of zero when the column is added.

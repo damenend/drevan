@@ -8,6 +8,15 @@ During current development, prefer small independently playable features, provis
 
 The [November 30 staging audit](../audits/2026-11-30-solo-staging.md) records release checks and gameplay measurements for the earlier catalog. Keep those observations tied to that candidate. The current mechanics and the next candidate's deployment gates are tracked in the [roadmap](roadmap.md#alpha-deployment-gates).
 
+## Code freeze
+
+A Drevan code freeze pauses gameplay-related commits so the maintainer can deploy a stable build and spend time playing it. It starts when the maintainer calls the freeze and ends when they confirm deployment and the planned manual playtesting are complete.
+
+- **Start.** Record the candidate commit SHA and use it for release verification, deployment, and playtest notes. For the solo alpha, begin manual play after [Gates 1–3](roadmap.md#alpha-deployment-gates) pass.
+- **During the freeze.** Pause gameplay features, balance changes, routine fixes, and gameplay refactors. Focus on deployment, manual play, and documentation. Use the [session journal](#session-journal) to capture defects, friction, and ideas for later review.
+- **Urgent fixes.** Raise security or data integrity issues promptly. If a bug blocks play or access, bring it to the maintainer for a decision. Keep any fix narrow, verify the new candidate, and record the change and the before-and-after SHAs.
+- **Resume.** Review the playtest notes with the maintainer and use the findings to choose the next gameplay work.
+
 ## Extended solo alpha
 
 The extended playtest starts after the selected candidate passes Gates 1–3. Spend about a week casually playing a single fresh character on the private deployment. Keep the same save across desktop and phone sessions. Start with the normal resources and choose activities, gear, supplies, and Attribute Point allocations as they interest you. Try resetting attributes and changing class when it fits your play. Record session length, activity mix, and level reached without setting quotas or target levels.
@@ -30,19 +39,6 @@ The extended playtest starts after the selected candidate passes Gates 1–3. Sp
 ### Accepted limitations
 
 Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels. Players will eventually outgrow The Ruins, and Dominion dummies may become the main higher-level combat activity. Equipment diversity is limited, and equipment, combat, and economy values are provisional. Item names, descriptions, and artwork may be placeholders. World-building is incomplete. Advanced itemization and endgame systems are deferred, as is external player testing.
-
-### Temporary gameplay feature freeze
-
-Begin the freeze when the foundations are complete and the initial candidate is privately deployed. Pause new gameplay features and speculative balance changes during the observation period.
-
-| Finding                                                                          | Response                                                           |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Security vulnerability, data loss or corruption, or game-breaking defect         | Address immediately.                                               |
-| Progression blocker                                                              | Fix if needed to continue.                                         |
-| Accessibility concern                                                            | Record it and address it promptly if it prevents continued access. |
-| Minor defect, UX friction, balance, missing content, new idea, naming or artwork | Record it for review.                                              |
-
-If a fix needs deployment, record the change and the version or SHA before and after. Change as few gameplay variables as possible so observations stay interpretable.
 
 ### Session journal
 
@@ -133,7 +129,9 @@ Use controlled simulations when a numerical question is specific enough to compa
 node --import tsx scripts/playtest-ruins.ts > /tmp/drevan-ruins.csv
 ```
 
-For the current long-term progression check, run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv`. The first section verifies XP checkpoints and carryover under three training policies. The combat section runs 1,000 seeded bouts per allocation, character-level milestone, and representative dummy level. Its net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
+Run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv` for XP checkpoints and carryover under three training policies. Its combat section uses fixed starter gear and Speed, without class bonuses, at every level. It runs 1,000 seeded bouts per allocation plan, character-level milestone, and representative dummy level. Net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
+
+Run `node --import tsx scripts/playtest-staging.ts > /tmp/drevan-staging.csv` to compare builds using the current seeded equipment tiers and class rules. It also models early training sessions with automatic gear purchases and Sanctum recovery. Read the output alongside the assumptions in the [solo staging baseline](../audits/2026-11-30-solo-staging.md#how-the-simulations-ran).
 
 For the historical starter equipment trial, run `node --import tsx scripts/playtest-battle.ts`. Expect 64 data rows, each covering 1,000 fights per combination of dummy level, offensive rating, and Defense. Explicit loadouts keep the trial reproducible after catalog changes.
 

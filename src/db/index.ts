@@ -1,7 +1,11 @@
 import Database from "better-sqlite3";
+import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { getGameDatabasePath } from "../config/database";
+import { fishingSpecies } from "../services/fishing";
+import { RECALL_BEACON } from "../services/ruins-map";
 import { inventory, items, users } from "./schema";
+import { starterSupplies } from "./starter-supplies";
 
 function openGameDatabase() {
   const file = getGameDatabasePath();
@@ -32,6 +36,56 @@ export function verifyGameSchema() {
     throw new Error(
       "Game database schema is unavailable. Run yarn db:migrate against DATABASE_URL.",
       { cause },
+    );
+  }
+}
+
+const requiredCatalogItems = [
+  ...starterSupplies.map(({ name, effect }) => ({
+    name,
+    type: "consumable",
+    effect,
+  })),
+  ...Object.values(fishingSpecies).map((name) => ({
+    name,
+    type: "fish",
+    effect: null,
+  })),
+  { name: RECALL_BEACON, type: "utility", effect: null },
+];
+
+/** Checks that production can grant starter supplies, award fish, and enter The Ruins. */
+export function verifyGameCatalog() {
+  const catalog = db
+    .select({
+      name: items.name,
+      type: items.type,
+      effect: items.effect,
+      value: items.effectValue,
+    })
+    .from(items)
+    .where(
+      inArray(
+        items.name,
+        requiredCatalogItems.map(({ name }) => name),
+      ),
+    )
+    .all();
+  const byName = new Map(catalog.map((item) => [item.name, item]));
+  const unavailable = requiredCatalogItems.filter(({ name, type, effect }) => {
+    const item = byName.get(name);
+    return (
+      !item ||
+      item.type !== type ||
+      item.effect !== effect ||
+      (effect === "heal" && (item.value === null || item.value <= 0)) ||
+      (effect === "revive" && item.value !== 1)
+    );
+  });
+  if (unavailable.length > 0) {
+    const names = unavailable.map(({ name }) => name).join(", ");
+    throw new Error(
+      `Required game catalog items are missing or invalid (${names}). Run yarn db:seed against DATABASE_URL.`,
     );
   }
 }

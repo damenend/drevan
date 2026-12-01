@@ -10,7 +10,11 @@ import {
 } from "../../services/attribute-reset";
 import { classPrimaryStats } from "../../services/character-stats";
 import { classPassives } from "../../services/class-passives";
-import { getProgression } from "../../services/progression";
+import {
+  CLASS_SELECTION_LEVEL,
+  getProgression,
+} from "../../services/progression";
+import { formatNumber } from "../../utils/format-number";
 import { ConclavePage } from "../../views/pages/game/ConclavePage";
 import { renderPage } from "../../views/render";
 
@@ -81,7 +85,7 @@ router.get("/", (req, res) => {
   } else if (req.query.unchanged === "true") {
     message = "You already belong to that class.";
   } else if (req.query.err === "true") {
-    message = "Choose a valid class after reaching level 10.";
+    message = `Choose a valid class after reaching level ${formatNumber(CLASS_SELECTION_LEVEL)}.`;
   }
 
   return renderPage(res, {
@@ -123,7 +127,9 @@ router.post("/", (req, res) => {
         .where(eq(users.id, id))
         .get();
 
-      if (!player || getProgression(player.exp).level < 10) return "error";
+      if (!player || getProgression(player.exp).level < CLASS_SELECTION_LEVEL) {
+        return "error";
+      }
       if (player.characterClass === characterClass) return "unchanged";
 
       const update = tx

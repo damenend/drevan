@@ -1,7 +1,8 @@
 import { Router, type Request } from "express";
 import { db } from "../db";
 import { inventory, items, users } from "../db/schema";
-import { eq, sql } from "drizzle-orm";
+import { starterSupplies } from "../db/starter-supplies";
+import { eq, inArray, sql } from "drizzle-orm";
 import argon2 from "argon2";
 import { renderError } from "../middleware/errors";
 import { AuthPage, type AuthPageProps } from "../views/pages/auth/AuthPage";
@@ -58,7 +59,11 @@ router.post("/login", async (req, res) => {
   }
 
   const user = db
-    .select()
+    .select({
+      id: users.id,
+      passwordHash: users.passwordHash,
+      ruinsTile: users.ruinsTile,
+    })
     .from(users)
     .where(eq(users.email, email.trim().toLowerCase()))
     .get();
@@ -145,17 +150,22 @@ router.post("/signup", async (req, res) => {
   // Save the account and its starter supplies together.
   const signup = db.transaction(
     (tx) => {
-      const lesserPotion = tx
-        .select({ id: items.id })
+      const catalog = tx
+        .select({ id: items.id, name: items.name })
         .from(items)
-        .where(eq(items.name, "Lesser Potion"))
-        .get();
-      const revivalPotion = tx
-        .select({ id: items.id })
-        .from(items)
-        .where(eq(items.name, "Revival Potion"))
-        .get();
-      if (!lesserPotion || !revivalPotion) {
+        .where(
+          inArray(
+            items.name,
+            starterSupplies.map(({ name }) => name),
+          ),
+        )
+        .all();
+      const itemIds = new Map(catalog.map(({ name, id }) => [name, id]));
+      const supplies = starterSupplies.flatMap(({ name, quantity }) => {
+        const itemId = itemIds.get(name);
+        return itemId === undefined ? [] : [{ itemId, quantity }];
+      });
+      if (supplies.length !== starterSupplies.length) {
         return { status: "catalog-unavailable" } as const;
       }
 
@@ -173,10 +183,7 @@ router.post("/signup", async (req, res) => {
       if (!player) return { status: "conflict" } as const;
 
       tx.insert(inventory)
-        .values([
-          { userId: player.id, itemId: lesserPotion.id, quantity: 3 },
-          { userId: player.id, itemId: revivalPotion.id, quantity: 1 },
-        ])
+        .values(supplies.map((item) => ({ ...item, userId: player.id })))
         .run();
       return { status: "created", id: player.id } as const;
     },

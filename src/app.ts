@@ -4,7 +4,7 @@ import session from "express-session";
 import { describeBuild } from "./config/build-identity";
 import { getRuntimeConfig } from "./config/runtime";
 import { SqliteSessionStore, SESSION_MAX_AGE } from "./db/session-store";
-import { verifyGameSchema } from "./db";
+import { verifyGameCatalog, verifyGameSchema } from "./db";
 import { loadUser } from "./middleware/auth";
 import { requireSameOrigin } from "./middleware/request-origin";
 import { handleError, handleNotFound } from "./middleware/errors";
@@ -20,6 +20,7 @@ if (config.production) {
     (address: string, hop: number) => hop === 0 && address === config.host,
   );
   verifyGameSchema();
+  verifyGameCatalog();
 }
 
 function openSessionStore() {

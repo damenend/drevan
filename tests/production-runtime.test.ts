@@ -149,11 +149,27 @@ test("production binds to loopback and preserves an isolated character and sessi
 
   const unmigrated = path.join(directory, "unmigrated.sqlite");
   new Database(unmigrated).close();
+  const unseeded = path.join(directory, "unseeded.sqlite");
+  const emptyCatalog = new Database(unseeded);
+  try {
+    migrate(drizzle(emptyCatalog), {
+      migrationsFolder: path.join(root, "drizzle"),
+    });
+    emptyCatalog
+      .prepare("INSERT INTO items (name, description, type) VALUES (?, ?, ?)")
+      .run("Murkfin", "Fixture with the wrong item type", "material");
+  } finally {
+    emptyCatalog.close();
+  }
   for (const [overrides, message] of [
     [{ SESSION_SECRET: " " }, /Set SESSION_SECRET/],
     [{ NODE_ENV: "prod" }, /NODE_ENV must be/],
     [{ SESSION_DB_PATH: "" }, /Set SESSION_DB_PATH to an absolute path/],
     [{ DATABASE_URL: unmigrated }, /Run yarn db:migrate against DATABASE_URL/],
+    [
+      { DATABASE_URL: unseeded },
+      /missing or invalid \(.*Murkfin.*\).*Run yarn db:seed against DATABASE_URL/,
+    ],
     [{ HOST: "0.0.0.0" }, /HOST must be a loopback address/],
     [{ PORT: "0" }, /PORT must be a whole number/],
     [

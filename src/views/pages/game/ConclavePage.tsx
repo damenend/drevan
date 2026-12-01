@@ -2,6 +2,7 @@ import type { CharacterClass } from "../../../db/schema";
 import { formatCharacterClass } from "../../../presentation/characters";
 import type { getAttributeReset } from "../../../services/attribute-reset";
 import type { ClassPassive } from "../../../services/class-passives";
+import { CLASS_SELECTION_LEVEL } from "../../../services/progression";
 import { formatNumber } from "../../../utils/format-number";
 import { LocationImage } from "../../components/LocationImage";
 
@@ -153,8 +154,11 @@ export function ConclavePage({
           {message}
         </p>
       )}
-      {level < 10 ? (
-        <p>Class selection opens at level 10. Return after earning more XP.</p>
+      {level < CLASS_SELECTION_LEVEL ? (
+        <p>
+          Class selection opens at level {formatNumber(CLASS_SELECTION_LEVEL)}.
+          Return after earning more XP.
+        </p>
       ) : (
         <>
           {characterClass === "unaligned" ? (
