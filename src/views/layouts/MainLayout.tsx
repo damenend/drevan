@@ -13,7 +13,8 @@ export type PageScript =
   | "/js/store.js"
   | "/js/signup.js"
   | "/js/driftwater.js"
-  | "/js/conclave.js";
+  | "/js/conclave.js"
+  | "/js/quarters.js";
 
 function Navigation({
   player,

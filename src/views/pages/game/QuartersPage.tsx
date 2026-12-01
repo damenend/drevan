@@ -21,7 +21,7 @@ import { ItemFigure } from "../../components/ItemFigure";
 import { ItemTable } from "../../components/ItemTable";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
-import { StatAllocation } from "../../components/StatAllocation";
+import { AttributeAllocationForm } from "./AttributeAllocationForm";
 
 type CatalogItem = ReturnType<typeof getPlayerInventory>[number];
 type InventoryItem = CatalogItem & {
@@ -297,7 +297,7 @@ export function QuartersPage({
                 point. Speed affects initiative and attack frequency. Fortitude
                 adds 3 max HP per point.
               </p>
-              <StatAllocation
+              <AttributeAllocationForm
                 points={progression.unspentPoints}
                 options={statAllocations}
               />

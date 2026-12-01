@@ -291,18 +291,42 @@ try {
   await scan("sale-result");
   assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
 
-  // Stage a wounded level-two player in the disposable database.
-  applicationDatabase.exec("UPDATE users SET hp = 1, exp = 60");
+  // Stage a wounded level-four player with three unspent points.
+  applicationDatabase.exec("UPDATE users SET hp = 1, exp = 480");
   await scan("critical-health", "/game");
   assert.match(
     await page.locator("#quarters-hp-value").innerText(),
     /Critical/,
   );
+  const saveAllocation = page.getByRole("button", { name: "Save allocation" });
+  const strength = page.getByRole("spinbutton", {
+    name: "Strength",
+    exact: true,
+  });
+  const agility = page.getByRole("spinbutton", {
+    name: "Agility",
+    exact: true,
+  });
+  assert.equal(await saveAllocation.isDisabled(), true);
+  await strength.fill("2");
+  await page.getByText("1 Attribute Point left", { exact: true }).waitFor();
+  await agility.fill("2");
   await page
-    .getByRole("button", { name: /allocate one Attribute Point.*$/ })
-    .first()
-    .click();
-  await page.getByText(/Attribute Point allocated/).waitFor();
+    .getByText("1 Attribute Point over budget", { exact: true })
+    .waitFor();
+  assert.equal(await saveAllocation.isDisabled(), true);
+  await agility.fill("1");
+  await page.getByText("0 Attribute Points left", { exact: true }).waitFor();
+  assert.equal(await saveAllocation.isEnabled(), true);
+  await saveAllocation.focus();
+  await page.keyboard.press("Enter");
+  await page
+    .getByText("3 Attribute Points allocated.", { exact: true })
+    .waitFor();
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "3 Attribute Points allocated.",
+  );
   await page.getByRole("button", { name: "Use Lesser Potion" }).click();
   await page.getByText(/restored.*HP/i).waitFor();
   await page.goto(base + "/game/hospital");
@@ -839,6 +863,18 @@ try {
   await nativeConfirmReset.check();
   await nativeReset.click();
   await nativePage.getByText(/^Attributes reset\./).waitFor();
+
+  await nativePage.goto(base + "/game");
+  await nativePage
+    .getByRole("spinbutton", { name: "Strength", exact: true })
+    .fill("1");
+  await nativePage
+    .getByRole("spinbutton", { name: "Intellect", exact: true })
+    .fill("1");
+  await nativePage.getByRole("button", { name: "Save allocation" }).click();
+  await nativePage
+    .getByText("2 Attribute Points allocated.", { exact: true })
+    .waitFor();
 
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();

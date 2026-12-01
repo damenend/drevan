@@ -469,6 +469,79 @@ test("offensive attributes and Speed each spend exactly one point", async () => 
   assert.match(home.html, /0 unspent Attribute Points/);
 });
 
+test("Quarters saves a whole allocation against the current budget", async () => {
+  sqlite.exec("UPDATE users SET exp = 6300, hp = 11");
+  const readAllocations = () =>
+    sqlite
+      .prepare(
+        `
+      SELECT strength_points, agility_points, intellect_points, fortitude_points, speed_points, hp
+      FROM users
+    `,
+      )
+      .get();
+  const before = readAllocations();
+  const feedback = (response: Awaited<ReturnType<typeof post>>) => {
+    assert.equal(response.status, 303);
+    const location = response.headers.get("location");
+    assert.ok(location);
+    const url = new URL(location, baseUrl);
+    assert.equal(url.pathname, "/game");
+    return url.searchParams.get("message");
+  };
+
+  for (const allocations of [
+    { strength: 5, fortitude: 5 },
+    { strength: 1, fortitude: -1 },
+    { strength: 1, fortitude: 0.5 },
+    { strength: 1, fortitude: ["1", "2"] },
+    { strength: 1, defense: 1 },
+    { strength: "", fortitude: 0 },
+  ]) {
+    const response = await post("/game/progression", { allocations });
+    assert.equal(response.status, 303);
+    assert.deepEqual(readAllocations(), before);
+  }
+
+  sqlite.prepare("UPDATE users SET strength = ?").run(Number.MAX_SAFE_INTEGER);
+  const tooLarge = await post("/game/progression", {
+    allocations: { agility: 1, strength: 1 },
+  });
+  assert.equal(
+    feedback(tooLarge),
+    "That allocation would exceed a stat limit.",
+  );
+  assert.deepEqual(readAllocations(), before);
+  sqlite.exec("UPDATE users SET strength = 5");
+
+  const form = new URLSearchParams({
+    "allocations[strength]": "2",
+    "allocations[agility]": "1",
+    "allocations[intellect]": "1",
+    "allocations[fortitude]": "2",
+    "allocations[speed]": "2",
+  });
+  const results = await Promise.all([
+    post("/game/progression", form),
+    post("/game/progression", form),
+  ]);
+  assert.deepEqual(results.map(feedback).sort(), [
+    "8 Attribute Points allocated.",
+    "You have only 1 unspent Attribute Point.",
+  ]);
+  assert.deepEqual(readAllocations(), {
+    strength_points: 2,
+    agility_points: 1,
+    intellect_points: 1,
+    fortitude_points: 2,
+    speed_points: 2,
+    hp: 11,
+  });
+  const home = await request("/game", { headers: { cookie } });
+  assert.match(home.html, /1 unspent Attribute Point/);
+  assert.match(home.html, /max="31" value="11"/);
+});
+
 test("only offensive attributes and the selected class contribute to Attack Power", () => {
   for (const [strength, agility, intellect, fortitude] of [
     [5, 5, 0, 5],
@@ -587,11 +660,11 @@ test("The Conclave validates level and permits class changes", async () => {
   assert.doesNotMatch(meleeQuarters.html, /Level 10 · Melee/);
   assert.match(
     meleeQuarters.html,
-    />\+1 Strength \(\+3 Attack Power\)<\/button>/,
+    /id="allocate-strength-bonus"[^>]*>\+3 Attack Power per point<\/small>/,
   );
   assert.match(
     meleeQuarters.html,
-    />\+1 Agility \(\+1 Attack Power\)<\/button>/,
+    /id="allocate-agility-bonus"[^>]*>\+1 Attack Power per point<\/small>/,
   );
 
   const unchanged = await post("/game/conclave", {
@@ -615,11 +688,11 @@ test("The Conclave validates level and permits class changes", async () => {
   assert.match(casterQuarters.html, /Level 10 · Arcanist/);
   assert.match(
     casterQuarters.html,
-    />\+1 Intellect \(\+3 Attack Power\)<\/button>/,
+    /id="allocate-intellect-bonus"[^>]*>\+3 Attack Power per point<\/small>/,
   );
   assert.match(
     casterQuarters.html,
-    />\+1 Strength \(\+1 Attack Power\)<\/button>/,
+    /id="allocate-strength-bonus"[^>]*>\+1 Attack Power per point<\/small>/,
   );
   const allocated = await post("/game/progression", { stat: "intellect" });
   assert.match(
@@ -2697,6 +2770,14 @@ test("Ruins use normal healing and attribute allocation without moving", async (
   );
   assert.match(before.html, /max="25" value="20"/);
   assert.match(before.html, /Unspent Attribute Points<\/dt>\s*<dd>1<\/dd>/);
+  const bulk = await post("/game/progression", {
+    allocations: { fortitude: 1 },
+  });
+  assert.match(
+    bulk.headers.get("location") ?? "",
+    /^\/game\/ruins\?message=Leave/,
+  );
+  assert.equal(ruinsState().fortitude_points, 0);
   assert.match(
     (await post("/game/progression", { stat: "fortitude" })).headers.get(
       "location",

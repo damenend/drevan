@@ -40,7 +40,7 @@ The Conclave previews each passive before selection. The Registry profile shows 
 
 Level-up costs follow `15 × (current level) × (current level + 3)` XP through level 100. The early costs remain 60 XP for level 2, 150 for level 3, and 270 for level 4. Level 10 begins at 6,300 lifetime XP, level 50 at 661,500, and level 100 at 5,148,000. Excess XP carries forward. Lifetime XP remains visible and continues accumulating at the cap. The [level XP reference](leveling-reference.md) lists every incremental cost and lifetime threshold.
 
-Each level-up grants one Attribute Point, up to 99. In The Quarters or The Ruins, allocate points to Strength, Agility, Intellect, Fortitude, or Speed at +1 each. Speed is a separately allocatable combat stat. Allocations are saved separately from base values. Raising maximum HP by allocating Fortitude preserves current HP. [Progression rules](../../src/services/progression.ts) · [Progression tests](../../tests/progression.test.ts)
+Each level-up grants one Attribute Point, up to 99. Allocate points to Strength, Agility, Intellect, Fortitude, or Speed at +1 each. In The Quarters, enter amounts for any of these stats and save them together. The form shows how many points are left as you type. Unspent points remain available for later. In The Ruins, allocate one point at a time. Speed is a separately allocatable combat stat. Allocations are saved separately from base values. Raising maximum HP by allocating Fortitude preserves current HP. [Progression rules](../../src/services/progression.ts) · [Progression tests](../../tests/progression.test.ts)
 
 ## Reset attributes
 

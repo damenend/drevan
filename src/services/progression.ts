@@ -12,27 +12,29 @@ const levelXpCosts = Array.from(
 );
 
 export const statAllocations = {
-  strength: { label: "+1 Strength (+1 Attack Power)" },
-  agility: { label: "+1 Agility (+1 Attack Power)" },
-  intellect: { label: "+1 Intellect (+1 Attack Power)" },
-  speed: { label: "+1 Speed" },
-  fortitude: { label: `+1 Fortitude (+${HP_PER_FORTITUDE} max HP)` },
+  strength: { name: "Strength", bonus: "+1 Attack Power" },
+  agility: { name: "Agility", bonus: "+1 Attack Power" },
+  intellect: { name: "Intellect", bonus: "+1 Attack Power" },
+  speed: { name: "Speed", bonus: null },
+  fortitude: { name: "Fortitude", bonus: `+${HP_PER_FORTITUDE} max HP` },
 } as const;
 
-type AllocationStat = keyof typeof statAllocations;
+export type AllocationStat = keyof typeof statAllocations;
 
 /** Labels allocation choices with the Attack Power granted by the player's class. */
 export function getStatAllocations(characterClass: CharacterClass) {
   const primaryStat = classPrimaryStats[characterClass];
 
   return Object.fromEntries(
-    Object.entries(statAllocations).map(([stat, option]) => [
-      stat,
-      stat === primaryStat
-        ? { label: option.label.replace("+1 Attack Power", "+3 Attack Power") }
-        : option,
-    ]),
-  ) as Record<AllocationStat, { label: string }>;
+    Object.entries(statAllocations).map(([stat, option]) => {
+      const bonus = stat === primaryStat ? "+3 Attack Power" : option.bonus;
+      const label = `+1 ${option.name}${bonus ? ` (${bonus})` : ""}`;
+      return [stat, { name: option.name, bonus, label }];
+    }),
+  ) as Record<
+    AllocationStat,
+    { name: string; bonus: string | null; label: string }
+  >;
 }
 
 export function isAllocationStat(value: unknown): value is AllocationStat {
