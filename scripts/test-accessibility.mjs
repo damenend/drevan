@@ -241,7 +241,7 @@ try {
   await swordQuantity.fill("10");
   assert.equal(
     await page
-      .getByRole("button", { name: "Purchase for 1,005 gold" })
+      .getByRole("button", { name: "Purchase for 205 gold" })
       .isDisabled(),
     true,
   );
@@ -249,7 +249,7 @@ try {
     .getByText("You do not have enough gold.", { exact: true })
     .waitFor();
   await swordQuantity.fill("1");
-  await page.getByRole("button", { name: "Purchase for 105 gold" }).click();
+  await page.getByRole("button", { name: "Purchase for 25 gold" }).click();
   await page.waitForURL("**/game/store?purchased=1");
   await scan("purchase-result");
   assert.equal(await page.locator(":focus").innerText(), "Purchase complete.");

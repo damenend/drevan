@@ -80,7 +80,7 @@ before(async () => {
     insertMaterial.run(
       firstMaterialId + index,
       item.name,
-      item.description,
+      "Test material",
       item.sellPrice,
     );
   }
@@ -92,7 +92,7 @@ before(async () => {
   for (const item of ruinsEquipment) {
     insertEquipment.run(
       item.name,
-      item.description,
+      "Test equipment",
       item.type,
       item.effect,
       item.effectValue,
@@ -1246,7 +1246,7 @@ test("The Quarters filters materials and Emporium sells them at the direct catal
   );
   assert.match(bag.html, /material-placeholder\.webp/);
   assert.match(bag.html, /Metal Scraps/);
-  assert.match(bag.html, /Twisted remnants of machinery/);
+  assert.match(bag.html, /Test material/);
   assert.match(bag.html, /Sells for 2 gold each/);
   assert.match(bag.html, /quarters-quantity">\s*3\s*</);
   assert.doesNotMatch(bag.html, /Lesser Potion|action="\/game\/inventory\//);
@@ -3071,6 +3071,35 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
   );
   assert.deepEqual(sqlite.prepare("SELECT * FROM users").get(), savedPlayer);
   assert.deepEqual(ownedItems(), savedInventory);
+  assert.deepEqual(
+    sqlite
+      .prepare("SELECT DISTINCT type, description FROM items ORDER BY type")
+      .all(),
+    [
+      { type: "armor", description: "A standard Emporium armor set." },
+      { type: "consumable", description: "A standard potion." },
+      { type: "fish", description: "A fish from The Driftwater." },
+      { type: "material", description: "A material from The Ruins." },
+      {
+        type: "utility",
+        description: "A reusable tool for returning from The Ruins.",
+      },
+      { type: "weapon", description: "A standard Emporium sword." },
+    ],
+  );
+  for (const type of ["weapon", "armor"]) {
+    assert.deepEqual(
+      sqlite
+        .prepare(
+          "SELECT price, sell_price FROM items WHERE type = ? AND level IN (1, 2) ORDER BY level",
+        )
+        .all(type),
+      [
+        { price: 20, sell_price: 10 },
+        { price: 30, sell_price: 15 },
+      ],
+    );
+  }
   sqlite.exec(
     "UPDATE users SET equipped_weapon_id = NULL; DELETE FROM inventory",
   );
@@ -3130,8 +3159,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       effect: "revive",
       effect_value: 1,
       price: 25,
-      description:
-        "A potent alchemical remedy that restores life, though it does little for the wounds that ended it.",
+      description: "A standard potion.",
       image: "/images/potion.webp",
     },
   );
@@ -3144,7 +3172,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
     assert.deepEqual(
       sqlite
         .prepare(
-          "SELECT type, effect, effect_value, price, sell_price, description, image, level FROM items WHERE id = ?",
+          "SELECT type, effect, effect_value, price, sell_price, image, level FROM items WHERE id = ?",
         )
         .get(id),
       {
@@ -3153,7 +3181,6 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
         effect_value: item.effectValue,
         price: item.price,
         sell_price: item.sellPrice,
-        description: item.description,
         level: item.level,
         image:
           item.type === "weapon"
@@ -3404,6 +3431,7 @@ test("fish caught at The Driftwater reach inventory and can be sold exactly once
 });
 
 test("concurrent purchases can only spend the same gold once", async () => {
+  sqlite.exec("UPDATE users SET gold = (SELECT price FROM items WHERE id = 2)");
   const responses = await Promise.all(
     Array.from({ length: 2 }, () =>
       post("/game/store", { items: { "item-2": 1 } }),
