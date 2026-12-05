@@ -220,13 +220,14 @@ try {
     1,
   );
   await page.goto(base + "/game/store");
-  const buy = page.getByRole("region", { name: "Items for purchase" });
-  await buy.focus();
-  await page.keyboard.press("ArrowRight");
-  await page.waitForFunction(
-    () =>
-      document.querySelector("[data-scroll-label='Items for purchase']")
-        .scrollLeft > 0,
+  const buy = page.getByRole("table", { name: "Buy items" });
+  const potionRow = buy.getByRole("row").filter({
+    has: page.getByRole("rowheader", { name: "Lesser Potion", exact: true }),
+  });
+  await potionRow.getByText("Quantity", { exact: true }).waitFor();
+  assert.equal(
+    await buy.evaluate((table) => table.parentElement.scrollWidth),
+    await buy.evaluate((table) => table.parentElement.clientWidth),
   );
   assert.equal(
     await page
@@ -234,7 +235,7 @@ try {
       .isDisabled(),
     true,
   );
-  await page.getByLabel("Quantity of Lesser Potion").fill("1");
+  await potionRow.getByLabel("Quantity of Lesser Potion").fill("1");
   const swordQuantity = page.getByLabel("Quantity of Sword +1", {
     exact: true,
   });

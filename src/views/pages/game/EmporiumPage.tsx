@@ -43,45 +43,39 @@ function CartQuantity({
   );
 }
 
-function PurchaseRow({
-  item,
-}: {
-  item: EmporiumStock["purchaseItems"][number];
-}) {
+function purchaseRow(item: EmporiumStock["purchaseItems"][number]) {
   const { id, name, description, effect, effectValue, price, level } = item;
-  return (
-    <tr>
-      <th scope="row">
-        <ItemFigure item={item} />
-      </th>
-      <td>{description}</td>
-      <td>{getItemEffectLabel(effect)}</td>
-      <td>{effectValue === null ? "—" : formatNumber(effectValue)}</td>
-      <td>{level === null ? "—" : formatNumber(level)}</td>
-      <td>{formatNumber(price)} gold</td>
-      <td>
+  return {
+    id,
+    item: <ItemFigure item={item} />,
+    values: {
+      Description: description,
+      Effect: getItemEffectLabel(effect),
+      Value: effectValue === null ? "—" : formatNumber(effectValue),
+      Level: level === null ? "—" : formatNumber(level),
+      Price: `${formatNumber(price)} gold`,
+      Quantity: (
         <CartQuantity
           fieldId={`item-${id}`}
           itemId={id}
           label={`Quantity of ${name}`}
           price={price}
         />
-      </td>
-    </tr>
-  );
+      ),
+    },
+  };
 }
 
-function SaleRow({ item }: { item: EmporiumStock["sellableItems"][number] }) {
+function saleRow(item: EmporiumStock["sellableItems"][number]) {
   const { id, name, available, sellPrice } = item;
-  return (
-    <tr>
-      <th scope="row">
-        <ItemFigure item={item} />
-      </th>
-      <td>{formatNumber(available)}</td>
-      <td>{formatNumber(sellPrice)}</td>
-      <td>
-        {available === 0 ? (
+  return {
+    id,
+    item: <ItemFigure item={item} />,
+    values: {
+      Available: formatNumber(available),
+      Value: formatNumber(sellPrice),
+      "Sell quantity":
+        available === 0 ? (
           <a href="/game#equipped">Unequip in The Quarters</a>
         ) : (
           <CartQuantity
@@ -91,10 +85,9 @@ function SaleRow({ item }: { item: EmporiumStock["sellableItems"][number] }) {
             price={sellPrice}
             max={available}
           />
-        )}
-      </td>
-    </tr>
-  );
+        ),
+    },
+  };
 }
 
 function PurchaseForm({
@@ -122,6 +115,7 @@ function PurchaseForm({
       <ItemTable
         scrollLabel="Items for purchase"
         headingId="buy-heading"
+        tableClass="item-table--wide"
         columns={[
           "Item",
           "Description",
@@ -131,11 +125,8 @@ function PurchaseForm({
           "Price",
           "Quantity",
         ]}
-      >
-        {items.map((item) => (
-          <PurchaseRow key={item.id} item={item} />
-        ))}
-      </ItemTable>
+        rows={items.map(purchaseRow)}
+      />
       {/* oxlint-disable jsx-a11y/prefer-tag-over-role -- Announce cart errors in a status region. */}
       <p
         id="purchase-message"
@@ -200,11 +191,8 @@ function SaleSection({
             scrollLabel="Items for sale"
             headingId="sell-heading"
             columns={["Item", "Available", "Value", "Sell quantity"]}
-          >
-            {sellableItems.map((item) => (
-              <SaleRow key={item.id} item={item} />
-            ))}
-          </ItemTable>
+            rows={sellableItems.map(saleRow)}
+          />
           {hasSellableCopies && (
             <>
               <p data-cart-summary="" hidden>
