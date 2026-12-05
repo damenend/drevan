@@ -1,10 +1,11 @@
 import { Router, type Request } from "express";
+import { rateLimit } from "express-rate-limit";
 import { db } from "../db";
 import { inventory, items, users } from "../db/schema";
 import { starterSupplies } from "../db/starter-supplies";
 import { eq, inArray, sql } from "drizzle-orm";
 import argon2 from "argon2";
-import { renderError } from "../middleware/errors";
+import { handleRateLimit, renderError } from "../middleware/errors";
 import { AuthPage, type AuthPageProps } from "../views/pages/auth/AuthPage";
 import type { SignupErrorField } from "../views/pages/auth/SignupForm";
 import { renderPage, type PageResponse } from "../views/render";
@@ -37,8 +38,16 @@ export function renderAuthPage(res: PageResponse, props: AuthPageProps) {
   });
 }
 
-// Login
-router.post("/login", async (req, res) => {
+// Count attempts before looking up the account or verifying the password.
+const limitLogin = rateLimit({
+  windowMs: 5 * 60_000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  handler: handleRateLimit,
+});
+
+router.post("/login", limitLogin, async (req, res) => {
   const { email, password } = req.body ?? {};
 
   /** Restores the submitted email so the player can correct their credentials. */

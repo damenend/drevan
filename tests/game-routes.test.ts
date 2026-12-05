@@ -333,6 +333,35 @@ test("an incorrect password does not create an authenticated session", async () 
   assert.equal(login.headers.get("set-cookie"), null);
 });
 
+test("account forms reject cross-origin requests before changing session or account state", async () => {
+  const accountCount = sqlite.prepare("SELECT count(*) FROM users").pluck();
+  const before = accountCount.get();
+  const signup = {
+    ...account,
+    name: "Another Adventurer",
+    email: "another@example.test",
+  };
+  for (const [route, body, session] of [
+    ["/login", account, ""],
+    ["/signup", signup, ""],
+    ["/logout", {}, cookie],
+  ] as const) {
+    const response = await request(route, {
+      method: "POST",
+      headers: {
+        cookie: session,
+        origin: "https://other.example.test",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    assert.equal(response.status, 403, route);
+    assert.equal(response.headers.get("set-cookie"), null, route);
+  }
+  assert.equal(accountCount.get(), before);
+  assert.equal((await request("/game", { headers: { cookie } })).status, 200);
+});
+
 test("signup rolls back the account when starter supplies cannot be saved", async (t) => {
   const email = "failed-signup@example.test";
   t.mock.method(console, "error", () => {});
