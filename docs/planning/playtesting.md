@@ -8,6 +8,20 @@ During current development, prefer small independently playable features, provis
 
 The [November 30 staging audit](../audits/2026-11-30-solo-staging.md) records release checks and gameplay measurements for the earlier catalog. Keep those observations tied to that candidate. The current mechanics and the next candidate's deployment gates are tracked in the [roadmap](roadmap.md#alpha-deployment-gates).
 
+## First alpha playtest findings
+
+The first manual alpha playtest took one character from level 1 to level 10 on a mobile device. These observations describe a single run. Use them to choose what to test next and collect more evidence before tuning rewards or prices.
+
+| Area              | Observation                                                                                                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Early progression | Levels 1–10 felt repetitive because few new systems opened. Time to level 10 did not itself stand out as excessive. Class selection felt late because the player wanted customization and more build decisions.               |
+| Dominion          | Harder dummies caused more damage for rewards that felt insufficient. Play often repeated several fights followed by Sanctum healing. Training became less attractive after trying expeditions.                               |
+| The Ruins         | Exploring, navigating, fighting, discovering rewards, and managing supplies made expeditions the most engaging activity. Repeating the same Floor 1 route remained more efficient than harder dummies on the way to level 10. |
+| The Driftwater    | The daily allowance ran out quickly. Fishing felt promising, with too little variation, choice, or character progression to sustain interest.                                                                                 |
+| Economy           | The character had about 6,000 gold at level 10. Healing, potions, and equipment were the main expenses, with few desirable investments or consequential purchases.                                                            |
+
+The [roadmap](roadmap.md#development-sequence) records the resulting priorities. A completed mobile run alone leaves deployment gates, extended desktop and mobile coverage, and first-time Floor 1 verification to their respective records.
+
 ## Code freeze
 
 A Drevan code freeze pauses gameplay-related commits so the maintainer can deploy a stable build and spend time playing it. It starts when the maintainer calls the freeze and ends when they confirm deployment and the planned manual playtesting are complete.
@@ -27,7 +41,7 @@ The extended playtest starts after the selected candidate passes Gates 1–3. Sp
 
 | Area                  | What to notice during ordinary play                                                                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Character progression | Early level-up pace and feedback, spending or banking points, the meaning of level 10, useful upgrade goals, and when progress starts to feel slow.                                                                                                    |
+| Character progression | When build choices first appear, readiness to choose a class, spending or banking points, useful later milestones and upgrades, and where play starts to feel repetitive.                                                                              |
 | Combat and builds     | Attack Power, Speed, Defense, Fortitude, preferred and other attributes, class identity and passive visibility, fight length, log readability, and whether wins and defeats make sense.                                                                |
 | Equipment and economy | Whether upgrades are noticeable and worth saving for, tier skipping, gold income and spending, potions and recovery decisions, and whether fishing feels like a choice or a chore.                                                                     |
 | Activity loop         | How naturally The Quarters, Dominion, Curious Emporium, Sanctum, The Driftwater, The Ruins, and The Conclave connect challenge, reward, recovery, and preparation. Notice tension, uncertainty, retreat, and whether rewards prompt another objective. |
@@ -38,7 +52,7 @@ The extended playtest starts after the selected candidate passes Gates 1–3. Sp
 
 ### Accepted limitations
 
-Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels. Players will eventually outgrow The Ruins, and Dominion dummies may become the main higher-level combat activity. Equipment diversity is limited, and equipment, combat, and economy values are provisional. Item names, descriptions, and artwork may be placeholders. World-building is incomplete. Advanced itemization and endgame systems are deferred, as is external player testing.
+Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels. Higher-level training dummies are available while playable expeditions currently end at Floor 1. Equipment diversity is limited, and equipment, combat, and economy values are provisional. Item names, descriptions, and artwork may be placeholders. World-building is incomplete. Advanced itemization and endgame systems are deferred, as is external player testing.
 
 ### Session journal
 
@@ -149,20 +163,26 @@ Start with a fresh account and play for 10 minutes
 without Admin changes. Record character level, XP toward the next level,
 stat choices, dummy levels, wins, defeats, gear purchases, and gold after
 healing. Note when a harder dummy feels worth trying and when repeating the
-same fight starts to feel slow. Use those observations to decide whether to
-test a different XP curve or a less aggressive path to harder dummies.
+same fight starts to feel slow. Use those observations to identify where new
+choices or better incentives could improve progression.
+
+## Activity reward comparisons
+
+Compare timed training, fishing, and expedition sessions with comparable characters, gear, and starting supplies. Include a familiar low-risk route and a harder option where available. Record XP and net gold per time spent, including travel, recovery, and preparation. Record HP lost, healing and consumable costs, gear requirements, defeats or retreat, and item rewards. Keep retained loot visible separately from sale proceeds and account for supplies gained and used. This lets a useful drop or a better-equipped build explain a difference in how a route pays off.
+
+Use small deterministic calculations from current rewards and costs to explain specific observations, then verify them in actual play. Ask whether the harder option gives players a reason to prepare and take a risk, and whether each activity still serves its purpose.
 
 ## Recurring session checks
 
 Apply these checks to the systems available in the build under review. Future activities, equipment options, and modes are examples of what to evaluate if they are introduced.
 
-- **Early progression.** Repeat the starter-supplies playtest with the current Attack Power formula. Measure time and wins to the first few levels and to level 10, when players move up in dummy difficulty, how often they spend or save points, and how much they spend on healing.
+- **Early progression.** Use fresh characters with normal starter supplies. Track when players try a new activity, spend points, and change target difficulty. Test whether earlier class selection is understandable and creates useful build choices before considering XP curve changes.
 - **Long-term progression.** Continue one primary manual-playtest character toward level 100. At regular level milestones, record lifetime XP, time played, activity mix, attributes, gear, supplies, gold, deaths, and which opponents still offer meaningful decisions. Keep the save between releases so pacing and accumulated inventory are experienced instead of reconstructed through Admin.
 - **Ruins expeditions.** Track enemy difficulty, survival, retreat and defeat rates, and net gold after Sanctum healing. Record how often the Scavenger drop supplies usable healing. Measure how quickly materials and equipment accumulate, and record proceeds from sellback separately from encounter gold.
 - **Economy.** Compare short, realistic sessions across training, fishing, contracts, exploration, equipment and material sales, and salvage. Account for Sanctum healing, gear purchases, and future crafting costs. Compare recipe costs with reagent sale values and gathering time. Keep rare ingredients tied primarily to gameplay if shops eventually stock basics.
 - **Starter economy playtest.** Run separate 10-minute fishing and training sessions with fresh characters and the same starting gear. Record actions completed, gold earned, Sanctum costs, starter potions used, and gold kept after healing. Note how long it takes to earn 20 additional gold, the price of one starter gear piece. Characters start with 125 gold, three Lesser Potions, and one Revival Potion, so track earned gold separately. If a session ends before the player earns 20 gold, record their progress and ask whether either activity felt required to afford upgrades. Use a separate Ruins session to measure the value of equipment and material sales.
 - **Activity roles.** Check whether training, fishing, and exploration each give players a reason to choose them. If contracts, salvage, or The Forge are introduced, check how their objectives and rewards fit those activities. Compare average salvage resale with equipment buyback value if salvage becomes available.
-- **Combat builds.** When play raises a specific question, compare builds with similar investment in training and expeditions. Include Speed and initiative, Defense, critical hits, and max HP where they matter. Evaluate competitive matchups separately once practice PvP is available.
+- **Combat builds.** When play raises a specific question, compare builds with similar investment in training and expeditions. Include Speed and initiative, Defense, critical hits, and max HP where they matter. Evaluate PvP matchups separately once asynchronous combat is available.
 - **PvE rewards.** Compare starter and better-prepared builds against ordinary and specialized foes. For boss rewards, compare net payouts after healing across activities before adding cooldowns or limits.
 - **Repeatable simulations.** As part of the combat audit (4), use a small script or test utility to run batches with controlled or seeded randomness. Reuse the same matchups before and after each change and swap fighter positions. Track win rates, remaining HP, attack counts, encounter duration, damage dealt and received, and how often fights reach the cap. For later effects, track activations per attack and per battle, bonus damage, peak stacks, and interactions with critical hits and long fights. Consider chance, magnitude, or explicit trigger and stack limits if the results show a problem with Speed or survivability. Keep the existing attack cap and define the outcome when a fight reaches it.
 

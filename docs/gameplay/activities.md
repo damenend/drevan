@@ -1,10 +1,14 @@
 # Activities in Nexaris
 
-Nexaris at `/game/nexaris` is the signed-in location directory. Start at [The Quarters](character.md) to prepare, then choose [Dominion](combat.md), [the Emporium or Sanctum](economy.md), The Driftwater, or [The Ruins](ruins.md). [The Reliquary](../../src/views/pages/game/ReliquaryPage.tsx) preserves Drevan's lore. [The Registry](../../src/routes/game/users.tsx) at `/game/users` lists players and links to their profiles.
+Nexaris at `/game/nexaris` is the signed-in location directory. Start at [The Quarters](character.md) to prepare, then choose [Dominion](combat.md), [the Emporium or Sanctum](economy.md), The Driftwater, or [The Ruins](ruins.md). [The Reliquary](../../src/views/pages/game/ReliquaryPage.tsx) preserves Drevan's lore.
+
+## The Registry
+
+The Registry currently stands on its own at `/game/users`, where signed-in players can browse the directory and open profiles. [Directory route](../../src/routes/game/users.tsx) · [Planned Dominion integration](../planning/gameplay-philosophy.md#dominion-and-asynchronous-pvp)
 
 ## The Driftwater
 
-Players can cast 50 times per day. The allowance resets at midnight in `America/Chicago`, the same calendar used by the Recall Beacon. Empty casts count. **Cast line** uses one cast. **Cast net** uses every remaining cast and rolls each one independently.
+In the current alpha, players can cast 50 times per day and fishing awards no character XP. The allowance resets at midnight in `America/Chicago`, the same calendar used by the Recall Beacon. Empty casts count. **Cast line** uses one cast. **Cast net** uses every remaining cast and rolls each one independently. [Planned fishing expansion](../planning/roadmap.md#2a-expand-driftwater-progression)
 
 Each cast has an 80% chance of a bite. On a bite, a second roll picks Murkfin (70%), Glassscale (25%), or Astral Koi (5%). A catch adds one owned fish and saves the spent cast in the same transaction. A full stack releases the fish and still spends the cast. Fishing and Ruins discoveries respect the same stack limit. A full stack leaves a Ruins item cache available to retry.
 

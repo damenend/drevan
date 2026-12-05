@@ -1,19 +1,22 @@
 # Drevan gameplay roadmap
 
-**Current priority.** Verify and privately deploy the solo alpha candidate, then play a fresh character on desktop and mobile. The pre-alpha gameplay foundations are implemented. Release gates, extended solo playtesting, and the dedicated Floor 1 verification (6b) remain open.
+**Current gameplay priority.** Address mobile usability and responsiveness, then improve early progression and compare activity rewards. The [first alpha playtest](playtesting.md#first-alpha-playtest-findings) informs these priorities. Track release verification and dedicated Floor 1 verification (6b) separately.
 
 The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction. This roadmap owns priorities, milestone status, and dependencies. **Complete** records delivered work. **Active** includes work with verification pending. **Planned** indicates an established direction whose scope may still be open. **Exploratory** ideas may be reprioritized, redesigned, combined, deferred, or dropped as player experience and creative direction become clearer. Size labels on retained milestones are historical estimates.
 
 ## Development sequence
 
-1. **Completed pre-alpha gameplay foundations.** Automated combat, character progression and attribute allocation, class specialization and attribute resets, fishing, shop trading and inventory, baseline equipment and consumables, and Floor 1 exploration and encounters are implemented.
-2. **Verify and deploy the private alpha.** Continue 12a under the gameplay code freeze and follow the release gates below.
-3. **Play the solo alpha.** Follow the [extended solo playtest](playtesting.md#extended-solo-alpha). The maintainer will independently explore Drevan’s world, lore, narrative, atmosphere, and possible content alongside deployment and play. The [lore reference](../world/lore.md#future-creative-review) describes the scope of creative review.
-4. **Assess the findings and creative direction.** Use the initial review to choose the first Ruins expansion work.
-5. **Deepen solo PvE.** Make The Ruins a compelling multi-floor experience (20a and 20). Refine combat, equipment, progression, and the economy alongside it.
-6. **Introduce practice PvP (11)** after solo PvE is compelling. Competitive, community, and additional gameplay systems remain possibilities.
+1. Address mobile usability and responsiveness.
+2. Add variety to early progression and move class selection earlier.
+3. Compare existing activity rewards and strengthen incentives for harder content.
+4. Expand fishing into a viable non-combat progression path (2a).
+5. Expand Ruins difficulty, rewards, and equipment progression (20a and 20).
+6. Add meaningful economic investments alongside equipment and resource progression.
+7. Run further alpha playtests and refine these systems.
+8. Bring The Registry into Dominion and add foundational asynchronous PvP (11).
+9. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
 
-This sequence sets priorities and allows the scope and order of individual features to evolve with the evidence.
+These are relative priorities. Work can overlap where the same change improves several loops, such as expedition rewards and equipment investment. The maintainer's [creative review](../world/lore.md#future-creative-review) can continue alongside development and playtesting.
 
 ## Release verification and integrity
 
@@ -27,7 +30,7 @@ The November 2026 UI pass updated authentication, The Quarters, The Driftwater, 
 
 ## Alpha deployment gates
 
-**Current milestone.** Complete Gates 1–3 for the selected solo alpha candidate. The November 30 audit records Gate 1 for an earlier commit. Verify the selected candidate's clean build identity, hosted CI, persistent databases, production Admin denial, and catalog refresh on disposable existing data before deployment. Record the version, SHA, and verification results at each gate. External testing is deferred with no date. Complete Gates 4–6 in order if and when the maintainer decides to invite testers. [First deployment guide](../development/deployment.md) · [Launch architecture](launch-architecture.md)
+**Verification record.** The November 30 audit records Gate 1 for an earlier commit. For the selected solo alpha candidate, verify and record Gates 1–3 against its exact version and SHA. Check clean build identity, hosted CI, persistent databases, production Admin denial, and catalog refresh on disposable existing data before deployment. External testing is deferred with no date. Complete Gates 4–6 in order if and when the maintainer decides to invite testers. [First deployment guide](../development/deployment.md) · [Launch architecture](launch-architecture.md)
 
 1. **Application deployment readiness.** Resolve the application-side launch blockers. Verify an explicit loopback bind, persistent sessions and secure cookies through the trusted proxy, persistent game data and checked-in migrations, and a server-side restriction on the self-editing Admin portal. Local verification covers configuration failures, the production process listener, secure cookies using Serve-style forwarding, Admin denial, and a full restart with disposable game and session files. Rerun the release checks whenever the selected SHA changes. Actual Serve HTTPS and restart on the Droplet belong to Gate 3. [Current Gate 1 evidence](../audits/2026-11-30-solo-staging.md#release-verification)
 2. **Server readiness.** Provision the Droplet, verify key-based operator access and the public firewall, apply OS updates, and install the pinned runtime and maintenance tools.
@@ -40,9 +43,9 @@ Follow the code-freeze process during candidate verification and deployment. Beg
 
 ### 12a. Finish the solo alpha foundations (Medium)
 
-- **Status.** Implementation complete. Release and playtesting remain active, with candidate verification, private deployment, and extended solo play still pending.
+- **Status.** Implementation complete. The first manual mobile run reached level 10 and informed the revised priorities. Record candidate-specific deployment evidence and remaining extended play separately. [Playtest findings](playtesting.md#first-alpha-playtest-findings)
 - **Implemented.** Curious Emporium stocks one provisional weapon and armor pair at every ten levels from 20 to 100 and two larger healing potions. The Conclave offers free, independent attribute resets. Player-facing copy uses Attribute Points. [Equipment and potions](../gameplay/economy.md) · [Attribute resets](../gameplay/character.md#reset-attributes)
-- **Done when.** The exact candidate passes Gates 1–3, the maintainer completes the extended solo playtest, and the findings inform the next priorities. Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels.
+- **Remaining verification.** Record Gates 1–3 for the exact candidate and complete the extended solo playtest. Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels.
 
 ## Completed foundations
 
@@ -56,7 +59,7 @@ These milestones preserve delivered implementation and audit history.
 ### 2. Add basic fishing (Small)
 
 - **Status.** Complete.
-- The Driftwater supports 50 daily casts, line and net casting, catch reports, and inventory rewards. Environments, rods, bait, and processing remain exploratory.
+- The Driftwater supports line and net casting, catch reports, and inventory rewards under the [implemented daily allowance](../gameplay/activities.md#the-driftwater). Further progression is planned in [2a](#2a-expand-driftwater-progression).
 
 ### 3. Establish equipment and fish buyback (Medium)
 
@@ -118,27 +121,42 @@ These milestones preserve delivered implementation and audit history.
 - **Remaining scope.** Track this separately from casual solo sessions. Observe a first-time player navigating without a route or fixture hints. Verify screen reader feedback, real zoom, high contrast, touch in both orientations, and cross-browser behavior. Check that players understand discoveries, HP, battle outcomes, walkout, Recall, and next actions.
 - **Done when.** First-time players can orient without a known route, notice rewards, judge whether to continue, and return to Nexaris. Record the remaining manual accessibility results separately from later balance work.
 
-## Primary gameplay direction — The Ruins and solo PvE
+## Near-term alpha milestones
 
-**Status.** Planned after private deployment, extended solo play, and initial review. Make The Ruins the centerpiece of solo gameplay. Favor a few distinct, replayable floors with exploration and discovery, escalating challenges, memorable enemies and bosses, desirable rewards, and recognizable milestones. Give players reasons to prepare, test their builds, return, and uncover more of Drevan’s history. Deeper floors should eventually vary the experience beyond increases in enemy HP, damage, and payouts.
+### Mobile usability and responsiveness
 
-Use expeditions to refine combat, attribute scaling, class identity and passives, gear progression and build diversity, enemy differentiation, healing and supplies, rewards, and how players earn and spend gold across activities. Progression, gear, wealth, and specialization should give players useful options for expeditions while leaving room for different paths to preparation. Add systems when they improve play, strengthen build choices, or support an expedition. Specific balance questions can follow from play and development.
+**Status.** Planned, first priority. Reproduce and fix mobile defects in common gameplay flows. Check touch use, narrow layouts, orientation changes, and visibility of actions and results on a real phone. Use the existing [manual accessibility follow-up](../audits/2026-11-24-accessibility.md#follow-up-verification) and keep the dedicated first-time Floor 1 assessment (6b).
+
+### Early progression and class selection
+
+**Status.** Planned. Level 3 is the preferred first test for class selection. It gives players time to learn basic combat and attributes before gaining a build choice. Keep the existing class identities and mechanics unless playtesting identifies a specific issue. Improve progression variety before reconsidering the XP curve. Explore later milestones, including level 10, once their purpose is clearer. [Current class rules](../gameplay/character.md#class-selection)
+
+### Activity rewards and incentives
+
+**Status.** Planned. Compare Dominion training, Floor 1 expeditions, and fishing through [matched manual sessions and focused calculations](playtesting.md#activity-reward-comparisons). Judge each activity by its purpose and give harder content rewards that justify its risk and costs. Review dummy payouts while keeping training mechanically simple. Improve the rewards for stepping up before considering penalties for easier activities.
+
+### 2a. Expand Driftwater progression
+
+**Status.** Planned. Remove the daily cast allowance during alpha, award character XP for successful catches, and add useful preparation and equipment choices. Test whether a player can progress through fishing and pursue meaningful upgrades without combat. Specific gear, species, and water mechanics remain exploratory. [Fishing direction](gameplay-philosophy.md#the-driftwater)
 
 ### 20a. Explore the next playable Ruins floor
 
-Floor 2 is the natural place to consider the next expansion from the current sealed stairs. Permanent access through a guardian, key, or exploration milestone is one candidate. Temporary keys and optional discoveries within expeditions remain possibilities. Use playtesting and creative review to decide whether and how access, encounters, and rewards should change.
+**Status.** Planned. Floor 2 is the natural next candidate from the current sealed stairs. Use a distinct mix of encounters and discoveries, stronger equipment and material rewards, and meaningful preparation to give players a reason to move beyond Floor 1. Access through a guardian, key, or exploration milestone remains open. [Ruins direction](gameplay-philosophy.md#the-ruins)
 
 ### 20. Deepen The Ruins beyond the next floor
 
-Consider further floors, earned shortcuts, rare encounters, artifact identification through The Reliquary, and collection records. Let delivered floors show which rules are worth sharing. Floor count, themes, enemies, encounter mechanics, unlocks, bosses, loot, and narrative details remain open. [Exploration questions](open-questions.md#exploration)
+**Status.** Planned after 20a, with scope informed by play. Consider further floors, earned shortcuts, rare encounters, artifact identification through The Reliquary, and collection records. Let delivered floors show which rules are worth sharing. Floor count, themes, enemies, encounter mechanics, unlocks, bosses, loot, and narrative details remain open. [Exploration questions](open-questions.md#exploration)
 
-## Later gameplay direction — Practice PvP
+### Economic investment and alpha follow-up
 
-### 11. Introduce practice PvP in Dominion
+**Status.** Planned. Add desirable purchases and uses for resources alongside fishing and expedition expansion. Use subsequent alpha sessions to assess spending choices, build variety, harder-content incentives, and whether the preferred level for class selection works. Revisit gold generation and prices once players have more reasons to spend. [Economic direction](gameplay-philosophy.md#economic-progression) · [Playtest checks](playtesting.md#recurring-session-checks)
 
-- **Status.** Planned after a compelling solo PvE experience is established.
-- **Direction.** Use the shared automated combat foundation to let players compare builds without changing either character’s persistent HP, gold, XP, equipment, or other resources. Useful profile and equipment comparisons may support this. Keep practice ahead of rankings, persistent rewards, and stakes.
-- **Evaluation.** PvE will inform the shared combat, gear, progression, and economy. Competitive matchups will still need dedicated evaluation. Ongoing solo refinement can continue alongside practice PvP.
+## Later gameplay direction
+
+### 11. Integrate The Registry and introduce asynchronous PvP
+
+- **Status.** Planned after the near-term solo progression work and follow-up playtesting.
+- **Scope.** Add a distinct Registry interface within Dominion alongside training, connect discovery and profiles to a battle action and report, and resolve fights from isolated character snapshots. Reuse the current directory, profiles, simulator, and battle reports where appropriate. Evaluate competitive matchups separately. [Dominion PvP design](gameplay-philosophy.md#dominion-and-asynchronous-pvp)
 
 ## Exploratory gameplay systems
 
@@ -156,14 +174,14 @@ The retained milestone IDs identify ideas for future review. Evaluate each idea 
 
 - **14, 15, and 18. The Forge, salvage, and materials.** Salvaging could trade guaranteed sale gold for useful materials, with yield previews and inventory protection. Pair new material sources with practical uses.
 - **16 and 17. Enhancements and enchantments.** Consider guaranteed gold-funded upgrades and removable bonuses with explicit material costs. Track individual copies if different copies of the same item need different state.
-- **2a and 2b. Fishing environments and processing.** Keep a simple cast action and consider environments, rods, and bait for targeted catches alongside convenient net casting. Processing could compete with sale when its outputs have uses.
+- **2b. Fish processing.** Consider processing as an alternative to sale when its outputs have uses. [Fishing questions](open-questions.md#fishing-and-processing)
 - **18a, 18b, and 19. Automatic effects.** A named item could have a fixed effect, or an encounter could introduce a temporary effect such as Poison. Regeneration, Armor Break, Retaliation, and other automatic effects could change how players prepare for a fight. Make any effect understandable from the encounter and combat report.
 - **21 and 23. Rarity and character options.** Consider source and rarity cues, bounded per-copy quality, additional equipment slots, or appearance and attribute options where they improve discovery or build choices.
 
 ### Accomplishments, competition, and community
 
 - **22. Achievements, titles, and collections.** Consider personal bests and discovery logs for rare fish, named gear, relics, and enemies. A discovery record could survive the sale or consumption of the item.
-- **24. Competitive PvP.** Consider rankings and rewards after practice and dedicated matchup evaluation. Competitive systems would need trusted records and rules for power disparity, repeat opponents, and farming.
+- **24. Competitive PvP.** Rankings and sophisticated anti-farming measures are deferred. Revisit competitive progression only after foundational PvP has real match history and the community has a reason to use it.
 - **25. Player trading.** Direct trade or a marketplace would depend on useful differentiated items, inventory safeguards, economic integrity, and a population that can sustain it.
 - **26. Guilds and cooperative objectives.** Look for ways to reinforce individual progression and social play if the player population and moderation tools can support it.
 - **Factions and quests.** Explore if future worldbuilding suggests objectives that belong in the game.

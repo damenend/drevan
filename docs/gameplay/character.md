@@ -20,7 +20,9 @@ Signup trims and lowercases email addresses for sign-in and uniqueness. Signup s
 
 Total attributes and Speed include allocated points. Use the [shared maximum HP expression](../../src/services/character-stats.ts) when validating or healing. Effective combat stats use [equipment calculations](../../src/services/equipment.ts).
 
-The class is displayed as Unaligned by default. After reaching level 10, players can visit The Conclave to choose Vanguard, Ranger, or Arcanist and may change between those classes freely. The server derives eligibility from lifetime XP and accepts only those three choices. Vanguard gains three Attack Power per Strength, Ranger gains three per Agility, and Arcanist gains three per Intellect. Their other offensive attributes remain worth one Attack Power per point. Unaligned characters receive one Attack Power per offensive attribute point and no primary-stat bonus.
+### Class selection
+
+Characters start Unaligned. In the current alpha, class selection opens at level 10. Visit The Conclave to choose Vanguard, Ranger, or Arcanist and change freely between them while preserving spent and unspent Attribute Points. The server derives eligibility from lifetime XP and accepts only those three choices. Vanguard gains three Attack Power per Strength, Ranger gains three per Agility, and Arcanist gains three per Intellect. Their other offensive attributes remain worth one Attack Power per point. Unaligned characters receive one Attack Power per offensive attribute point. [Planned early progression changes](../planning/roadmap.md#early-progression-and-class-selection)
 
 The database retains the original `melee`, `ranged`, and `caster` identifiers so existing characters need no migration. Presentation code maps those implementation details to the canonical names before rendering them.
 
@@ -44,11 +46,11 @@ Each level-up grants one Attribute Point, up to 99. Allocate points to Strength,
 
 ## Reset attributes
 
-Visit The Conclave outside an expedition to recover all spent Attribute Points for free. An Unaligned character can reset before level 10. The page shows the spent total and, when maximum HP would fall, the projected HP change. Check the confirmation box to submit. If allocations or HP change in another tab, review the refreshed preview before confirming again. Unspent points stay available, and refunded points can be allocated again in The Quarters or The Ruins. The server derives the available balance from lifetime XP and the allocations still on the character.
+Visit The Conclave outside an expedition to recover all spent Attribute Points for free. Resetting is available before class selection opens. The page shows the spent total and, when maximum HP would fall, the projected HP change. Check the confirmation box to submit. If allocations or HP change in another tab, review the refreshed preview before confirming again. Unspent points stay available, and refunded points can be allocated again in The Quarters or The Ruins. The server derives the available balance from lifetime XP and the allocations still on the character.
 
 Resetting clears all five allocations while preserving class and passive, XP and level, base values and permanent gains, gold, equipment, inventory, and gameplay records. Equipment eligibility depends on level, which stays the same. Derived combat stats reflect the remaining base values, specialization, and equipment. Current HP stays at its prior value or the new maximum, whichever is lower. For example, with a new maximum of 40, 75 current HP drops to 40, 20 stays at 20, and 0 stays at 0.
 
-Class selection still opens at level 10. Changing class updates specialization and its passive while preserving spent and unspent Attribute Points. [Reset service](../../src/services/attribute-reset.ts)
+[Reset service](../../src/services/attribute-reset.ts)
 
 ## Admin playtest controls
 

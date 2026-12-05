@@ -1,6 +1,6 @@
 # Combat
 
-Dominion training and The Ruins share a turn-based simulator. The server resolves the fight after one action and records the attacker, target, damage, remaining target HP, critical-hit flag, and any [class passive](character.md#class-passives) effects. The combat ledger shows the chronological attacks, final damage, and modifiers. Each encounter mode defines the rewards and saves the relevant player state. Practice PvP is planned separately.
+Dominion training and The Ruins share a turn-based simulator. The server resolves the fight after one action and records the attacker, target, damage, remaining target HP, critical-hit flag, and any [class passive](character.md#class-passives) effects. The combat ledger shows the chronological attacks, final damage, and modifiers. Each implemented encounter mode defines the rewards and saves the relevant player state. [Planned asynchronous PvP](../planning/gameplay-philosophy.md#dominion-and-asynchronous-pvp)
 
 ## Resolve attacks
 

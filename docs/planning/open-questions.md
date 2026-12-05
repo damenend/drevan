@@ -6,7 +6,7 @@ Use playtest findings and creative review to decide which questions are worth pu
 
 ## Basic progression
 
-- How should future encounter modes award XP, and does the current per-level cost still fit now that Floor 1 expeditions award XP?
+- Does the preferred level 3 class unlock give players enough time to learn combat and attributes? Which later milestones, including level 10, would give players useful new goals? After those choices improve, does play still point to a problem with XP pacing?
 - Should Defense be directly allocatable? How should future class attributes interact with free Conclave resets and possible equipment requirements?
 
 ## Combat and PvP
@@ -14,7 +14,19 @@ Use playtest findings and creative review to decide which questions are worth pu
 - How should offensive and defensive stats compare at similar investment? Which builds trade enough for their strengths?
 - How much of Speed's value should come from initiative versus attack frequency? Does fighter position affect later turns, and what should change after classes and gear modifiers are tested?
 - Which fights should qualify for drops or potential contracts, records, and titles?
-- When practice PvP is available, which competitive interactions warrant separate rules, how should differences be shown, and when should a capped fight count as a draw? Would opt-in stakes add value in a later competitive mode?
+- For [asynchronous PvP](gameplay-philosophy.md#dominion-and-asynchronous-pvp), can a persistently dead character defend? Should players explicitly register? Can a player initiate a battle during an expedition? The requirement to leave a defender's ongoing play unaffected applies regardless of these decisions.
+- How wide should the default Registry search be? Which profile stats and equipment details help players select opponents?
+- Which battles merit modest XP or gold, which history should be visible, and how should capped fights be reported? Review repeat-opponent rewards using actual play.
+
+Illustrative lower eligibility bounds for implementation and playtesting. Similar brackets could extend through the remaining levels.
+
+| Attacker level | Minimum opponent level |
+| -------------- | ---------------------: |
+| 1–5            |                      1 |
+| 6–10           |                      5 |
+| 11–20          |                     10 |
+| 21–30          |                     20 |
+| 31–40          |                     30 |
 
 ## Class passives
 
@@ -68,15 +80,15 @@ Base equipment has fixed, deliberately designed attributes. Progression tiers an
 
 ## Economy
 
-- How quickly should materials accumulate, and what makes a recipe worth its gathering time and gold cost?
-- Would Curious Emporium benefit from a dedicated material-selling view? What keeps gold useful at higher levels?
+- Which initial investments give players a reason to save or choose between upgrades? How do income and prices feel once those purchases exist?
+- How quickly should materials accumulate, and what makes a recipe worth its gathering time and gold cost? Would Curious Emporium benefit from a dedicated material-selling view?
 
 ## Fishing and processing
 
-- Which first environments create meaningfully different catch tables without multiplying content too early?
-- How should rods change capability, and how should bait influence targeted catches without making ordinary line casting useless?
-- How should net casting preserve quick broad income while prepared line casting offers targeted opportunities?
+- Which equipment choices and waters make targeting species worthwhile? Which catches belong in a collection, and how much character XP should they grant?
+- What should become of Cast net when the remaining-allowance mechanic is removed? If it stays, what defines a bounded net cast and gives it a distinct purpose?
 - Which fish-processing outputs have immediate uses? What common yield and exceptional yield make processing a real alternative to guaranteed sale?
+- What do alpha sessions reveal about reward generation and automation under unlimited fishing? Which safeguards, if any, are warranted before public release?
 
 ## Records, achievements, and collections
 
