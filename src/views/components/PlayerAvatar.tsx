@@ -1,3 +1,4 @@
+import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../middleware/auth";
 import { formatPlayerName } from "../../utils/format-player-name";
 
@@ -8,12 +9,13 @@ export function PlayerAvatar({
   player: Pick<AuthenticatedPlayer, "avatarModel" | "name">;
   inline?: boolean;
 }) {
+  const blockClass = "player-avatar";
   const female = player.avatarModel === "female";
   return (
     <img
-      className={
-        inline ? "player-avatar player-avatar--inline" : "player-avatar"
-      }
+      className={cx(blockClass, {
+        [`${blockClass}--inline`]: inline,
+      })}
       src={
         female
           ? "/images/drevan-avatar-female.webp"

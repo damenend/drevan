@@ -5,41 +5,41 @@
   flex-wrap: wrap;
   align-items: center;
   gap: vars.$space-2 vars.$space-4;
-}
 
-.link-nav--site {
-  padding-block: vars.$space-4;
-  border-block-start: vars.$border-width solid vars.$color-surface-border;
+  &--site {
+    padding-block: vars.$space-4;
+    border-block-start: vars.$border-width solid vars.$color-surface-border;
 
-  a {
-    color: vars.$color-muted;
+    a {
+      color: vars.$color-muted;
 
-    &:hover {
-      color: vars.$color-text;
-    }
+      &:hover {
+        color: vars.$color-text;
+      }
 
-    &[aria-current="page"] {
-      color: vars.$color-nav-active;
-      font-weight: vars.$weight-semibold;
+      &[aria-current="page"] {
+        color: vars.$color-nav-active;
+        font-weight: vars.$weight-semibold;
+      }
     }
   }
-}
 
-.link-nav--auth {
-  gap: vars.$space-2 vars.$space-5;
-  margin-block-end: vars.$space-5;
-  border-block-end: vars.$border-width solid vars.$color-surface-border;
-}
-
-.link-nav--filters {
-  margin-block-end: vars.$space-3;
-
-  a {
-    padding-inline: vars.$space-2;
+  &--auth {
+    gap: vars.$space-2 vars.$space-5;
+    margin-block-end: vars.$space-5;
+    border-block-end: vars.$border-width solid vars.$color-surface-border;
   }
 
-  a[aria-current="page"] {
-    background: vars.$color-surface;
+  &--filters {
+    margin-block-end: vars.$space-3;
+
+    a {
+      padding-inline: vars.$space-2;
+    }
+
+    a[aria-current="page"] {
+      background: vars.$color-surface;
+    }
   }
 }
 

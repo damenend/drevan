@@ -1,3 +1,4 @@
+import cx from "classnames";
 import { formatNumber } from "../../utils/format-number";
 
 export function ResourceMeter({
@@ -21,10 +22,12 @@ export function ResourceMeter({
   valueText?: string;
   ariaValueText?: string;
 }) {
+  const blockClass = "resource-meter";
+  const trackClass = `${blockClass}__track`;
   const valueId = `${id}-value`;
   return (
-    <div className="resource-meter">
-      <div className="resource-meter__label">
+    <div className={blockClass}>
+      <div className={`${blockClass}__label`}>
         <label htmlFor={id}>{label}</label>
         <span id={valueId}>
           {valueText || (
@@ -41,11 +44,9 @@ export function ResourceMeter({
         min={0}
         max={max}
         value={value}
-        className={
-          critical
-            ? "resource-meter__track resource-meter__track--critical"
-            : "resource-meter__track"
-        }
+        className={cx(trackClass, {
+          [`${trackClass}--critical`]: critical,
+        })}
         aria-valuetext={ariaValueText}
         aria-describedby={
           descriptionId ? `${valueId} ${descriptionId}` : valueId

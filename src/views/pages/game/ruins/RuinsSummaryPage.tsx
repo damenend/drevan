@@ -1,3 +1,4 @@
+import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
 import type {
   RuinsExpeditionSummary,
@@ -43,15 +44,20 @@ export function RuinsSummaryPage({
   summary: RuinsExpeditionSummary;
   outcome: { heading: string; text: string };
 }) {
+  const blockClass = "ruins-summary";
   const defeated = player.hp <= 0;
   const battle = summary.terminalBattle;
   return (
     <article
-      className={`ruins-summary ruins-summary--${summary.outcome}`}
+      className={cx(blockClass, `${blockClass}--${summary.outcome}`)}
       aria-labelledby="ruins-summary-heading"
     >
       <header
-        className={`callout ${outcomeStyles[summary.outcome]} ruins-summary__outcome`}
+        className={cx(
+          "callout",
+          outcomeStyles[summary.outcome],
+          `${blockClass}__outcome`,
+        )}
         tabIndex={-1}
         data-result-focus=""
       >

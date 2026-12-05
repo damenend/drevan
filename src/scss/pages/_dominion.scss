@@ -5,12 +5,14 @@
   margin-block-start: vars.$space-6;
 }
 
-.dominion-training__form {
-  .form-group {
-    margin: 0;
+.dominion-training {
+  &__form {
+    .form-group {
+      margin: 0;
+    }
   }
-}
 
-.dominion-training__level {
-  max-width: 7rem;
+  &__level {
+    max-width: 7rem;
+  }
 }

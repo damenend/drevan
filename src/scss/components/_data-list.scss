@@ -16,24 +16,24 @@
     text-align: end;
     overflow-wrap: anywhere;
   }
-}
 
-.data-list--cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: vars.$space-2;
+  &--cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: vars.$space-2;
 
-  > div {
-    min-width: 0;
-  }
+    > div {
+      min-width: 0;
+    }
 
-  dt {
-    font-size: vars.$type-support;
-  }
+    dt {
+      font-size: vars.$type-support;
+    }
 
-  dd {
-    margin-block-start: vars.$space-1;
-    text-align: start;
-    font-size: vars.$type-stat;
-    font-weight: vars.$weight-medium;
+    dd {
+      margin-block-start: vars.$space-1;
+      text-align: start;
+      font-size: vars.$type-stat;
+      font-weight: vars.$weight-medium;
+    }
   }
 }

@@ -7,36 +7,36 @@
 .conclave-class-option {
   align-content: start;
   gap: vars.$space-3;
-}
 
-.conclave-class-option__current {
-  margin-inline-start: auto;
-  color: vars.$color-text;
-  font-family: vars.$font-body;
-  font-size: vars.$type-support;
-  font-weight: vars.$weight-regular;
-}
-
-.conclave-class-option__heading {
-  display: flex;
-  align-items: center;
-  gap: vars.$space-2;
-
-  font-family: vars.$font-display;
-  font-size: vars.$type-subsection;
-  font-weight: vars.$weight-semibold;
-  line-height: vars.$line-compact;
-}
-
-.conclave-class-option__description {
-  overflow-wrap: anywhere;
-}
-
-.conclave-class-option__attribute {
-  color: vars.$color-muted;
-  font-size: vars.$type-support;
-
-  strong {
+  &__current {
+    margin-inline-start: auto;
     color: vars.$color-text;
+    font-family: vars.$font-body;
+    font-size: vars.$type-support;
+    font-weight: vars.$weight-regular;
+  }
+
+  &__heading {
+    display: flex;
+    align-items: center;
+    gap: vars.$space-2;
+
+    font-family: vars.$font-display;
+    font-size: vars.$type-subsection;
+    font-weight: vars.$weight-semibold;
+    line-height: vars.$line-compact;
+  }
+
+  &__description {
+    overflow-wrap: anywhere;
+  }
+
+  &__attribute {
+    color: vars.$color-muted;
+    font-size: vars.$type-support;
+
+    strong {
+      color: vars.$color-text;
+    }
   }
 }

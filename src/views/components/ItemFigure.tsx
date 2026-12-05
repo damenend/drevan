@@ -1,3 +1,4 @@
+import cx from "classnames";
 import { formatNumber } from "../../utils/format-number";
 
 /** Catalog images are served from the game's own static asset directory. */
@@ -16,6 +17,7 @@ export function ItemFigure({
   compact?: boolean;
   itemQuantity?: number;
 }) {
+  const iconBlockClass = "item-icon";
   return (
     <figure className="item-group">
       {isCatalogImage(item.image) && (
@@ -24,7 +26,9 @@ export function ItemFigure({
           alt=""
           width={48}
           height={48}
-          className={compact ? "item-icon item-icon--compact" : "item-icon"}
+          className={cx(iconBlockClass, {
+            [`${iconBlockClass}--compact`]: compact,
+          })}
         />
       )}
       <figcaption>

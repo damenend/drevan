@@ -116,11 +116,6 @@ $unexplored-color: #151a20;
     --tile-border: #{vars.$color-blue};
   }
 
-  &--gold,
-  &--item {
-    --tile-border: #{vars.$color-primary};
-  }
-
   &--player {
     background: vars.$color-primary;
     color: vars.$color-background;
@@ -184,36 +179,36 @@ $unexplored-color: #151a20;
       margin-bottom: 0;
     }
   }
-}
 
-.ruins-summary__outcome {
-  padding-inline-start: vars.$space-4;
-}
+  &__outcome {
+    padding-inline-start: vars.$space-4;
+  }
 
-.ruins-summary__rewards {
-  font-family: vars.$font-display;
-  font-size: vars.$type-stat;
-  font-variant-numeric: tabular-nums;
-}
+  &__rewards {
+    font-family: vars.$font-display;
+    font-size: vars.$type-stat;
+    font-variant-numeric: tabular-nums;
+  }
 
-.ruins-summary__items {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: vars.$space-3;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.ruins-summary__progress {
-  width: 100%;
-  margin-block-start: vars.$space-3;
-  accent-color: vars.$color-primary;
-}
-
-.ruins-summary__actions {
-  form {
+  &__items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: vars.$space-3;
+    padding: 0;
     margin: 0;
+    list-style: none;
+  }
+
+  &__progress {
+    width: 100%;
+    margin-block-start: vars.$space-3;
+    accent-color: vars.$color-primary;
+  }
+
+  &__actions {
+    form {
+      margin: 0;
+    }
   }
 }
 

@@ -1,5 +1,7 @@
 @use "../abstracts/vars";
 
+$button-class: ".button";
+
 // Reset
 input,
 button,
@@ -67,7 +69,7 @@ input[type="submit"] {
 }
 
 // Link-style buttons (e.g. Logout)
-.button--link {
+#{$button-class}--link {
   padding: 0;
   background: none;
   border: 0;
@@ -83,7 +85,7 @@ input[type="submit"] {
   }
 }
 
-.button--spaced {
+#{$button-class}--spaced {
   margin-bottom: vars.$space-4;
 }
 
@@ -91,7 +93,7 @@ input[type="submit"] {
   max-width: 5rem;
 }
 
-.button--secondary {
+#{$button-class}--secondary {
   background: transparent;
   color: vars.$color-action;
 
@@ -100,7 +102,7 @@ input[type="submit"] {
   }
 }
 
-.button--full {
+#{$button-class}--full {
   width: 100%;
 }
 

@@ -1,5 +1,10 @@
 @use "../abstracts/vars";
 
+$location-image-class: ".location-image";
+$player-avatar-class: ".player-avatar";
+$item-group-class: ".item-group";
+$item-icon-class: ".item-icon";
+
 // Global image reset
 img {
   display: block;
@@ -8,7 +13,7 @@ img {
 }
 
 // Location images
-.location-image {
+#{$location-image-class} {
   max-inline-size: vars.$location-image-max;
   margin: vars.$space-4 0 vars.$space-6;
 
@@ -31,7 +36,7 @@ img {
 }
 
 // Player portraits
-.player-avatar {
+#{$player-avatar-class} {
   width: 10rem;
   aspect-ratio: 2 / 3;
   object-fit: cover;
@@ -41,7 +46,7 @@ img {
 }
 
 // Item images
-.item-group {
+#{$item-group-class} {
   display: flex;
   align-items: center;
   gap: vars.$space-3;
@@ -52,7 +57,7 @@ img {
   }
 }
 
-.item-icon {
+#{$item-icon-class} {
   inline-size: vars.$item-icon-size;
   block-size: vars.$item-icon-size;
   aspect-ratio: 1;
@@ -60,11 +65,11 @@ img {
   flex-shrink: 0;
 }
 
-.location-image--flush {
+#{$location-image-class}--flush {
   margin-block: 0;
 }
 
-.location-image--compact {
+#{$location-image-class}--compact {
   max-inline-size: vars.$location-image-compact;
 
   figcaption {
@@ -72,18 +77,18 @@ img {
   }
 }
 
-.item-icon--compact {
+#{$item-icon-class}--compact {
   inline-size: 2.5rem;
   block-size: 2.5rem;
 }
 
-.item-icon--feature {
+#{$item-icon-class}--feature {
   inline-size: 5.5rem;
   block-size: 5.5rem;
 }
 
 .item-description,
-.item-group__quantity {
+#{$item-group-class}__quantity {
   display: block;
   color: vars.$color-muted;
   font-size: vars.$type-support;
@@ -95,17 +100,17 @@ img {
   margin-block-start: vars.$space-1;
 }
 
-.item-group__quantity {
+#{$item-group-class}__quantity {
   font-variant-numeric: tabular-nums;
 }
 
-.player-avatar--inline {
+#{$player-avatar-class}--inline {
   width: 5rem;
   margin: 0;
 }
 
 @media (width >= vars.$breakpoint-columns) {
-  .player-avatar--inline {
+  #{$player-avatar-class}--inline {
     width: 100%;
   }
 }

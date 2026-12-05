@@ -36,9 +36,9 @@
       outline: 0;
     }
   }
-}
 
-.choice-card--compact {
-  padding: vars.$space-2;
-  border-radius: vars.$radius-small;
+  &--compact {
+    padding: vars.$space-2;
+    border-radius: vars.$radius-small;
+  }
 }

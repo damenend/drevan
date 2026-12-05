@@ -1,3 +1,5 @@
+import cx from "classnames";
+
 export function LocationImage({
   src,
   width,
@@ -17,9 +19,14 @@ export function LocationImage({
   banner?: boolean;
   compact?: boolean;
 }) {
+  const blockClass = "location-image";
   return (
     <figure
-      className={`location-image${banner ? " location-image--banner" : ""}${flush ? " location-image--flush" : ""}${compact ? " location-image--compact" : ""}`}
+      className={cx(blockClass, {
+        [`${blockClass}--banner`]: banner,
+        [`${blockClass}--flush`]: flush,
+        [`${blockClass}--compact`]: compact,
+      })}
     >
       <img src={src} alt={alt} width={width} height={height} decoding="async" />
       {caption && <figcaption>{caption}</figcaption>}

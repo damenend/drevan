@@ -1,3 +1,4 @@
+import cx from "classnames";
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
 
 export function RuinsMap({
@@ -28,7 +29,7 @@ export function RuinsMap({
         <input type="hidden" name="action" value="move" />
         {/* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-tabindex -- This labeled text tile anchors keyboard focus for map movement. */}
         <span
-          className={`${current.className} ruins-tile--player`}
+          className={cx(current.className, "ruins-tile--player")}
           data-player-tile=""
           role="img"
           aria-label={`Your position ${current.coordinates}${current.marker ? `, ${current.marker}` : ""}`}
