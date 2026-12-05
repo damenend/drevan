@@ -1,3 +1,4 @@
+import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
 import {
@@ -102,6 +103,7 @@ function inventoryRow(
 }
 
 function StatTotal({ total, base }: { total: number; base: number }) {
+  const blockClass = "stat-change";
   const bonus = total - base;
   return (
     <>
@@ -110,7 +112,10 @@ function StatTotal({ total, base }: { total: number; base: number }) {
         <span className="character-stat-breakdown">
           ({formatNumber(base)}{" "}
           <span
-            className={`stat-change stat-change--${bonus > 0 ? "positive" : "negative"}`}
+            className={cx(
+              blockClass,
+              `${blockClass}--${bonus > 0 ? "positive" : "negative"}`,
+            )}
           >
             {bonus > 0 ? "+" : "−"} {formatNumber(Math.abs(bonus))}
           </span>
@@ -156,6 +161,7 @@ export function QuartersPage({
   statAllocations: ReturnType<typeof getStatAllocations>;
   message?: string;
 }) {
+  const statsBlockClass = "character-stats";
   const actionQuery: ActionQuery =
     category === "all" ? "" : `?category=${category}`;
   return (
@@ -208,7 +214,9 @@ export function QuartersPage({
             <HealthMeter id="quarters-hp" hp={user.hp} maxHp={user.maxHp} />
 
             <dl
-              className={`character-stats character-stats--compact${progression.nextLevelXp !== null ? " character-stats--three" : ""}`}
+              className={cx(statsBlockClass, `${statsBlockClass}--compact`, {
+                [`${statsBlockClass}--three`]: progression.nextLevelXp !== null,
+              })}
             >
               <div className="character-stat">
                 <dt>Gold</dt>

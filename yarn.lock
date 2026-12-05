@@ -1000,6 +1000,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"classnames@npm:^2.5.1":
+  version: 2.5.1
+  resolution: "classnames@npm:2.5.1"
+  checksum: 10c0/afff4f77e62cea2d79c39962980bf316bacb0d7c49e13a21adaadb9221e1c6b9d3cdb829d8bb1b23c406f4e740507f37e1dcf506f7e3b7113d17c5bab787aa69
+  languageName: node
+  linkType: hard
+
 "cliui@npm:^9.0.1":
   version: 9.0.1
   resolution: "cliui@npm:9.0.1"
@@ -1152,6 +1159,7 @@ __metadata:
     argon2: "npm:^0.45.2"
     axe-core: "npm:^4.14.1"
     better-sqlite3: "npm:^13.2.0"
+    classnames: "npm:^2.5.1"
     concurrently: "npm:^10.0.7"
     dotenv: "npm:^18.0.10"
     drizzle-kit: "npm:^0.31.11"

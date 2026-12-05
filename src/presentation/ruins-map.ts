@@ -1,3 +1,4 @@
+import cx from "classnames";
 import {
   canMoveInRuins,
   RUINS_ENTRANCE,
@@ -10,6 +11,7 @@ export function getRuinsMap(
   position: number,
   exploredTiles: readonly number[],
 ) {
+  const tileBlockClass = "ruins-tile";
   const size = RUINS_SIZE;
   const explored = new Set([...exploredTiles, RUINS_ENTRANCE, position]);
   const directions = new Map([
@@ -31,13 +33,14 @@ export function getRuinsMap(
         ? "Floor 2 entrance"
         : undefined;
     const symbol = entrance ? "E" : stairs ? "2" : "";
-    const className = [
-      "ruins-tile",
-      explored.has(tile) ? "ruins-tile--explored" : "ruins-tile--unexplored",
-      entrance ? "ruins-tile--exit" : stairs ? "ruins-tile--stairs" : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
+    const className = cx(
+      tileBlockClass,
+      `${tileBlockClass}--${explored.has(tile) ? "explored" : "unexplored"}`,
+      {
+        [`${tileBlockClass}--exit`]: entrance,
+        [`${tileBlockClass}--stairs`]: !entrance && stairs,
+      },
+    );
 
     return { tile, x, y, coordinates, marker, symbol, className };
   }

@@ -4,21 +4,21 @@
   padding: vars.$space-4;
   background: vars.$color-surface;
   border-radius: vars.$radius-panel;
-}
 
-.panel--bordered {
-  border: vars.$border-width solid vars.$color-surface-border;
-}
+  &--bordered {
+    border: vars.$border-width solid vars.$color-surface-border;
+  }
 
-.panel--compact {
-  padding: vars.$space-3;
-}
+  &--compact {
+    padding: vars.$space-3;
+  }
 
-.panel--outlined {
-  background: transparent;
-  border: vars.$border-width solid vars.$color-surface-border;
-}
+  &--outlined {
+    background: transparent;
+    border: vars.$border-width solid vars.$color-surface-border;
+  }
 
-.panel--small-radius {
-  border-radius: vars.$radius-small;
+  &--small-radius {
+    border-radius: vars.$radius-small;
+  }
 }

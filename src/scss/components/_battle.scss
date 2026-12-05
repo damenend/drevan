@@ -2,14 +2,14 @@
 
 .battle-actor {
   font-weight: vars.$weight-medium;
-}
 
-.battle-actor--player {
-  color: vars.$color-combat-player;
-}
+  &--player {
+    color: vars.$color-combat-player;
+  }
 
-.battle-actor--enemy {
-  color: vars.$color-combat-enemy;
+  &--enemy {
+    color: vars.$color-combat-enemy;
+  }
 }
 
 .battle-stats {

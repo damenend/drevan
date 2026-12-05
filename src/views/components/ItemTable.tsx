@@ -1,3 +1,4 @@
+import cx from "classnames";
 import type { ReactNode } from "react";
 
 export function ItemTable<Column extends string>({
@@ -23,7 +24,7 @@ export function ItemTable<Column extends string>({
       {/* Explicit roles preserve the table structure when rows reflow as blocks. */}
       {/* oxlint-disable jsx-a11y/prefer-tag-over-role -- Keep table roles when CSS changes display. */}
       <table
-        className={`table item-table${tableClass ? ` ${tableClass}` : ""}`}
+        className={cx("table", "item-table", tableClass)}
         aria-labelledby={headingId}
         role="table"
       >

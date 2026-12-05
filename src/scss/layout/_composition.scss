@@ -5,20 +5,20 @@
   flex-wrap: wrap;
   align-items: center;
   gap: vars.$space-3;
-}
 
-.cluster--between {
-  justify-content: space-between;
-}
+  &--between {
+    justify-content: space-between;
+  }
 
-.cluster--baseline {
-  align-items: baseline;
-}
+  &--baseline {
+    align-items: baseline;
+  }
 
-.cluster--end {
-  align-items: end;
-}
+  &--end {
+    align-items: end;
+  }
 
-.cluster--gap-small {
-  gap: vars.$space-2;
+  &--gap-small {
+    gap: vars.$space-2;
+  }
 }

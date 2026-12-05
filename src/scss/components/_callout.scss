@@ -4,29 +4,29 @@
   padding: vars.$space-2 vars.$space-3;
   border-inline-start: vars.$notice-width solid
     var(--callout-accent, #{vars.$color-primary});
-}
 
-.callout--surface {
-  background: vars.$color-surface;
-}
+  &--surface {
+    background: vars.$color-surface;
+  }
 
-.callout--accent,
-.callout--discovery {
-  --callout-accent: #{vars.$color-discovery};
-}
+  &--accent,
+  &--discovery {
+    --callout-accent: #{vars.$color-discovery};
+  }
 
-.callout--discovery {
-  color: vars.$color-discovery;
-}
+  &--discovery {
+    color: vars.$color-discovery;
+  }
 
-.callout--danger {
-  --callout-accent: #{vars.$color-error};
-}
+  &--danger {
+    --callout-accent: #{vars.$color-error};
+  }
 
-.callout--info {
-  --callout-accent: #{vars.$color-blue};
-}
+  &--info {
+    --callout-accent: #{vars.$color-blue};
+  }
 
-.callout--muted {
-  --callout-accent: #{vars.$color-muted};
+  &--muted {
+    --callout-accent: #{vars.$color-muted};
+  }
 }

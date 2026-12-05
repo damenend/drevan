@@ -1,3 +1,4 @@
+import cx from "classnames";
 import { formatBattleModifiers } from "../../presentation/battle";
 import type { BattleLogEntry } from "../../services/battle";
 import type { PlayerBattleReport } from "../../services/player-battle";
@@ -92,6 +93,7 @@ function CombatLedger({
 }: {
   attacks: Extract<BattleLogEntry, { type: "attack" }>[];
 }) {
+  const actorBlockClass = "battle-actor";
   return (
     <details className="battle-details">
       <summary>
@@ -137,7 +139,10 @@ function CombatLedger({
                         {formatNumber(actionNumber)}
                       </th>
                       <td
-                        className={`battle-actor battle-actor--${entry.actor}`}
+                        className={cx(
+                          actorBlockClass,
+                          `${actorBlockClass}--${entry.actor}`,
+                        )}
                       >
                         {entry.player}
                         {sameName &&

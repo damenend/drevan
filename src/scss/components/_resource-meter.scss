@@ -1,42 +1,42 @@
 @use "../abstracts/vars";
 
-.resource-meter__label {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: vars.$space-1 vars.$space-2;
-  font-variant-numeric: tabular-nums;
-}
+.resource-meter {
+  &__label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: vars.$space-1 vars.$space-2;
+    font-variant-numeric: tabular-nums;
+  }
 
-.resource-meter__track {
-  display: block;
-  appearance: none;
-  width: 100%;
-  height: vars.$resource-track-size;
-  margin-block-start: vars.$space-1;
-  background: vars.$color-resource-track;
-
-  &::-webkit-meter-bar {
+  &__track {
+    display: block;
+    appearance: none;
+    width: 100%;
+    height: vars.$resource-track-size;
+    margin-block-start: vars.$space-1;
     background: vars.$color-resource-track;
-    border: 0;
-    border-radius: 0;
-  }
 
-  &::-webkit-meter-optimum-value {
-    background: var(--resource-fill, #{vars.$color-resource-fill});
-  }
+    &::-webkit-meter-bar {
+      background: vars.$color-resource-track;
+      border: 0;
+      border-radius: 0;
+    }
 
-  &::-moz-meter-bar {
-    background: var(--resource-fill, #{vars.$color-resource-fill});
-  }
-}
+    &::-webkit-meter-optimum-value {
+      background: var(--resource-fill, #{vars.$color-resource-fill});
+    }
 
-.resource-meter__track--critical {
-  --resource-fill: #{vars.$color-resource-critical};
-}
+    &::-moz-meter-bar {
+      background: var(--resource-fill, #{vars.$color-resource-fill});
+    }
 
-@media (forced-colors: active) {
-  .resource-meter__track {
-    appearance: auto;
+    &--critical {
+      --resource-fill: #{vars.$color-resource-critical};
+    }
+
+    @media (forced-colors: active) {
+      appearance: auto;
+    }
   }
 }

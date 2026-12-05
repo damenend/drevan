@@ -73,31 +73,31 @@ th {
       white-space: nowrap;
     }
   }
-}
 
-.table--ledger {
-  :is(th, td) {
-    padding: vars.$space-1;
-    vertical-align: top;
-    border-bottom-color: vars.$color-surface-border;
+  &--ledger {
+    :is(th, td) {
+      padding: vars.$space-1;
+      vertical-align: top;
+      border-bottom-color: vars.$color-surface-border;
 
-    &:first-child {
-      padding-inline-start: 0;
+      &:first-child {
+        padding-inline-start: 0;
+      }
+
+      &:last-child {
+        padding-inline-end: 0;
+      }
     }
 
-    &:last-child {
-      padding-inline-end: 0;
+    thead,
+    tbody tr:nth-child(even),
+    tbody tr:hover {
+      background-color: transparent;
     }
-  }
 
-  thead,
-  tbody tr:nth-child(even),
-  tbody tr:hover {
-    background-color: transparent;
-  }
-
-  thead th {
-    color: vars.$color-text;
+    thead th {
+      color: vars.$color-text;
+    }
   }
 }
 
