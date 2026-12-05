@@ -15,7 +15,7 @@ Explain errors in words near the affected control and preserve safe input where 
 
 The Conclave reset form shows the spent total and any drop in maximum HP before a required confirmation checkbox. With JavaScript enabled, the submit button follows the checkbox state. Verify that keyboard users can reach and toggle the checkbox, submit the form, and land on the reset result. When the preview changes before submission, check that the result explains how to confirm the updated preview. The form uses native submission, and the redirect anchors the result when JavaScript is disabled. [Conclave view](../../src/views/pages/game/ConclavePage.tsx) · [Chromium runner](../../scripts/test-accessibility.mjs)
 
-Keep native table layout and scoped row and column headers at all widths. Put wide tables in a local scroll wrapper with `data-scroll-label`. The shared script gives only overflowing wrappers a named region and a keyboard stop.
+Use native tables with scoped row and column headers. The shared item table stacks rows on narrow screens. Its explicit table roles preserve the structure when CSS changes the layout, and the visible labels beside values are hidden from assistive technology because the column headers already provide them. Put tables that need horizontal scrolling in a local wrapper with `data-scroll-label`. The shared script gives only overflowing wrappers a named region and a keyboard stop.
 
 Use the [native resource meter](../../src/views/components/ResourceMeter.tsx) for bounded values. Supply a visible label and exact count, and use native value and maximum attributes. Show low HP with a Critical label alongside the changed fill.
 

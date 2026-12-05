@@ -62,19 +62,16 @@ function InventoryAction({
   );
 }
 
-function InventoryRow({
-  item,
-  level,
-  actionQuery,
-}: {
-  item: InventoryItem;
-  level: number;
-  actionQuery: ActionQuery;
-}) {
+function inventoryRow(
+  item: InventoryItem,
+  level: number,
+  actionQuery: ActionQuery,
+) {
   const effect = describeItemEffect(item.effect, item.effectValue);
-  return (
-    <tr>
-      <th scope="row">
+  return {
+    id: item.id,
+    item: (
+      <>
         <ItemFigure item={item} showDescription />
         {item.type === "material" &&
           item.sellPrice !== null &&
@@ -83,21 +80,25 @@ function InventoryRow({
               Sells for {formatNumber(item.sellPrice)} gold each
             </span>
           )}
-      </th>
-      <td className="quarters-quantity">{formatNumber(item.available)}</td>
-      <td>{item.level === null ? "—" : formatNumber(item.level)}</td>
-      <td>
-        {effect ? (
-          <ItemEffect effect={effect} />
-        ) : (
-          <span className="text-muted">—</span>
-        )}
-      </td>
-      <td>
+      </>
+    ),
+    values: {
+      Quantity: (
+        <span className="quarters-quantity">
+          {formatNumber(item.available)}
+        </span>
+      ),
+      Level: item.level === null ? "—" : formatNumber(item.level),
+      Effect: effect ? (
+        <ItemEffect effect={effect} />
+      ) : (
+        <span className="text-muted">—</span>
+      ),
+      Action: (
         <InventoryAction item={item} level={level} actionQuery={actionQuery} />
-      </td>
-    </tr>
-  );
+      ),
+    },
+  };
 }
 
 function StatTotal({ total, base }: { total: number; base: number }) {
@@ -369,16 +370,10 @@ export function QuartersPage({
             headingId="inventory-heading"
             tableClass="quarters-inventory"
             columns={["Item", "Quantity", "Level", "Effect", "Action"]}
-          >
-            {inventory.map((item) => (
-              <InventoryRow
-                key={item.id}
-                item={item}
-                level={progression.level}
-                actionQuery={actionQuery}
-              />
-            ))}
-          </ItemTable>
+            rows={inventory.map((item) =>
+              inventoryRow(item, progression.level, actionQuery),
+            )}
+          />
         )}
       </section>
     </section>

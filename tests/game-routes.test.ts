@@ -1107,10 +1107,12 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
     '<section aria-labelledby="inventory-heading"',
   );
   assert.match(equipment, /Unequip Sword \+1/);
-  const swordRow = bag.split("<tr>").find((row) => row.includes("Sword +1"));
+  const swordRow = bag
+    .match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)
+    ?.find((row) => row.includes("Sword +1"));
   assert.ok(swordRow);
-  assert.match(swordRow, /<td class="quarters-quantity">\s*1\s*<\/td>/);
-  assert.match(swordRow, /<td>1<\/td>/);
+  assert.match(swordRow, /<span class="quarters-quantity">1<\/span>/);
+  assert.match(swordRow, />Level<\/span><div[^>]*>1<\/div>/);
   assert.doesNotMatch(swordRow, /Equip Sword \+1/);
   assert.doesNotMatch(bag, /Unequip Sword \+1/);
 
@@ -3234,10 +3236,13 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
     weaponStock.indexOf("Quantity of Sword +6") <
       weaponStock.indexOf("Quantity of Sword +7</label>"),
   );
-  assert.match(
-    weaponStock,
-    /Sword \+15[\s\S]*<td>33<\/td><td>100<\/td><td>1,260 gold<\/td>/,
-  );
+  const finalTier = weaponStock
+    .match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)
+    ?.find((row) => row.includes("Sword +15"));
+  assert.ok(finalTier);
+  assert.match(finalTier, />Value<\/span><div[^>]*>33<\/div>/);
+  assert.match(finalTier, />Level<\/span><div[^>]*>100<\/div>/);
+  assert.match(finalTier, />Price<\/span><div[^>]*>1,260 gold<\/div>/);
   assert.doesNotMatch(weaponStock, /Quantity of Armor \+15/);
 
   sqlite.exec("UPDATE users SET gold = 5000, exp = 5147999");

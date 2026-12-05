@@ -573,6 +573,127 @@ th {
   outline-offset: -2px;
 }
 
+@media (width < 36rem) {
+  .table:not(.item-table, .table--ledger) :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+  .table:not(.item-table, .table--ledger) thead th {
+    white-space: normal;
+  }
+}
+.item-table__label {
+  display: none;
+}
+
+@media (44rem <= width < 60rem) {
+  .item-table:not(.item-table--wide) tbody th {
+    min-inline-size: 11rem;
+  }
+}
+@media (width < 44rem) {
+  .item-table:not(.item-table--wide) {
+    display: block;
+  }
+  .item-table:not(.item-table--wide) thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .item-table:not(.item-table--wide) tbody {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .item-table:not(.item-table--wide) tbody tr {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #242424;
+    border-radius: 3px;
+  }
+  .item-table:not(.item-table--wide) tbody th {
+    display: block;
+    padding: 0.5rem 0;
+  }
+  .item-table:not(.item-table--wide) tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    padding: 0.25rem 0;
+    border: 0;
+  }
+  .item-table:not(.item-table--wide) tbody td button {
+    white-space: normal;
+  }
+  .item-table:not(.item-table--wide) .item-table__label {
+    display: block;
+    flex: 0 1 6rem;
+    color: #999999;
+    font-size: 0.875rem;
+  }
+  .item-table:not(.item-table--wide) .item-table__value {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+  .item-table:not(.item-table--wide) .item-quantity {
+    inline-size: 12rem;
+    max-inline-size: 100%;
+    min-block-size: 2rem;
+  }
+}
+@media (width < 60rem) {
+  .item-table--wide {
+    display: block;
+  }
+  .item-table--wide thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .item-table--wide tbody {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .item-table--wide tbody tr {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #242424;
+    border-radius: 3px;
+  }
+  .item-table--wide tbody th {
+    display: block;
+    padding: 0.5rem 0;
+  }
+  .item-table--wide tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    padding: 0.25rem 0;
+    border: 0;
+  }
+  .item-table--wide tbody td button {
+    white-space: normal;
+  }
+  .item-table--wide .item-table__label {
+    display: block;
+    flex: 0 1 6rem;
+    color: #999999;
+    font-size: 0.875rem;
+  }
+  .item-table--wide .item-table__value {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+  .item-table--wide .item-quantity {
+    inline-size: 12rem;
+    max-inline-size: 100%;
+    min-block-size: 2rem;
+  }
+}
 img {
   display: block;
   max-width: 100%;
@@ -989,9 +1110,6 @@ img {
   margin: 0;
 }
 
-.quarters-inventory td {
-  white-space: nowrap;
-}
 .quarters-inventory button {
   min-width: 5rem;
 }
