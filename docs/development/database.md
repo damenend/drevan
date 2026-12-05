@@ -4,7 +4,7 @@ Drevan stores its local game data in a SQLite file at `data/game.sqlite`. Drizzl
 
 Run commands from the repository root after `nvm use`. Runtime, Drizzle Kit, and the seed all read `DATABASE_URL` as a SQLite file path. The local default is `./data/game.sqlite` relative to the working directory. Production requires an absolute path to the migrated file.
 
-[The package manifest](../../package.json) pins the two older `esbuild` dependencies in Drizzle Kit's dependency tree to a patched release. When upgrading Drizzle Kit, check whether its dependency tree has moved to patched versions, then remove the overrides if the audit still passes. Verify `db:generate` and `db:migrate` against a disposable database after changing the pins.
+[The package manifest](../../package.json) overrides `esbuild` only for `@esbuild-kit/core-utils`. Drizzle Kit's legacy loader brings in that package, whose `~0.18.20` range excludes the fix in `esbuild` 0.25.0. Drizzle Kit's direct `esbuild` range already allows patched versions. Revisit the override when a stable Drizzle Kit release drops the legacy loader or updates its dependency. Check `yarn why -R esbuild`, run `yarn deps:audit`, and verify `db:generate` and `db:migrate` against a disposable database after changing the dependency chain. [esbuild advisory](https://github.com/advisories/GHSA-67mh-4wv8-2f99) · [Drizzle Kit upstream issue](https://github.com/drizzle-team/drizzle-orm/issues/5481)
 
 ## Set up a fresh local database
 

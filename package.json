@@ -36,7 +36,6 @@
     "typescript": "^7.0.2"
   },
   "resolutions": {
-    "drizzle-kit/esbuild": "0.28.2",
     "@esbuild-kit/core-utils/esbuild": "0.28.2"
   },
   "scripts": {
