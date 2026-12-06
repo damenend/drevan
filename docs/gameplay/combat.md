@@ -8,14 +8,14 @@ Dominion training and The Ruins share a turn-based simulator. The server resolve
 2. Schedule attacks at intervals of `100 / speed`. Later attacks due together use an even roll for order. The second fighter attacks if they survive.
 3. Roll base damage uniformly from half Attack Power rounded up to full Attack Power, with a minimum of 1. Roll once for a critical hit against the baseline 5% chance plus any Precision bonus. A critical hit multiplies damage by 1.5, rounded up.
 4. Roll Arcane Surge once for an attacker with that passive. On success, increase the same attack's damage after any critical bonus. The extra damage is part of the original hit.
-5. Apply Defense. For nonnegative Defense, the damage reduction is `0.6 * defense / (defense + 10)`. Round the result to the nearest integer with a minimum of 1. A 4-damage roll still deals 4 at 1 or 2 Defense and deals 3 at 3 Defense. Apply the defender's Iron Resolve to this rounded amount, then round again with the same minimum.
+5. Apply Defense. For nonnegative Defense, the damage reduction is `0.6 * defense / (defense + 10)`. Round the result to the nearest integer with a minimum of 1. In the current implementation, a 4-damage roll still deals 4 at 1 or 2 Defense and deals 3 at 3 Defense. Apply the defender's Iron Resolve to this rounded amount, then round again with the same minimum. Floating-point operation order can affect exact half-damage rounding thresholds. [Combat mathematics audit](../audits/2026-12-05-character-and-combat-mathematics.md#address-now)
 6. End the fight at zero HP or after 1,000 attacks. If both fighters survive the cap, record a draw.
 
 The battle log reports Precision when its bonus turns the roll into a critical hit. It reports Iron Resolve and Arcane Surge when they change final rounded damage and gives the difference in damage.
 
 ## Dominion training
 
-Start with positive HP. The form defaults to level 1 for a missing or invalid selection and accepts levels 1 through `MAX_TRAINING_LEVEL` (currently 100). At level `L`, a dummy has `10 + 5 * (L - 1)` HP, `L + 1` Attack Power, `L + 1` Speed, and `floor(L / 4)` Defense.
+Open Dominion at `/game/arena` with positive HP to train. The page defaults to level 1 when its level query is missing or invalid. A submitted training level must be a whole number from 1 through `MAX_TRAINING_LEVEL` (currently 100). An invalid submission returns to Dominion without fighting. At level `L`, a dummy has `10 + 5 * (L - 1)` HP, `L + 1` Attack Power, `L + 1` Speed, and `floor(L / 4)` Defense.
 
 Training keeps remaining HP on every outcome. A win grants `10 * L` gold and XP, each limited to what fits in its balance up to JavaScript's maximum safe integer. Losses and draws grant zero. The result appears once after redirect. For threats with their own rewards or exit rules, see [The Ruins](ruins.md).
 

@@ -6,7 +6,7 @@ Use this guide to set up private solo staging on one DigitalOcean Droplet. Tails
 
 1. [Check the release and prerequisites](#before-you-begin). This covers Gate 1.
 2. [Create the Droplet](#creating-your-first-digitalocean-droplet), [connect over SSH](#connecting-to-your-server-for-the-first-time), and [prepare the server](#preparing-and-securing-your-server). Gate 2 passes when you can reconnect as the operator and the public firewall is restricted.
-3. [Deploy the approved commit](#performing-your-first-deployment) and [verify access and saved progress on your phone](#accessing-drevan-from-your-phone). This completes Gate 3.
+3. [Deploy the approved commit](#performing-your-first-deployment), then [verify private access and saved progress across restart and reboot](#accessing-drevan-from-your-phone). Record the results against that SHA to close Gate 3.
 
 ### How to follow this guide
 
@@ -155,7 +155,7 @@ cat /etc/os-release
    sudo env PATH="/opt/drevan-node/bin:/usr/bin:/bin" corepack enable --install-directory /opt/drevan-node/bin yarn
    ```
 
-   Node 26 requires a separate [Corepack installation](https://nodejs.org/download/release/v25.8.0/docs/api/corepack.html) (included above) to select the project's Yarn version. Add `export PATH="/opt/drevan-node/bin:$PATH"` to `~/.profile` using nano. Reconnect and run `command -v node`; it should point into `/opt/drevan-node/bin`.
+   The Corepack installation above provides the Yarn version selector for this Node installation. Add `export PATH="/opt/drevan-node/bin:$PATH"` to `~/.profile` using nano. After reconnecting, expect `command -v node` to point into `/opt/drevan-node/bin`. [Node Corepack documentation](https://nodejs.org/download/release/v25.8.0/docs/api/corepack.html)
 
 **Verification checklist**
 
@@ -237,7 +237,7 @@ ls -ld dist/app.js dist/views dist/client dist/build-identity.json public drizzl
 cat dist/build-identity.json
 ```
 
-Expect a successful build and a JSON record whose `commit` equals `FIRST_SHA`. If the block stops early, compare `node --version` and `yarn --version` to the release pins, then review the first error. A `null` commit requires a clean checkout and a fresh build. `--immutable` keeps the lockfile fixed. Keep all of `dist/`, `public/`, and `drizzle/` with the release so compiled pages, browser scripts, static assets, and migrations stay together.
+Expect a successful build and a JSON record whose `commit` equals `FIRST_SHA`. If the block stops early, compare `node --version` and `yarn --version` to the release pins, then review the first error. For a build process reported as killed, use the [memory checks](deployment-recovery.md#find-the-failing-step). A `null` commit requires a clean checkout and a fresh build. `--immutable` keeps the lockfile fixed. Keep all of `dist/`, `public/`, and `drizzle/` with the release so compiled pages, browser scripts, static assets, and migrations stay together.
 
 ### 4. Create private settings and check shared storage
 
@@ -336,7 +336,7 @@ sudo ss -ltnp 'sport = :3000'
 sudo -u drevan ls -l /srv/drevan/shared
 ```
 
-**Expected:** `active (running)`, HTTP `200`, and a Node listener on `127.0.0.1:3000` only. Check that the latest Drevan startup line in the journal shows the selected release version and full SHA. Verify that `/srv/drevan/shared/sessions.sqlite` appears when the service starts. If the page or build identity differs from expectations, check the journal and active release before continuing. If Node listens on all interfaces, stop the service and fix the binding before proceeding.
+**Expected:** `active (running)`, HTTP `200`, and a Node listener on `127.0.0.1:3000` only. Check that the latest Drevan startup line in the journal shows the selected release version and full SHA. Verify that `/srv/drevan/shared/sessions.sqlite` appears when the service starts. An active systemd service may still be opening SQLite and checking the catalog. If the first request is refused immediately after startup, wait a few seconds and retry the HTTP probe. If it still fails or the build identity differs, check the journal and active release before continuing. [systemd service types](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#Type=) If Node listens on all interfaces, stop the service and fix the binding before proceeding.
 
 ### 7. Enroll the server and publish private HTTPS
 
@@ -375,7 +375,9 @@ sudo tailscale serve --bg http://127.0.0.1:3000
 tailscale serve status
 ```
 
-Open the enrollment URL on your Mac, sign in as an authorized tag owner, and approve the Droplet if prompted. Record the full `https://…ts.net` URL from Serve. **Expected:** Serve reports that the site is available within your tailnet. Background mode persists across restarts. Keep public ports 80, 443 and 3000 closed. [Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve) · [Firewall requirements](https://tailscale.com/docs/reference/faq/firewall-ports)
+Open the enrollment URL on your Mac, sign in as an authorized tag owner, and approve the Droplet if prompted. If enrolled clients cannot connect, check the tag on the Droplet and the HTTPS grant for the client identity. Review any existing rules that also grant access. [Tailscale grants](https://tailscale.com/docs/features/access-control/grants/grants-explained)
+
+Record the full `https://…ts.net` URL from Serve. **Expected:** Serve reports that the site is available within your tailnet. Background mode persists across restarts. Keep public ports 80, 443 and 3000 closed. [Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve) · [Firewall requirements](https://tailscale.com/docs/reference/faq/firewall-ports)
 
 Drevan trusts forwarding information only from the directly connected loopback address. Serve's TCP proxy preserves the public Host and supplies the HTTPS scheme. Use the Serve URL for signing in and playing. Use loopback HTTP for local health checks. [Serve forwarding implementation](https://github.com/tailscale/tailscale/blob/main/ipn/ipnlocal/serve.go#L934) · [Express proxy configuration](https://expressjs.com/en/guide/behind-proxies/)
 
@@ -417,7 +419,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://SERVE_HOSTNAME/
    curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/
    ```
 
-   Refresh the signed-in phone tab. Expect the session and saved player state to survive. Then **run on your DigitalOcean Droplet** `sudo systemctl reboot`. Reboot disconnects SSH briefly. Reconnect **from your Mac** as `operator`, then **run on your DigitalOcean Droplet** the following.
+   If the first local HTTP probe is refused just after restart, wait briefly and retry the probe as in [the service startup check](#6-set-up-and-start-the-service). Refresh the signed-in phone tab after a successful local response. Expect the session and saved player state to survive. Then **run on your DigitalOcean Droplet** `sudo systemctl reboot`. Reboot disconnects SSH briefly. Reconnect **from your Mac** as `operator`, then **run on your DigitalOcean Droplet** the following.
 
    ```sh
    sudo systemctl is-active drevan tailscaled

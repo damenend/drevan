@@ -4,7 +4,7 @@ Drevan is a text-driven science-fantasy RPG. The people of Nexaris make a living
 
 > The old world is gone. The unknown awaits.
 
-Consult the [lore reference](lore.md) before adding a claim about the world. Follow the current accounts in player-facing copy and keep exploratory material in drafts until approved. Use the [roadmap](../planning/roadmap.md) for gameplay priorities.
+Consult the [lore reference](lore.md) before adding a claim about the world. Preserve the distinction between authorial canon, what a character or record can credibly claim, and what the game has revealed. Keep unrevealed details and exploratory material in contributor references or drafts until their player-facing use is approved. Use the [roadmap](../planning/roadmap.md) for gameplay priorities.
 
 ## Write for the moment
 

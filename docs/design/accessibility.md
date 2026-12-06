@@ -15,7 +15,7 @@ Explain errors in words near the affected control and preserve safe input where 
 
 The Conclave reset form shows the spent total and any drop in maximum HP before a required confirmation checkbox. With JavaScript enabled, the submit button follows the checkbox state. Verify that keyboard users can reach and toggle the checkbox, submit the form, and land on the reset result. When the preview changes before submission, check that the result explains how to confirm the updated preview. The form uses native submission, and the redirect anchors the result when JavaScript is disabled. [Conclave view](../../src/views/pages/game/ConclavePage.tsx) · [Chromium runner](../../scripts/test-accessibility.mjs)
 
-Use native tables with scoped row and column headers. The shared item table stacks rows on narrow screens. Its explicit table roles preserve the structure when CSS changes the layout, and the visible labels beside values are hidden from assistive technology because the column headers already provide them. Put tables that need horizontal scrolling in a local wrapper with `data-scroll-label`. The shared script gives only overflowing wrappers a named region and a keyboard stop.
+Use native tables with scoped row and column headers. The shared item table stacks rows on narrow screens. Its explicit table roles preserve the structure when CSS changes the layout, and the visible labels beside values are hidden from assistive technology because the column headers already provide them. Put tables that need horizontal scrolling in a local wrapper with `data-scroll-label`. The shared script gives only overflowing wrappers a named region and a keyboard stop. Recheck inventory and both Emporium tables on a real phone with long item names, large values, text enlargement, and both orientations. The first mobile alpha reported item-table friction. Verify which conditions still reproduce it with the current layout. [Playtest findings](../planning/playtesting.md#first-alpha-playtest-findings)
 
 Use the [native resource meter](../../src/views/components/ResourceMeter.tsx) for bounded values. Supply a visible label and exact count, and use native value and maximum attributes. Show low HP with a Critical label alongside the changed fill.
 
@@ -32,6 +32,8 @@ Show outcome, current HP, and earned rewards before the expandable battle log. N
 - Check 4.5:1 contrast for normal text, 3:1 for large text, and 3:1 for required control and state indicators, subject to the WCAG exceptions. Test actual color pairs in each relevant state. [Text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [Non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
 - Check 24 × 24 CSS pixel target size or the applicable spacing and other exceptions. Keep page content usable at 320 CSS pixels, 200% text size, and 400% browser zoom. Wide tables can scroll locally. [Target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
 - Check custom text spacing, forced colors, reduced motion, and touch in both orientations. Keep boundaries, focus, and selected states visible when user preferences override the palette.
+
+For future rarity displays, check visible text labels alongside recognizable colors, applicable contrast in each interface, and readable labels in forced colors. Check item details, equipment, merchants, inventory, and loot summaries. [V2 rarity direction](../planning/character-progression-and-itemization-v2.md#rarity-presentation)
 
 ## Regression procedure
 

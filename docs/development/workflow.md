@@ -24,6 +24,7 @@ See the [testing guide](testing.md) for targeted commands, disposable fixtures, 
 
 | Command                         | What it does                                                                                                                                      |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn dev`                      | Builds browser modules and watches server code, browser code, and Sass during local work. The server prints its loopback address.                 |
 | `yarn format`                   | Formats supported repository files. Review the diff for unrelated edits.                                                                          |
 | `yarn format:check`             | Checks formatting for the same files without writing.                                                                                             |
 | `yarn check`                    | Runs formatting checks, Oxlint, TypeScript checks, and tests.                                                                                     |
@@ -32,6 +33,8 @@ See the [testing guide](testing.md) for targeted commands, disposable fixtures, 
 | `yarn sass:build`               | Rebuilds tracked CSS and its source map. Include both when changing Sass.                                                                         |
 | `yarn build`                    | Clears generated `dist/`, compiles server and browser modules, and rebuilds Sass.                                                                 |
 | `yarn start`                    | Runs `dist/app.js` after a build. Keep `dist/` and `public/` available.                                                                           |
+
+Run `yarn check` before committing. Each stage must succeed, ending with a Node test summary with zero failures. For a single rule or request under investigation, start with the [focused test commands](testing.md#choose-the-smallest-useful-test). For a release, use the [clean candidate checklist](testing.md#before-a-release), which also verifies the compiled production process. Use [database development](database.md) to choose between migrations and catalog refreshes. Dependency and runtime maintenance have their own commands below.
 
 ## Branches, pull requests, and CI
 
@@ -73,6 +76,6 @@ Use `yarn why -R <package>` to trace a finding and `yarn deps:audit --environmen
 
 ## Maintain documentation
 
-Use the [ownership map](../README.md#information-ownership) when gameplay, architecture, or contributor workflows change. Keep one descriptive H1, sentence-case headings, relative repository links, and language identifiers on code fences. Introduce procedures with prerequisites and put irreversible consequences before the command. Keep historical measurements tied to their tested revision or fixtures.
+Use the [ownership map](../README.md#information-ownership) when gameplay, architecture, or contributor workflows change. Keep one descriptive H1, sentence-case headings, relative repository links, and language identifiers on code fences. Introduce procedures with prerequisites and put irreversible consequences before the command. Keep historical measurements tied to their tested revision or fixtures. Explain what a system does before its implementation details, define unfamiliar terms with a Drevan example, and identify where commands run and what success looks like. Label actual behavior, approved direction, examples, open decisions, and historical evidence where a reader might otherwise confuse them. Link to the owning guide when another page already explains the rule.
 
 Run `yarn docs:audit` for an on-demand Codex review of staged, unstaged, and relevant unignored new files. It uses the project-local CLI and its [audit prompt](../../scripts/docs-audit.txt). Authenticate with `yarn codex login` if needed. Review all resulting edits with `git status --short` and `git diff`, including any newly created documents. The audit leaves staging and committing to the contributor.

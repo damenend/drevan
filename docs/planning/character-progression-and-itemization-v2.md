@@ -1,6 +1,14 @@
 # Character progression and itemization V2
 
-V2 is the proposed redesign of character growth, combat statistics, class identity, specialization, and equipment in Drevan. It gives levels responsibility for fundamental power and gives build choices a purpose beyond finding the most efficient allocation of offensive points. This document records the preferred direction, candidate mechanics, and decisions still open. The [roadmap](roadmap.md) owns development priorities. The [gameplay references](../gameplay/README.md) describe the rules in the current build.
+V2 is the design name for Drevan's planned redesign of character growth, class identity, specialization, and equipment. The approved direction sets the roles of the systems below. **Proposed** mechanics and examples are candidates for evaluation. **Open** decisions include formulas, values, migration, and delivery. The [roadmap](roadmap.md) owns priorities and the [gameplay references](../gameplay/README.md) describe the implemented alpha.
+
+## Approved direction
+
+- Replace Strength, Agility, Intellect, and Fortitude with level-based power and maximum HP, universal combat stats, and playstyle specialization. Keep Speed as a combat stat and remove manual Speed allocation.
+- Retain Vanguard, Ranger, and Arcanist. Express class identity primarily through passives, equipment, weapon categories, presentation, and future abilities. Move class selection earlier, with level 3 as the preferred milestone to test.
+- Use **Aptitudes** and **Aptitude Points** as working terms for specialization choices with distinct purposes.
+- Favor one weapon, one armor, and one accessory slot, with handcrafted equipment and fixed modifiers. Keep most gear broadly useful and give some items class synergies or class-exclusive roles. Support both direct upgrades and alternatives that serve different builds.
+- Keep Gravewhisper as a favored universal weapon concept. Present rarity with visible text and recognizable color distinctions.
 
 ## Evidence from the solo alpha
 
@@ -33,6 +41,8 @@ Retire Strength, Agility, Intellect, and Fortitude as character statistics. Remo
 
 Level establishes ordinary survivability. Equipment can add maximum HP, and class mechanics or exceptional gear can add other ways to survive. Durable and fragile offensive builds should still be possible. Exact growth curves, gear bonuses, healing behavior, and what happens to current HP when maximum HP changes are open.
 
+The following sources are a proposed starting model for distributing combat stats.
+
 | Combat statistic | Primary source  | Additional sources                  |
 | ---------------- | --------------- | ----------------------------------- |
 | Attack Power     | Character level | Equipment, class effects            |
@@ -60,13 +70,15 @@ Replace Attribute Points with a playstyle specialization system. **Aptitudes** a
 
 The candidates, exact effects, earning and unlock rules, percentages, caps, and scaling curves remain open. Defer Perception and Resolve until systems such as deeper exploration, corruption, or resistance give them a clear role. Compare opportunity cost, combat effectiveness, economic value, progression efficiency, and long-term player behavior. Check multiplicative stacking between aptitude investments and equipment. Diminishing returns, bounded bonuses, and contextual effects are candidates where a benefit would otherwise dominate.
 
-Free and accessible point resets suit alpha experimentation. For the longer term, consider how to let players try builds while preserving the value of committing to a specialization. If players can switch to Luck before fishing, Dexterity before fighting, and Endurance before healing as a routine, the activity determines how to spend points for the moment. Reset cost, cooldown, and restrictions remain open.
+Free and accessible point resets are a candidate for alpha experimentation. For the longer term, consider how to let players try builds while preserving the value of committing to a specialization. If players can switch to Luck before fishing, Dexterity before fighting, and Endurance before healing as a routine, the activity determines how to spend points for the moment. Reset cost, cooldown, and restrictions remain open.
 
 ## Class identity
 
 Retain Vanguard, Ranger, and Arcanist. The planned level 3 class milestone fits V2. The implemented Conclave gate is level 10. Characters currently keep spent and unspent Attribute Points when choosing or changing class, and can reset allocations separately for free. The earlier audit brief expected an automatic refund. Whether to carry forward the implemented behavior or change it when revisiting class selection is a separate policy decision. [Current class selection](../gameplay/character.md#class-selection) · [Roadmap milestone](roadmap.md#early-progression-and-class-selection) · [Audit finding](../audits/2026-12-05-character-and-combat-mathematics.md#address-now)
 
 Use weapon categories, equipment eligibility, item names and descriptions, artwork, battle log descriptions, passives, future abilities, and equipment interactions to make classes recognizable. A staff-wielding Arcanist and a greatsword-wielding Vanguard can both use direct Attack Power while their combat presentation and mechanics establish distinct identities.
+
+The retained passive identities and preferred weapon examples are listed below. Weapon categories and their mechanics remain open.
 
 | Class    | Retained passive identity                    | Preferred weapon categories |
 | -------- | -------------------------------------------- | --------------------------- |
@@ -86,7 +98,7 @@ The passive identities carry forward. Evaluate their effectiveness and scaling u
 
 Items may cross these roles. A weapon could heal, armor could modify Speed, and an accessory could grant Attack Power. Rings, amulets, belts, capes, charms, and other artifacts share one accessory slot. Equipping any one of them means giving up the benefits of the others, with a compact equipment interface on mobile.
 
-Level remains the standard equipment requirement. Use class requirements where they reinforce identity. Exceptional items could eventually have achievement or other contextual requirements. Use direct combat modifiers instead of requirements based on the retired attributes. Consider the risk of making an optional aptitude effectively mandatory when it gates desirable gear.
+Level remains the preferred baseline for equipment eligibility. Class requirements can reinforce identity. Exact eligibility rules remain open. Exceptional items could eventually have achievement or other contextual requirements. Use direct combat modifiers instead of requirements based on the retired attributes. Consider the risk of making an optional aptitude effectively mandatory when it gates desirable gear.
 
 | Eligibility       | Role                                                                                                            | Example                                                                                  |
 | ----------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -157,6 +169,8 @@ Pair color with visible rarity text and apply it consistently in inventory, equi
 
 ## Alternatives considered
 
+These alternatives record the reasoning behind the preferred direction.
+
 | Alternative                                                    | Why V2 favors a different direction                                                                                                                                                                                              |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Equal starting primary attributes                              | Corrects unequal class foundations. An all-fives baseline also raises starting unarmed Attack Power from 10 to 15 and needs early encounter checks. The three stats would still give largely interchangeable offensive benefits. |
@@ -165,9 +179,13 @@ Pair color with visible rarity text and apply it consistently in inventory, equi
 | Equipment-driven class-affinity attributes                     | A Ranger-exclusive weapon granting Agility solely to convert it to Attack Power expresses the same capability more directly by granting Attack Power.                                                                            |
 | Separate accessory slots                                       | Individual slots for rings, belts, amulets, and capes add management and let players equip several benefits at once. A shared slot makes each choice compete with the others and keeps the interface compact.                    |
 
-Revisit these alternatives if future mechanics give them a distinct role.
+Earlier alpha comparisons also considered directly allocated Defense, secondary universal benefits for offensive attributes, and a Speed curve of `5 * sqrt(Speed / 5)` above 5. These are historical candidates. The V2 Speed model remains open.
 
 ## Questions for analysis and playtesting
+
+Foundational decisions include the level growth model, how Speed controls initiative and attack frequency, and what constitutes a meaningful Aptitude investment. Decide how existing XP, allocations, classes, HP, gear, and inventory carry forward once the replacement systems are defined. Confirm how earlier class selection and any reset policy work for characters using either progression model.
+
+The questions below guide focused calculations and playtests. Exact critical chance and damage scaling, Aptitude names and point rules, stat budgets, effect triggers and stacking, rarity taxonomy and colors, reward rates, and gold sinks remain open.
 
 | Area                         | Question to resolve                                                                                                                                                                    |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -184,4 +202,4 @@ Use exact calculations where practical and focused deterministic tests with just
 
 Continue the solo alpha on the existing implementation and use additional sessions to reinforce or challenge the first run. After testing, consolidate feedback, review V2, resolve conceptual questions, conduct focused mathematical investigations, identify dependencies, and revisit priorities in the roadmap.
 
-A possible implementation sequence starts with natural progression and shared combat stats, then introduces approved aptitudes, class and equipment relationships, the accessory slot, and a gradual expansion of the item catalog. Automated verification and manual playtesting should accompany those changes. Task breakdown, dependencies, migration policy, and release targets belong to the later planning exercise. [Solo alpha playtesting](playtesting.md#extended-solo-alpha) · [Development sequence](roadmap.md#development-sequence)
+One exploratory sequence starts with natural progression and shared combat stats, then introduces approved aptitudes, class and equipment relationships, the accessory slot, and a gradual expansion of the item catalog. Automated verification and manual playtesting should accompany those changes. Task breakdown, dependencies, migration policy, and release targets belong to the later planning exercise. [Solo alpha playtesting](playtesting.md#extended-solo-alpha) · [Development sequence](roadmap.md#development-sequence)

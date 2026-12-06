@@ -1,6 +1,13 @@
 # Gameplay playtesting
 
-Evaluate three different things deliberately: functional correctness, the gameplay experience, and numerical balance. A feature may work correctly without being enjoyable, and an enjoyable provisional feature need not be comprehensively balanced before ordinary development continues. Run commands from the repository root with the pinned Node and installed dependencies.
+Choose the method that answers the question. Run repository commands with the pinned Node version and installed dependencies.
+
+| Method                              | What it can establish                                                  | Example                                                                             |
+| ----------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Deterministic mathematical analysis | Exact values under stated rules and assumptions                        | Calculate how much Attack Power a point gives before and after class selection.     |
+| Automated functional testing        | Whether code follows rules and saves state through an expected request | Verify that a failed potion purchase leaves gold and inventory unchanged.           |
+| Numerical simulation                | Outcomes across repeated controlled scenarios                          | Compare two builds against the same opponent using the same seeds.                  |
+| Manual gameplay                     | Whether activities, choices, and rewards feel worthwhile in context    | Play across several sessions and record what made a harder expedition worth trying. |
 
 During current development, prefer small independently playable features, provisional values, focused deterministic tests, type checking and builds, and manual sessions. Verify persistence, transaction boundaries, stale submissions, eligibility, and edge cases in proportion to the feature's risk. Do not make large simulations, exhaustive matchup matrices, or speculative tuning a default gate.
 
@@ -18,11 +25,13 @@ The first manual alpha playtest took one character from level 1 to level 10 on a
 | Dominion          | Harder dummies caused more damage for rewards that felt insufficient. Play often repeated several fights followed by Sanctum healing. Training became less attractive after trying expeditions.                               |
 | The Ruins         | Exploring, navigating, fighting, discovering rewards, and managing supplies made expeditions the most engaging activity. Repeating the same Floor 1 route remained more efficient than harder dummies on the way to level 10. |
 | The Driftwater    | The daily allowance ran out quickly. Fishing felt promising, with too little variation, choice, or character progression to sustain interest.                                                                                 |
+| Equipment         | Upgrades felt incremental and gave the player little to save for or look forward to.                                                                                                                                          |
+| Mobile usability  | Item tables caused friction on a phone. The affected screens and device conditions still need reproduction.                                                                                                                   |
 | Economy           | The character had about 6,000 gold at level 10. Healing, potions, and equipment were the main expenses, with few desirable investments or consequential purchases.                                                            |
 
-The [roadmap](roadmap.md#development-sequence) records the resulting priorities. A completed mobile run alone leaves deployment gates, extended desktop and mobile coverage, and first-time Floor 1 verification to their respective records.
+Choosing Arcanist exposed an uneven starting distribution of offensive attributes. The mathematics audit then showed that the three offensive attributes grant the same bonus before class selection and favor one investment afterward. Repeating Floor 1 may continue to outperform harder options for some builds. Check that hypothesis with matched sessions and include supplies, recovery, and retained loot. The [roadmap](roadmap.md#development-sequence) records the resulting priorities. A completed mobile run alone leaves deployment gates, extended desktop and mobile coverage, and first-time Floor 1 verification to their respective records.
 
-The follow-up [character statistics and combat mathematics audit](../audits/2026-12-05-character-and-combat-mathematics.md) examined the current rules. Continue the solo alpha on the existing build and use additional sessions to check which observations repeat. Review the [V2 proposal](character-progression-and-itemization-v2.md) after this round.
+The follow-up [character statistics and combat mathematics audit](../audits/2026-12-05-character-and-combat-mathematics.md) examined the current rules. Continue the solo alpha on the existing build and use additional sessions to check which observations repeat. Review the [V2 design record](character-progression-and-itemization-v2.md) after this round.
 
 ## Code freeze
 
@@ -178,7 +187,7 @@ Use small deterministic calculations from current rewards and costs to explain s
 
 Apply these checks to the systems available in the build under review. Future activities, equipment options, and modes are examples of what to evaluate if they are introduced.
 
-- **Early progression.** Use fresh characters with normal starter supplies. Track when players try a new activity, spend points, and change target difficulty. Test whether earlier class selection is understandable and creates useful build choices before considering XP curve changes.
+- **Early progression.** Use fresh characters with normal starter supplies. Track when players try a new activity, spend points, and change target difficulty. When an earlier class milestone is available in a candidate build, test whether it is understandable and creates useful build choices before considering XP curve changes.
 - **Long-term progression.** Continue one primary manual-playtest character toward level 100. At regular level milestones, record lifetime XP, time played, activity mix, attributes, gear, supplies, gold, deaths, and which opponents still offer meaningful decisions. Keep the save between releases so pacing and accumulated inventory are experienced instead of reconstructed through Admin.
 - **Ruins expeditions.** Track enemy difficulty, survival, retreat and defeat rates, and net gold after Sanctum healing. Record how often the Scavenger drop supplies usable healing. Measure how quickly materials and equipment accumulate, and record proceeds from sellback separately from encounter gold.
 - **Economy.** Compare short, realistic sessions across training, fishing, contracts, exploration, equipment and material sales, and salvage. Account for Sanctum healing, gear purchases, and future crafting costs. Compare recipe costs with reagent sale values and gathering time. Keep rare ingredients tied primarily to gameplay if shops eventually stock basics.

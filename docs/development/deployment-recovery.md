@@ -25,6 +25,8 @@ df -h /srv/drevan
 | Disk is full or SQLite is busy     | Pause deployment, inspect available space and identify other writers. Free reviewed expendable files and preserve the active release and database files.         |
 | Migration stops with an error      | Keep the app stopped. Save the migration output and snapshot of the resulting state before deciding if it is safe to resume or roll back.                        |
 
+If dependency installation or the build stops with a process reported as killed, check available RAM and the kernel journal before retrying. Run `free -h`, `swapon --show`, and `sudo journalctl -k -b` on the Droplet. If the log confirms an out-of-memory kill, choose more build capacity or consider swap, which uses disk to cover occasional memory spikes. Check available disk space before choosing swap. The repository records no measured minimum RAM or swap requirement for a Drevan build.
+
 ## Decide whether to switch code or restore data
 
 Use [code rollback](deployment-updates.md#5-roll-back-to-a-compatible-release) when the old code supports the database and session schema now on disk. Use a restored backup with the release SHA saved alongside it when data is corrupted, the VM was lost, or the schema cannot safely run with either available release. Restoring an older snapshot discards later writes. Before an actual production restore, obtain the maintainer's approval for the recovery point, stop Drevan and any other writers, preserve copies of the current game database and associated SQLite sidecars, and record the incident.

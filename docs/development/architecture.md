@@ -1,16 +1,37 @@
 # Application architecture
 
-Drevan uses Express to render HTML pages, TypeScript services to apply game rules, and SQLite to save player state. Find the request entry point first, then follow the calls into rules, persistence, and rendering.
+Express is the web server framework. It receives each HTTP request and sends it through middleware, which performs shared steps such as reading a session or checking the request origin. A route matches a method and path, such as POST to `/game/store`. The handler for that route decides which game action to call and which response to send.
+
+TypeScript services hold rules shared by multiple actions. Drizzle is the object-relational mapper (ORM). It translates typed table operations into SQL for SQLite, the engine that stores data in local files. For a game action that changes multiple records, a transaction commits all related changes together or rolls them back together. [Database development](database.md)
+
+React renders typed TSX components into HTML on the server. A browser receives a complete page and can use its links and forms immediately. Small JavaScript modules enhance selected interactions through the DOM. Drevan has no browser React application or shared client-side React state.
+
+```mermaid
+flowchart LR
+    Browser["Browser"]
+    Express["Express middleware and route"]
+    Rules["TypeScript service"]
+    DB["Drizzle and SQLite"]
+    View["React HTML renderer"]
+    Browser -->|"GET or form POST"| Express
+    Express --> Rules
+    Rules -->|"Read or write"| DB
+    Express --> View
+    View -->|"HTML"| Browser
+    Express -->|"Redirect after save"| Browser
+```
 
 ## Requests, authentication, and sessions
 
-[`src/app.ts`](../../src/app.ts) configures parsing, static files, sessions, and error handlers. Production checks the [required catalog rows](database.md#set-up-a-fresh-local-database) before opening the listener. The [public router](../../src/routes/index.ts) mounts the homepage, account actions, and game routes. The homepage shows login by default. `/?view=register` opens signup. Validation and credential or duplicate-account errors render the relevant form and status, restoring the submitted email and, for signup, the name and valid avatar choice. Password fields remain blank. Signup with a missing starter catalog goes through the [shared error handler](../../src/middleware/errors.tsx) with a 503.
+Authentication establishes who a player is. Signup stores an Argon2 password hash and creates the character and starter inventory together. Login checks the password against the hash. A session remembers the signed-in player between requests. The browser sends a signed session ID cookie, and the server uses that ID to find the session and load the player. Authorization checks whether that player may perform the requested action, for example, whether their expedition status permits opening the shop. [Account routes](../../src/routes/auth.tsx) · [Authentication middleware](../../src/middleware/auth.ts) · [Game router](../../src/routes/game/index.tsx)
+
+[`src/app.ts`](../../src/app.ts) configures parsing, static files, sessions, and error handlers. Production validates the game schema and checks the [required catalog rows](database.md#set-up-a-fresh-local-database) before opening the listener. The [public router](../../src/routes/index.ts) mounts the homepage, account actions, and game routes. The homepage shows login by default. `/?view=register` opens signup. Validation and credential or duplicate-account errors render the relevant form and status, restoring the submitted email and, for signup, the name and valid avatar choice. Password fields remain blank. Signup with a missing starter catalog goes through the [shared error handler](../../src/middleware/errors.tsx) with a 503.
 
 The [authentication middleware](../../src/middleware/auth.ts) loads the player from the session's user ID. [Login and signup](../../src/routes/auth.tsx) replace and save the session before redirecting. Login returns the player to a saved expedition when one exists. The [game router](../../src/routes/game/index.tsx) requires authentication and controls which actions are available during expeditions. The Registry and player profiles expose game IDs, names, and levels to signed-in players. Profiles also show the chosen avatar.
 
 Production uses a [separate SQLite session store](../../src/db/session-store.ts) at `SESSION_DB_PATH`. Signed session cookies use Secure, HttpOnly, and SameSite=Lax. Persisted sessions expire after seven days of inactivity. Expired rows are rejected on lookup and pruned on startup and hourly. Logout and deleted accounts invalidate the stored session. Development defaults to an in-memory session with a browser-session cookie. See the [deployment guide](deployment.md#4-create-private-settings-and-check-shared-storage).
 
-State-changing requests require the same browser origin, verified from Origin or the Referer fallback. Production submissions also require HTTPS through the directly connected loopback proxy. The self-editing Admin page and its mutations require `ENABLE_DEV_ADMIN=true` in development or test. In production its routes deny access and navigation omits the link.
+State-changing requests require the same browser origin, verified from Origin or the Referer fallback. An origin is the scheme, hostname, and port the browser uses for the page. Production submissions also require HTTPS through the directly connected loopback proxy. The self-editing Admin page and its mutations require `ENABLE_DEV_ADMIN=true` in development or test. In production its routes deny access and navigation omits the link.
 
 Login allows 10 submissions per five minutes per client IP before further attempts receive HTTP 429. The limit covers successful, failed, and invalid submissions and runs before account lookup and password verification. The public homepage allows 120 requests per minute per client IP, shared across the login and registration views. Express resolves the client IP through the existing trusted loopback proxy in production. The two limits use separate in-memory counters, which reset when the process restarts. Clients sharing an address also share a budget.
 
@@ -30,15 +51,22 @@ Training, native fishing submissions, and Ruins actions save before redirecting,
 
 The [inventory service](../../src/services/inventory.ts) provides stack grants for purchases, fishing, and Ruins rewards and handles item use and equipment writes. The [Quarters handler](../../src/routes/game/quarters.tsx) and [Emporium service](../../src/services/emporium.ts) use the same [equipment rules](../../src/services/equipment.ts) to count spare copies. The Emporium shares catalog eligibility rules between its listings and checkout. Purchase and sale transactions check current prices, ownership, and gold before updating inventory and gold together. A purchase rolls back if any inventory grant fails to update a stack.
 
+## Example request for a potion purchase
+
+1. The player enters a quantity in the [Emporium form](../../src/views/pages/game/EmporiumPage.tsx) and submits `POST /game/store`. The browser supplies form values. The server checks the origin, loads the signed-in player, and checks access to Nexaris locations.
+2. The [store handler](../../src/routes/game/store.tsx) parses item IDs and quantities. The [purchase service](../../src/services/emporium.ts) reads current catalog prices, gold, and inventory within a transaction. A Lesser Potion costs 5 gold in the current seed. The server calculates the charge using that catalog price.
+3. Through Drizzle, the service deducts gold and adds the potions to inventory in SQLite. Both writes take effect together. If an inventory grant fails, the deduction is rolled back.
+4. The handler sends a `303` redirect. The browser then makes a GET request, which renders the updated Emporium page and the result message. Refreshing that page repeats only the GET. [Integration tests](../../tests/game-routes.test.ts)
+
 ## Rendering and browser behavior
 
-Routes and HTTP error handlers pass typed page components to [the response renderer](../../src/views/render.tsx). It renders the [TSX document shell](../../src/views/layouts/MainLayout.tsx) to HTML, then sends it with the caller’s status. The browser receives ordinary links and forms and runs the existing site scripts. Page components receive the fields they display. The Ruins map uses a [presentation function](../../src/presentation/ruins-map.ts) for visible markers and legal movement controls. It receives the player position and explored tiles. See the [rendering decision](decisions/0001-typed-server-rendering.md) and [migration checklist](rendering-migration.md).
+Routes and HTTP error handlers pass typed page components to [the response renderer](../../src/views/render.tsx). It renders the [TSX document shell](../../src/views/layouts/MainLayout.tsx) to HTML, then sends it with the caller’s status. The browser receives ordinary links and forms and runs the existing site scripts. Page components receive the fields they display. The Ruins map uses a [presentation function](../../src/presentation/ruins-map.ts) for visible markers and legal movement controls. It receives the player position and explored tiles. See the [rendering decision](decisions/0001-typed-server-rendering.md) and [historical migration checklist](rendering-migration.md).
 
 [The Sass entry point](../../src/scss/main.scss) organizes shared tokens, base rules, layout, components, pages, and utilities. It builds to [tracked CSS and its source map](../../public/css/). [Static art](../../public/images/) is generally WebP.
 
 [Browser modules](../../src/client/) add cart feedback, map navigation, form feedback, result focus, and accessible table scrolling to native controls. TypeScript emits them as browser modules into `dist/client`, and Express serves that directory under `/js/`. The browser uses the resulting JavaScript directly. The [Emporium cart script](../../src/client/store.ts) reads the gold limit from each form and the unit price from each [quantity field](../../src/views/pages/game/EmporiumPage.tsx). The server owns game rules and final validation. See the [design system](../design/design-system.md) for patterns.
 
-The [Driftwater pilot](decisions/0002-driftwater-line-casts.md) renders a report fragment from the same line-cast transaction when the page module requests it. The browser updates the displayed allowance from the transaction result. Gold, HP, and other shared status are unaffected by fishing.
+The [Driftwater line-cast enhancement](decisions/0002-driftwater-line-casts.md) renders a report fragment from the same line-cast transaction when the page module requests it. The browser updates the displayed allowance from the transaction result. Gold, HP, and other shared status are unaffected by fishing.
 
 ## Tests
 

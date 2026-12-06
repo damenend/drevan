@@ -1,10 +1,10 @@
 # Drevan gameplay roadmap
 
-**Current gameplay priority.** Address mobile usability and responsiveness, then improve early progression and compare activity rewards. The [first alpha playtest](playtesting.md#first-alpha-playtest-findings) informs these priorities. Track release verification and dedicated Floor 1 verification (6b) separately.
+**Current phase.** Continue the solo alpha under the [gameplay freeze](playtesting.md#code-freeze). After this testing round, revisit the existing priorities of mobile usability, early progression, and activity rewards. The [first alpha playtest](playtesting.md#first-alpha-playtest-findings) informs these priorities. Track release verification and dedicated Floor 1 verification (6b) separately.
 
 The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction. This roadmap owns priorities, milestone status, and dependencies. **Complete** records delivered work. **Active** includes work with verification pending. **Planned** indicates an established direction whose scope may still be open. **Exploratory** ideas may be reprioritized, redesigned, combined, deferred, or dropped as player experience and creative direction become clearer. Size labels on retained milestones are historical estimates.
 
-Review the [character progression and itemization V2 proposal](character-progression-and-itemization-v2.md) after the current solo alpha. The proposal records design direction and open questions for that review.
+Use the [V2 design record](character-progression-and-itemization-v2.md) in the post-playtest review. Approved conceptual direction leaves implementation order, migration, and release targets open.
 
 ## Development sequence
 
@@ -18,7 +18,7 @@ Review the [character progression and itemization V2 proposal](character-progres
 8. Bring The Registry into Dominion and add foundational asynchronous PvP (11).
 9. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
 
-These are relative priorities. Work can overlap where the same change improves several loops, such as expedition rewards and equipment investment. The maintainer's [creative review](../world/lore.md#future-creative-review) can continue alongside development and playtesting.
+These are the existing relative gameplay priorities for review after the current testing round. Work can overlap where the same change improves several loops, such as expedition rewards and equipment investment. The maintainer's [creative review](../world/lore.md#future-creative-review) can continue alongside development and playtesting.
 
 ## Release verification and integrity
 
@@ -26,19 +26,19 @@ The November 2026 UI pass updated authentication, The Quarters, The Driftwater, 
 
 ### Modernize application rendering before alpha release verification (Large)
 
-- **Status.** Active. All pages use typed server rendering and browser enhancements use typed modules. The Driftwater line-cast pilot passed maintainer review. The [release candidate passed Gate 1 locally](../development/rendering-migration.md#phase-6-candidate-verification). The frozen solo staging commit passed hosted CI and local release verification. [Staging verification](../audits/2026-11-30-solo-staging.md#release-verification)
+- **Status.** Implementation complete. Verification is candidate-specific. All pages use typed server rendering and browser enhancements use typed modules. The Driftwater line-cast pilot passed maintainer review. The [release candidate passed Gate 1 locally](../development/rendering-migration.md#phase-6-candidate-verification). The frozen solo staging commit passed hosted CI and local release verification. [Staging verification](../audits/2026-11-30-solo-staging.md#release-verification)
 - **Scope.** Migrate the Express views to typed server-rendered HTML, retain native gameplay forms and the current design, and establish lightweight tooling and release checks. Review any progressive-enhancement pilot separately.
 - **Done when.** All view routes pass the [migration checks](../development/rendering-migration.md), the compiled release runs with its documented runtime files, and Gate 1 is rerun on the selected release SHA. See the [release checklist](../development/releases.md).
 
 ## Alpha deployment gates
 
-**Verification record.** The November 30 audit records Gate 1 for an earlier commit. For the selected solo alpha candidate, verify and record Gates 1–3 against its exact version and SHA. Check clean build identity, hosted CI, persistent databases, production Admin denial, and catalog refresh on disposable existing data before deployment. External testing is deferred with no date. Complete Gates 4–6 in order if and when the maintainer decides to invite testers. [First deployment guide](../development/deployment.md) · [Launch architecture](launch-architecture.md)
+**Verification record.** The November 30 audit records Gate 1 for an earlier commit. The first mobile run records successful play through level 10. Full Gate 2 and Gate 3 evidence for the selected SHA remains to be recorded, including restart, reboot, and denied access checks. For the selected solo alpha candidate, verify and record Gates 1–3 against its exact version and SHA. Check clean build identity, hosted CI, persistent databases, production Admin denial, and catalog refresh on disposable existing data before deployment. External testing is deferred with no date. Complete Gates 4–6 in order if and when the maintainer decides to invite testers. [First deployment guide](../development/deployment.md) · [Launch architecture](launch-architecture.md)
 
 1. **Application deployment readiness.** Resolve the application-side launch blockers. Verify an explicit loopback bind, persistent sessions and secure cookies through the trusted proxy, persistent game data and checked-in migrations, and a server-side restriction on the self-editing Admin portal. Local verification covers configuration failures, the production process listener, secure cookies using Serve-style forwarding, Admin denial, and a full restart with disposable game and session files. Rerun the release checks whenever the selected SHA changes. Actual Serve HTTPS and restart on the Droplet belong to Gate 3. [Current Gate 1 evidence](../audits/2026-11-30-solo-staging.md#release-verification)
 2. **Server readiness.** Provision the Droplet, verify key-based operator access and the public firewall, apply OS updates, and install the pinned runtime and maintenance tools.
 3. **First manual deployment.** Deploy from GitHub by hand. Verify private, trusted HTTPS on the Mac and phone, deny access from unenrolled devices, and confirm login and saved play survive a service restart and a reboot.
 4. **First manual update.** Deploy a second commit by hand, verify the off-server backup and persistent player data, and rehearse application rollback with a schema-compatible change. [Update and rollback guide](../development/deployment-updates.md)
-5. **Automated deployment.** Have GitHub Actions deploy the exact commit that passed CI through a restricted deployment identity. Verify live health, the active SHA, and a failed or blocked deployment case. [Automation plan](deployment-automation.md)
+5. **Automated deployment (deferred).** Have GitHub Actions deploy the exact commit that passed CI through a restricted deployment identity. Verify live health, the active SHA, and a failed or blocked deployment case. [Automation plan](deployment-automation.md)
 6. **Operational confidence.** Verify off-server backup restoration, failure diagnosis, release recovery, monitoring, and routine maintenance. Record small burst-test results before opening the invited alpha. [Recovery and maintenance guide](../development/deployment-recovery.md)
 
 Follow the code-freeze process during candidate verification and deployment. Begin extended solo playtesting after Gate 3. Plan domain selection, branding, registration, and public DNS as a later public launch milestone. [Code freeze](playtesting.md#code-freeze) · [Extended solo alpha playtesting](playtesting.md#extended-solo-alpha)
@@ -127,11 +127,11 @@ These milestones preserve delivered implementation and audit history.
 
 ### Mobile usability and responsiveness
 
-**Status.** Planned, first priority. Reproduce and fix mobile defects in common gameplay flows. Check touch use, narrow layouts, orientation changes, and visibility of actions and results on a real phone. Use the existing [manual accessibility follow-up](../audits/2026-11-24-accessibility.md#follow-up-verification) and keep the dedicated first-time Floor 1 assessment (6b).
+**Status.** Planned, first priority for review after the freeze. Inventory and shop tables already stack on narrow screens. Use the mobile playtest observation to reproduce any item-table issue in the current layout before choosing a fix. Check touch use, narrow layouts, orientation changes, and visibility of actions and results on a real phone. Use the existing [manual accessibility follow-up](../audits/2026-11-24-accessibility.md#follow-up-verification) and keep the dedicated first-time Floor 1 assessment (6b).
 
 ### Early progression and class selection
 
-**Status.** Planned. Level 3 is the preferred first test for class selection. It gives players time to learn basic combat and attributes before gaining a build choice. Keep the existing class identities and mechanics unless playtesting identifies a specific issue. Improve progression variety before reconsidering the XP curve. Explore later milestones, including level 10, once their purpose is clearer. [Current class rules](../gameplay/character.md#class-selection)
+**Status.** Planned. Level 3 is the preferred first test for class selection. It gives players time to learn basic combat before gaining a build choice. The alpha still opens The Conclave class selection at level 10. V2 owns the changes to class mechanics and the relationship to specialization. Improve progression variety before reconsidering the XP curve. Explore later milestones, including level 10, once their purpose is clearer. [Current class rules](../gameplay/character.md#class-selection)
 
 ### Activity rewards and incentives
 
@@ -167,7 +167,7 @@ The retained milestone IDs identify ideas for future review. Evaluate each idea 
 ### Encounters, itemization, and records
 
 - **4a and 24a. Named opponents.** The Blighted Guardian was proposed as a repeatable Dominion opponent with an advisory level and desirable named equipment. Other candidates could test different builds with fast, fragile attackers, durable foes, or powerful individual attacks. Which encounters belong in Dominion or The Ruins remains open.
-- **9. Fixed equipment modifiers and requirements.** Handcrafted gear could offer signed modifiers, permanent attribute requirements, and visible acquisition sources and tradeoffs. Keep merchant upgrades useful alongside desirable PvE rewards.
+- **9. Fixed equipment modifiers and requirements.** The V2 direction favors handcrafted gear and preserves tradeoffs and distinctive acquisition sources. Permanent primary-attribute requirements were an earlier candidate tied to the alpha attribute model. [V2 equipment direction](character-progression-and-itemization-v2.md#equipment-slots-and-eligibility)
 - **22a and 22b. Lifetime records and comparisons.** Candidate records include training wins, completed expeditions, deepest floor, boss victories, lifetime gold, and discoveries. Start with events worth tracking that can be recorded reliably with their outcomes. Profiles could show selected accomplishments and make gear comparisons easier.
 - **10 and 13a. The Bounty Board.** Try a small set of repeatable contracts using established gameplay events, with one active objective and bounded rewards. A boss bounty could coexist with direct challenges.
 - **12. The Artificer.** Revisit the character if play reveals a distinct service. The Conclave already handles free attribute resets.
@@ -178,7 +178,7 @@ The retained milestone IDs identify ideas for future review. Evaluate each idea 
 - **16 and 17. Enhancements and enchantments.** Consider guaranteed gold-funded upgrades and removable bonuses with explicit material costs. Track individual copies if different copies of the same item need different state.
 - **2b. Fish processing.** Consider processing as an alternative to sale when its outputs have uses. [Fishing questions](open-questions.md#fishing-and-processing)
 - **18a, 18b, and 19. Automatic effects.** A named item could have a fixed effect, or an encounter could introduce a temporary effect such as Poison. Regeneration, Armor Break, Retaliation, and other automatic effects could change how players prepare for a fight. Make any effect understandable from the encounter and combat report.
-- **21 and 23. Rarity and character options.** Consider source and rarity cues, bounded per-copy quality, additional equipment slots, or appearance and attribute options where they improve discovery or build choices.
+- **21 and 23. Rarity and character options.** Rarity labels and colors are approved direction in V2 and their exact presentation remains open. Per-copy quality and appearance options remain exploratory. Earlier proposals included multiple accessory slots and attribute options. [V2 rarity](character-progression-and-itemization-v2.md#rarity-presentation) · [V2 alternatives](character-progression-and-itemization-v2.md#alternatives-considered)
 
 ### Accomplishments, competition, and community
 

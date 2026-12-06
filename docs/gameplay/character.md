@@ -6,7 +6,7 @@ The Quarters shows a player's character, equipment, HP, lifetime XP, and unspent
 
 Names have 3–24 ASCII letters, digits, spaces, underscores, or hyphens. Spaces are allowed only inside the name. SQLite enforces case-insensitive uniqueness. Store the submitted spelling and use [`formatPlayerName`](../../src/utils/format-player-name.ts) to display names in title case.
 
-Signup trims and lowercases email addresses for sign-in and uniqueness. Signup stores the selected `male` or `female` avatar model. The default is `male`, including for existing accounts. The Quarters and profiles use the [shared avatar partial](../../src/views/components/PlayerAvatar.tsx). New characters start with 125 gold, three Lesser Potions, and one Revival Potion. Account creation and the starter inventory grant succeed together using the seeded catalog.
+Signup trims and lowercases email addresses for sign-in and uniqueness. Signup stores the selected `male` or `female` avatar model. The default is `male`, including for existing accounts. The Quarters and profiles use the [shared avatar partial](../../src/views/components/PlayerAvatar.tsx). New characters start at level 1 with zero lifetime XP, zero allocations, empty weapon and armor slots, 125 gold, three Lesser Potions, and one Revival Potion. Account creation and the starter inventory grant succeed together using the seeded catalog.
 
 ## Attributes and combat stats
 
@@ -22,7 +22,7 @@ Total attributes and Speed include allocated points. Use the [shared maximum HP 
 
 ### Class selection
 
-Characters start Unaligned. In the current alpha, class selection opens at level 10. Visit The Conclave to choose Vanguard, Ranger, or Arcanist and change freely between them while preserving spent and unspent Attribute Points. The server derives eligibility from lifetime XP and accepts only those three choices. Vanguard gains three Attack Power per Strength, Ranger gains three per Agility, and Arcanist gains three per Intellect. Their other offensive attributes remain worth one Attack Power per point. Unaligned characters receive one Attack Power per offensive attribute point. [Planned early progression changes](../planning/roadmap.md#early-progression-and-class-selection)
+Characters start Unaligned. In the current alpha, class selection opens at level 10. Visit The Conclave to choose Vanguard, Ranger, or Arcanist and change freely between them while preserving spent and unspent Attribute Points. The server derives eligibility from lifetime XP and accepts only those three choices. Vanguard gains three Attack Power per Strength, Ranger gains three per Agility, and Arcanist gains three per Intellect. Their other offensive attributes remain worth one Attack Power per point. Unaligned characters receive one Attack Power per offensive attribute point. [Planned early progression](../planning/roadmap.md#early-progression-and-class-selection) · [Open reset policy](../planning/character-progression-and-itemization-v2.md#class-identity)
 
 The database retains the original `melee`, `ranged`, and `caster` identifiers so existing characters need no migration. Presentation code maps those implementation details to the canonical names before rendering them.
 
