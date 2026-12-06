@@ -209,11 +209,13 @@ test("production binds to loopback and preserves an isolated character and sessi
       body,
       origin = publicOrigin,
       https = true,
+      forwardedFor,
     }: {
       cookie?: string;
       body?: object;
       origin?: string;
       https?: boolean;
+      forwardedFor?: string;
     } = {},
   ) {
     const headers: Record<string, string> = {};
@@ -222,6 +224,7 @@ test("production binds to loopback and preserves an isolated character and sessi
       headers["x-forwarded-proto"] = "https";
       headers.host = new URL(publicOrigin).host;
     }
+    if (forwardedFor) headers["x-forwarded-for"] = forwardedFor;
     if (cookie) headers.cookie = cookie;
     const payload = body ? JSON.stringify(body) : undefined;
     if (payload) {
@@ -538,5 +541,61 @@ test("production binds to loopback and preserves an isolated character and sessi
       .pluck()
       .get(row.id),
     0,
+  );
+
+  await t.test(
+    "login limits attempts per client behind the proxy",
+    async () => {
+      const client = "100.64.0.10";
+      for (let attempt = 1; attempt <= 10; attempt++) {
+        const response = await request("/login", {
+          forwardedFor: `192.0.2.${attempt}, ${client}`,
+          body: {
+            email: `unknown-${attempt}@example.test`,
+            password: secondPlayer.password,
+          },
+        });
+        assert.equal(response.status, 401);
+      }
+      const limited = await request("/login", {
+        forwardedFor: client,
+        body: secondPlayer,
+      });
+      assert.equal(limited.status, 429);
+      assert.ok(Number(limited.headers.get("retry-after")) > 0);
+      assert.match(limited.html, /Too many requests/);
+      assert.equal(limited.headers.get("set-cookie"), null);
+      assert.equal((await request("/", { forwardedFor: client })).status, 200);
+
+      const otherClient = await request("/login", {
+        forwardedFor: "100.64.0.11",
+        body: secondPlayer,
+      });
+      assert.equal(otherClient.headers.get("location"), "/game");
+      assert.ok(getCookie(otherClient));
+    },
+  );
+
+  await t.test(
+    "homepage shares a request limit across auth views",
+    async () => {
+      const client = "100.64.0.12";
+      for (let attempt = 0; attempt < 120; attempt++) {
+        const route = attempt % 2 ? "/" : "/?view=register";
+        assert.equal(
+          (await request(route, { forwardedFor: client })).status,
+          200,
+        );
+      }
+      const limited = await request("/?view=register", {
+        forwardedFor: client,
+      });
+      assert.equal(limited.status, 429);
+      assert.ok(Number(limited.headers.get("retry-after")) > 0);
+      assert.equal(
+        (await request("/", { forwardedFor: "100.64.0.13" })).status,
+        200,
+      );
+    },
   );
 });

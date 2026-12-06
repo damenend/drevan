@@ -40,6 +40,13 @@ const errorCopy = new Map([
       message: "Reduce the size of your submission and try again.",
     },
   ],
+  [
+    429,
+    {
+      title: "Too many requests",
+      message: "Wait a few minutes, then try again.",
+    },
+  ],
 ]);
 
 /**
@@ -84,6 +91,10 @@ export function renderError(
 
 export const handleNotFound: RequestHandler = (_req, res) => {
   renderError(res, 404);
+};
+
+export const handleRateLimit: RequestHandler = (_req, res) => {
+  renderError(res, 429);
 };
 
 export const handleError: ErrorRequestHandler = (

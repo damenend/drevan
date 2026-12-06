@@ -12,6 +12,8 @@ Production uses a [separate SQLite session store](../../src/db/session-store.ts)
 
 State-changing requests require the same browser origin, verified from Origin or the Referer fallback. Production submissions also require HTTPS through the directly connected loopback proxy. The self-editing Admin page and its mutations require `ENABLE_DEV_ADMIN=true` in development or test. In production its routes deny access and navigation omits the link.
 
+Login allows 10 submissions per five minutes per client IP before further attempts receive HTTP 429. The limit covers successful, failed, and invalid submissions and runs before account lookup and password verification. The public homepage allows 120 requests per minute per client IP, shared across the login and registration views. Express resolves the client IP through the existing trusted loopback proxy in production. The two limits use separate in-memory counters, which reset when the process restarts. Clients sharing an address also share a budget.
+
 ## Rules and persistence
 
 Route handlers parse input, call shared rules or persistence services, and render or redirect. The [database connection](../../src/db/index.ts) uses better-sqlite3 and Drizzle with foreign keys enabled. A transaction groups related writes so a failed inventory update can roll back the matching gold deduction, for example. Read current ownership and balances within the transaction when they control eligibility.
