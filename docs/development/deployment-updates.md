@@ -136,7 +136,7 @@ sudo systemctl is-active drevan &&
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/
 ```
 
-Expect `active` and HTTP 200. Run `sudo journalctl -u drevan -n 30 --no-pager` and confirm the latest startup line shows `NEXT_SHA`. If any check fails, inspect both release links and the service journal before retrying. A stopped service or incompatible schema needs [recovery](deployment-recovery.md).
+Expect `active` and HTTP 200. Run `sudo journalctl -u drevan -n 30 --no-pager` and confirm the latest startup line shows `NEXT_SHA`. If the HTTP probe is refused just after restart and the service stays active, wait a few seconds and retry only the probe. If it still fails, inspect both release links and the service journal before taking another release action. A stopped service or incompatible schema needs [recovery](deployment-recovery.md).
 
 **On your Mac**, open the Serve URL in a signed-out window and confirm the new copy. In the original signed-in window, compare the account, progression, inventory, equipment, gold, and saved activity to your baseline.
 

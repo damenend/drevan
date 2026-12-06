@@ -4,7 +4,7 @@ Drevan uses version numbers for the player-facing changes, save and session comp
 
 ## Choose a version
 
-The first named private alpha is proposed as `0.1.0-alpha.1`. The old `game@1.0.0` value came from the initial project scaffold. Local and GitHub history had no earlier tags or published releases at the time of review.
+The current manifest uses `0.1.0-alpha.1`. Version publication is a separate maintainer decision. The old `game@1.0.0` value came from the initial project scaffold. Local and GitHub history had no earlier tags or published releases at the time of review.
 
 - Finish the `0.1.0` target through successive prereleases such as `0.1.0-alpha.2`. Reserve `0.1.0` for the completed target.
 - In later `0.x` releases, increase the patch for compatible fixes and the minor version for meaningful features or deliberately incompatible changes. Describe any changes to saves, sessions, and configuration in the changelog. Choose `1.0.0` when the game is ready for its stable release.
@@ -14,7 +14,7 @@ The first named private alpha is proposed as `0.1.0-alpha.1`. The old `game@1.0.
 
 `yarn build` writes the manifest version and full Git commit to `dist/build-identity.json` after compilation. The startup log prints both values. A dirty checkout or source export prints the version with `commit unavailable`. Source-mode development logs `Drevan (source mode)`. Keep the metadata with the compiled output and use a clean checkout for deployment.
 
-A package version describes what players and operators receive. An annotated tag such as `v0.1.0-alpha.1` names one exact commit. A GitHub Release publishes notes attached to that tag. Deployment installs the approved commit on the server. An approved development build may use its full SHA alone.
+A package version describes what players and operators receive. An annotated tag such as `v0.1.0-alpha.1` names one exact commit. A GitHub Release publishes notes attached to that tag. Deployment installs the approved commit on the server. An approved development build may use its full SHA alone. The V2 design name identifies a design effort and carries no application version or release-date commitment.
 
 ## Prepare and publish an approved release
 

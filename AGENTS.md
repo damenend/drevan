@@ -18,7 +18,7 @@ Drevan is a server-rendered, text-driven science-fantasy RPG with an early-2000s
 - Use [the contributor workflow](docs/development/workflow.md) for commands. Run `yarn check` and run `yarn test:a11y` for player-facing UI changes. Rebuild with `yarn sass:build` for Sass changes and keep the tracked stylesheet and map together.
 - Follow the [formatting workflow](docs/development/workflow.md#formatting) and preserve whitespace that affects rendered output.
 - Explain backend, database, API, and game-design decisions in plain language for a frontend developer. Explain what changed, why, and which trade-offs matter. Use short examples and TSDoc where a function's signature leaves a rule, side effect, or contract unclear. Review nearby comments when behavior changes.
-- Update the documentation that owns affected gameplay, architecture, design, or workflows. Use `yarn docs:audit` for an on-demand review of repository changes. Review proposed edits before staging.
+- Update the documentation that owns affected gameplay, architecture, design, or workflows. Use `yarn docs:audit` for an on-demand review of repository changes. Use the [ownership and status conventions](docs/README.md#information-ownership) to distinguish implemented behavior, approved designs, proposals, and historical evidence. Review proposed edits before staging.
 - In the handoff, name affected files, summarize verification and limitations, and suggest a short Conventional Commit. When asked to commit, use the staged diff and report the actual subject and hash.
 
 ## Documentation by task
@@ -36,4 +36,5 @@ Open the references for the task at hand. The [documentation index](docs/README.
 | Semantics, keyboard interaction, and browser checks           | [Accessibility](docs/design/accessibility.md)                                                                                                           |
 | Player-facing copy                                            | [Writing guide](docs/world/writing-guide.md) and [terminology](docs/world/terminology.md)                                                               |
 | Setting and fictional claims                                  | [Lore](docs/world/lore.md)                                                                                                                              |
-| Significant game-design or progression decisions              | [Gameplay philosophy](docs/planning/gameplay-philosophy.md), [roadmap](docs/planning/roadmap.md), and [open questions](docs/planning/open-questions.md) |
+| Durable game-design principles or milestone decisions         | [Gameplay philosophy](docs/planning/gameplay-philosophy.md), [roadmap](docs/planning/roadmap.md), and [open questions](docs/planning/open-questions.md) |
+| V2 progression, aptitude, class, or itemization design        | [V2 design record](docs/planning/character-progression-and-itemization-v2.md)                                                                           |

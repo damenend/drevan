@@ -12,6 +12,8 @@ Run commands from the repository root after `nvm use`. Use the Yarn version in `
 
 ## Choose the smallest useful test
 
+A **unit test** checks a rule in isolation, such as XP required for a level. An **HTTP integration test** submits a real request to Express and inspects the response and saved state, such as whether buying a potion both charges gold and grants inventory. A **browser accessibility test** opens the rendered page in Chromium and checks selected keyboard, accessibility, and layout outcomes. A **production runtime test** launches the app as a separate process to check deployment behavior such as session persistence after a restart.
+
 - Keep rule cases in the matching domain file under [tests](../../tests/). Use fixed values for thresholds, controlled rolls for combat or loot, and deliberate Central calendar boundaries for daily limits.
 - Use [game-routes.test.ts](../../tests/game-routes.test.ts) for server validation or game state that crosses routes and SQLite writes. Send real requests, assert the feedback or redirect, and inspect rewards, ownership, balances, or unchanged state after rejection. The suite shares a disposable player and resets its mutable state between cases. Keep cases serial when they use the shared player or mock Date or Math.random.
 - Use [production-runtime.test.ts](../../tests/production-runtime.test.ts) for startup configuration, persistence across genuine process restarts, or interactions between isolated accounts. It uses the real catalog and child processes. Reserve this layer for behavior that depends on the runtime boundary.
@@ -25,11 +27,11 @@ yarn node --import tsx --test --test-name-pattern="Ruins defeat" tests/game-rout
 yarn node --import tsx --test tests/production-runtime.test.ts
 ```
 
-After `yarn build`, test the compiled application by running `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts`. The test harness and seed still use TypeScript. The application child starts a copy of `dist/app.js` directly under Node with access to the public assets and installed dependencies. It checks the version and commit identity in the startup log and verifies that Express serves browser modules with a JavaScript content type.
+After `yarn build`, test the compiled application by running `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts`. Expect the focused Node test run to exit successfully with zero failures. The test harness and seed still use TypeScript. The application child starts a copy of `dist/app.js` directly under Node with access to the public assets and installed dependencies. It checks the version and commit identity in the startup log and verifies that Express serves browser modules with a JavaScript content type.
 
 ## Fixtures and diagnosis
 
-The HTTP and browser suites configure absolute paths in fresh temporary directories before importing the runtime or seed. The route suite uses a small synthetic catalog for precise assertions. The browser and production suites load the real catalog. The production suite has a separate temporary session file. Fixtures use disposable accounts and restore mocked rolls or clocks after the case. Tests close browser, server, and database handles and remove their temporary directories.
+The HTTP and browser suites configure absolute paths in fresh temporary directories before importing the runtime or seed. The route suite uses a small synthetic catalog for precise assertions. The browser and production suites load the real catalog. The production suite has a separate temporary session file. These fixtures model startup and proxy behavior on loopback. Fixtures use disposable accounts and restore mocked rolls or clocks after the case. Tests close browser, server, and database handles and remove their temporary directories.
 
 - For a loopback `listen EPERM`, run in an environment that allows loopback networking. The suites bind only to loopback and never select an existing game database.
 - For native SQLite module errors, verify the pinned Node version and reinstall the pinned dependencies. For schema or seed errors, check the failing temporary fixture and compare it with the checked-in migrations and catalog.

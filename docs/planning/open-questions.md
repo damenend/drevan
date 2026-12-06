@@ -2,26 +2,22 @@
 
 Use this reference for unresolved gameplay decisions and candidate values. The [gameplay philosophy](gameplay-philosophy.md) owns durable direction, the [roadmap](roadmap.md) tracks milestone scope, and the [gameplay references](../gameplay/README.md) describe implemented rules.
 
-Use playtest findings and creative review to decide which questions are worth pursuing. Questions about unimplemented systems are exploratory.
-
-Questions about the proposed level-based growth, aptitudes, and itemization model are collected in the [V2 design record](character-progression-and-itemization-v2.md#questions-for-analysis-and-playtesting). Questions about retaining attributes below apply to the current model or earlier alternatives.
+Use playtest findings and creative review to decide which questions warrant investigation. V2 owns foundational choices about growth, specialization, and existing saves, plus mathematical questions about Speed, damage, and equipment. The sections below cover related alpha decisions and future content. [V2 questions](character-progression-and-itemization-v2.md#questions-for-analysis-and-playtesting) · [Historical alternatives](character-progression-and-itemization-v2.md#alternatives-considered)
 
 ## Basic progression
 
-- Does the preferred level 3 class unlock give players enough time to learn combat and attributes? Which later milestones, including level 10, would give players useful new goals? After those choices improve, does play still point to a problem with XP pacing?
-- If Attribute Points are in use when class selection moves earlier, should selection and switching preserve allocations with a separate free reset, or refund them automatically? The current build preserves them. [Audit finding](../audits/2026-12-05-character-and-combat-mathematics.md#address-now)
-- Earlier attribute-model questions include whether Defense should be directly allocatable and how class attributes would interact with Conclave resets and equipment requirements. [V2 alternatives](character-progression-and-itemization-v2.md#alternatives-considered)
+- Does the preferred level 3 class milestone give players enough time to learn combat? Which later milestones, including level 10, would give players useful new goals? After those choices improve, does play still point to a problem with XP pacing?
+- If earlier class selection arrives while the current Attribute Point model is still in use, confirm the [allocation policy recorded in V2](character-progression-and-itemization-v2.md#class-identity).
 
 ## Combat and PvP
 
-- How should offensive and defensive stats compare at similar investment? Which builds trade enough for their strengths?
-- How much of Speed's value should come from initiative versus attack frequency? Does fighter position affect later turns, and what should change after classes and gear modifiers are tested?
 - Which fights should qualify for drops or potential contracts, records, and titles?
-- For [asynchronous PvP](gameplay-philosophy.md#dominion-and-asynchronous-pvp), can a persistently dead character defend? Should players explicitly register? Can a player initiate a battle during an expedition? The requirement to leave a defender's ongoing play unaffected applies regardless of these decisions.
+- **Initiating attacker.** Can a player start a Dominion challenge while on an expedition or at zero persistent HP? The current expedition guard blocks access to Dominion.
+- **Defender.** Earlier philosophy allowed exploring defenders because snapshot combat can leave their ongoing expedition untouched. Previous discussion also considered expedition-based exclusions. Confirm defender eligibility separately from access to the battle action. Can a persistently defeated character defend, and does either role require explicit registration?
 - How wide should the default Registry search be? Which profile stats and equipment details help players select opponents?
 - Which battles merit modest XP or gold, which history should be visible, and how should capped fights be reported? Review repeat-opponent rewards using actual play.
 
-Illustrative lower eligibility bounds for implementation and playtesting. Similar brackets could extend through the remaining levels.
+Exact lower eligibility bounds remain open. The following brackets are illustrative. Similar brackets could extend through the remaining levels.
 
 | Attacker level | Minimum opponent level |
 | -------------- | ---------------------: |
@@ -37,7 +33,6 @@ The [class passive reference](../gameplay/character.md#class-passives) lists the
 
 - Do the provisional values make each class recognizable across encounters?
 - How should future equipment and temporary effects interact with class passives?
-- If the attribute model is retained, should Strength, Agility, and Intellect gain secondary universal benefits?
 
 ## Named NPCs
 
@@ -46,8 +41,7 @@ The [class passive reference](../gameplay/character.md#class-passives) lists the
 
 ## Triggered equipment effects
 
-- Which events qualify, including attempted attacks, successful hits, critical hits, incoming damage, or HP thresholds? How should critical hits interact with bonus damage?
-- Can multiple effects activate on one action or trigger each other? If faster builds gain too many rolls, which adjustment preserves the item’s role?
+Resolve triggers, critical interactions, and stacking against concrete item designs. [V2 exceptional effects](character-progression-and-itemization-v2.md#exceptional-effects)
 
 ## Temporary combat effects
 
@@ -99,9 +93,10 @@ Base equipment has fixed, deliberately designed modifiers. Progression tiers and
 - Which records belong on profiles, activity pages, or private character views?
 - When do stable records justify achievements, earned titles, public rankings, or collection logs? Which discoveries remain recorded after an item is sold or consumed?
 
-## Provisional values and examples
+## Historical examples and deferred investigation
 
-- **Combat and progression.** A candidate Speed curve uses the current minimum and applies diminishing returns above 5 with `5 * sqrt(Speed / 5)`. Speed controls initiative and attack frequency but does not contribute to Attack Power. Each class gains three Attack Power per point of its preferred attribute instead of one. Revisit the starter attribute spread after the current progression and expedition playtests.
+Competitive rankings and more elaborate safeguards remain deferred until participation and repeat challenges give a reason to evaluate them. Enchantment and material concepts below illustrate earlier ideas. Attribute-based effects reflect the alpha model used when those ideas were recorded.
+
 - **Material expansion.** Worn Components are salvaged device parts for mechanical or Speed effects. Beast Essence could support Strength or HP, Arcane Fragments Intellect, Ether Dust Speed or magic, and Reinforced Alloy Defense. Metal Scraps suit physical bonuses, Enchantment Powder binds recipes, and Power Cells could power physical or magical effects. Ancient Mechanisms, Void Crystals, Primal Essence, and Resonance Cores could come from dangerous expeditions or powerful enemies. Match salvage to the gear, such as alloy from heavy armor, Beast Essence from leather, Arcane Fragments from magical weapons, and Power Cells from technological items.
 - **First enchantment candidates.** Mighty increases Strength, Arcane increases Intellect, Agile increases Agility, Swift increases Speed, Fortified increases Defense, and Vital increases max HP. Minor Might, Mighty, and Greater Might illustrate possible tiers.
 - **Contract and title examples.** Supply the Settlement originally asked for three fish. A title could recognize 1,000 training wins or 1,000 qualifying PvP wins, with a possible earlier milestone at 100. Revisit thresholds once repeated matchups and actual play frequency can be measured.

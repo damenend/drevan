@@ -17,8 +17,8 @@ These steps set up a local development server with a fresh item catalog. Run com
    ```
 
 3. If this checkout has no `.env`, copy the sample with `cp .env.example .env`. Leave `DATABASE_URL=./data/game.sqlite` for local development. The listener defaults to `127.0.0.1:3000`. Set `ENABLE_DEV_ADMIN=true` if you intend to use the self-editing playtest tool, then restart the app. An existing `.env` may already have local settings you want to keep.
-4. Follow [Set up a fresh local database](database.md#set-up-a-fresh-local-database) to create the tables and seed the items. Signup requires the seeded Lesser Potion.
-5. Start the app and Sass watchers.
+4. Follow [Set up a fresh local database](database.md#set-up-a-fresh-local-database) to create the tables and seed the items. Signup requires both the seeded Lesser Potion and Revival Potion.
+5. Start the app, browser TypeScript, and Sass watchers.
 
    ```sh
    yarn dev

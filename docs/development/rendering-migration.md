@@ -1,6 +1,6 @@
 # Typed rendering migration checklist
 
-This applies to the inventory at `0a0398d` and tracks the [rendering decision](decisions/0001-typed-server-rendering.md). The checkout was one formatting commit ahead of the brief's reviewed revision. It still had 42 EJS files, including 18 page and form templates, one layout, and 23 partials. The baseline contained 17 direct render calls and used one default layout (`layouts/main`) for all of them. There were no per-route layout overrides.
+This historical checklist records the completed EJS-to-React conversion. Use the [architecture guide](architecture.md) for the current request and rendering model and the [release checklist](testing.md#before-a-release) for a new candidate. The original checklist applies to the inventory at `0a0398d` and tracks the [rendering decision](decisions/0001-typed-server-rendering.md). The checkout was one formatting commit ahead of the brief's reviewed revision. It still had 42 EJS files, including 18 page and form templates, one layout, and 23 partials. The baseline contained 17 direct render calls and used one default layout (`layouts/main`) for all of them. There were no per-route layout overrides.
 
 ## Phase 0 baseline
 

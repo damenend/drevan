@@ -1,6 +1,15 @@
 # Database development
 
-Drevan stores its local game data in a SQLite file at `data/game.sqlite`. Drizzle Kit manages changes to the tables, and Drevan's seed script loads the item catalog.
+SQLite is the database engine that reads and writes data. The engine runs inside Drevan through the `better-sqlite3` driver. The SQLite file holds the saved data. Drizzle gives TypeScript code typed operations for reading and writing rows.
+
+| Concept        | Why it matters in Drevan                                                                                                                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schema         | [Table definitions](../../src/db/schema.ts) describe what each row can store. For example, inventory refers to a player and a catalog item.                                                          |
+| Constraints    | SQLite enforces rules such as unique player names and valid references between tables. Route validation explains errors to players while database constraints protect saved data across write paths. |
+| ORM operations | Drizzle builds SQL from table definitions and values. Use it to query or update the current rows, such as a player's gold and potion count.                                                          |
+| Migrations     | [Ordered SQL files](../../drizzle/) upgrade the structure of existing databases and can transform old data as part of the upgrade.                                                                   |
+| Seed data      | The [seed script](../../src/db/seed.ts) supplies catalog rows under the current schema. Catalog definitions describe the shared item. Player inventory and equipment store ownership of those items. |
+| Transactions   | A group of writes commits as a unit. For example, a failed potion grant rolls back the matching gold deduction.                                                                                      |
 
 Run commands from the repository root after `nvm use`. Runtime, Drizzle Kit, and the seed all read `DATABASE_URL` as a SQLite file path. The local default is `./data/game.sqlite` relative to the working directory. Production requires an absolute path to the migrated file.
 
@@ -16,9 +25,9 @@ yarn db:migrate
 yarn db:seed
 ```
 
-The migrations build the tables. The seed loads the starter catalog and prints `Database seeded!` on success.
+On a fresh file, migrations create the tables. On an existing file, they apply pending changes. The seed loads the catalog and prints `Database seeded!` on success.
 
-Production startup checks that the migrated catalog can supply starter potions, Driftwater catches, and the Recall Beacon. If startup reports missing or invalid items, seed the intended database before restarting. An upgrade still needs the release's migration and catalog refresh steps.
+Production startup checks the table schema and the catalog rows needed for starter potions, Driftwater catches, and the Recall Beacon. If startup reports missing or invalid items, seed the intended database before restarting. An upgrade still needs the release's migration and catalog refresh steps.
 
 ## Add a column or change a table
 
@@ -63,7 +72,7 @@ These migrations illustrate adjustments that preserved character progress.
 - [0013](../../drizzle/0013_character_class_and_speed.sql) keeps Agility and allocated Agility, initializes independent Speed from their sum, and converts the old weapon and armor Strength effect to Attack Power in place.
 - [0017](../../drizzle/0017_tired_kronos.sql) adds separate Speed allocation storage. Existing characters start with zero allocated Speed and retain their base Speed and other spent points.
 
-The November 25 Ruins changes use migration 0014 for discovery persistence and the seed for equipment, materials, and shop prices. A database already on 0014 only needs `yarn db:seed` to pick up catalog changes.
+Migration 0014 introduced discovery persistence. At that revision, seeding refreshed the Ruins equipment, material, and price rows. Upgrading an existing save to the current checkout requires all pending migrations before seeding.
 
 ### Persistent Ruins population migration
 

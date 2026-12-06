@@ -1,6 +1,6 @@
 # Alpha deployment automation plan
 
-GitHub Actions currently runs [CI checks](../development/releases.md#verify-the-release-in-ci), and the operator [deploys by hand](../development/deployment-updates.md). This plan covers Gate 5. Begin implementation after Gate 4 passes and the maintainer approves the work. The deployment workflow, server helper, and credentials are pending.
+GitHub Actions currently runs [CI checks](../development/releases.md#verify-the-release-in-ci), and the operator [deploys by hand](../development/deployment-updates.md). Deployment automation is deferred. This plan covers Gate 5. Begin implementation after Gate 4 passes and the maintainer approves the work. The deployment workflow, server helper, and credentials are pending.
 
 ## Proposed flow
 

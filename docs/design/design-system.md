@@ -28,7 +28,7 @@ Shared design tokens are Sass variables in [`src/scss/abstracts/_vars.scss`](../
 | `$space-8`  | `2rem`    | Activity and character column gutters        |
 | `$space-10` | `2.5rem`  | Wide homepage column gutter                  |
 
-The page shell uses a centered `1320px` container with `1rem` inline padding. The activity grid caps at `60rem` with location and map columns up to `30rem` and `28rem`. Wide tables scroll in their own wrappers, which also contain positioned accessibility labels. The default stat grid fits as many columns as it can at a `140px` minimum. Compact grids opt into explicit column variants.
+The page shell uses a centered `1320px` container with `1rem` inline padding. The activity grid caps at `60rem` with location and map columns up to `30rem` and `28rem`. Tables that need horizontal scrolling use local wrappers. Inventory and Emporium item rows stack at narrower widths with visible field labels. Check reflow in both layouts. The default stat grid fits as many columns as it can at a `140px` minimum. Compact grids opt into explicit column variants. [Item table accessibility](accessibility.md#forms-feedback-tables-and-meters)
 
 | Breakpoint                         | Layout transition                                                            |
 | ---------------------------------- | ---------------------------------------------------------------------------- |
@@ -95,7 +95,7 @@ Equipment shows supported slots with an item, its signed modifier, and a seconda
 
 - **Before submission.** Put the current balance, limits, and expected units beside the decision. The Emporium shows the purchase total in the purchase button and uses a labeled `output` for the manual sale total. Cart validation feedback uses a polite status region.
 - **On submission.** The server validates eligibility, prices, and rewards. Browser validation and live calculation help the player make a choice.
-- **After submission.** Show what changed. Training, fishing, Emporium, and Ruins actions redirect to a page after saving so a refresh does not submit the action again. Render outcome and reward text from the saved result.
+- **After submission.** Show what changed. Training, native fishing, Emporium, and Ruins actions redirect after saving so a refresh repeats only the GET. Enhanced line casts update the current report and allowance. Render outcome and reward text from the saved result. [Browser behavior](../development/architecture.md#rendering-and-browser-behavior)
 - **Unavailable actions.** Give the reason and a way forward when one exists. At zero HP, Dominion and The Ruins link to revival at Sanctum. The Emporium directs players to unequip gear when the equipped copy is all they have available.
 - **Empty states.** State what is absent in context, such as “You have no healing potions.” Give the next action when the player can take one.
 

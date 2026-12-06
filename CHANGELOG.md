@@ -12,6 +12,10 @@
 ### Changed
 
 - Swords and armor use numbered names from +1 to +15. The Conclave reset button enables when the confirmation box is checked on browsers with JavaScript.
-
+- Inventory and Emporium item tables stack rows at narrower widths.
 - All pages use typed server-rendered views. Existing routes, gameplay rules, saved characters, and sessions remain compatible.
 - Builds include the browser modules and build identity in `dist/`. Startup logs show the version and, for clean checkouts, the Git commit. See the [release guide](docs/development/releases.md).
+
+### Security
+
+- The public homepage and login endpoint rate-limit requests by client IP. See the [authentication reference](docs/development/architecture.md#requests-authentication-and-sessions).

@@ -4,6 +4,8 @@ The remediation landed in commit `3088010`. This report records the audit at tha
 
 Drevan targets WCAG 2.2 Level AA. This review started from clean commit `fdb88d2` and used the real Express routes, EJS views, assets, and catalog with disposable SQLite databases. The audit covers the public account pages, The Quarters, Nexaris, Dominion and its training report, Sanctum, Curious Emporium, The Reliquary, The Registry and player profiles, The Driftwater, The Ruins, Admin, and shared errors. The Bounty Board is a roadmap item with no current route or interface.
 
+The later mobile item-table reflow postdates this audit. See the [current accessibility guide](../design/accessibility.md#forms-feedback-tables-and-meters) for the shared table behavior and remaining mobile checks.
+
 ## Standards and evidence
 
 - WCAG 2.2 is the normative accessibility target. Its Understanding documents, techniques, and evaluation guidance inform testing. WCAG 3.0 is a Working Draft. [WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [Understanding WCAG](https://www.w3.org/WAI/WCAG22/Understanding/) · [Techniques](https://www.w3.org/WAI/WCAG22/Techniques/) · [Evaluation guidance](https://www.w3.org/WAI/test-evaluate/) · [WCAG 3.0](https://www.w3.org/TR/wcag-3.0/)

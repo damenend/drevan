@@ -1,6 +1,6 @@
 # Drevan lore reference
 
-[The Reliquary](../../src/views/pages/game/ReliquaryPage.tsx) is the player-facing account of Drevan’s history. This reference records the current setting, the claims made by surviving accounts, and the mysteries those accounts leave open. Use the [roadmap](../planning/roadmap.md) for gameplay direction, the [writing guide](writing-guide.md) for style, and [terminology](terminology.md) for names and articles.
+Use this reference for established setting and authorial canon. [The Reliquary](../../src/views/pages/game/ReliquaryPage.tsx) presents the surviving accounts players can read today. Follow the [writing guide](writing-guide.md) and [terminology](terminology.md) when bringing new details into player-facing copy.
 
 ## Established setting
 
@@ -18,9 +18,17 @@ Nexaris is a refuge and gathering place built among old structures and machinery
 | The Registry     | A record of Drevan’s players.                                                                                               |
 | The Reliquary    | A library of surviving lore and histories.                                                                                  |
 | The Ruins        | Structures associated with the buried Axiom Engine. Explorers search the upper chambers. The entrance to Floor 2 is sealed. |
-| The Conclave     | A vaulted hall where level-10 players choose among three preserved combat disciplines.                                      |
+| The Conclave     | A vaulted hall where practitioners preserve three combat disciplines.                                                       |
 
 The Driftwater yields Murkfin, Glassscale, and Astral Koi. Murkfin are bottom-dwellers. Glassscale are translucent and refract light. Astral Koi bear luminous markings. In The Ruins, the Vault Scavenger sorts through old wiring, the Fractured Sentinel tracks intruders with a flickering red eye, and the Alloy Warden watches a buried vault. Explorers can use a Recall Beacon to return to Nexaris.
+
+## Authorial canon
+
+- Calder was a legendary soldier who founded Nexaris. He held neither divine status nor a monarchy.
+- Vhar is a dangerous metaphysical energy. The Incarnation of the Absolute has a continuing connection to Vhar.
+- Calder interrupted the connection established through the Axiom Engine. The nature and origin of the Absolute remain unknown.
+
+The current Reliquary text leaves Calder, Vhar, and the Incarnation unrevealed. Its claim that the Engine's original connection endures is part of the surviving account. The exact relationship of the Incarnation to Vhar, the details of Calder's intervention, and how the Final Seal relates to it remain unspecified.
 
 ## The Last Truth as recorded in The Reliquary
 
@@ -30,12 +38,12 @@ In the account, the Final Seal used both magical barriers and mechanical seals. 
 
 ## Deliberate mysteries
 
-- The scholars’ fate, The Absolute’s full purpose, and the reliability of competing explanations for the fall remain open.
+- The scholars’ fate, the Absolute’s nature, origin, and full purpose, and the reliability of competing explanations for the fall remain open.
 - Reports from deeper chambers describe impossible architecture, working machinery, and voices. The claim that those chambers formed a prison remains testimony.
 - The origin of the Astral Koi, the source of The Driftwater’s glow, and the original purpose of many relics remain undefined.
 
 ## Future creative review
 
-The approved direction retains Drevan’s science-fantasy identity and gives exploration in The Ruins room to reveal its history and mysteries. The current lore is the starting point for that work. Creative review may retain, expand, substantially revise, or replace the Axiom Engine, The Absolute, the Great Unmaking, the Final Seal, and details of the wider world.
+Exploration in The Ruins can reveal Drevan's history over time. Develop the timing and framing of future revelations through creative review. The Great Unmaking and Final Seal are names in the surviving account. Their details and the reliability of that account leave room for future decisions.
 
 Treat proposed factions, deities, governments, regions, and historical events as exploratory until approved. Exploratory ideas leave the current account and its deliberate mysteries open.

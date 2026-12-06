@@ -57,7 +57,7 @@ Use **Sell all for {amount} gold** to sell every eligible spare copy in one acti
 
 [Floor 1 victories](ruins.md#victory-loot) can award stackable materials. In The Quarters, use the **Materials** filter to see each stack, its description, and its sale price. Materials have no equipment or use actions. The Emporium buys them at the listed price per unit and keeps them out of purchase stock. For example, three Metal Scraps sell for six gold.
 
-Rarities are provisional design labels. The game uses the same inventory rules and shared placeholder icon for all ten materials. Individual icons can be assigned in the [material catalog](../../src/db/ruins-loot-catalog.ts). Fractured Energy Core currently serves as a sellable material. Relic identification and economic balancing remain future work.
+The design rarity column records provisional design labels. The current schema and item interfaces do not implement rarity. The game uses the same inventory rules and shared placeholder icon for all ten materials. Individual icons can be assigned in the [material catalog](../../src/db/ruins-loot-catalog.ts). Fractured Energy Core currently serves as a sellable material. Relic identification and economic balancing remain future work. [V2 rarity direction](../planning/character-progression-and-itemization-v2.md#rarity-presentation)
 
 | Material              | Design rarity | Buyback (gold) |
 | --------------------- | ------------- | -------------: |
