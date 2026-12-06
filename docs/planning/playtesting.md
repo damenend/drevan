@@ -22,6 +22,8 @@ The first manual alpha playtest took one character from level 1 to level 10 on a
 
 The [roadmap](roadmap.md#development-sequence) records the resulting priorities. A completed mobile run alone leaves deployment gates, extended desktop and mobile coverage, and first-time Floor 1 verification to their respective records.
 
+The follow-up [character statistics and combat mathematics audit](../audits/2026-12-05-character-and-combat-mathematics.md) examined the current rules. Continue the solo alpha on the existing build and use additional sessions to check which observations repeat. Review the [V2 proposal](character-progression-and-itemization-v2.md) after this round.
+
 ## Code freeze
 
 A Drevan code freeze pauses gameplay-related commits so the maintainer can deploy a stable build and spend time playing it. It starts when the maintainer calls the freeze and ends when they confirm deployment and the planned manual playtesting are complete.

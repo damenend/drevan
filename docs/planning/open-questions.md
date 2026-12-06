@@ -4,10 +4,13 @@ Use this reference for unresolved gameplay decisions and candidate values. The [
 
 Use playtest findings and creative review to decide which questions are worth pursuing. Questions about unimplemented systems are exploratory.
 
+Questions about the proposed level-based growth, aptitudes, and itemization model are collected in the [V2 design record](character-progression-and-itemization-v2.md#questions-for-analysis-and-playtesting). Questions about retaining attributes below apply to the current model or earlier alternatives.
+
 ## Basic progression
 
 - Does the preferred level 3 class unlock give players enough time to learn combat and attributes? Which later milestones, including level 10, would give players useful new goals? After those choices improve, does play still point to a problem with XP pacing?
-- Should Defense be directly allocatable? How should future class attributes interact with free Conclave resets and possible equipment requirements?
+- If Attribute Points are in use when class selection moves earlier, should selection and switching preserve allocations with a separate free reset, or refund them automatically? The current build preserves them. [Audit finding](../audits/2026-12-05-character-and-combat-mathematics.md#address-now)
+- Earlier attribute-model questions include whether Defense should be directly allocatable and how class attributes would interact with Conclave resets and equipment requirements. [V2 alternatives](character-progression-and-itemization-v2.md#alternatives-considered)
 
 ## Combat and PvP
 
@@ -34,7 +37,7 @@ The [class passive reference](../gameplay/character.md#class-passives) lists the
 
 - Do the provisional values make each class recognizable across encounters?
 - How should future equipment and temporary effects interact with class passives?
-- Should Strength, Agility, and Intellect later gain secondary universal benefits?
+- If the attribute model is retained, should Strength, Agility, and Intellect gain secondary universal benefits?
 
 ## Named NPCs
 
@@ -64,7 +67,7 @@ The [class passive reference](../gameplay/character.md#class-passives) lists the
 
 ## Equipment and rarity
 
-Base equipment has fixed, deliberately designed attributes. Progression tiers and rarity are separate concepts. Attribute preferences can vary by class or build, and universal equipment should remain viable. Future specialized gear may favor particular builds while remaining available across classes. Enchantments may eventually let players choose how to customize attributes. The current design leaves randomized modifiers and mandatory per-class gear variants out of scope.
+Base equipment has fixed, deliberately designed modifiers. Progression tiers and rarity are separate concepts. Universal equipment should remain viable, and specialized gear can favor a build while remaining available across classes. Enchantments may eventually let players choose how to customize modifiers. Randomized modifiers and mandatory per-class gear variants remain outside the current design. [V2 equipment eligibility](character-progression-and-itemization-v2.md#equipment-slots-and-eligibility) · [V2 rarity presentation](character-progression-and-itemization-v2.md#rarity-presentation)
 
 - Which visible signal best communicates an item's significance: rarity, acquisition source, named identity, or a combination? Progression tier, rarity, identity, and individual quality must remain separate concepts.
 - Would bounded per-copy quality add enough value after equipment instances exist? How would it preserve handcrafted identities and avoid procedural affix sprawl?
