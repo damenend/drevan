@@ -11,7 +11,7 @@ This document owns durable design direction. The [roadmap](roadmap.md) owns comm
 - **Meaningful progression.** Improvements should be noticeable, consequential, and reflected in the challenges a character can overcome.
 - **Aspiration.** Players need goals beyond the next level: rare equipment, formidable opponents, wealth, deeper exploration, and prestigious accomplishments.
 - **Reliable and exceptional progression.** Productive play should consistently advance an objective while preserving the possibility of an exceptional discovery.
-- **Character identity.** Classes, attributes, and equipment should support distinct, viable builds, including unconventional ones.
+- **Character identity.** Class mechanics, specialization, and equipment should support distinct, viable builds, including unconventional ones.
 - **Meaningful decisions.** Simple actions can be repeatable. Give players reasons to vary builds, equipment, preparation, resource spending, target selection, risk, and collection goals. Let activities support each other and add interaction complexity only when it improves a decision.
 - **Economic purpose.** Gold, equipment, fish, and materials should have useful roles beyond immediate sale value.
 - **Accomplishment and prestige.** Players should be able to recognize, measure, and demonstrate what they have achieved.
@@ -19,13 +19,13 @@ This document owns durable design direction. The [roadmap](roadmap.md) owns comm
 - **Small communities.** Design for a population as small as about ten active players. Keep server-side validation, security, and data integrity as standard practice. Use observed play to decide when economic or competitive safeguards are warranted and keep them proportionate.
 - **Depth over breadth.** Deepen and connect existing systems before adding unrelated activities.
 - **Incremental complexity.** Add a mechanic when it creates demonstrated gameplay value, not merely because another RPG has it.
-- **Optimization as opportunity.** General-purpose builds should remain viable for ordinary content. Specialization and preparation may provide an advantage without requiring constant gear changes or attribute resets.
+- **Optimization as opportunity.** General-purpose builds should remain viable for ordinary content. Specialization and preparation may provide an advantage without requiring constant gear changes or point resets.
 
-Automated combat is a defining constraint, not a missing feature. Combat depth should come primarily from preparation, character construction, attributes, equipment, passives, enemy characteristics, and clearly explained automatic effects. Drevan should not require active ability selection or real-time input to make builds meaningful.
+Automated combat is a defining constraint, not a missing feature. Combat depth should come primarily from preparation, character builds, equipment, passives, enemy characteristics, and clearly explained automatic effects. Drevan should not require active ability selection or real-time input to make builds meaningful.
 
 ## Progression pillars
 
-1. **Character power** grows through levels, attributes, and combat effectiveness.
+1. **Character power** grows through leveling and choices that improve combat effectiveness.
 2. **Equipment** grows through acquisition and gives players ways to specialize their builds.
 3. **Wealth** provides gold, resources, and long-term economic objectives.
 4. **Discovery** rewards exploration, rare encounters, artifacts, and collections.
@@ -41,9 +41,9 @@ Equipment should support both vertical progression toward greater power and hori
 
 When adding equipment, favor handcrafted items with deliberate, fixed modifiers. Progression tier, rarity, mechanical identity, and the quality of an individual copy are separate concepts. Keep per-copy quality exploratory. Introduce individual equipment tracking only if a selected feature needs it.
 
-Equipment may favor an attribute or class without rigid class restrictions. Useful tradeoffs include offense for Speed, offense for Defense and Fortitude, frequent attacks versus strong individual attacks, and unusual attribute requirements that invite alternative allocations. Players should have reasons to retain more than one useful piece, but ordinary play should not demand constant swapping.
+Class selection should follow an introduction to basic combat and give players an early way to shape their build. Most gear should support a range of builds, with class-specific gear where it reinforces identity. Players should have reasons to retain more than one useful piece, with general-purpose builds suitable for ordinary play.
 
-The classes are **Vanguard** (Strength, endurance and sustained combat), **Ranger** (Agility, precision and opening burst), and **Arcanist** (Intellect, escalating or sustained magical offense). Every class should continue to benefit from all offensive attributes, with stronger scaling from its preferred attribute. Class selection should follow an introduction to basic combat and attributes and give players an early way to shape their build. [Class rules](../gameplay/character.md#class-selection)
+The solo alpha uses preferred-attribute scaling for Vanguard, Ranger, and Arcanist. The proposed V2 direction gives levels fundamental growth, classes combat identity, aptitudes playstyle specialization, and equipment build refinement. [Current class rules](../gameplay/character.md#class-selection) · [Character progression and itemization V2](character-progression-and-itemization-v2.md)
 
 ## Gameplay destinations
 
@@ -55,7 +55,7 @@ Training dummies introduce combat and remain available for repeatable practice. 
 
 From Dominion, open The Registry, search or filter, review matches, open a profile, choose a battle action, then review the battle summary. Default discovery should surface players near the attacker's level while allowing searches for stronger opponents. Candidate filters include name, minimum and maximum level, and class. Profiles should show enough character and combat information to make opponent selection informed.
 
-Resolve fights automatically from isolated snapshots of both players' attributes, class, passives, equipment, derived combat stats, and maximum HP. Start both at full HP. Reuse the automated simulator where practical. PvE tests survival, exploration, and resource acquisition. PvP tests builds and opponent choice. PvP must leave both players' persistent HP, life state, equipment, and inventory intact, with no gold lost or transferred and no interruption to expeditions or other activities. An eligible defender can be offline, exploring, fishing, or shopping and never needs to accept individual challenges. Defender participation must leave ongoing play unaffected.
+Resolve fights automatically from isolated snapshots of both players' builds, including class, passives, equipment, and effective combat stats such as maximum HP. Start both at full HP. Reuse the automated simulator where practical. PvE tests survival, exploration, and resource acquisition. PvP tests builds and opponent choice. PvP must leave both players' persistent HP, life state, equipment, and inventory intact, with no gold lost or transferred and no interruption to expeditions or other activities. An eligible defender can be offline, exploring, fishing, or shopping and never needs to accept individual challenges. Defender participation must leave ongoing play unaffected.
 
 Reject self-challenges and enforce a minimum opponent level based on the attacker's level bracket on the server. Players may voluntarily challenge stronger opponents at any level. Allow repeat opponents without daily battle caps or opponent cooldowns so a small community can still test builds and equipment. Keep battle access, progression rewards, and any future ranking points independent. If play reveals reward farming, adjust reward eligibility while preserving legitimate challenges. [Eligibility questions and example brackets](open-questions.md#combat-and-pvp)
 

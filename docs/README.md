@@ -26,10 +26,12 @@ Use this index to find the guide that owns the information you need. The [projec
 
 - [Gameplay philosophy](planning/gameplay-philosophy.md) defines the durable vision, design principles, and progression pillars.
 - [Gameplay roadmap](planning/roadmap.md) owns the release and gameplay sequence, milestone status, and exploratory feature proposals.
+- [Character progression and itemization V2](planning/character-progression-and-itemization-v2.md) records the proposed redesign, alternatives, and balance questions.
 - [Open design questions](planning/open-questions.md) records unresolved choices and provisional ideas.
 - [Gameplay playtesting](planning/playtesting.md) owns the gameplay freeze procedure, the extended solo alpha, and methods for focused gameplay checks.
 - [Launch architecture](planning/launch-architecture.md) owns alpha access, service and data design, and the [future public HTTPS cutover](planning/launch-architecture.md#public-https-cutover-plan).
 - [Alpha deployment automation plan](planning/deployment-automation.md) owns the proposed delivery workflow and its verification gates.
+- [Character statistics and combat mathematics audit, December 5, 2026](audits/2026-12-05-character-and-combat-mathematics.md) evaluates the existing character and combat model.
 - [Solo staging baseline, November 30, 2026](audits/2026-11-30-solo-staging.md) records the frozen release checks, current balance measurements, and first manual session plan.
 - [Pre-alpha verification, November 28, 2026](audits/2026-11-28-pre-alpha-verification.md) records gameplay and deployment readiness evidence.
 - [Accessibility audit, November 24, 2026](audits/2026-11-24-accessibility.md) records the audited revisions, findings, and verification limits.

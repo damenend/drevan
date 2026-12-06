@@ -4,6 +4,8 @@
 
 The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction. This roadmap owns priorities, milestone status, and dependencies. **Complete** records delivered work. **Active** includes work with verification pending. **Planned** indicates an established direction whose scope may still be open. **Exploratory** ideas may be reprioritized, redesigned, combined, deferred, or dropped as player experience and creative direction become clearer. Size labels on retained milestones are historical estimates.
 
+Review the [character progression and itemization V2 proposal](character-progression-and-itemization-v2.md) after the current solo alpha. The proposal records design direction and open questions for that review.
+
 ## Development sequence
 
 1. Address mobile usability and responsiveness.
