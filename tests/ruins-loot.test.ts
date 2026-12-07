@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { materials, ruinsEquipment } from "../src/db/ruins-loot-catalog";
+import {
+  materials,
+  ruinsEquipment,
+  WARDEN_SEAL,
+} from "../src/db/ruins-loot-catalog";
 import { rollRuinsLoot } from "../src/services/ruins-loot";
 
 test("Scavenger entries roll independently and an exact cutoff misses", () => {
@@ -28,7 +32,7 @@ test("Scavenger entries roll independently and an exact cutoff misses", () => {
   );
 });
 
-test("Warden can drop every material and its four equipment rewards", () => {
+test("Warden can drop every material and its weapons, armor, and seal", () => {
   assert.deepEqual(
     rollRuinsLoot("alloy-warden", () => 0),
     [
@@ -37,6 +41,7 @@ test("Warden can drop every material and its four equipment rewards", () => {
       "Armor +3",
       "Sword +4",
       "Armor +4",
+      WARDEN_SEAL,
     ].map((item) => ({ item, quantity: 1 })),
   );
   assert.deepEqual(

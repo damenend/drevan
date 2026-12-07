@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.3 delivers the level-3 class selection milestone. V2.4 is ready to review equipment eligibility and rarity. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
+**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.4 delivers the accessory slot and visible item rarity. V2.5 is ready to review the first aptitude effects and their requirements. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
 
 ## Ownership and milestone status
 
@@ -8,17 +8,17 @@ This roadmap owns V2 execution order, dependencies, milestone status, and comple
 
 **Ready** means work can start. **Planned** means a prerequisite is outstanding. **In progress** means work has started, including partial delivery. **Blocked** identifies an unresolved prerequisite that prevents further work. **Complete** means the completion criteria are met and the required evidence is recorded. Milestone order governs what can be completed. Preparatory work can overlap when it relies on stable contracts.
 
-| Milestone                                                | Scope                                       | Prerequisites                                      | Status   |
-| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | -------- |
-| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete |
-| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete |
-| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete |
-| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete |
-| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Ready    |
-| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4 and working hooks for the selected effects    | Planned  |
-| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Planned  |
-| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned  |
-| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned  |
+| Milestone                                                | Scope                                       | Prerequisites                                      | Status                      |
+| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | --------------------------- |
+| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete                    |
+| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete                    |
+| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete                    |
+| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete                    |
+| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete                    |
+| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4 and working hooks for the selected effects    | Ready                       |
+| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Ready for direct modifiers. |
+| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned                     |
+| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned                     |
 
 ## V2.0. Baseline and freeze closeout
 
@@ -72,9 +72,9 @@ The [Conclave POST transaction](../../src/routes/game/conclave.tsx) rechecks lev
 
 ## V2.4. Equipment foundation and rarity
 
-- Support handcrafted direct modifiers and one weapon, armor, and accessory slot. Prove the rules with a few representative pieces. Keep equipped copies protected in both ordinary and bulk sales.
-- Apply ownership, slot and eligibility checks to equip and replacement. Enforce the approved behavior for gear that becomes ineligible after a class change or catalog refresh. Apply slot and HP changes together when a piece changes maximum HP.
-- Resolve rarity labels and the role of Unique before applying visible text and accessible colors across relevant equipment, merchants, inventory, and loot views. Check narrow layouts and forced colors. Add weapon categories or reusable effect handling when a selected item needs them.
+The approved rules support one weapon, armor, and accessory slot, with level and class requirements. Ineligible pieces return to inventory, and changes to equipped slots and current HP save together. The Wayfarer Band and Warden Seal exercise the new slot through purchase and loot. Rarity is visible across inventory, equipment, merchants, and expedition loot. Unique is reserved for a separate classification. [Equipment rules and catalog](../gameplay/economy.md#accessories) · [Rarity design](character-progression-and-itemization-v2.md#rarity-presentation)
+
+**Verification.** Route tests cover all three slots, preservation of equipped copies during sales, recovery and combat with bonus maximum HP, class-based unequip, and repeat catalog refreshes. Migration 0021 preserves existing gear IDs and inventories on an older save. Chromium checks the accessory purchase and keyboard equip paths at a narrow viewport, plus visible rarity text in forced colors. [Migration and rollout](../development/database.md#v2-equipment-migration)
 
 **Done when.** Tests cover all three slots, class eligibility and class changes, modifiers, HP changes, ownership, sale protection, and catalog refresh. Representative equipment can be purchased or looted and used through the normal flows. Rarity remains readable in the tested layouts.
 

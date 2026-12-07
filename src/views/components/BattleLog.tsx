@@ -1,3 +1,6 @@
+import type { ItemRarity } from "../../db/schema";
+import { Fragment } from "react";
+import { ItemRarityLabel } from "./ItemFigure";
 import cx from "classnames";
 import { formatBattleModifiers } from "../../presentation/battle";
 import type { BattleLogEntry } from "../../services/battle";
@@ -9,7 +12,7 @@ type BattleLogProps = {
   report: PlayerBattleReport;
   playerName: string;
   enemyName: string;
-  loot?: { name: string; quantity: number }[];
+  loot?: { name: string; quantity: number; rarity?: ItemRarity }[];
   headingLevel?: 2 | 3;
   focusSummary?: boolean;
 };
@@ -62,9 +65,18 @@ function BattleSummary({
             {loot && loot.length > 0 && (
               <p>
                 Loot:{" "}
-                {loot
-                  .map((item) => `${item.name} ×${formatNumber(item.quantity)}`)
-                  .join(", ")}
+                {loot.map(({ name, quantity, rarity }, index) => (
+                  <Fragment key={name}>
+                    {index > 0 && ", "}
+                    {name} ×{formatNumber(quantity)}
+                    {rarity && (
+                      <>
+                        {" "}
+                        (<ItemRarityLabel rarity={rarity} />)
+                      </>
+                    )}
+                  </Fragment>
+                ))}
               </p>
             )}
           </>

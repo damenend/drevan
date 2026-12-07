@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { users } from "../db/schema";
 import { createTrainingDummy } from "./battle";
-import { clampCurrentHp, getNaturalStats } from "./character-stats";
+import { clampCurrentHp } from "./character-stats";
+import { equipmentPlayerFields, getEffectiveStats } from "./equipment";
 import { resolvePlayerBattle, type PlayerBattleReport } from "./player-battle";
 import { getProgression } from "./progression";
 
@@ -28,14 +29,10 @@ export function trainAgainstDummy(
     (tx) => {
       const player = tx
         .select({
-          id: users.id,
+          ...equipmentPlayerFields,
           name: users.name,
           hp: users.hp,
-          exp: users.exp,
           gold: users.gold,
-          characterClass: users.characterClass,
-          equippedWeaponId: users.equippedWeaponId,
-          equippedArmorId: users.equippedArmorId,
         })
         .from(users)
         .where(eq(users.id, playerId))
@@ -48,7 +45,8 @@ export function trainAgainstDummy(
         { gold: reward, xp: reward },
         tx,
       );
-      const hp = clampCurrentHp(changes.hp, getNaturalStats(changes.exp).maxHp);
+      const { maxHp } = getEffectiveStats({ ...player, exp: changes.exp }, tx);
+      const hp = clampCurrentHp(changes.hp, maxHp);
       tx.update(users)
         .set({ ...changes, hp })
         .where(eq(users.id, player.id))

@@ -619,14 +619,18 @@ try {
     Math.random = () => 0;
     await page.locator('button[name="destination"][value="9"]').click();
     await page.locator('[data-position="9"]').waitFor();
-    await page.getByText(/Loot: Lesser Potion ×1, Metal Scraps ×1/).waitFor();
+    await page
+      .getByText(/Loot: Lesser Potion ×1, Metal Scraps ×1 \(Common\)/)
+      .waitFor();
   } finally {
     Math.random = originalRandom;
     applicationDatabase.exec(
       "UPDATE users SET character_class = 'unaligned' WHERE id = 1",
     );
   }
-  await page.getByText(/Sword \+2 ×1, Armor \+2 ×1/).waitFor();
+  await page
+    .getByText(/Sword \+2 ×1 \(Common\), Armor \+2 ×1 \(Common\)/)
+    .waitFor();
   await scan("victory-loot");
   assert.equal(await page.locator(":focus").innerText(), "Battle summary");
   await battleDisclosure.click();
@@ -849,6 +853,55 @@ try {
       .get(),
     1,
   );
+
+  applicationDatabase.exec(`
+    UPDATE users SET gold = 100 WHERE id = 1;
+    INSERT INTO inventory (user_id, item_id, quantity)
+    SELECT 1, id, 1 FROM items WHERE name = 'Warden Seal';
+  `);
+  await scan("accessory-stock", "/game/store?category=accessory");
+  const bandStock = page.getByRole("rowheader", { name: /Wayfarer Band/ });
+  await bandStock.getByText("Common", { exact: true }).waitFor();
+  await page.getByLabel("Quantity of Wayfarer Band").fill("1");
+  await page.getByRole("button", { name: /^Purchase/ }).click();
+  await page.getByText("Purchase complete.", { exact: true }).waitFor();
+  await scan("accessories-inventory", "/game?category=accessory");
+  const sealRow = page.getByRole("row").filter({ hasText: "Warden Seal" });
+  const sealRarity = sealRow.getByText("Uncommon", { exact: true });
+  await sealRarity.waitFor();
+  await sealRow.getByText("Requires Vanguard", { exact: true }).waitFor();
+  assert.equal(
+    await sealRow.getByRole("button", { name: "Equip Warden Seal" }).count(),
+    0,
+  );
+  assert.equal(
+    await sealRarity.evaluate((element) => getComputedStyle(element).color),
+    "rgb(156, 222, 155)",
+  );
+  await page.emulateMedia({ forcedColors: "active" });
+  assert.equal(
+    await sealRarity.evaluate((element) => {
+      const reference = document.createElement("span");
+      reference.style.color = "CanvasText";
+      element.parentElement.append(reference);
+      const matches =
+        getComputedStyle(reference).color === getComputedStyle(element).color;
+      reference.remove();
+      return matches;
+    }),
+    true,
+  );
+  await page.emulateMedia({ forcedColors: "none" });
+  await page.getByRole("button", { name: "Equip Wayfarer Band" }).focus();
+  await page.keyboard.press("Enter");
+  const accessory = page.getByRole("region", {
+    name: "Accessory",
+    exact: true,
+  });
+  await accessory
+    .getByRole("button", { name: "Unequip Wayfarer Band" })
+    .waitFor();
+  await scan("equipped-accessory");
 
   assert.deepEqual(violations, []);
   console.log(

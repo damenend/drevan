@@ -14,6 +14,7 @@ const equipMessages = {
   missing: "You do not have that item in your inventory.",
   unsupported: "This item cannot be equipped.",
   level: "Your level is too low to equip this item.",
+  class: "Your class cannot equip this item.",
   "in-expedition": "Leave The Ruins to change equipment.",
   equipped: "Item equipped.",
 };
@@ -62,7 +63,7 @@ router.post("/unequip", (req, res) => {
   const itemId = parseFormInteger(req.body?.itemId);
   if (!itemId) return redirectToInventory(req, res, "Invalid item.");
 
-  const result = unequipInventoryItem(getAuthenticatedPlayer(res), itemId);
+  const result = unequipInventoryItem(getAuthenticatedPlayer(res).id, itemId);
   return redirectToInventory(req, res, unequipMessages[result]);
 });
 

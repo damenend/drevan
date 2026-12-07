@@ -6,6 +6,10 @@ import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { formatCharacterClass } from "../../presentation/characters";
 import { classPassives } from "../../services/class-passives";
 import {
+  equipmentPlayerFields,
+  reconcileEquipment,
+} from "../../services/equipment";
+import {
   CLASS_SELECTION_LEVEL,
   getProgression,
 } from "../../services/progression";
@@ -58,7 +62,10 @@ const router = Router();
 router.get("/", (req, res) => {
   const player = getAuthenticatedPlayer(res);
   let message;
-  if (req.query.update === "true") {
+  if (req.query.update === "equipment") {
+    message =
+      "Your class has been updated. Equipment you can no longer wear was returned to your inventory.";
+  } else if (req.query.update === "true") {
     message = "Your class has been updated.";
   } else if (req.query.unchanged === "true") {
     message = "You already belong to that class.";
@@ -91,8 +98,8 @@ router.post("/", (req, res) => {
     (tx) => {
       const player = tx
         .select({
-          characterClass: users.characterClass,
-          exp: users.exp,
+          ...equipmentPlayerFields,
+          hp: users.hp,
           ruinsTile: users.ruinsTile,
         })
         .from(users)
@@ -105,9 +112,13 @@ router.post("/", (req, res) => {
         return "error";
       if (player.characterClass === characterClass) return "unchanged";
 
+      const { hp, ...slots } = reconcileEquipment(
+        { ...player, characterClass },
+        tx,
+      );
       const update = tx
         .update(users)
-        .set({ characterClass })
+        .set({ characterClass, ...slots, hp })
         .where(
           and(
             eq(users.id, id),
@@ -116,7 +127,8 @@ router.post("/", (req, res) => {
         )
         .run();
 
-      return update.changes === 1 ? "updated" : "error";
+      if (update.changes !== 1) return "error";
+      return Object.keys(slots).length > 0 ? "unequipped" : "updated";
     },
     { behavior: "immediate" },
   );
@@ -129,7 +141,12 @@ router.post("/", (req, res) => {
     return res.redirect(303, "/game/conclave?err=true");
   }
 
-  return res.redirect(303, "/game/conclave?update=true");
+  return res.redirect(
+    303,
+    result === "unequipped"
+      ? "/game/conclave?update=equipment"
+      : "/game/conclave?update=true",
+  );
 });
 
 export default router;

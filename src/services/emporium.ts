@@ -1,7 +1,12 @@
 import { and, asc, eq, gt, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db";
 import { inventory, items, users } from "../db/schema";
-import { getStackAvailability, type EquipmentOwner } from "./equipment";
+import {
+  equipmentOwnerFields,
+  equipmentSlots,
+  getStackAvailability,
+  type EquipmentOwner,
+} from "./equipment";
 import { grantInventoryItem } from "./inventory";
 
 export type ItemSelection = { itemId: number; quantity: number };
@@ -11,7 +16,7 @@ type Seller = EquipmentOwner & { id: number; gold: number };
 const purchaseStock = and(gte(items.price, 0), ne(items.type, "material"));
 const buybackStock = and(
   gt(items.sellPrice, 0),
-  inArray(items.type, ["weapon", "armor", "fish", "material"]),
+  inArray(items.type, [...Object.keys(equipmentSlots), "fish", "material"]),
 );
 
 function getBuybackItems(
@@ -26,6 +31,8 @@ function getBuybackItems(
       name: items.name,
       type: items.type,
       image: items.image,
+      rarity: items.rarity,
+      requiredClass: items.requiredClass,
       sellPrice: items.sellPrice,
       quantity: inventory.quantity,
     })
@@ -59,6 +66,8 @@ export function getEmporiumItems(player: Seller) {
       name: items.name,
       type: items.type,
       image: items.image,
+      rarity: items.rarity,
+      requiredClass: items.requiredClass,
       description: items.description,
       effect: items.effect,
       effectValue: items.effectValue,
@@ -74,8 +83,10 @@ export function getEmporiumItems(player: Seller) {
     );
 
   const sellableItems = getBuybackItems(db, player).flatMap(
-    ({ id, name, image, available, sellPrice }) =>
-      sellPrice === null ? [] : [{ id, name, image, available, sellPrice }],
+    ({ id, name, image, rarity, requiredClass, available, sellPrice }) =>
+      sellPrice === null
+        ? []
+        : [{ id, name, image, rarity, requiredClass, available, sellPrice }],
   );
   const sellAllTotal = sellableItems.reduce(
     (total, item) => total + item.available * item.sellPrice,
@@ -188,8 +199,7 @@ export function sellEmporiumItems(
         .select({
           id: users.id,
           gold: users.gold,
-          equippedWeaponId: users.equippedWeaponId,
-          equippedArmorId: users.equippedArmorId,
+          ...equipmentOwnerFields,
         })
         .from(users)
         .where(playerFilter)

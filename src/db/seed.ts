@@ -1,16 +1,25 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "./index";
-import { getEquipmentLevelChanges } from "../services/equipment";
+import {
+  equipmentPlayerFields,
+  getEquipmentColumn,
+  reconcileEquipment,
+} from "../services/equipment";
 import { fishingSpecies } from "../services/fishing";
-import { getProgression } from "../services/progression";
 import { RECALL_BEACON } from "../services/ruins-map";
-import { LESSER_POTION, materials, ruinsEquipment } from "./ruins-loot-catalog";
+import {
+  LESSER_POTION,
+  materials,
+  ruinsEquipment,
+  WARDEN_SEAL,
+} from "./ruins-loot-catalog";
 import { items, users } from "./schema";
 import { REVIVAL_POTION } from "./starter-supplies";
 
 const itemDescriptions = {
   weapon: "A standard Emporium sword.",
   armor: "A standard Emporium armor set.",
+  accessory: "",
   consumable: "A standard potion.",
   fish: "A fish from The Driftwater.",
   material: "A material from The Ruins.",
@@ -19,6 +28,7 @@ const itemDescriptions = {
 
 type CatalogItem = Omit<typeof items.$inferInsert, "description" | "type"> & {
   type: keyof typeof itemDescriptions;
+  description?: string;
 };
 
 const starterEquipmentPrices = { price: 20, sellPrice: 10 };
@@ -174,6 +184,28 @@ function seed() {
     ...potions,
     ...weapons,
     ...armor,
+    {
+      name: "Wayfarer Band",
+      description: "An inscribed band that helps travelers endure the road.",
+      type: "accessory",
+      effect: "max_hp",
+      effectValue: 5,
+      level: 1,
+      price: 35,
+      sellPrice: 17,
+      rarity: "common",
+    },
+    {
+      name: WARDEN_SEAL,
+      description: "A heavy seal taken from a Warden's armor.",
+      type: "accessory",
+      effect: "max_hp",
+      effectValue: 8,
+      level: 3,
+      requiredClass: "melee",
+      sellPrice: 30,
+      rarity: "uncommon",
+    },
     ...ruinsEquipment.map((item) => ({
       image: equipmentImages[item.type],
       ...item,
@@ -201,7 +233,9 @@ function seed() {
       .values(
         catalog.map((item) => ({
           ...item,
-          description: itemDescriptions[item.type],
+          description: item.description ?? itemDescriptions[item.type],
+          rarity:
+            item.rarity ?? (getEquipmentColumn(item.type) ? "common" : null),
         })),
       )
       .onConflictDoUpdate({
@@ -215,38 +249,25 @@ function seed() {
           effectValue: sql`excluded.effect_value`,
           image: sql`excluded.image`,
           level: sql`excluded.level`,
+          requiredClass: sql`excluded.required_class`,
+          rarity: sql`excluded.rarity`,
         },
       })
       .run();
 
-    const equipmentLevels = new Map(
-      tx
-        .select({ id: items.id, level: items.level })
-        .from(items)
-        .all()
-        .map((item) => [item.id, item.level]),
-    );
     const players = tx
       .select({
-        id: users.id,
-        exp: users.exp,
-        equippedWeaponId: users.equippedWeaponId,
-        equippedArmorId: users.equippedArmorId,
+        ...equipmentPlayerFields,
+        hp: users.hp,
       })
       .from(users)
       .all();
 
     for (const player of players) {
-      const level = getProgression(player.exp).level;
-      const equipmentChanges = getEquipmentLevelChanges(
-        player,
-        level,
-        equipmentLevels,
-      );
-
-      if (Object.keys(equipmentChanges).length > 0) {
+      const { hp, ...slots } = reconcileEquipment(player, tx);
+      if (hp !== player.hp || Object.keys(slots).length > 0) {
         tx.update(users)
-          .set(equipmentChanges)
+          .set({ ...slots, hp })
           .where(eq(users.id, player.id))
           .run();
       }

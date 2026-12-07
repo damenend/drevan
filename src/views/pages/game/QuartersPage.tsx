@@ -6,7 +6,10 @@ import {
   inventoryCategories,
   type ItemCategory,
 } from "../../../presentation/items";
-import type { applyEquipmentBonuses } from "../../../services/equipment";
+import {
+  getEquipmentRequirement,
+  type getEffectiveStats,
+} from "../../../services/equipment";
 import type { getPlayerInventory } from "../../../services/inventory";
 import {
   CLASS_SELECTION_LEVEL,
@@ -32,21 +35,28 @@ type ActionQuery = "" | `?category=${ItemCategory}`;
 function InventoryAction({
   item,
   level,
+  characterClass,
   actionQuery,
 }: {
   item: InventoryItem;
   level: number;
+  characterClass: AuthenticatedPlayer["characterClass"];
   actionQuery: ActionQuery;
 }) {
   const { action } = item;
-  if (action === "Equip" && item.level !== null && level < item.level) {
+  const requirement =
+    action === "Equip"
+      ? getEquipmentRequirement(item, level, characterClass)
+      : null;
+  if (requirement === "level" && item.level !== null) {
     return (
       <span className="text-muted">
         Level {formatNumber(item.level)} required
       </span>
     );
   }
-  if (!action) return <span className="text-muted">—</span>;
+  if (!action || requirement === "class")
+    return <span className="text-muted">—</span>;
 
   return (
     <form
@@ -64,6 +74,7 @@ function InventoryAction({
 function inventoryRow(
   item: InventoryItem,
   level: number,
+  characterClass: AuthenticatedPlayer["characterClass"],
   actionQuery: ActionQuery,
 ) {
   const effect = describeItemEffect(item.effect, item.effectValue);
@@ -94,7 +105,12 @@ function inventoryRow(
         <span className="text-muted">—</span>
       ),
       Action: (
-        <InventoryAction item={item} level={level} actionQuery={actionQuery} />
+        <InventoryAction
+          item={item}
+          level={level}
+          characterClass={characterClass}
+          actionQuery={actionQuery}
+        />
       ),
     },
   };
@@ -143,7 +159,7 @@ export function QuartersPage({
   inventory: InventoryItem[];
   inventoryEmpty: boolean;
   category: ItemCategory;
-  effectiveStats: ReturnType<typeof applyEquipmentBonuses>;
+  effectiveStats: ReturnType<typeof getEffectiveStats>;
   baseAttackPower: number;
   progression: ReturnType<typeof getProgression>;
   message?: string;
@@ -336,7 +352,12 @@ export function QuartersPage({
             tableClass="quarters-inventory"
             columns={["Item", "Quantity", "Level", "Effect", "Action"]}
             rows={inventory.map((item) =>
-              inventoryRow(item, progression.level, actionQuery),
+              inventoryRow(
+                item,
+                progression.level,
+                user.characterClass,
+                actionQuery,
+              ),
             )}
           />
         )}

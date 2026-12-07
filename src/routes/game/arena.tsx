@@ -1,7 +1,6 @@
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { Router, type Request, type Response } from "express";
 import { MAX_TRAINING_LEVEL } from "../../services/battle";
-import { getEffectiveStats } from "../../services/equipment";
 import { getProgression } from "../../services/progression";
 import type { TrainingBattle } from "../../services/training";
 
@@ -37,7 +36,7 @@ export function renderArena(
         player={player}
         level={level}
         maxTrainingLevel={MAX_TRAINING_LEVEL}
-        effectiveStats={getEffectiveStats(player)}
+        effectiveStats={player.effectiveStats}
         progression={getProgression(player.exp)}
         battle={report?.battle}
       />

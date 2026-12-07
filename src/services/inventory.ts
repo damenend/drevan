@@ -1,12 +1,14 @@
-import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { inventory, items, users } from "../db/schema";
 import {
+  equipmentPlayerFields,
   equipmentSlots,
+  getEffectiveStats,
   getEquipmentColumn,
-  type EquipmentOwner,
+  getEquipmentRequirement,
+  reconcileEquipment,
 } from "./equipment";
-import { getNaturalStats } from "./character-stats";
 import { applyItemEffect } from "./items";
 import { addSummaryItem, emptyRuinsStats } from "./ruins-summary";
 import { getProgression } from "./progression";
@@ -25,6 +27,8 @@ export function getPlayerInventory(userId: number) {
       effect: items.effect,
       effectValue: items.effectValue,
       level: items.level,
+      requiredClass: items.requiredClass,
+      rarity: items.rarity,
     })
     .from(inventory)
     .innerJoin(items, eq(inventory.itemId, items.id))
@@ -51,6 +55,8 @@ function findOwnedItem(
       effect: items.effect,
       effectValue: items.effectValue,
       level: items.level,
+      requiredClass: items.requiredClass,
+      rarity: items.rarity,
     })
     .from(inventory)
     .innerJoin(items, eq(inventory.itemId, items.id))
@@ -96,7 +102,7 @@ export function useInventoryItem(userId: number, itemId: number) {
       const player = tx
         .select({
           hp: users.hp,
-          exp: users.exp,
+          ...equipmentPlayerFields,
           ruinsTile: users.ruinsTile,
           ruinsStats: users.ruinsStats,
         })
@@ -122,7 +128,7 @@ export function useInventoryItem(userId: number, itemId: number) {
             : player.ruinsTile === null;
       if (!canUseItem) return null;
 
-      const { maxHp } = getNaturalStats(player.exp);
+      const { maxHp } = getEffectiveStats(player, tx);
       const result = applyItemEffect(
         { hp: player.hp, maxHp },
         item.effect,
@@ -177,52 +183,68 @@ export function equipInventoryItem(userId: number, itemId: number) {
       if (!column) return "unsupported";
 
       const player = tx
-        .select({ exp: users.exp, ruinsTile: users.ruinsTile })
+        .select({
+          ...equipmentPlayerFields,
+          hp: users.hp,
+          ruinsTile: users.ruinsTile,
+        })
         .from(users)
         .where(eq(users.id, userId))
         .get();
       if (!player) return "missing";
       if (player.ruinsTile !== null) return "in-expedition";
-      if (
-        item.level !== null &&
-        getProgression(player.exp).level < item.level
-      ) {
-        return "level";
-      }
+      const requirement = getEquipmentRequirement(
+        item,
+        getProgression(player.exp).level,
+        player.characterClass,
+      );
+      if (requirement) return requirement;
 
-      const equipped = tx
-        .update(users)
-        .set({ [column]: itemId })
-        .where(and(eq(users.id, userId), isNull(users.ruinsTile)))
+      const changes = { [column]: itemId };
+      tx.update(users)
+        .set({
+          ...changes,
+          ...reconcileEquipment({ ...player, ...changes }, tx),
+        })
+        .where(eq(users.id, userId))
         .run();
-
-      return equipped.changes ? "equipped" : "in-expedition";
+      return "equipped";
     },
     { behavior: "immediate" },
   );
 }
 
-/** Clears the slot only if it still holds this item and the player is outside The Ruins. */
-export function unequipInventoryItem(
-  player: EquipmentOwner & { id: number },
-  itemId: number,
-) {
-  const column = Object.values(equipmentSlots).find(
-    (key) => player[key] === itemId,
+/** Clears only the requested current slot and caps HP in the same transaction. */
+export function unequipInventoryItem(userId: number, itemId: number) {
+  return db.transaction(
+    (tx) => {
+      const filter = eq(users.id, userId);
+      const player = tx
+        .select({
+          ...equipmentPlayerFields,
+          hp: users.hp,
+          ruinsTile: users.ruinsTile,
+        })
+        .from(users)
+        .where(filter)
+        .get();
+      if (!player) return "missing";
+      if (player.ruinsTile !== null) return "changed";
+
+      const column = Object.values(equipmentSlots).find(
+        (key) => player[key] === itemId,
+      );
+      if (!column) return "missing";
+      const changes = { [column]: null };
+      tx.update(users)
+        .set({
+          ...changes,
+          ...reconcileEquipment({ ...player, ...changes }, tx),
+        })
+        .where(filter)
+        .run();
+      return "unequipped";
+    },
+    { behavior: "immediate" },
   );
-  if (!column) return "missing";
-
-  const unequipped = db
-    .update(users)
-    .set({ [column]: null })
-    .where(
-      and(
-        eq(users.id, player.id),
-        eq(users[column], itemId),
-        isNull(users.ruinsTile),
-      ),
-    )
-    .run();
-
-  return unequipped.changes ? "unequipped" : "changed";
 }
