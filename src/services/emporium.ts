@@ -54,7 +54,7 @@ function getBuybackItems(
         selectedIds && inArray(inventory.itemId, selectedIds),
       ),
     )
-    .orderBy(asc(items.name))
+    .orderBy(asc(items.name), asc(items.id))
     .all()
     .map((item) => ({ ...item, ...getStackAvailability(player, item) }));
 }
@@ -66,9 +66,9 @@ function getGoldAfterSale(gold: number, payout: number) {
     : null;
 }
 
-/** Loads purchase stock and previews a sale of all eligible spare copies. */
-export function getEmporiumItems(player: Seller) {
-  const purchaseItems = db
+/** Lists purchase stock by required level, then price and catalog ID. */
+export function getEmporiumPurchaseItems() {
+  return db
     .select({
       ...itemDetails,
       price: items.price,
@@ -80,7 +80,10 @@ export function getEmporiumItems(player: Seller) {
     .flatMap(({ price, ...item }) =>
       price === null ? [] : [{ ...item, price }],
     );
+}
 
+/** Lists owned buyback stock and previews a sale of all eligible spare copies. */
+export function getEmporiumSalePreview(player: Seller) {
   const sellableItems = getBuybackItems(db, player).flatMap(
     ({ sellPrice, ...item }) =>
       sellPrice === null ? [] : [{ ...item, sellPrice }],
@@ -90,7 +93,6 @@ export function getEmporiumItems(player: Seller) {
     0,
   );
   return {
-    purchaseItems,
     sellableItems,
     hasSellableCopies: sellableItems.some((item) => item.available > 0),
     sellAllTotal,
@@ -98,8 +100,6 @@ export function getEmporiumItems(player: Seller) {
       getGoldAfterSale(player.gold, sellAllTotal) === null,
   };
 }
-
-export type EmporiumStock = ReturnType<typeof getEmporiumItems>;
 
 /**
  * Prices the cart and updates gold and inventory together. The selection

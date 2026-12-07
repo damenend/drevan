@@ -1,85 +1,368 @@
+type CartLine = {
+  id: string;
+  name: string;
+  quantity: number;
+  price: number;
+};
+type Draft = { lines: CartLine[]; receipt?: string };
+
 const formatter = new Intl.NumberFormat("en-US");
+const maximumGold = BigInt(Number.MAX_SAFE_INTEGER);
+const draftPrefix = "drevan:emporium:";
 
-function evaluateCart(
-  fields: Iterable<HTMLInputElement>,
-  maxTotal: number,
-  limitMessage: string,
-) {
-  let total = 0;
-  let hasSelection = false;
-  for (const field of fields) {
-    const quantity = Number(field.value);
-    if (
-      !field.validity.valid ||
-      (field.value !== "" && !/^\d+$/.test(field.value)) ||
-      !Number.isSafeInteger(quantity)
-    ) {
-      return {
-        total: null,
-        canSubmit: false,
-        error: "Enter whole quantities within the allowed range.",
-      };
-    }
-    hasSelection ||= quantity > 0;
-    total += quantity * Number(field.dataset.price);
-  }
-
-  if (!Number.isSafeInteger(total)) {
+function readDraft(key: string): Draft | undefined {
+  try {
+    const draft: Draft = JSON.parse(
+      sessionStorage.getItem(key) ?? '{"lines":[]}',
+    );
+    if (!Array.isArray(draft.lines)) return;
     return {
-      total: null,
-      canSubmit: false,
-      error: "This total exceeds the supported gold limit.",
+      lines: draft.lines.filter(
+        (line) =>
+          line &&
+          typeof line.id === "string" &&
+          /^[1-9]\d*$/.test(line.id) &&
+          typeof line.name === "string" &&
+          Number.isSafeInteger(line.quantity) &&
+          line.quantity > 0 &&
+          Number.isSafeInteger(line.price) &&
+          line.price >= 0,
+      ),
+      receipt: draft.receipt,
     };
-  }
-  if (total > maxTotal) {
-    return { total, canSubmit: false, error: limitMessage };
-  }
-  return { total, canSubmit: hasSelection, error: "" };
-}
-
-function connectCart(form: HTMLFormElement) {
-  const fields = form.querySelectorAll<HTMLInputElement>("input[data-price]");
-  const summary = form.querySelector<HTMLElement>("[data-cart-summary]");
-  const totalDisplay = summary?.querySelector<HTMLElement>("[data-cart-total]");
-  const message = form.querySelector("[data-cart-message]");
-  const submitButton = form.querySelector<HTMLButtonElement>(
-    'button[type="submit"]',
-  );
-  const maxTotal = Number(form.dataset.cartMaxTotal);
-  const limitMessage = form.dataset.cartLimitMessage;
-  if (
-    !summary ||
-    !totalDisplay ||
-    !message ||
-    !submitButton ||
-    limitMessage === undefined
-  ) {
+  } catch {
+    // Storage may be turned off. The current form remains usable.
     return;
   }
+}
 
-  const update = () => {
-    const { total, canSubmit, error } = evaluateCart(
-      fields,
-      maxTotal,
-      limitMessage,
+function writeDraft(key: string, draft: Draft) {
+  try {
+    if (draft.lines.length || draft.receipt) {
+      sessionStorage.setItem(key, JSON.stringify(draft));
+    } else {
+      sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Keep the in-page draft usable when storage is unavailable.
+  }
+}
+
+function clearPreviousSessions(scope: string) {
+  try {
+    for (let index = sessionStorage.length - 1; index >= 0; index--) {
+      const key = sessionStorage.key(index);
+      if (key?.startsWith(draftPrefix) && !key.startsWith(scope)) {
+        sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Access to storage is optional.
+  }
+}
+
+function addFormField(form: HTMLFormElement, name: string, value: string) {
+  const field = document.createElement("input");
+  field.type = "hidden";
+  field.name = name;
+  field.value = value;
+  field.dataset.cartGenerated = "";
+  form.append(field);
+}
+
+function markSubmitted(form: HTMLFormElement) {
+  form.querySelector('input[name="receipt"]')?.remove();
+  const receipt = Array.from(
+    crypto.getRandomValues(new Uint8Array(16)),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+  addFormField(form, "receipt", receipt);
+  return receipt;
+}
+
+function readQuantity(field: HTMLInputElement) {
+  const quantity = Number(field.value);
+  return field.validity.valid &&
+    (field.value === "" || /^\d+$/.test(field.value)) &&
+    Number.isSafeInteger(quantity)
+    ? quantity
+    : null;
+}
+
+/** Keeps the fixed bar clear of focused controls and returns it to flow for short viewports. */
+function trackSummary(summary: HTMLElement) {
+  const root = document.documentElement;
+  const adjust = () => {
+    const viewport = window.visualViewport?.height ?? window.innerHeight;
+    const height = summary.offsetHeight;
+    const fits =
+      !summary.hidden &&
+      height > 0 &&
+      height < viewport / 3 &&
+      viewport >= window.innerHeight * 0.8;
+    root.classList.toggle("cart-summary-fixed", fits);
+    root.style.setProperty(
+      "--cart-summary-height",
+      fits ? `${height}px` : "0px",
     );
-    totalDisplay.textContent = total === null ? "—" : formatter.format(total);
-    if (message.textContent !== error) message.textContent = error;
-    submitButton.disabled = !canSubmit;
+  };
+  const keepFocusVisible = () => {
+    const target = document.activeElement;
+    if (
+      root.classList.contains("cart-summary-fixed") &&
+      target instanceof HTMLElement &&
+      !summary.contains(target) &&
+      target !== document.body &&
+      target.getBoundingClientRect().bottom + 4 >
+        summary.getBoundingClientRect().top
+    ) {
+      target.scrollIntoView({ block: "center" });
+    }
   };
 
-  form.addEventListener("input", update);
-  form.addEventListener("submit", (event) => {
-    update();
-    if (submitButton.disabled) event.preventDefault();
-  });
-  window.addEventListener("pageshow", update);
-  update();
-  summary.hidden = false;
+  const reposition = () => {
+    adjust();
+    window.requestAnimationFrame(keepFocusVisible);
+  };
+  new ResizeObserver(reposition).observe(summary);
+  window.visualViewport?.addEventListener("resize", reposition);
+  window.addEventListener("resize", reposition);
+  document.addEventListener("focusin", () =>
+    window.requestAnimationFrame(keepFocusVisible),
+  );
+  return adjust;
 }
 
-for (const form of document.querySelectorAll<HTMLFormElement>(
-  "form[data-cart-max-total]",
-)) {
-  connectCart(form);
+function connectCart(store: HTMLElement, form: HTMLFormElement) {
+  const summary = form.querySelector<HTMLElement>("[data-cart-summary]");
+  const totals = summary?.querySelector<HTMLElement>("[data-cart-totals]");
+  const count = summary?.querySelector<HTMLElement>("[data-cart-count]");
+  const total = summary?.querySelector<HTMLElement>("[data-cart-total]");
+  const open = summary?.querySelector<HTMLButtonElement>("[data-cart-open]");
+  const submit = summary?.querySelector<HTMLButtonElement>(
+    'button[type="submit"]',
+  );
+  const review = form.querySelector<HTMLElement>("[data-cart-review]");
+  const reviewHeading = review?.querySelector<HTMLElement>("h3");
+  const reviewList = review?.querySelector<HTMLElement>("[data-cart-lines]");
+  const close = review?.querySelector<HTMLButtonElement>("[data-cart-close]");
+  const message = summary?.querySelector<HTMLElement>("[data-cart-message]");
+  const status = form.querySelector<HTMLElement>("[data-cart-status]");
+  const heading = store.querySelector<HTMLElement>(
+    "#buy-heading, #sell-heading",
+  );
+  const { draftScope, storeView, cartReceipt } = store.dataset;
+  if (
+    !summary ||
+    !totals ||
+    !count ||
+    !total ||
+    !open ||
+    !submit ||
+    !review ||
+    !reviewHeading ||
+    !reviewList ||
+    !close ||
+    !message ||
+    !status ||
+    !heading ||
+    !draftScope ||
+    !storeView
+  )
+    return;
+
+  const scope = `${draftPrefix}${draftScope}:`;
+  const key = scope + storeView;
+  clearPreviousSessions(scope);
+  const fields = new Map(
+    Array.from(
+      form.querySelectorAll<HTMLInputElement>("input[data-item]"),
+      (field) => [field.dataset.item!, field],
+    ),
+  );
+  const lines = new Map<string, CartLine>();
+  let receipt: string | undefined;
+  let announcement = 0;
+  let previouslySelected = false;
+  const maxTotal = BigInt(form.dataset.cartMaxTotal ?? "0");
+  const adjustSummary = trackSummary(summary);
+  const save = () => writeDraft(key, { lines: [...lines.values()], receipt });
+
+  const closeReview = () => {
+    review.hidden = true;
+    open.setAttribute("aria-expanded", "false");
+  };
+
+  const render = () => {
+    let quantity = 0n;
+    let gold = 0n;
+    let issue = "";
+    for (const line of lines.values()) {
+      quantity += BigInt(line.quantity);
+      gold += BigInt(line.quantity) * BigInt(line.price);
+    }
+    for (const field of fields.values()) {
+      const invalid = readQuantity(field) === null;
+      const fieldMessage = document.getElementById(`${field.id}-message`);
+      if (fieldMessage) fieldMessage.hidden = !invalid;
+      if (invalid) field.setAttribute("aria-invalid", "true");
+      else field.removeAttribute("aria-invalid");
+      if (invalid) issue = "Check the highlighted quantities.";
+    }
+    if (!issue && gold > maximumGold) {
+      issue = "This total exceeds the supported gold limit.";
+    } else if (!issue && gold > maxTotal) {
+      issue = form.dataset.cartLimitMessage ?? "";
+    }
+
+    const hasSelection = lines.size > 0;
+    const countText = `${formatter.format(quantity)} ${quantity === 1n ? "item" : "items"}`;
+    const totalText = gold > maximumGold ? "—" : formatter.format(gold);
+    count.textContent = countText;
+    total.textContent = totalText;
+    message.textContent = issue;
+    message.hidden = !issue;
+    totals.hidden = !hasSelection;
+    open.hidden = !hasSelection;
+    submit.disabled = !hasSelection || Boolean(issue);
+    summary.hidden = !hasSelection;
+    if (!hasSelection) closeReview();
+    adjustSummary();
+
+    const announcementText =
+      issue ||
+      (hasSelection
+        ? `${countText} selected. ${storeView === "buy" ? "Total" : "You receive"} ${totalText} gold.`
+        : previouslySelected
+          ? "No items selected."
+          : "");
+    previouslySelected = hasSelection;
+    window.clearTimeout(announcement);
+    announcement = window.setTimeout(() => {
+      if (status.textContent !== announcementText)
+        status.textContent = announcementText;
+    }, 450);
+  };
+
+  function removeLine(id: string, button: HTMLButtonElement) {
+    const row = button.closest("li");
+    const adjacent = row?.nextElementSibling ?? row?.previousElementSibling;
+    const field = fields.get(id);
+    if (field) field.value = "0";
+    lines.delete(id);
+    row?.remove();
+    save();
+    render();
+    (adjacent?.querySelector("button") ?? field ?? heading)?.focus();
+  }
+
+  open.addEventListener("click", () => {
+    reviewList.replaceChildren();
+    for (const line of lines.values()) {
+      const row = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = `${line.name} × ${formatter.format(line.quantity)} · ${formatter.format(BigInt(line.price) * BigInt(line.quantity))} gold`;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button--secondary";
+      button.textContent = "Remove";
+      button.setAttribute("aria-label", `Remove ${line.name}`);
+      button.addEventListener("click", () => removeLine(line.id, button));
+      row.append(label, button);
+      reviewList.append(row);
+    }
+    review.hidden = false;
+    open.setAttribute("aria-expanded", "true");
+    reviewHeading.focus();
+  });
+  close.addEventListener("click", () => {
+    closeReview();
+    open.focus();
+  });
+
+  function updateLine(id: string, field: HTMLInputElement) {
+    const quantity = readQuantity(field);
+    if (quantity === null) return;
+    if (quantity === 0) {
+      lines.delete(id);
+    } else {
+      lines.set(id, {
+        id,
+        quantity,
+        name: field.dataset.itemName ?? "",
+        price: Number(field.dataset.price),
+      });
+    }
+  }
+
+  form.addEventListener("input", (event) => {
+    const field = event.target;
+    if (!(field instanceof HTMLInputElement) || !field.dataset.item) return;
+    updateLine(field.dataset.item, field);
+    save();
+    closeReview();
+    render();
+  });
+
+  form.addEventListener("submit", (event) => {
+    // A browser can restore a visible field without firing an input event.
+    for (const [id, field] of fields) updateLine(id, field);
+    save();
+    render();
+    if (submit.disabled) {
+      event.preventDefault();
+      return;
+    }
+    form
+      .querySelectorAll("[data-cart-generated]")
+      .forEach((field) => field.remove());
+    for (const line of lines.values()) {
+      if (!fields.has(line.id)) {
+        addFormField(form, `items[item-${line.id}]`, String(line.quantity));
+      }
+    }
+    receipt = markSubmitted(form);
+    save();
+  });
+
+  store
+    .querySelector<HTMLFormElement>("[data-cart-bulk]")
+    ?.addEventListener("submit", (event) => {
+      if (event.currentTarget instanceof HTMLFormElement) {
+        receipt = markSubmitted(event.currentTarget);
+        save();
+      }
+    });
+
+  const restore = () => {
+    const draft = readDraft(key);
+    if (draft) {
+      receipt = draft.receipt;
+      lines.clear();
+      if (cartReceipt && cartReceipt === receipt) {
+        receipt = undefined;
+      } else {
+        for (const line of draft.lines) lines.set(line.id, line);
+      }
+    }
+    for (const [id, field] of fields) {
+      const line = lines.get(id);
+      field.value = String(line?.quantity ?? 0);
+      if (line) {
+        line.name = field.dataset.itemName ?? line.name;
+        line.price = Number(field.dataset.price);
+      }
+    }
+    save();
+    closeReview();
+    render();
+  };
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) restore();
+  });
+  restore();
 }
+
+const store = document.querySelector<HTMLElement>("[data-draft-scope]");
+const form = store?.querySelector<HTMLFormElement>("form[data-cart-max-total]");
+if (store && form) connectCart(store, form);

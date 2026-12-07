@@ -1,14 +1,17 @@
-import { Router, type Response } from "express";
+import { createHash } from "node:crypto";
+import { Router, type Request, type Response } from "express";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { renderError } from "../../middleware/errors";
 import {
-  getInventoryCategory,
-  inventoryCategories,
-  matchesItemCategory,
-} from "../../presentation/items";
+  getItemCollection,
+  itemCollectionSearch,
+  readItemCollectionQuery,
+} from "../../presentation/item-collections";
+import { inventoryCategories } from "../../presentation/items";
 import {
   buyEmporiumItems,
-  getEmporiumItems,
+  getEmporiumPurchaseItems,
+  getEmporiumSalePreview,
   sellEmporiumItems,
   type ItemSelection,
 } from "../../services/emporium";
@@ -37,47 +40,72 @@ const purchaseErrors = {
 
 const saleGoldLimitMessage = "This sale would exceed the supported gold limit.";
 
-// Store page
+const saleErrors = {
+  quantity:
+    "Enter a whole quantity of at least 1 for an item you want to sell.",
+  unavailable: "You do not own that quantity of an item Curious Emporium buys.",
+  equipped: "That quantity includes your equipped copy.",
+  overflow: saleGoldLimitMessage,
+};
+
+function readFeedback(value: unknown, messages: Record<string, string>) {
+  return typeof value === "string" && Object.hasOwn(messages, value)
+    ? messages[value]
+    : undefined;
+}
+
+function readReceipt(value: unknown) {
+  return typeof value === "string" && /^[a-f0-9]{32}$/.test(value)
+    ? value
+    : undefined;
+}
+
 router.get("/", (req, res) => {
   const player = getAuthenticatedPlayer(res);
-  const { purchaseItems, ...salePreview } = getEmporiumItems(player);
-  const category = getInventoryCategory(req.query.category, purchaseCategories);
-  const error = req.query.err;
-  const purchaseError =
-    typeof error === "string" && Object.hasOwn(purchaseErrors, error)
-      ? purchaseErrors[error as keyof typeof purchaseErrors]
-      : undefined;
+  const view = req.query.view === "sell" ? "sell" : "buy";
+  const categories = view === "buy" ? purchaseCategories : inventoryCategories;
+  const query = readItemCollectionQuery(req.query, categories, view === "buy");
+  const character = [
+    getProgression(player.exp).level,
+    player.characterClass,
+  ] as const;
+  const sale = view === "sell" ? getEmporiumSalePreview(player) : undefined;
+  const collection = sale
+    ? getItemCollection(sale.sellableItems, query, ...character)
+    : getItemCollection(getEmporiumPurchaseItems(), query, ...character);
+  const completed =
+    view === "buy" ? req.query.purchased === "1" : req.query.sold === "1";
+  const error = readFeedback(
+    req.query.err,
+    view === "buy" ? purchaseErrors : saleErrors,
+  );
 
-  const saleResult =
-    req.query.sold === "1"
-      ? "sold"
-      : req.query.sold === "empty"
-        ? "empty"
-        : undefined;
   return renderPage(res, {
     title: "Curious Emporium",
     script: "/js/store.js",
     content: (
       <EmporiumPage
-        stock={{
-          ...salePreview,
-          purchaseItems: purchaseItems.filter((item) =>
-            matchesItemCategory(item.type, category),
-          ),
-        }}
-        category={category}
-        purchaseCategories={purchaseCategories}
-        character={{
-          level: getProgression(player.exp).level,
-          characterClass: player.characterClass,
-        }}
+        view={view}
+        collection={collection}
+        categories={categories}
         gold={player.gold}
-        purchaseLimitMessage={purchaseErrors.gold}
-        purchased={req.query.purchased === "1"}
-        purchaseError={purchaseError}
-        saleLimit={Number.MAX_SAFE_INTEGER - player.gold}
-        saleLimitMessage={saleGoldLimitMessage}
-        saleResult={saleResult}
+        limitMessage={
+          view === "buy" ? purchaseErrors.gold : saleGoldLimitMessage
+        }
+        sale={sale}
+        feedback={
+          completed
+            ? view === "buy"
+              ? "Purchase complete."
+              : "Sale complete."
+            : (error ??
+              (view === "sell" && req.query.sold === "empty"
+                ? "You have nothing available to sell here."
+                : undefined))
+        }
+        error={Boolean(error)}
+        draftScope={createHash("sha256").update(req.sessionID).digest("hex")}
+        receipt={completed ? readReceipt(req.query.receipt) : undefined}
       />
     ),
   });
@@ -114,70 +142,82 @@ function parseItemSelection(requestedItems: unknown) {
   return selectedItems;
 }
 
-// Purchase items
-router.post("/", (req, res) => {
-  const category = getInventoryCategory(req.query.category, purchaseCategories);
-  const redirectToPurchase = (feedback: Record<string, string>) => {
-    const query = new URLSearchParams(feedback);
-    if (category !== "all") query.set("category", category);
-    return res.redirect(303, `/game/store?${query}`);
-  };
-  const selectedItems = parseItemSelection(req.body?.items);
+function checkoutRedirect(
+  req: Request,
+  res: Response,
+  view: "buy" | "sell",
+  feedback: Record<string, string>,
+  completed = false,
+) {
+  const buy = view === "buy";
+  const query = readItemCollectionQuery(
+    req.query,
+    buy ? purchaseCategories : inventoryCategories,
+    buy,
+  );
+  const receipt = completed ? readReceipt(req.body?.receipt) : undefined;
+  const context = { ...feedback };
+  if (!buy) context.view = "sell";
+  if (receipt) context.receipt = receipt;
+  return res.redirect(
+    303,
+    `/game/store${itemCollectionSearch(query, context)}${buy ? "" : "#sale-result"}`,
+  );
+}
 
+router.post("/", (req, res) => {
+  const selectedItems = parseItemSelection(req.body?.items);
   if (!selectedItems?.length) {
-    return redirectToPurchase({ err: "quantity" });
+    return checkoutRedirect(req, res, "buy", { err: "quantity" });
   }
 
   const result = buyEmporiumItems(
     getAuthenticatedPlayer(res).id,
     selectedItems,
   );
-
-  return redirectToPurchase(
-    result === "success" ? { purchased: "1" } : { err: result },
-  );
+  return result === "success"
+    ? checkoutRedirect(req, res, "buy", { purchased: "1" }, true)
+    : checkoutRedirect(req, res, "buy", { err: result });
 });
 
-// Both sale routes use the same validation and feedback.
-function sellItems(res: Response, selection: ItemSelection[] | "all" | null) {
-  if (selection !== "all" && !selection?.length) {
-    return renderError(res, 400, {
-      message:
-        "Enter a whole quantity of at least 1 for an item you want to sell.",
-    });
+function sellItems(
+  req: Request,
+  res: Response,
+  selection: ItemSelection[] | "all" | null,
+) {
+  const result =
+    selection === "all" || selection?.length
+      ? sellEmporiumItems(getAuthenticatedPlayer(res).id, selection)
+      : "quantity";
+
+  if (result === "sold" || result === "empty") {
+    return checkoutRedirect(
+      req,
+      res,
+      "sell",
+      { sold: result === "sold" ? "1" : "empty" },
+      result === "sold",
+    );
+  }
+  if (req.query.view === "sell") {
+    return checkoutRedirect(req, res, "sell", { err: result });
   }
 
-  const userId = getAuthenticatedPlayer(res).id;
-  const result = sellEmporiumItems(userId, selection);
-
-  switch (result) {
-    case "unavailable":
-      return renderError(res, 409, {
-        message:
-          "You do not own that quantity of an item Curious Emporium buys.",
-      });
-    case "equipped":
-      return renderError(res, 409, {
-        message: "That quantity includes your equipped copy.",
-        recoveryLink: {
-          href: "/game#equipped",
-          label: "Unequip in The Quarters",
-        },
-      });
-    case "overflow":
-      return renderError(res, 409, {
-        message: saleGoldLimitMessage,
-      });
-    case "empty":
-      return res.redirect(303, "/game/store?sold=empty#sale-result");
-    case "sold":
-      return res.redirect(303, "/game/store?sold=1#sale-result");
-  }
+  return renderError(res, result === "quantity" ? 400 : 409, {
+    message: saleErrors[result],
+    recoveryLink:
+      result === "equipped"
+        ? {
+            href: "/game#equipped",
+            label: "Unequip in The Quarters",
+          }
+        : undefined,
+  });
 }
 
 router.post("/sell", (req, res) =>
-  sellItems(res, parseItemSelection(req.body?.items)),
+  sellItems(req, res, parseItemSelection(req.body?.items)),
 );
-router.post("/sell-all", (_req, res) => sellItems(res, "all"));
+router.post("/sell-all", (req, res) => sellItems(req, res, "all"));
 
 export default router;

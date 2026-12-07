@@ -82,6 +82,8 @@ The approved rules support one weapon, armor, and accessory slot, with level and
 
 The Quarters inventory and both Emporium collections use shared responsive item lists. Gear entries show level and class eligibility independently. Equipment slots and expedition summaries use compact item figures, and encounter introductions lead with the enemy name. [Item display pattern](../design/design-system.md#character-management)
 
+The item-management follow-up is implemented. Curious Emporium has separate Buy and Sell views with independent drafts and a checkout bar. Buy, Sell, and The Quarters share category navigation and pagination. Buy and The Quarters offer optional equipment eligibility filtering. Route fixtures cover a 500-item catalog and page correction after sales and inventory use. The browser suite covers cross-page drafts and responsive checkout. Physical-device and screen-reader playtesting belong in V2.7 release-candidate verification. [Item management decision](../development/decisions/0003-item-collection-navigation.md) · [Merchant and inventory rules](../gameplay/economy.md)
+
 ## V2.5. Aptitudes
 
 - Approve a bounded initial set with distinct benefits, working activity hooks, and meaningful point costs. Use representative gear from V2.4 to prove any equipment interaction needed at this stage. The candidates in the design record remain open until selected. Settle terminology, earning, caps, resets, and any carried-forward credits before exposing the system.

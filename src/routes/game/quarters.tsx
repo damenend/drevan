@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import {
-  getInventoryCategory,
-  matchesItemCategory,
-} from "../../presentation/items";
+  getItemCollection,
+  readItemCollectionQuery,
+} from "../../presentation/item-collections";
 import {
   equipmentSlots,
   getEquipmentColumn,
@@ -19,9 +19,15 @@ import { renderPage } from "../../views/render";
 function getInventoryAction(item: {
   type: string;
   equippedSlot: string | null;
+  requirements: readonly { met: boolean }[];
 }) {
   if (item.type === "consumable") return "Use";
-  if (!item.equippedSlot && getEquipmentColumn(item.type)) return "Equip";
+  if (
+    !item.equippedSlot &&
+    getEquipmentColumn(item.type) &&
+    item.requirements.every(({ met }) => met)
+  )
+    return "Equip";
   return null;
 }
 
@@ -35,8 +41,13 @@ export function renderQuarters(req: Request, res: Response) {
 
   const equipped = playerInventory.filter((item) => item.equippedSlot);
 
-  const category = getInventoryCategory(req.query.category);
-  const available = playerInventory.filter((item) => item.available > 0);
+  const progression = getProgression(player.exp);
+  const inventory = getItemCollection(
+    playerInventory.filter((item) => item.available > 0),
+    readItemCollectionQuery(req.query),
+    progression.level,
+    player.characterClass,
+  );
 
   return renderPage(res, {
     title: "The Quarters",
@@ -47,14 +58,24 @@ export function renderQuarters(req: Request, res: Response) {
           slot,
           item: equipped.find((item) => item.equippedSlot === slot),
         }))}
-        inventory={available
-          .filter((item) => matchesItemCategory(item.type, category))
-          .map((item) => ({ ...item, action: getInventoryAction(item) }))}
-        inventoryEmpty={available.length === 0}
-        category={category}
+        inventory={{
+          ...inventory,
+          rows: inventory.rows.map((item) => ({
+            ...item,
+            action: getInventoryAction(item),
+          })),
+        }}
+        inventoryEmpty={playerInventory.length === 0}
         effectiveStats={player.effectiveStats}
         baseStats={getNaturalStats(player.exp)}
-        progression={getProgression(player.exp)}
+        progression={progression}
+        messageSection={
+          req.query.from === "equipment"
+            ? "equipment"
+            : req.query.from === "inventory"
+              ? "inventory"
+              : undefined
+        }
         message={
           typeof req.query.message === "string" ? req.query.message : undefined
         }

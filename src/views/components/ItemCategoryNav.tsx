@@ -1,25 +1,28 @@
+import type {
+  ItemCategories,
+  ItemCollectionLink,
+  ItemCollectionQuery,
+} from "../../presentation/item-collections";
 import type { ItemCategory } from "../../presentation/items";
 
 export function ItemCategoryNav({
   label,
-  path,
-  headingId,
   categories,
-  category,
+  query,
+  href,
 }: {
   label: string;
-  path: "/game" | "/game/store";
-  headingId: string;
-  categories: Partial<Record<ItemCategory, string>>;
-  category: ItemCategory;
+  categories: ItemCategories;
+  query: ItemCollectionQuery;
+  href: ItemCollectionLink;
 }) {
   return (
     <nav className="link-nav link-nav--filters" aria-label={label}>
       {Object.entries(categories).map(([key, text]) => (
         <a
           key={key}
-          href={`${path}${key === "all" ? "" : `?category=${key}`}#${headingId}`}
-          aria-current={category === key ? "page" : undefined}
+          href={href({ ...query, category: key as ItemCategory, page: 1 })}
+          aria-current={query.category === key ? "page" : undefined}
         >
           {text}
         </a>
