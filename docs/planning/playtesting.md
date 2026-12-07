@@ -33,6 +33,19 @@ Choosing Arcanist exposed an uneven starting distribution of offensive attribute
 
 The follow-up [character statistics and combat mathematics audit](../audits/2026-12-05-character-and-combat-mathematics.md) examined the current rules. The [V2 design record](character-progression-and-itemization-v2.md) captures the design response and open mechanics.
 
+### V2.0 mobile item-table check
+
+On baseline `dd78de08dae761f790a217ce6b58c468efbdca71`, a touch-enabled Chromium 158.0.8127.108 context opened The Quarters inventory (`/game`) and the Curious Emporium purchase and sale tables (`/game/store`). The disposable seed included a seven-digit stack quantity and an extra illustrated item called “Calibrated Expedition Survival and Emergency Recovery Kit” that appeared in all three tables.
+
+| Viewport (CSS pixels) | Orientation | Observed wrapping                                                                                                                             |
+| --------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 320 × 568             | Portrait    | All three tables stacked. The long fixture name took three lines in each.                                                                     |
+| 390 × 844             | Portrait    | All three tables stacked. The long fixture name took two lines in each.                                                                       |
+| 568 × 320             | Landscape   | All three tables stacked. The long fixture name took two lines in each.                                                                       |
+| 844 × 390             | Landscape   | The purchase table stayed stacked and fit the long name on one line. Inventory and sales used columns and wrapped the long name to two lines. |
+
+Seeded names stayed within their cells, including “Fractured Energy Core” in inventory and sales and “Superior Potion” in purchases. No tested table or page scrolled horizontally. The original observation leaves the device and exact friction unspecified. This attempt used Chromium emulation at default text sizing with external font requests disabled. Physical touch, enlarged text, and mobile Safari remain to be checked in [V2.7](v2-implementation-roadmap.md#v27-integrated-gameplay-verification).
+
 ## Second solo alpha playthrough
 
 On December 7, 2026, the maintainer reported that the second solo alpha playthrough was complete and produced no additional findings. The maintainer concluded the gameplay freeze and authorized V2 development. This entry records the reported outcome. Candidate-specific evidence remains tracked under [deployment gates](roadmap.md#alpha-deployment-gates) and [dedicated Floor 1 verification](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium).
