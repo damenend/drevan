@@ -26,8 +26,9 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [Gameplay philosophy](planning/gameplay-philosophy.md) records the durable design principles and direction for major activities.
 - [Character progression and itemization V2](planning/character-progression-and-itemization-v2.md) records the approved conceptual direction, mechanics under consideration, and design rationale.
 - [Open design questions](planning/open-questions.md) tracks unresolved alpha and future content choices.
-- [Gameplay roadmap](planning/roadmap.md) tracks priorities, dependencies, milestone status, and deployment gates.
-- [Gameplay playtesting](planning/playtesting.md) records the manual alpha observations, the gameplay freeze, and methods for future checks.
+- [Gameplay roadmap](planning/roadmap.md) tracks broader priorities, milestones, and deployment gates.
+- [V2 implementation roadmap](planning/v2-implementation-roadmap.md) governs V2 execution order, dependencies, milestone status, and completion criteria.
+- [Gameplay playtesting](planning/playtesting.md) records alpha observations and freeze decisions and describes methods for future checks.
 - [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. [Deployment automation](planning/deployment-automation.md) is deferred.
 
 ## Read decisions and historical evidence
@@ -42,15 +43,15 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Information ownership
 
-| Reference                                                                                         | Owns                                                                                                           |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [README](../README.md), [repository instructions](../AGENTS.md), and [changelog](../CHANGELOG.md) | Onboarding, persistent contributor instructions, and release history, respectively.                            |
-| Development                                                                                       | Architecture, commands, testing, storage, and server operations.                                               |
-| Gameplay                                                                                          | Implemented rules, including provisional alpha balance values.                                                 |
-| Design                                                                                            | Interface patterns and accessibility requirements.                                                             |
-| Planning                                                                                          | Durable gameplay principles, V2 decisions and proposals, unresolved questions, priorities, and playtest plans. |
-| World                                                                                             | Canon, in-world accounts, what players have seen, and writing conventions.                                     |
-| Audits and decision records                                                                       | Historical findings and measurements, and the rationale for recorded technical decisions.                      |
+| Reference                                                                                         | Owns                                                                                                                 |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [README](../README.md), [repository instructions](../AGENTS.md), and [changelog](../CHANGELOG.md) | Onboarding, persistent contributor instructions, and release history, respectively.                                  |
+| Development                                                                                       | Architecture, commands, testing, storage, and server operations.                                                     |
+| Gameplay                                                                                          | Implemented rules, including provisional alpha balance values.                                                       |
+| Design                                                                                            | Interface patterns and accessibility requirements.                                                                   |
+| Planning                                                                                          | Gameplay principles, design decisions and proposals, unresolved questions, execution roadmaps, and playtest records. |
+| World                                                                                             | Canon, in-world accounts, what players have seen, and writing conventions.                                           |
+| Audits and decision records                                                                       | Historical findings and measurements, and the rationale for recorded technical decisions.                            |
 
 **Implemented** behavior is present in the checkout. **Approved direction** records an agreed design without settling every mechanic or release detail. **Proposed** mechanics are candidates. **Open** decisions need resolution. **Deferred** work is intentionally postponed. **Historical** records apply to their original revision, conditions, or decision.
 

@@ -31,11 +31,15 @@ The first manual alpha playtest took one character from level 1 to level 10 on a
 
 Choosing Arcanist exposed an uneven starting distribution of offensive attributes. The mathematics audit then showed that the three offensive attributes grant the same bonus before class selection and favor one investment afterward. Repeating Floor 1 may continue to outperform harder options for some builds. Check that hypothesis with matched sessions and include supplies, recovery, and retained loot. The [roadmap](roadmap.md#development-sequence) records the resulting priorities. A completed mobile run alone leaves deployment gates, extended desktop and mobile coverage, and first-time Floor 1 verification to their respective records.
 
-The follow-up [character statistics and combat mathematics audit](../audits/2026-12-05-character-and-combat-mathematics.md) examined the current rules. Continue the solo alpha on the existing build and use additional sessions to check which observations repeat. Review the [V2 design record](character-progression-and-itemization-v2.md) after this round.
+The follow-up [character statistics and combat mathematics audit](../audits/2026-12-05-character-and-combat-mathematics.md) examined the current rules. The [V2 design record](character-progression-and-itemization-v2.md) captures the design response and open mechanics.
+
+## Second solo alpha playthrough
+
+On December 7, 2026, the maintainer reported that the second solo alpha playthrough was complete and produced no additional findings. The maintainer concluded the gameplay freeze and authorized V2 development. This entry records the reported outcome. Candidate-specific evidence remains tracked under [deployment gates](roadmap.md#alpha-deployment-gates) and [dedicated Floor 1 verification](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium).
 
 ## Code freeze
 
-A Drevan code freeze pauses gameplay-related commits so the maintainer can deploy a stable build and spend time playing it. It starts when the maintainer calls the freeze and ends when they confirm deployment and the planned manual playtesting are complete.
+A Drevan code freeze pauses gameplay-related commits so the maintainer can deploy a stable build and spend time playing it. It starts when the maintainer calls the freeze and ends when the maintainer confirms gameplay development can resume. Record candidate verification and the freeze decision independently.
 
 - **Start.** Record the candidate commit SHA and use it for release verification, deployment, and playtest notes. For the solo alpha, begin manual play after [Gates 1–3](roadmap.md#alpha-deployment-gates) pass.
 - **During the freeze.** Pause gameplay features, balance changes, routine fixes, and gameplay refactors. Focus on deployment, manual play, and documentation. Use the [session journal](#session-journal) to capture defects, friction, and ideas for later review.
