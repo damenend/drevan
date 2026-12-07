@@ -11,6 +11,8 @@ The Ruins is Drevan’s first playable dungeon. Players leave Nexaris, explore a
 
 A victory awards gold, XP, and any loot that reaches inventory, saves remaining HP, and leaves the player on the same square. The battle report appears once in The Ruins. Defeat and draw save remaining HP and rewards from earlier actions, award nothing for that fight, and conclude the expedition with its summary and final battle log. A player at zero HP must recover before entering again.
 
+The encounter introduction shows a small portrait beside the enemy's name. Current Floor 1 enemies share the default portrait, which also appears in saved reports of final encounters.
+
 ## Completion bonus
 
 Explore all 49 squares and defeat every enemy on Floor 1 to earn one Lesser Potion, 50 gold, and 60 XP. The entrance counts on entry, and you must visit the sealed stairs. Claiming caches is optional.

@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   generateRuinsEnemies,
+  getRuinsEncounter,
+  getRuinsEnemyPortrait,
+  ruinsEnemies,
   RUINS_ENCOUNTER_WEIGHTS,
   RUINS_ENTRANCE,
   RUINS_NEXT_FLOOR,
@@ -19,6 +22,23 @@ test("Ruins generation creates a distinct finite population off reserved tiles",
     generateRuinsEnemies(() => 0),
     generateRuinsEnemies(() => 0.999),
   );
+});
+
+test("Ruins portraits default for current and historical enemies and accept a dedicated asset", (t) => {
+  const fallback = "/images/enemy-placeholder.webp";
+  for (const { enemy } of ruinsEnemies) {
+    assert.equal(getRuinsEnemyPortrait(enemy.name), fallback);
+  }
+  assert.equal(
+    getRuinsEnemyPortrait("An opponent from an older report"),
+    fallback,
+  );
+
+  const sentinel = getRuinsEncounter("fractured-sentinel");
+  sentinel.portrait = "/images/sentinel-portrait.webp";
+  t.after(() => delete sentinel.portrait);
+  assert.equal(getRuinsEnemyPortrait(sentinel.enemy.name), sentinel.portrait);
+  assert.equal(getRuinsEnemyPortrait("Vault Scavenger"), fallback);
 });
 
 test("Ruins generation uses the configured relative weight cutoffs", () => {

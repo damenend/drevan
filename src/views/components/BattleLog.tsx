@@ -12,6 +12,7 @@ type BattleLogProps = {
   report: PlayerBattleReport;
   playerName: string;
   enemyName: string;
+  enemyPortrait?: string;
   loot?: { name: string; quantity: number; rarity?: ItemRarity }[];
   headingLevel?: 2 | 3;
   focusSummary?: boolean;
@@ -189,20 +190,39 @@ function CombatLedger({
 
 export function BattleLog(props: BattleLogProps) {
   const { battleLog } = props.report;
+  const { enemyPortrait } = props;
   const encounter = battleLog.find((entry) => entry.type === "encounter");
   const outcome = battleLog.find((entry) => entry.type === "outcome");
+  const introduction = encounter && (
+    <>
+      <span className="battle-actor battle-actor--player">
+        {encounter.player}
+      </span>{" "}
+      encounters{" "}
+      <span className="battle-actor battle-actor--enemy">
+        {encounter.target}
+      </span>
+      .
+    </>
+  );
   return (
     <>
-      {encounter && (
-        <p>
-          <span className="battle-actor battle-actor--player">
-            {encounter.player}
-          </span>{" "}
-          encounters{" "}
-          <span className="battle-actor battle-actor--enemy">
-            {encounter.target}
-          </span>
-          .
+      {introduction && (
+        <p className={enemyPortrait ? "battle-encounter" : undefined}>
+          {enemyPortrait ? (
+            <>
+              <img
+                className="item-icon"
+                src={enemyPortrait}
+                alt=""
+                width={48}
+                height={48}
+              />
+              <span>{introduction}</span>
+            </>
+          ) : (
+            introduction
+          )}
         </p>
       )}
       {outcome && <BattleSummary {...props} entry={outcome} />}
