@@ -497,6 +497,10 @@ try {
   await page.getByRole("button", { name: "Fight training dummy" }).click();
   await page.waitForURL("**/game/training");
   await scan("training-result");
+  const enemyPortrait = page.locator(
+    'img[src="/images/enemy-placeholder.webp"]',
+  );
+  assert.equal(await enemyPortrait.count(), 0);
   assert.equal(
     await page.getByRole("heading", { name: "Combat readiness" }).count(),
     1,
@@ -560,6 +564,7 @@ try {
     /gold-cache|potion-cache|gold discovery|item discovery/,
   );
   await scan("expedition");
+  assert.equal(await enemyPortrait.count(), 0);
   for (
     let step = 0;
     step < 12 && !(await page.locator("[data-player-tile]:focus").count());
@@ -632,6 +637,20 @@ try {
     .getByText(/Sword \+2 ×1 \(Common\), Armor \+2 ×1 \(Common\)/)
     .waitFor();
   await scan("victory-loot");
+  assert.equal(await enemyPortrait.count(), 1);
+  assert.equal(await enemyPortrait.getAttribute("alt"), "");
+  assert.match(
+    await page.locator(".battle-encounter").innerText(),
+    /encounters Vault Scavenger/,
+  );
+  assert.deepEqual(
+    await enemyPortrait.evaluate((image) => ({
+      width: image.width,
+      height: image.height,
+      loaded: image.naturalWidth > 0,
+    })),
+    { width: 48, height: 48, loaded: true },
+  );
   assert.equal(await page.locator(":focus").innerText(), "Battle summary");
   await battleDisclosure.click();
   const surge = battleLedger.getByRole("cell", {
@@ -639,6 +658,9 @@ try {
   });
   await surge.waitFor();
   await scan("victory-battle-log");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await scan("victory-portrait-wide");
+  await page.setViewportSize({ width: 320, height: 768 });
 
   // Give the prepared fixture missing HP so the potion can take effect.
   applicationDatabase.exec("UPDATE users SET hp = 309 WHERE id = 1");
@@ -834,8 +856,10 @@ try {
   await page.keyboard.press("Enter");
   await page.getByRole("table", { name: "Combat actions" }).waitFor();
   await scan("expedition-defeat");
+  assert.equal(await enemyPortrait.count(), 1);
   await page.reload();
   await page.getByRole("heading", { name: "Battle summary" }).waitFor();
+  assert.equal(await enemyPortrait.count(), 1);
   await page.getByRole("button", { name: "Visit Sanctum" }).click();
   await scan("sanctum-defeated");
   await page.goBack();

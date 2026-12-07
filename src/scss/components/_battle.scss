@@ -1,5 +1,12 @@
 @use "../abstracts/vars";
 
+.battle-encounter {
+  display: flex;
+  align-items: center;
+  gap: vars.$space-3;
+  overflow-wrap: anywhere;
+}
+
 .battle-actor {
   font-weight: vars.$weight-medium;
 

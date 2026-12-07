@@ -1,6 +1,7 @@
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
 import type { getProgression } from "../../../../services/progression";
+import { getRuinsEnemyPortrait } from "../../../../services/ruins-map";
 import type { getRuinsSupplies, RuinsBattle } from "../../../../services/ruins";
 import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins-summary";
 import { formatNumber } from "../../../../utils/format-number";
@@ -290,6 +291,7 @@ function RuinsExploration({
               report={battle}
               playerName={player.name}
               enemyName={battle.enemyName}
+              enemyPortrait={getRuinsEnemyPortrait(battle.enemyName)}
               loot={battle.loot}
               focusSummary
             />

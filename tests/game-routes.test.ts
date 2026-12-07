@@ -2209,6 +2209,7 @@ test("the last unexplored square awards the completion bonus once", async () => 
   assert.equal(summary.tilesExplored, 49);
   const page = await request("/game/ruins/summary", { headers: { cookie } });
   assert.match(page.html, /Expedition complete[\s\S]*Floor 1 cleared/);
+  assert.doesNotMatch(page.html, /enemy-placeholder\.webp/);
   await explore("enter");
   assert.equal(expeditionStats().clearBonus, undefined);
 });
@@ -2412,6 +2413,11 @@ test("Ruins defeat preserves earlier rewards, returns to Nexaris, and requires h
   assert.match(defeat.html, /Visit Sanctum/);
   assert.match(defeat.html, /Battle summary/);
   assert.match(defeat.html, /Vault Scavenger/);
+  assert.equal(
+    defeat.html.match(/<img\b[^>]*\bsrc="\/images\/enemy-placeholder\.webp"/g)
+      ?.length,
+    1,
+  );
   assert.equal(expeditionSummary().terminalBattle?.playerHp, 0);
   assert.match(
     (await request("/game/ruins/summary", { headers: { cookie } })).html,
@@ -2457,6 +2463,11 @@ test("Ruins draw applies damage but ends the expedition without combat rewards",
   const draw = await request("/game/ruins/summary", { headers: { cookie } });
   assert.match(draw.html, /Expedition ended in stalemate/);
   assert.match(draw.html, /The battle ended in a draw/);
+  assert.equal(
+    draw.html.match(/<img\b[^>]*\bsrc="\/images\/enemy-placeholder\.webp"/g)
+      ?.length,
+    1,
+  );
   assert.equal(expeditionSummary().terminalBattle?.playerHp, player().hp);
   assert.equal(expeditionSummary().enemiesEncountered, 1);
   assert.equal(expeditionSummary().enemiesDefeated, 0);

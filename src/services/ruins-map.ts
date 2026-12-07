@@ -8,6 +8,7 @@ export const RECALL_BEACON = "Recall Beacon";
 export type RuinsEncounter = {
   enemyId: RuinsEnemyId;
   enemy: Combatant;
+  portrait?: string;
   goldReward: { min: number; max: number };
   xpReward: number;
   trainingLevel: number;
@@ -84,6 +85,12 @@ export const RUINS_ENCOUNTER_WEIGHTS: Readonly<Record<RuinsEnemyId, number>> = {
 
 export function getRuinsEncounter(enemyId: RuinsEnemyId) {
   return ruinsEncounterDefinitions[enemyId];
+}
+
+/** Saved encounter reports identify opponents by name, including older summaries. */
+export function getRuinsEnemyPortrait(enemyName: string) {
+  const encounter = ruinsEnemies.find(({ enemy }) => enemy.name === enemyName);
+  return encounter?.portrait ?? "/images/enemy-placeholder.webp";
 }
 
 export function getRuinsEnemy(enemies: RuinsEnemy[] | null, position: number) {

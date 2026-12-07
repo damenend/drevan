@@ -1,5 +1,6 @@
 import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
+import { getRuinsEnemyPortrait } from "../../../../services/ruins-map";
 import type {
   RuinsExpeditionSummary,
   RuinsSummaryItem,
@@ -77,6 +78,7 @@ export function RuinsSummaryPage({
             report={battle}
             playerName={player.name}
             enemyName={battle.enemyName}
+            enemyPortrait={getRuinsEnemyPortrait(battle.enemyName)}
             loot={battle.loot}
             headingLevel={2}
           />

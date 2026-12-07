@@ -48,6 +48,8 @@ Use Roboto for body text and Rajdhani for headings and buttons. Follow the share
 
 Location images are generally WebP, displayed in a figure with a caption. The standard illustration is capped at `30rem` and a banner can span its container. Location artwork normally follows the page heading. Inside The Ruins, the interior art follows the gameplay controls and report. Item icons are `3 × 3rem` and sit beside the item name. Player portraits display at `10rem` wide with a `2:3` crop. Provide meaningful alt text when the image conveys information. Use empty alt text when the image is decorative or the adjacent text supplies its identity. [Image styles](../../src/scss/components/_images.scss)
 
+Ruins encounter portraits use the square `3 × 3rem` item icon size. The default is a [256 × 256 WebP](../../public/images/enemy-placeholder.webp). Assign dedicated portrait paths in the [Ruins enemy definitions](../../src/services/ruins-map.ts).
+
 ## Components
 
 | Component                       | Structure and states                                                                                                                                                                                                                 | Implementation                                                                                                                                                                                      |
@@ -104,6 +106,8 @@ Equipment shows weapon, armor, and accessory slots with an item, its signed modi
 ### Combat ledger
 
 Place the chronological ledger in a native disclosure with the action count in its summary. Use a named table with columns for the action number, attacker, target, final damage, and modifiers. The encounter and outcome frame the table outside its counted actions.
+
+Place one small enemy portrait next to the Ruins encounter introduction immediately above the battle summary. Let the introduction and actor names wrap beside the fixed square. Use empty alt text because the introduction already identifies both actors.
 
 Use the compact `.table--ledger` variant for plain rows with subtle separators. Color attackers by side and keep targets neutral. Use tabular numbers and align damage at the end of its column. Group critical hits and named effects in one accent-colored cell, with a muted em dash when there are none. The damage column already includes the contributions shown under Modifiers.
 
