@@ -38,3 +38,5 @@ Open the references for the task at hand. The [documentation index](docs/README.
 | Setting and fictional claims                                  | [Lore](docs/world/lore.md)                                                                                                                              |
 | Durable game-design principles or milestone decisions         | [Gameplay philosophy](docs/planning/gameplay-philosophy.md), [roadmap](docs/planning/roadmap.md), and [open questions](docs/planning/open-questions.md) |
 | V2 progression, aptitude, class, or itemization design        | [V2 design record](docs/planning/character-progression-and-itemization-v2.md)                                                                           |
+
+For V2 implementation tasks, follow the [V2 implementation roadmap](docs/planning/v2-implementation-roadmap.md) for milestone scope, dependencies, and completion criteria. Consult the V2 design record before settling open mechanics.

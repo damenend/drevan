@@ -1,10 +1,10 @@
 # Drevan gameplay roadmap
 
-**Current phase.** Continue the solo alpha under the [gameplay freeze](playtesting.md#code-freeze). After this testing round, revisit the existing priorities of mobile usability, early progression, and activity rewards. The [first alpha playtest](playtesting.md#first-alpha-playtest-findings) informs these priorities. Track release verification and dedicated Floor 1 verification (6b) separately.
+**Current phase.** The maintainer concluded the solo alpha gameplay freeze on December 7, 2026, after a second playthrough produced no new findings. Begin [V2 implementation](v2-implementation-roadmap.md) with baseline checks and mobile usability. The [alpha playtest findings](playtesting.md#first-alpha-playtest-findings) inform these priorities. Track release verification and dedicated Floor 1 verification (6b) separately.
 
 The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction. This roadmap owns priorities, milestone status, and dependencies. **Complete** records delivered work. **Active** includes work with verification pending. **Planned** indicates an established direction whose scope may still be open. **Exploratory** ideas may be reprioritized, redesigned, combined, deferred, or dropped as player experience and creative direction become clearer. Size labels on retained milestones are historical estimates.
 
-Use the [V2 design record](character-progression-and-itemization-v2.md) in the post-playtest review. Approved conceptual direction leaves implementation order, migration, and release targets open.
+The [V2 design record](character-progression-and-itemization-v2.md) owns approved conceptual direction and unresolved mechanics. The [V2 implementation roadmap](v2-implementation-roadmap.md) owns the core V2 execution sequence and exit criteria. Migration policy and release targets remain open.
 
 ## Development sequence
 
@@ -18,7 +18,7 @@ Use the [V2 design record](character-progression-and-itemization-v2.md) in the p
 8. Bring The Registry into Dominion and add foundational asynchronous PvP (11).
 9. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
 
-These are the existing relative gameplay priorities for review after the current testing round. Work can overlap where the same change improves several loops, such as expedition rewards and equipment investment. The maintainer's [creative review](../world/lore.md#future-creative-review) can continue alongside development and playtesting.
+These are the broader gameplay priorities. Follow the V2 implementation roadmap for the detailed core redesign sequence before expanding dependent content. Work can overlap where the same change improves several loops, such as expedition rewards and equipment investment. The maintainer's [creative review](../world/lore.md#future-creative-review) can continue alongside development and playtesting.
 
 ## Release verification and integrity
 
@@ -47,7 +47,7 @@ Follow the code-freeze process during candidate verification and deployment. Beg
 
 - **Status.** Implementation complete. The first manual mobile run reached level 10 and informed the revised priorities. Record candidate-specific deployment evidence and remaining extended play separately. [Playtest findings](playtesting.md#first-alpha-playtest-findings)
 - **Implemented.** Curious Emporium stocks one provisional weapon and armor pair at every ten levels from 20 to 100 and two larger healing potions. The Conclave offers free, independent attribute resets. Player-facing copy uses Attribute Points. [Equipment and potions](../gameplay/economy.md) · [Attribute resets](../gameplay/character.md#reset-attributes)
-- **Remaining verification.** Record Gates 1–3 for the exact candidate and complete the extended solo playtest. Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels.
+- **Remaining verification.** Record Gates 1–3 for the exact candidate. The maintainer concluded the planned solo playtesting; broader verification remains separate. Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels.
 
 ## Completed foundations
 
@@ -127,7 +127,7 @@ These milestones preserve delivered implementation and audit history.
 
 ### Mobile usability and responsiveness
 
-**Status.** Planned, first priority for review after the freeze. Inventory and shop tables already stack on narrow screens. Use the mobile playtest observation to reproduce any item-table issue in the current layout before choosing a fix. Check touch use, narrow layouts, orientation changes, and visibility of actions and results on a real phone. Use the existing [manual accessibility follow-up](../audits/2026-11-24-accessibility.md#follow-up-verification) and keep the dedicated first-time Floor 1 assessment (6b).
+**Status.** Planned, first priority in V2.0. Inventory and shop tables already stack on narrow screens. Use the mobile playtest observation to reproduce any item-table issue in the current layout before choosing a fix. Check touch use, narrow layouts, orientation changes, and visibility of actions and results on a real phone. Use the existing [manual accessibility follow-up](../audits/2026-11-24-accessibility.md#follow-up-verification) and keep the dedicated first-time Floor 1 assessment (6b).
 
 ### Early progression and class selection
 

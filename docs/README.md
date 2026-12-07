@@ -26,7 +26,8 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [Gameplay philosophy](planning/gameplay-philosophy.md) records the durable design principles and direction for major activities.
 - [Character progression and itemization V2](planning/character-progression-and-itemization-v2.md) records the approved conceptual direction, mechanics under consideration, and design rationale.
 - [Open design questions](planning/open-questions.md) tracks unresolved alpha and future content choices.
-- [Gameplay roadmap](planning/roadmap.md) tracks priorities, dependencies, milestone status, and deployment gates.
+- [V2 implementation roadmap](planning/v2-implementation-roadmap.md) tracks the V2 execution sequence, dependencies, milestone status, and exit criteria.
+- [Gameplay roadmap](planning/roadmap.md) tracks broader priorities, milestone status, and deployment gates.
 - [Gameplay playtesting](planning/playtesting.md) records the manual alpha observations, the gameplay freeze, and methods for future checks.
 - [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. [Deployment automation](planning/deployment-automation.md) is deferred.
 

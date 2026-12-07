@@ -31,7 +31,11 @@ The first manual alpha playtest took one character from level 1 to level 10 on a
 
 Choosing Arcanist exposed an uneven starting distribution of offensive attributes. The mathematics audit then showed that the three offensive attributes grant the same bonus before class selection and favor one investment afterward. Repeating Floor 1 may continue to outperform harder options for some builds. Check that hypothesis with matched sessions and include supplies, recovery, and retained loot. The [roadmap](roadmap.md#development-sequence) records the resulting priorities. A completed mobile run alone leaves deployment gates, extended desktop and mobile coverage, and first-time Floor 1 verification to their respective records.
 
-The follow-up [character statistics and combat mathematics audit](../audits/2026-12-05-character-and-combat-mathematics.md) examined the current rules. Continue the solo alpha on the existing build and use additional sessions to check which observations repeat. Review the [V2 design record](character-progression-and-itemization-v2.md) after this round.
+The follow-up [character statistics and combat mathematics audit](../audits/2026-12-05-character-and-combat-mathematics.md) examined the current rules. Review the [V2 design record](character-progression-and-itemization-v2.md) alongside these observations.
+
+## Second alpha playthrough and freeze conclusion
+
+On December 7, 2026, the maintainer reported completing a second solo playthrough with no new findings and authorized the start of V2 development. This concludes the current gameplay freeze. No additional session measurements, device coverage, or candidate-specific verification results were reported. The first playthrough's findings remain the basis for the next development phase. Follow the [V2 implementation roadmap](v2-implementation-roadmap.md); deployment gates and dedicated first-time Floor 1 verification remain separate.
 
 ## Code freeze
 

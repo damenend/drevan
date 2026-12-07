@@ -200,6 +200,4 @@ Use exact calculations where practical and focused deterministic tests with just
 
 ## Development sequencing
 
-Continue the solo alpha on the existing implementation and use additional sessions to reinforce or challenge the first run. After testing, consolidate feedback, review V2, resolve conceptual questions, conduct focused mathematical investigations, identify dependencies, and revisit priorities in the roadmap.
-
-One exploratory sequence starts with natural progression and shared combat stats, then introduces approved aptitudes, class and equipment relationships, the accessory slot, and a gradual expansion of the item catalog. Automated verification and manual playtesting should accompany those changes. Task breakdown, dependencies, migration policy, and release targets belong to the later planning exercise. [Solo alpha playtesting](playtesting.md#extended-solo-alpha) · [Development sequence](roadmap.md#development-sequence)
+The second solo alpha playthrough is complete. The maintainer authorized V2 development on December 7, 2026. Follow the [V2 implementation roadmap](v2-implementation-roadmap.md) for the execution sequence, dependencies, milestone status, and exit criteria. Resolve open mechanics and record rationale here as each milestone requires them. The [gameplay roadmap](roadmap.md) continues to own broader priorities. Migration policy and release targets remain open.
