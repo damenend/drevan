@@ -57,6 +57,16 @@ Equipment-driven Speed can still dominate if it boosts both opening odds and att
 
 Keep XP pacing under playtest review alongside progression content. The first run suggests that milestones and activity variety deserve attention even if the existing XP curve proves suitable. [Current leveling reference](../gameplay/leveling-reference.md)
 
+### Initial HP and save-transition proposals
+
+These proposals are open for V2.1 review. Keep the current XP thresholds and reward amounts in the first matched combat comparison so changes in fight outcomes can be attributed to the stat model. Start the comparison at the current bare level-1 values of 10 Attack Power, 25 maximum HP, 5 Speed, and 0 Defense. Run the same opponents and controlled rolls with and without the starter gear. Compare at levels 1, 3, and 10 and with a later build before settling growth or combat coefficients.
+
+Preserve absolute current HP when maximum HP rises and clamp it when the maximum falls. For a living character at 18 of 25 HP, a level or equip action that raises the maximum to 28 leaves them at 18 of 28. Removing gear from a character at 27 of 28 leaves them at 25 of 25 if the new maximum is 25. Defeat stays at 0 HP until an explicit revival. Use the pre-fight stats to resolve the fight, apply encounter XP and any floor-clear XP, then derive the final maximum and clamp current HP before saving. The battle log records the fight's remaining HP. The readiness panel uses the saved current and maximum HP.
+
+Preserve account and item IDs, lifetime XP, class, gear ownership, gold, and active expedition state. Derive level from XP and clamp saved HP to the new maximum. Resume the expedition at its saved revision and keep earlier summaries as historical reports. Retain the old base and allocation values through the transition rehearsal, including the fields needed to reconstruct the old unspent point balance. Decide whether those values yield future aptitude credits before removing the storage. Require a disposable upgrade and restore rehearsal with the game and session databases together before approving the deployment order.
+
+For the first compatibility test, keep eligible owned weapons and armor in their existing slots with their catalog Attack Power and Defense bonuses. Preserve the catalog names that starter supplies and Ruins rewards look up. Test an owned equipped copy, a spare copy, and a loot grant across an upgrade and a repeat seed run.
+
 ## Aptitudes
 
 Replace Attribute Points with a playstyle specialization system. **Aptitudes** and **Aptitude Points** are working terms for the characteristics and the resource earned and invested in them. Characters of the same level and class should be able to pursue distinct goals in combat, exploration, collecting, fishing, and expedition sustainability.
