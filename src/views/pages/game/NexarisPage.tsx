@@ -1,3 +1,5 @@
+import { CLASS_SELECTION_LEVEL } from "../../../services/progression";
+import { formatNumber } from "../../../utils/format-number";
 import { LocationImage } from "../../components/LocationImage";
 
 export function NexarisPage({ message }: { message?: string }) {
@@ -89,7 +91,10 @@ export function NexarisPage({ message }: { message?: string }) {
               <th scope="row">
                 <a href="/game/conclave">The Conclave</a>
               </th>
-              <td>Choose or change your class after reaching level 10.</td>
+              <td>
+                Choose or change your class starting at level{" "}
+                {formatNumber(CLASS_SELECTION_LEVEL)}.
+              </td>
             </tr>
           </tbody>
         </table>

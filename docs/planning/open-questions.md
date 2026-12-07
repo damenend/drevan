@@ -6,8 +6,7 @@ Use playtest findings and creative review to decide which questions warrant inve
 
 ## Basic progression
 
-- Does the preferred level 3 class milestone give players enough time to learn combat? Which later milestones, including level 10, would give players useful new goals? After those choices improve, does play still point to a problem with XP pacing?
-- If earlier class selection arrives while the current Attribute Point model is still in use, confirm the [allocation policy recorded in V2](character-progression-and-itemization-v2.md#class-identity).
+- Does the level 3 class milestone give players enough time to learn combat? Which later milestones, including level 10, would give players useful new goals? After those choices improve, does play still point to a problem with XP pacing?
 
 ## Combat and PvP
 

@@ -104,12 +104,16 @@ export function ConclavePage({
             method="POST"
           >
             <fieldset className="choice-group choice-group--prominent">
-              <legend>Choose your class</legend>
+              <legend>
+                {characterClass === "unaligned"
+                  ? "Choose your class"
+                  : "Change your class"}
+              </legend>
               <p id="class-selection-note" className="text-muted">
-                The Conclave preserves three ancient disciplines. Choose the
-                path that best reflects your approach to combat. Each class
-                grants a passive effect. You may return and change your class
-                later.
+                {characterClass === "unaligned"
+                  ? "You can choose a combat passive or continue playing Unaligned."
+                  : "Changing class replaces your combat passive."}{" "}
+                Class changes are free.
               </p>
               <div className="choice-grid choice-grid--three">
                 {classOptions.map((option) => (

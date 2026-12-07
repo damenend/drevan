@@ -705,16 +705,26 @@ try {
   await page.waitForURL("**/game/store?sold=1#sale-result");
   assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
 
-  applicationDatabase.exec("UPDATE users SET exp = 6300 WHERE id = 1");
-  await scan("conclave", "/game/conclave");
+  applicationDatabase.exec("UPDATE users SET exp = 209 WHERE id = 1");
+  await scan("conclave-locked", "/game/conclave");
+  await page.getByText(/Class selection opens at level 3/).waitFor();
+  assert.equal(await page.getByRole("radio").count(), 0);
+  applicationDatabase.exec("UPDATE users SET exp = 210 WHERE id = 1");
+  await page.goto(base + "/game");
+  await page
+    .getByRole("link", { name: "Choose a class at The Conclave" })
+    .click();
+  await scan("conclave");
   const ranger = page.getByRole("radio", { name: "Ranger", exact: true });
   await ranger.focus();
   await page.keyboard.press("Space");
   assert.ok(await ranger.isChecked());
-  await page.getByRole("button", { name: "Choose class" }).click();
+  await page.getByRole("button", { name: "Choose class" }).focus();
+  await page.keyboard.press("Enter");
   await page.waitForURL("**/game/conclave?update=true");
   await scan("conclave-selected");
   await scan("profile-with-passive", "/game/users/1");
+  await page.getByText(/Precision/).waitFor();
 
   const nativeContext = await browser.newContext({
     storageState: await context.storageState(),

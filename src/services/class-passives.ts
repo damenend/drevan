@@ -11,7 +11,7 @@ export const classPassives = {
     id: "iron-resolve",
     name: "Iron Resolve",
     flavor: "The Vanguard endures where others falter.",
-    description: `Reduces incoming attack damage by ${ironResolvePercent}% after Defense.`,
+    description: `Reduces incoming attack damage by ${ironResolvePercent}% after Defense. Small hits can round to the same damage.`,
     damageReduction: ironResolvePercent / 100,
   },
   ranged: {

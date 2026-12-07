@@ -417,17 +417,34 @@ test("Nexaris links to each location using its display name", async () => {
   }
 });
 
-test("The Conclave validates level and permits class changes", async () => {
+test("The Conclave opens at level 3 and permits free class changes outside expeditions", async (t) => {
   const headers = { cookie };
+  sqlite.exec("UPDATE users SET exp = 209");
   const locked = await request("/game/conclave", { headers });
   assert.equal(locked.status, 200);
   assert.doesNotMatch(locked.html, /name="characterClass"/);
+  assert.match(locked.html, /Class selection opens at level 3/);
+  const quarters = await request("/game", { headers });
+  assert.match(quarters.html, /Class selection opens at level 3/);
+  assert.doesNotMatch(quarters.html, /Choose a class at The Conclave/);
 
   const tooLow = await post("/game/conclave", { characterClass: "vanguard" });
   assert.equal(tooLow.headers.get("location"), "/game/conclave?err=true");
   assert.equal(playerClass(), "unaligned");
 
-  sqlite.exec("UPDATE users SET exp = 6300");
+  sqlite.exec("UPDATE users SET exp = 200");
+  t.mock.method(Math, "random", () => 0.99);
+  const levelUp = await followAction(
+    await post("/game/training", { level: 1 }),
+  );
+  assert.match(levelUp.html, /You reached level 3/);
+  assert.equal(ruinsState().exp, 210);
+  assert.equal(playerClass(), "unaligned");
+  const unlocked = await request("/game", { headers });
+  assert.match(
+    unlocked.html,
+    /href="\/game\/conclave">Choose a class at The Conclave/,
+  );
   const available = await request("/game/conclave", { headers });
   assert.match(available.html, /name="characterClass"/);
   assert.match(
@@ -451,14 +468,20 @@ test("The Conclave validates level and permits class changes", async () => {
     assert.equal(playerClass(), "unaligned");
   }
 
+  sqlite.exec(
+    "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 2, 2)",
+  );
+  await post("/game/inventory/equip", { itemId: 2 });
+  const beforeChoice = player();
+  assert.equal(beforeChoice.equipped_weapon_id, 2);
   const selected = await post("/game/conclave", {
     characterClass: "vanguard",
   });
   assert.equal(selected.headers.get("location"), "/game/conclave?update=true");
   assert.equal(playerClass(), "melee");
   const meleeQuarters = await request("/game", { headers });
-  assert.match(meleeQuarters.html, /Level 10 · Vanguard/);
-  assert.doesNotMatch(meleeQuarters.html, /Level 10 · Melee/);
+  assert.match(meleeQuarters.html, /Level 3 · Vanguard/);
+  assert.deepEqual(player(), beforeChoice);
   const unchanged = await post("/game/conclave", {
     characterClass: "vanguard",
   });
@@ -468,14 +491,23 @@ test("The Conclave validates level and permits class changes", async () => {
   );
   assert.equal(playerClass(), "melee");
 
-  const changed = await post("/game/conclave", {
-    characterClass: "arcanist",
-  });
+  await enterWithFixtureCaches();
+  const blocked = await post("/game/conclave", { characterClass: "arcanist" });
+  assert.match(blocked.headers.get("location") ?? "", /^\/game\/ruins/);
+  assert.equal(playerClass(), "melee");
+  await explore("exit");
+
+  const beforeChange = player();
+  const ownedBeforeChange = ownedItems();
+  const changed = await post("/game/conclave", { characterClass: "arcanist" });
   assert.equal(changed.headers.get("location"), "/game/conclave?update=true");
   assert.equal(playerClass(), "caster");
+  assert.deepEqual(player(), beforeChange);
+  assert.deepEqual(ownedItems(), ownedBeforeChange);
+  assert.equal(ruinsState().exp, 210);
   const casterQuarters = await request("/game", { headers });
-  assert.match(casterQuarters.html, /Level 10 · Arcanist/);
-  assert.match(casterQuarters.html, /<dt>Attack Power<\/dt>\s*<dd>19<\/dd>/);
+  assert.match(casterQuarters.html, /Level 3 · Arcanist/);
+  assert.match(casterQuarters.html, /<dt>Attack Power<\/dt>\s*<dd>\s*13<span/);
   assert.doesNotMatch(casterQuarters.html, /Attribute Point/);
   for (const route of [
     "/game/progression",
@@ -514,15 +546,23 @@ test("Admin XP changes preserve or clamp current HP without reviving", async () 
 });
 
 test("profiles and encounters follow the current class after changes", async (t) => {
-  sqlite.exec("UPDATE users SET exp = 6300");
-  t.mock.method(Math, "random", () => 0.075);
+  sqlite.exec("UPDATE users SET exp = 210, hp = 31");
+  const random = t.mock.method(Math, "random", () => 0.99);
   const profile = async () =>
     (await request("/game/users/1", { headers: { cookie } })).html;
-  const train = async () =>
-    (await followAction(await post("/game/training", { level: 1 }))).html;
+  const train = async (level = 1) =>
+    (await followAction(await post("/game/training", { level }))).html;
 
-  assert.doesNotMatch(await profile(), /<dt>Class passive<\/dt>/);
+  assert.match(await profile(), /<dt>Class passive<\/dt>\s*<dd>None/);
 
+  await post("/game/conclave", { characterClass: "vanguard" });
+  assert.match(
+    await profile(),
+    /<dt>Class passive<\/dt>\s*<dd>\s*Iron Resolve/,
+  );
+  assert.match(await train(5), /Iron Resolve \(−1 damage taken\)/);
+
+  random.mock.mockImplementation(() => 0.075);
   await post("/game/conclave", { characterClass: "ranger" });
   assert.match(await profile(), /<dt>Class passive<\/dt>\s*<dd>\s*Precision/);
   const rangerBattle = await train();
@@ -542,7 +582,7 @@ test("profiles and encounters follow the current class after changes", async (t)
   assert.doesNotMatch(arcanistBattle, /Precision \(made this hit critical\)/);
 
   sqlite.exec("UPDATE users SET character_class = 'unaligned'");
-  assert.doesNotMatch(await profile(), /<dt>Class passive<\/dt>/);
+  assert.match(await profile(), /<dt>Class passive<\/dt>\s*<dd>None/);
   assert.doesNotMatch(await train(), /Arcane Surge|Precision|Iron Resolve/);
 
   await post("/game/conclave", { characterClass: "arcanist" });

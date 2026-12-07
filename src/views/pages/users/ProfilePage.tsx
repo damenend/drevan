@@ -34,17 +34,21 @@ export function ProfilePage({
           <dt>Class</dt>
           <dd>{formatCharacterClass(player.characterClass)}</dd>
         </div>
-        {classPassive && (
-          <div className="character-stat">
-            <dt>Class passive</dt>
-            <dd>
-              {classPassive.name}{" "}
-              <span className="character-stat-breakdown">
-                {classPassive.description}
-              </span>
-            </dd>
-          </div>
-        )}
+        <div className="character-stat">
+          <dt>Class passive</dt>
+          <dd>
+            {classPassive ? (
+              <>
+                {classPassive.name}{" "}
+                <span className="character-stat-breakdown">
+                  {classPassive.description}
+                </span>
+              </>
+            ) : (
+              "None"
+            )}
+          </dd>
+        </div>
       </dl>
       <p>
         <a href="/game/users">Return to The Registry</a>

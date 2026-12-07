@@ -1,5 +1,5 @@
 export const MAX_PLAYER_LEVEL = 100;
-export const CLASS_SELECTION_LEVEL = 10;
+export const CLASS_SELECTION_LEVEL = 3;
 
 const levelXpCosts = Array.from(
   { length: MAX_PLAYER_LEVEL - 1 },

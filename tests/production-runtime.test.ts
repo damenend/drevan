@@ -412,8 +412,8 @@ test("production binds to loopback and preserves an isolated character and sessi
     ).headers.get("location") ?? "",
     /Item%20equipped/,
   );
-  // Use a near-threshold fixture to exercise specialization before the restart.
-  game.prepare("UPDATE users SET exp = 6300 WHERE id = ?").run(row.id);
+  // Exercise the first eligible level before checking the class across restart.
+  game.prepare("UPDATE users SET exp = 210 WHERE id = ?").run(row.id);
   assert.equal(
     (
       await request("/game/conclave", {

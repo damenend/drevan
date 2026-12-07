@@ -21,7 +21,7 @@ All classes share natural growth. Level 10 gives 19 bare Attack Power and 52 max
 
 ### Class selection
 
-Characters start Unaligned. The Conclave opens class selection at level 10 and lets players change freely between Vanguard, Ranger, and Arcanist. A class changes the character's combat passive. [Planned earlier selection](../planning/v2-implementation-roadmap.md#v23-class-identity-and-earlier-selection)
+Characters start Unaligned. The Conclave opens class selection at level 3, which begins at 210 lifetime XP. Players can remain Unaligned or choose Vanguard, Ranger, or Arcanist. The Quarters links to The Conclave once the choice is available. Players can switch among the three classes for free outside expeditions. A class choice changes the combat passive and leaves the character's shared level-based stats intact. [V2.3 design and evidence](../planning/character-progression-and-itemization-v2.md#class-identity)
 
 The database retains the original `melee`, `ranged`, and `caster` identifiers so existing characters need no migration. Presentation code maps those implementation details to the canonical names before rendering them.
 
@@ -35,7 +35,7 @@ Each specialization grants one automatic combat passive.
 | Ranger   | Precision    | Adds 5 percentage points to critical strike chance.        |
 | Arcanist | Arcane Surge | Gives each hit a 10% chance to deal 25% additional damage. |
 
-The Conclave previews each passive before selection. The Registry profile shows the player's current passive. Changing class replaces the passive, and Unaligned characters have none. See [combat resolution](combat.md#resolve-attacks) for rounding and battle log behavior.
+The Conclave previews each passive before selection. The Registry profile shows the player's current passive or **None** if the player is Unaligned. The combat ledger names a passive when it changes a critical roll or the rounded damage. For example, a weak hit can land for the same damage after Iron Resolve rounds the result. [Combat resolution](combat.md#resolve-attacks)
 
 ## Experience and level
 
