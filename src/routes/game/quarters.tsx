@@ -53,7 +53,7 @@ export function renderQuarters(req: Request, res: Response) {
         inventoryEmpty={available.length === 0}
         category={category}
         effectiveStats={player.effectiveStats}
-        baseAttackPower={getNaturalStats(player.exp).attackPower}
+        baseStats={getNaturalStats(player.exp)}
         progression={getProgression(player.exp)}
         message={
           typeof req.query.message === "string" ? req.query.message : undefined

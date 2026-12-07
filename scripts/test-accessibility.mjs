@@ -855,7 +855,7 @@ try {
   );
 
   applicationDatabase.exec(`
-    UPDATE users SET gold = 100 WHERE id = 1;
+    UPDATE users SET gold = 100, hp = 97, exp = 97490 WHERE id = 1;
     INSERT INTO inventory (user_id, item_id, quantity)
     SELECT 1, id, 1 FROM items WHERE name = 'Warden Seal';
   `);
@@ -872,6 +872,13 @@ try {
   await page.getByRole("button", { name: /^Purchase/ }).click();
   await page.getByText("Purchase complete.", { exact: true }).waitFor();
   await scan("accessories-inventory", "/game?category=accessory");
+  const quartersHp = page.locator("#quarters-hp");
+  const hpBreakdown = page.locator("#quarters-max-hp-breakdown");
+  assert.equal(await hpBreakdown.count(), 0);
+  assert.equal(
+    await quartersHp.getAttribute("aria-describedby"),
+    "quarters-hp-value",
+  );
   const sealRow = page.getByRole("row").filter({ hasText: "Warden Seal" });
   assert.equal(
     await sealRow
@@ -914,6 +921,58 @@ try {
     .getByRole("button", { name: "Unequip Wayfarer Band" })
     .waitFor();
   await scan("equipped-accessory");
+  assert.equal(await quartersHp.getAttribute("value"), "97");
+  assert.equal(await quartersHp.getAttribute("max"), "102");
+  assert.equal(await hpBreakdown.innerText(), "Max HP: 97 + 5");
+  assert.equal(
+    await hpBreakdown.locator(".stat-change--positive").innerText(),
+    "+ 5",
+  );
+  assert.equal(
+    await quartersHp.getAttribute("aria-describedby"),
+    "quarters-hp-value quarters-max-hp-breakdown",
+  );
+  assert.equal(
+    await hpBreakdown.evaluate(
+      (element) => getComputedStyle(element).textAlign,
+    ),
+    "end",
+  );
+  assert.equal(
+    await page
+      .getByRole("region", { name: "Combat stats" })
+      .getByText("Max HP", { exact: true })
+      .count(),
+    0,
+  );
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await scan("equipped-accessory-wide");
+
+  await page.goto(base + "/game/arena");
+  try {
+    Math.random = () => 0.25;
+    await page.getByRole("button", { name: "Fight training dummy" }).click();
+    await page.getByText("You reached level 26.", { exact: true }).waitFor();
+  } finally {
+    Math.random = originalRandom;
+  }
+  await page.goto(base + "/game");
+  assert.equal(await hpBreakdown.innerText(), "Max HP: 100 + 5");
+  assert.equal(await quartersHp.getAttribute("max"), "105");
+  assert.equal(await quartersHp.getAttribute("value"), "97");
+
+  await accessory
+    .getByRole("button", { name: "Unequip Wayfarer Band" })
+    .click();
+  await page.getByText("Item unequipped.", { exact: true }).waitFor();
+  assert.equal(await hpBreakdown.count(), 0);
+  assert.equal(await quartersHp.getAttribute("max"), "100");
+  assert.equal(await quartersHp.getAttribute("value"), "97");
+  assert.equal(
+    await quartersHp.getAttribute("aria-describedby"),
+    "quarters-hp-value",
+  );
 
   assert.deepEqual(violations, []);
   console.log(
