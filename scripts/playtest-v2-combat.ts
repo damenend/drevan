@@ -1,3 +1,5 @@
+// Historical V2.1 comparison. Run on checkout 4009da5, before the simulator
+// applies the Speed curve itself. This script applies the candidate externally.
 import {
   createTrainingDummy,
   simulateBattle,

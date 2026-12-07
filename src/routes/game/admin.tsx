@@ -1,13 +1,13 @@
 import { renderError } from "../../middleware/errors";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { Router } from "express";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "../../db";
-import { users } from "../../db/schema";
+import { items, users } from "../../db/schema";
+import { getProgression } from "../../services/progression";
 import {
-  getPrimaryAttributes,
-  HP_PER_FORTITUDE,
-  maximumHp,
+  clampCurrentHp,
+  getNaturalStats,
 } from "../../services/character-stats";
 import {
   DAILY_CAST_LIMIT,
@@ -17,7 +17,10 @@ import {
 import { AdminPage } from "../../views/pages/game/AdminPage";
 import { renderPage } from "../../views/render";
 
-import { getEffectiveStats } from "../../services/equipment";
+import {
+  getEffectiveStats,
+  getEquipmentLevelChanges,
+} from "../../services/equipment";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 
 const router = Router();
@@ -28,12 +31,7 @@ router.use((_req, res, next) => {
 });
 
 const statLabels = {
-  fortitude: "Base Fortitude",
-  strength: "Base Strength",
-  agility: "Base Agility",
-  intellect: "Base Intellect",
-  speed: "Speed",
-  defense: "Base Defense",
+  exp: "Lifetime XP",
   gold: "Gold",
   fishing_casts_used: "Fishing casts used today",
 } as const;
@@ -61,8 +59,6 @@ router.get("/", (req, res) => {
           max: key === "fishing_casts_used" ? DAILY_CAST_LIMIT : undefined,
         }))}
         attackPower={getEffectiveStats(player).attackPower}
-        fortitude={getPrimaryAttributes(player).fortitude}
-        hpPerFortitude={HP_PER_FORTITUDE}
         message={
           message === "err" || message === "success" ? message : undefined
         }
@@ -110,43 +106,41 @@ router.post("/", (req, res) => {
     (tx) => {
       const player = tx
         .select({
-          fortitude: users.fortitude,
-          strengthPoints: users.strengthPoints,
-          agilityPoints: users.agilityPoints,
-          intellectPoints: users.intellectPoints,
-          speedPoints: users.speedPoints,
-          maxHp: maximumHp(
-            sql`(${updates.fortitude ?? users.fortitude} + ${users.fortitudePoints})`,
-          ),
+          hp: users.hp,
+          exp: users.exp,
+          equippedWeaponId: users.equippedWeaponId,
+          equippedArmorId: users.equippedArmorId,
         })
         .from(users)
         .where(eq(users.id, id))
         .get();
+      if (!player) return false;
 
-      if (!player || !Number.isSafeInteger(player.maxHp)) return false;
-      for (const stat of [
-        "strength",
-        "agility",
-        "intellect",
-        "speed",
-      ] as const) {
-        const base = updates[stat];
-        if (
-          base !== undefined &&
-          !Number.isSafeInteger(base + player[`${stat}Points`])
-        ) {
-          return false;
-        }
-      }
+      const currentXp = updates.exp ?? player.exp;
+      const slotIds = [player.equippedWeaponId, player.equippedArmorId].filter(
+        (itemId) => itemId !== null,
+      );
+      const requirements =
+        currentXp < player.exp && slotIds.length > 0
+          ? tx
+              .select({ id: items.id, level: items.level })
+              .from(items)
+              .where(inArray(items.id, slotIds))
+              .all()
+          : [];
 
       tx.update(users)
         .set({
           ...updates,
+          ...getEquipmentLevelChanges(
+            player,
+            getProgression(currentXp).level,
+            new Map(requirements.map(({ id, level }) => [id, level])),
+          ),
           hp:
-            updates.fortitude !== undefined &&
-            updates.fortitude !== player.fortitude
-              ? player.maxHp
-              : undefined,
+            updates.exp === undefined
+              ? undefined
+              : clampCurrentHp(player.hp, getNaturalStats(updates.exp).maxHp),
           fishing_cast_date:
             updates.fishing_casts_used === undefined
               ? undefined

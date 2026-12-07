@@ -173,9 +173,9 @@ node --import tsx scripts/playtest-ruins.ts > /tmp/drevan-ruins.csv
 
 Run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv` for XP checkpoints and carryover under three training policies. Its combat section uses fixed starter gear and Speed, without class bonuses, at every level. It runs 1,000 seeded bouts per allocation plan, character-level milestone, and representative dummy level. Net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
 
-Run `node --import tsx scripts/playtest-staging.ts > /tmp/drevan-staging.csv` to compare builds using the current seeded equipment tiers and class rules. It also models early training sessions with automatic gear purchases and Sanctum recovery. Read the output alongside the assumptions in the [solo staging baseline](../audits/2026-11-30-solo-staging.md#how-the-simulations-ran).
+The staging script used the pre-V2 progression and class rules. Run `node --import tsx scripts/playtest-staging.ts` at pre-V2.2 checkout `4009da5` for that comparison. Use the same checkout for the archived V2.1 combat comparison, which applies the candidate Speed curve outside the simulator. [Solo staging baseline](../audits/2026-11-30-solo-staging.md#how-the-simulations-ran) · [V2.1 comparison](character-progression-and-itemization-v2.md#first-combat-comparison)
 
-For the historical starter equipment trial, run `node --import tsx scripts/playtest-battle.ts`. Expect 64 data rows, each covering 1,000 fights per combination of dummy level, offensive rating, and Defense. Explicit loadouts keep the trial reproducible after catalog changes.
+For the historical starter equipment trial on the same pre-V2.2 checkout, run `node --import tsx scripts/playtest-battle.ts`. Expect 64 data rows, each covering 1,000 fights per combination of dummy level, offensive rating, and Defense. Explicit loadouts keep the trial reproducible after catalog changes.
 
 The Ruins run prints 18 data rows with 1,000 seeded fights per row. It imports live enemy definitions without opening SQLite. Both modes start at full HP and use midpoint gold payouts so a separate reward roll cannot shift the combat rolls. This comparison omits travel, supplies, and drops.
 

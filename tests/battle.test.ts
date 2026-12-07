@@ -244,7 +244,7 @@ test("the simulator rolls at later ties, including rounded intervals", (t) => {
   const rollTimingTie = t.mock.fn(() => 0.75);
   const result = simulateBattle(
     { ...player, speed: 3, hp: 25 },
-    { ...enemy, speed: 9 },
+    { ...enemy, speed: 16.2 },
     0,
     { random: () => 0, criticalChance: 0, rollTimingTie },
   );
@@ -258,4 +258,30 @@ test("the simulator rolls at later ties, including rounded intervals", (t) => {
   );
   assert.equal(rollTimingTie.mock.callCount(), 1);
   assert.equal(result.playerHp, 0);
+});
+
+test("high raw Speed uses the same curve for opening odds and later intervals", () => {
+  const result = simulateBattle(
+    { ...player, speed: 20, hp: 100 },
+    { ...enemy, speed: 5, hp: 100 },
+    0,
+    { random: () => 0.7, criticalChance: 0, rollTimingTie: () => 0 },
+  );
+  const attacks = result.battleLog.filter((entry) => entry.type === "attack");
+  // Effective Speed 10 gives odds of 2/3 and an interval of 10.
+  assert.deepEqual(
+    attacks.slice(0, 5).map((entry) => entry.actor),
+    ["enemy", "player", "player", "player", "enemy"],
+  );
+});
+
+test("the existing half-damage Defense breakpoint stays at 31", () => {
+  const hit = openingAttack(
+    { ...player, attackPower: 45 },
+    { ...enemy, defense: 10 },
+    "player",
+    0.99,
+    0.5,
+  );
+  assert.equal(hit.damage, 31);
 });

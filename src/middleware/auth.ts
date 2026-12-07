@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
 import { db } from "../db";
-import { effectiveMaxHp, users } from "../db/schema";
+import { users } from "../db/schema";
+import { clampCurrentHp, getNaturalStats } from "../services/character-stats";
 
 export type AuthenticatedPlayer = NonNullable<ReturnType<typeof findPlayer>>;
 type PlayerLocals = { user?: AuthenticatedPlayer | null };
@@ -26,29 +27,17 @@ export function loadUser(
 
 /** Selects gameplay fields for the request and its views. */
 function findPlayer(userId: number) {
-  return db
+  const player = db
     .select({
       id: users.id,
       name: users.name,
       avatarModel: users.avatarModel,
       characterClass: users.characterClass,
-      speed: users.speed,
-      speedPoints: users.speedPoints,
       gold: users.gold,
       hp: users.hp,
-      maxHp: effectiveMaxHp,
-      fortitude: users.fortitude,
-      fortitudePoints: users.fortitudePoints,
-      intellect: users.intellect,
-      intellectPoints: users.intellectPoints,
-      agilityPoints: users.agilityPoints,
-      strengthPoints: users.strengthPoints,
-      agility: users.agility,
-      strength: users.strength,
       exp: users.exp,
       equippedWeaponId: users.equippedWeaponId,
       equippedArmorId: users.equippedArmorId,
-      defense: users.defense,
       fishingCastsUsed: users.fishing_casts_used,
       fishingCastDate: users.fishing_cast_date,
       ruinsTile: users.ruinsTile,
@@ -61,6 +50,9 @@ function findPlayer(userId: number) {
     .from(users)
     .where(eq(users.id, userId))
     .get();
+  if (!player) return undefined;
+  const { maxHp } = getNaturalStats(player.exp);
+  return { ...player, maxHp, hp: clampCurrentHp(player.hp, maxHp) };
 }
 
 /**

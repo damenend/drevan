@@ -5,18 +5,14 @@ import {
   matchesItemCategory,
 } from "../../presentation/items";
 import {
-  getBaseAttackPower,
-  getPrimaryAttributes,
-  getSpentPoints,
-} from "../../services/character-stats";
-import {
   applyEquipmentBonuses,
   equipmentSlots,
   getEquipmentColumn,
   getStackAvailability,
 } from "../../services/equipment";
+import { getNaturalStats } from "../../services/character-stats";
 import { getPlayerInventory } from "../../services/inventory";
-import { getProgression, getStatAllocations } from "../../services/progression";
+import { getProgression } from "../../services/progression";
 
 import { QuartersPage } from "../../views/pages/game/QuartersPage";
 import { renderPage } from "../../views/render";
@@ -38,7 +34,6 @@ export function renderQuarters(req: Request, res: Response) {
     ...getStackAvailability(player, item),
   }));
 
-  const attributes = getPrimaryAttributes(player);
   const equipped = playerInventory.filter((item) => item.equippedSlot);
 
   const category = getInventoryCategory(req.query.category);
@@ -46,7 +41,6 @@ export function renderQuarters(req: Request, res: Response) {
 
   return renderPage(res, {
     title: "The Quarters",
-    script: "/js/quarters.js",
     content: (
       <QuartersPage
         user={player}
@@ -59,14 +53,9 @@ export function renderQuarters(req: Request, res: Response) {
           .map((item) => ({ ...item, action: getInventoryAction(item) }))}
         inventoryEmpty={available.length === 0}
         category={category}
-        effectiveStats={applyEquipmentBonuses(player, equipped)}
-        attributes={attributes}
-        baseAttackPower={getBaseAttackPower({
-          ...attributes,
-          characterClass: player.characterClass,
-        })}
-        progression={getProgression(player.exp, getSpentPoints(player))}
-        statAllocations={getStatAllocations(player.characterClass)}
+        effectiveStats={applyEquipmentBonuses(player.exp, equipped)}
+        baseAttackPower={getNaturalStats(player.exp).attackPower}
+        progression={getProgression(player.exp)}
         message={
           typeof req.query.message === "string" ? req.query.message : undefined
         }

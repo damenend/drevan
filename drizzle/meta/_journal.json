@@ -141,6 +141,13 @@
       "when": 1796081732081,
       "tag": "0019_numbered_equipment",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796662276881,
+      "tag": "0020_natural_progression",
+      "breakpoints": true
     }
   ]
 }

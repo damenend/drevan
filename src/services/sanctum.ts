@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { users } from "../db/schema";
+import { getNaturalStats } from "./character-stats";
 
 /** Provisional flat fee. Players with less gold surrender only their balance. */
 export const REVIVAL_FEE = 10;
@@ -27,6 +28,33 @@ export function revivePlayer(userId: number) {
         .run();
 
       return revived.changes === 1 ? { cost } : null;
+    },
+    { behavior: "immediate" },
+  );
+}
+
+/** Reads HP and XP under the same lock as the heal and its gold charge. */
+export function healPlayer(userId: number) {
+  return db.transaction(
+    (tx) => {
+      const filter = eq(users.id, userId);
+      const player = tx
+        .select({ hp: users.hp, exp: users.exp, gold: users.gold })
+        .from(users)
+        .where(filter)
+        .get();
+      if (!player || player.hp <= 0) return null;
+
+      const { maxHp } = getNaturalStats(player.exp);
+      const healed = Math.max(0, maxHp - player.hp);
+      if (healed === 0) return 0;
+      if (player.gold < healed) return null;
+
+      tx.update(users)
+        .set({ hp: maxHp, gold: player.gold - healed })
+        .where(filter)
+        .run();
+      return healed;
     },
     { behavior: "immediate" },
   );

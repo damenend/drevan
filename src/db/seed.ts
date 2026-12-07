@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "./index";
+import { getEquipmentLevelChanges } from "../services/equipment";
 import { fishingSpecies } from "../services/fishing";
 import { getProgression } from "../services/progression";
 import { RECALL_BEACON } from "../services/ruins-map";
@@ -237,22 +238,11 @@ function seed() {
 
     for (const player of players) {
       const level = getProgression(player.exp).level;
-      const weaponLevel =
-        player.equippedWeaponId === null
-          ? null
-          : equipmentLevels.get(player.equippedWeaponId);
-      const armorLevel =
-        player.equippedArmorId === null
-          ? null
-          : equipmentLevels.get(player.equippedArmorId);
-      const equipmentChanges = {
-        ...(weaponLevel !== null &&
-          weaponLevel !== undefined &&
-          level < weaponLevel && { equippedWeaponId: null }),
-        ...(armorLevel !== null &&
-          armorLevel !== undefined &&
-          level < armorLevel && { equippedArmorId: null }),
-      };
+      const equipmentChanges = getEquipmentLevelChanges(
+        player,
+        level,
+        equipmentLevels,
+      );
 
       if (Object.keys(equipmentChanges).length > 0) {
         tx.update(users)

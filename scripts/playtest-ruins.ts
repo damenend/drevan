@@ -1,3 +1,5 @@
+// Historical alpha comparison. Use checkout 4009da5 for the pre-V2 simulator
+// with linear Speed and the original allocation and catalog assumptions.
 import { createTrainingDummy, simulateBattle } from "../src/services/battle";
 import { ruinsEnemies } from "../src/services/ruins-map";
 import { seededRandom } from "./seeded-random";

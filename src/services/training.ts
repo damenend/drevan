@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { users } from "../db/schema";
 import { createTrainingDummy } from "./battle";
+import { clampCurrentHp, getNaturalStats } from "./character-stats";
 import { resolvePlayerBattle, type PlayerBattleReport } from "./player-battle";
 import { getProgression } from "./progression";
 
@@ -33,17 +34,6 @@ export function trainAgainstDummy(
           exp: users.exp,
           gold: users.gold,
           characterClass: users.characterClass,
-          strength: users.strength,
-          strengthPoints: users.strengthPoints,
-          agility: users.agility,
-          agilityPoints: users.agilityPoints,
-          intellect: users.intellect,
-          intellectPoints: users.intellectPoints,
-          fortitude: users.fortitude,
-          fortitudePoints: users.fortitudePoints,
-          speed: users.speed,
-          speedPoints: users.speedPoints,
-          defense: users.defense,
           equippedWeaponId: users.equippedWeaponId,
           equippedArmorId: users.equippedArmorId,
         })
@@ -58,7 +48,11 @@ export function trainAgainstDummy(
         { gold: reward, xp: reward },
         tx,
       );
-      tx.update(users).set(changes).where(eq(users.id, player.id)).run();
+      const hp = clampCurrentHp(changes.hp, getNaturalStats(changes.exp).maxHp);
+      tx.update(users)
+        .set({ ...changes, hp })
+        .where(eq(users.id, player.id))
+        .run();
 
       const newLevel = getProgression(changes.exp).level;
       return {

@@ -6,13 +6,9 @@ import {
   inventoryCategories,
   type ItemCategory,
 } from "../../../presentation/items";
-import type { getPrimaryAttributes } from "../../../services/character-stats";
 import type { applyEquipmentBonuses } from "../../../services/equipment";
 import type { getPlayerInventory } from "../../../services/inventory";
-import type {
-  getProgression,
-  getStatAllocations,
-} from "../../../services/progression";
+import type { getProgression } from "../../../services/progression";
 import { formatNumber } from "../../../utils/format-number";
 import { formatPlayerName } from "../../../utils/format-player-name";
 import { HealthMeter } from "../../components/HealthMeter";
@@ -22,7 +18,6 @@ import { ItemFigure } from "../../components/ItemFigure";
 import { ItemTable } from "../../components/ItemTable";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
-import { AttributeAllocationForm } from "./AttributeAllocationForm";
 
 type CatalogItem = ReturnType<typeof getPlayerInventory>[number];
 type InventoryItem = CatalogItem & {
@@ -133,32 +128,21 @@ export function QuartersPage({
   inventoryEmpty,
   category,
   effectiveStats,
-  attributes,
   baseAttackPower,
   progression,
-  statAllocations,
   message,
 }: {
   user: Pick<
     AuthenticatedPlayer,
-    | "name"
-    | "avatarModel"
-    | "characterClass"
-    | "hp"
-    | "maxHp"
-    | "gold"
-    | "exp"
-    | "defense"
+    "name" | "avatarModel" | "characterClass" | "hp" | "maxHp" | "gold" | "exp"
   >;
   equipment: { slot: string; item?: CatalogItem }[];
   inventory: InventoryItem[];
   inventoryEmpty: boolean;
   category: ItemCategory;
   effectiveStats: ReturnType<typeof applyEquipmentBonuses>;
-  attributes: ReturnType<typeof getPrimaryAttributes>;
   baseAttackPower: number;
   progression: ReturnType<typeof getProgression>;
-  statAllocations: ReturnType<typeof getStatAllocations>;
   message?: string;
 }) {
   const statsBlockClass = "character-stats";
@@ -254,16 +238,13 @@ export function QuartersPage({
 
                 <div className="character-stat">
                   <dt>Speed</dt>
-                  <dd>{formatNumber(attributes.speed)}</dd>
+                  <dd>{formatNumber(effectiveStats.speed)}</dd>
                 </div>
 
                 <div className="character-stat">
                   <dt>Defense</dt>
                   <dd>
-                    <StatTotal
-                      total={effectiveStats.defense}
-                      base={user.defense}
-                    />
+                    <StatTotal total={effectiveStats.defense} base={0} />
                   </dd>
                 </div>
               </dl>
@@ -271,45 +252,6 @@ export function QuartersPage({
                 Speed affects who attacks first and how often they attack.
                 Defense reduces damage taken.
               </p>
-            </section>
-
-            <section aria-labelledby="primary-attributes-heading">
-              <div className="cluster cluster--between cluster--baseline quarters-attributes-heading">
-                <h3 className="section-heading" id="primary-attributes-heading">
-                  Primary attributes
-                </h3>
-                <p className="support-text">
-                  {formatNumber(progression.unspentPoints)} unspent Attribute{" "}
-                  {progression.unspentPoints === 1 ? "Point" : "Points"}
-                </p>
-              </div>
-              <dl className="character-stats character-stats--compact character-stats--attributes">
-                <div className="character-stat">
-                  <dt>Strength</dt>
-                  <dd>{formatNumber(attributes.strength)}</dd>
-                </div>
-                <div className="character-stat">
-                  <dt>Agility</dt>
-                  <dd>{formatNumber(attributes.agility)}</dd>
-                </div>
-                <div className="character-stat">
-                  <dt>Intellect</dt>
-                  <dd>{formatNumber(attributes.intellect)}</dd>
-                </div>
-                <div className="character-stat">
-                  <dt>Fortitude</dt>
-                  <dd>{formatNumber(attributes.fortitude)}</dd>
-                </div>
-              </dl>
-              <p className="support-text support-text--spaced">
-                Strength, Agility, and Intellect each add 1 Attack Power per
-                point. Speed affects initiative and attack frequency. Fortitude
-                adds 3 max HP per point.
-              </p>
-              <AttributeAllocationForm
-                points={progression.unspentPoints}
-                options={statAllocations}
-              />
             </section>
           </div>
         </div>

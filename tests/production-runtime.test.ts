@@ -345,7 +345,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   };
   const other = getCookie(await request("/signup", { body: secondPlayer }));
   const readPlayer = game.prepare(
-    "SELECT id, gold, hp, exp, character_class, speed_points, equipped_weapon_id, ruins_tile, ruins_revision, ruins_stats, ruins_enemies, ruins_discoveries, ruins_explored_tiles FROM users WHERE email = ?",
+    "SELECT id, gold, hp, exp, character_class, equipped_weapon_id, ruins_tile, ruins_revision, ruins_stats, ruins_enemies, ruins_discoveries, ruins_explored_tiles FROM users WHERE email = ?",
   );
   const initial = readPlayer.get(player.email);
   const otherBefore = readPlayer.get(secondPlayer.email);
@@ -423,7 +423,6 @@ test("production binds to loopback and preserves an isolated character and sessi
     ).headers.get("location"),
     "/game/conclave?update=true",
   );
-  await request("/game/progression", { cookie, body: { stat: "speed" } });
   await request("/game/training", { cookie, body: { level: 1 } });
   assert.equal(
     (await request("/game/training", { cookie: other })).headers.get(
@@ -446,7 +445,6 @@ test("production binds to loopback and preserves an isolated character and sessi
     ruins_tile: 0,
     ruins_revision: 1,
     character_class: "ranged",
-    speed_points: 1,
   });
   const inventoryBefore = game
     .prepare(

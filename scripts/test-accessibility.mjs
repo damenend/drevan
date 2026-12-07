@@ -292,41 +292,12 @@ try {
   await scan("sale-result");
   assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
 
-  // Stage a wounded level-four player with three unspent points.
+  // Stage a wounded level-four player.
   applicationDatabase.exec("UPDATE users SET hp = 1, exp = 480");
   await scan("critical-health", "/game");
   assert.match(
     await page.locator("#quarters-hp-value").innerText(),
     /Critical/,
-  );
-  const saveAllocation = page.getByRole("button", { name: "Save allocation" });
-  const strength = page.getByRole("spinbutton", {
-    name: "Strength",
-    exact: true,
-  });
-  const agility = page.getByRole("spinbutton", {
-    name: "Agility",
-    exact: true,
-  });
-  assert.equal(await saveAllocation.isDisabled(), true);
-  await strength.fill("2");
-  await page.getByText("1 Attribute Point left", { exact: true }).waitFor();
-  await agility.fill("2");
-  await page
-    .getByText("1 Attribute Point over budget", { exact: true })
-    .waitFor();
-  assert.equal(await saveAllocation.isDisabled(), true);
-  await agility.fill("1");
-  await page.getByText("0 Attribute Points left", { exact: true }).waitFor();
-  assert.equal(await saveAllocation.isEnabled(), true);
-  await saveAllocation.focus();
-  await page.keyboard.press("Enter");
-  await page
-    .getByText("3 Attribute Points allocated.", { exact: true })
-    .waitFor();
-  assert.equal(
-    await page.locator(":focus").innerText(),
-    "3 Attribute Points allocated.",
   );
   await page.getByRole("button", { name: "Use Lesser Potion" }).click();
   await page.getByText(/restored.*HP/i).waitFor();
@@ -520,7 +491,7 @@ try {
 
   // These stats guarantee a training win in one attack regardless of initiative.
   applicationDatabase.exec(
-    "UPDATE users SET strength = 100, fortitude = 100, hp = 310 WHERE id = 1",
+    "UPDATE users SET exp = 4996530, hp = 319 WHERE id = 1",
   );
   await page.goto(base + "/game/arena");
   await page.getByRole("button", { name: "Fight training dummy" }).click();
@@ -639,7 +610,6 @@ try {
       "* {line-height:1.5 !important; letter-spacing:.12em !important; word-spacing:.16em !important} p {margin-block-end:2em !important}",
   });
   await scan("expedition-text-spacing");
-  applicationDatabase.exec("UPDATE users SET strength = 100, speed = 100");
   await page.locator('button[name="destination"][value="2"]').click();
   await page.locator('[data-position="2"]').waitFor();
   try {
@@ -667,7 +637,7 @@ try {
   await scan("victory-battle-log");
 
   // Give the prepared fixture missing HP so the potion can take effect.
-  applicationDatabase.exec("UPDATE users SET hp = 300 WHERE id = 1");
+  applicationDatabase.exec("UPDATE users SET hp = 309 WHERE id = 1");
   await page.getByRole("button", { name: "Use Lesser Potion" }).click();
   await page.getByText("Restored 10 HP.", { exact: false }).waitFor();
   await page.locator('[data-position="9"]').waitFor();
@@ -735,9 +705,7 @@ try {
   await page.waitForURL("**/game/store?sold=1#sale-result");
   assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
 
-  applicationDatabase.exec(
-    "UPDATE users SET exp = 6300, fortitude_points = 1 WHERE id = 1",
-  );
+  applicationDatabase.exec("UPDATE users SET exp = 6300 WHERE id = 1");
   await scan("conclave", "/game/conclave");
   const ranger = page.getByRole("radio", { name: "Ranger", exact: true });
   await ranger.focus();
@@ -746,27 +714,6 @@ try {
   await page.getByRole("button", { name: "Choose class" }).click();
   await page.waitForURL("**/game/conclave?update=true");
   await scan("conclave-selected");
-  const confirmReset = page.getByRole("checkbox", {
-    name: "Confirm reset of all allocated Attribute Points",
-  });
-  const reset = page.getByRole("button", { name: "Reset attributes" });
-  assert.equal(await reset.isDisabled(), true);
-  await confirmReset.focus();
-  await page.keyboard.press("Space");
-  assert.equal(await reset.isEnabled(), true);
-  await page.keyboard.press("Space");
-  assert.equal(await reset.isDisabled(), true);
-  await page.keyboard.press("Space");
-  assert.equal(await confirmReset.isChecked(), true);
-  await page.keyboard.press("Tab");
-  assert.equal(await page.locator(":focus").innerText(), "Reset attributes");
-  await page.keyboard.press("Enter");
-  await page.waitForURL(
-    "**/game/conclave?reset=success#attribute-reset-result",
-  );
-  await scan("conclave-reset-result");
-  assert.match(await page.locator(":focus").innerText(), /^Attributes reset\./);
-  assert.equal(await reset.count(), 0);
   await scan("profile-with-passive", "/game/users/1");
 
   const nativeContext = await browser.newContext({
@@ -840,43 +787,6 @@ try {
     .click();
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
 
-  applicationDatabase.exec("UPDATE users SET speed_points = 1 WHERE id = 1");
-  await nativePage.goto(base + "/game/conclave");
-  const nativeConfirmReset = nativePage.getByRole("checkbox", {
-    name: "Confirm reset of all allocated Attribute Points",
-  });
-  const nativeReset = nativePage.getByRole("button", {
-    name: "Reset attributes",
-  });
-  await nativeReset.click();
-  assert.equal(
-    await nativeConfirmReset.evaluate(
-      (element) => element.validity.valueMissing,
-    ),
-    true,
-  );
-  assert.equal(
-    await nativeConfirmReset.evaluate(
-      (element) => element === document.activeElement,
-    ),
-    true,
-  );
-  await nativeConfirmReset.check();
-  await nativeReset.click();
-  await nativePage.getByText(/^Attributes reset\./).waitFor();
-
-  await nativePage.goto(base + "/game");
-  await nativePage
-    .getByRole("spinbutton", { name: "Strength", exact: true })
-    .fill("1");
-  await nativePage
-    .getByRole("spinbutton", { name: "Intellect", exact: true })
-    .fill("1");
-  await nativePage.getByRole("button", { name: "Save allocation" }).click();
-  await nativePage
-    .getByText("2 Attribute Points allocated.", { exact: true })
-    .waitFor();
-
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();
   await nativePage.locator("[data-player-tile]").waitFor();
@@ -889,9 +799,7 @@ try {
 
   // Use the active expedition from the no-JavaScript check to verify defeat.
   applicationDatabase
-    .prepare(
-      "UPDATE users SET hp = 1, speed = 1, ruins_enemies = ? WHERE id = 1",
-    )
+    .prepare("UPDATE users SET hp = 1, ruins_enemies = ? WHERE id = 1")
     .run(JSON.stringify([{ enemyId: "vault-scavenger", tile: 2 }]));
   await page.goto(base + "/game/ruins");
   try {

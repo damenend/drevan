@@ -1,6 +1,6 @@
 # Balance playtest results
 
-These trials record the builds, rules, and results used for earlier balance decisions. Explicit fixtures preserve older rules where the scripts support them. Use the [playtesting guide](../planning/playtesting.md) for current procedures and the [gameplay index](../gameplay/README.md) for live rules.
+These trials record the builds, rules, and results used for earlier balance decisions. The scripts listed here describe pre-V2 allocations and linear Speed. Use their original recorded revisions or pre-V2.2 checkout `4009da5` when the revision is unspecified. Use the [playtesting guide](../planning/playtesting.md) for current procedures and the [gameplay index](../gameplay/README.md) for live rules.
 
 - [Starter equipment](#starter-equipment-results)
 - [Combat stat audit](#combat-stat-audit)

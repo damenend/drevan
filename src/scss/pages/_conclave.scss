@@ -30,13 +30,4 @@
   &__description {
     overflow-wrap: anywhere;
   }
-
-  &__attribute {
-    color: vars.$color-muted;
-    font-size: vars.$type-support;
-
-    strong {
-      color: vars.$color-text;
-    }
-  }
 }

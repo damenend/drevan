@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { getNaturalStats } from "../src/services/character-stats";
 import test from "node:test";
 import { getProgression, MAX_PLAYER_LEVEL } from "../src/services/progression";
 
-test("progression grants one point per level through level 100", () => {
+test("XP thresholds derive every level through level 100", () => {
   const costs = Array.from(
     { length: MAX_PLAYER_LEVEL - 1 },
     (_, index) => 15 * (index + 1) * (index + 4),
@@ -15,13 +16,11 @@ test("progression grants one point per level through level 100", () => {
       level: index + 1,
       currentLevelXp: cost - 1,
       nextLevelXp: cost,
-      unspentPoints: index,
     });
     assert.deepEqual(getProgression(threshold), {
       level: index + 2,
       currentLevelXp: 0,
       nextLevelXp: costs[index + 1] ?? null,
-      unspentPoints: index + 1,
     });
   }
 });
@@ -31,27 +30,45 @@ test("excess XP carries over even when a win crosses multiple levels", () => {
     level: 2,
     currentLevelXp: 50,
     nextLevelXp: 150,
-    unspentPoints: 1,
   });
   assert.deepEqual(getProgression(500), {
     level: 4,
     currentLevelXp: 20,
     nextLevelXp: 420,
-    unspentPoints: 3,
   });
 });
 
-test("lifetime XP above level 100 grants no further levels or points", () => {
-  assert.deepEqual(getProgression(5_148_000, 3), {
+test("lifetime XP above level 100 grants no further levels", () => {
+  assert.deepEqual(getProgression(5_148_000), {
     level: 100,
     currentLevelXp: 0,
     nextLevelXp: null,
-    unspentPoints: 96,
   });
-  assert.deepEqual(getProgression(5_148_700, 99), {
+  assert.deepEqual(getProgression(5_148_700), {
     level: 100,
     currentLevelXp: 700,
     nextLevelXp: null,
-    unspentPoints: 0,
   });
+});
+
+test("natural Attack Power and HP grow independently of XP earned past the cap", () => {
+  for (const [xp, attackPower, maxHp] of [
+    [0, 10, 25],
+    [59, 10, 25],
+    [60, 11, 28],
+    [210, 12, 31],
+    [6300, 19, 52],
+    [5_148_000, 109, 322],
+    [Number.MAX_SAFE_INTEGER, 109, 322],
+  ]) {
+    assert.deepEqual(getNaturalStats(xp), {
+      attackPower,
+      maxHp,
+      speed: 5,
+      defense: 0,
+    });
+  }
+  for (const xp of [-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => getNaturalStats(xp), /Invalid lifetime XP/);
+  }
 });

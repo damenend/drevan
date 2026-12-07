@@ -6,15 +6,11 @@ export function AdminPage({
   player,
   rows,
   attackPower,
-  fortitude,
-  hpPerFortitude,
   message,
 }: {
   player: Pick<AuthenticatedPlayer, "characterClass" | "hp" | "maxHp">;
   rows: { key: string; label: string; value: number; max?: number }[];
   attackPower: number;
-  fortitude: number;
-  hpPerFortitude: number;
   message?: "err" | "success";
 }) {
   return (
@@ -41,11 +37,6 @@ export function AdminPage({
       </p>
       <p>
         Max HP: <strong>{formatNumber(player.maxHp)}</strong>
-      </p>
-      <p>
-        Total Fortitude: {formatNumber(fortitude)}. Each point adds{" "}
-        {formatNumber(hpPerFortitude)} max HP. Changing base Fortitude refills
-        current HP to the new cap.
       </p>
       <form action="/game/admin" method="POST">
         <div className="table-responsive" data-scroll-label="Editable stats">
