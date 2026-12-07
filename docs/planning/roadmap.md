@@ -1,24 +1,17 @@
 # Drevan gameplay roadmap
 
-**Current phase.** Continue the solo alpha under the [gameplay freeze](playtesting.md#code-freeze). After this testing round, revisit the existing priorities of mobile usability, early progression, and activity rewards. The [first alpha playtest](playtesting.md#first-alpha-playtest-findings) informs these priorities. Track release verification and dedicated Floor 1 verification (6b) separately.
+**Current phase.** The maintainer concluded the gameplay freeze after the [second solo alpha playthrough](playtesting.md#second-solo-alpha-playthrough) and authorized V2 development. Follow the [V2 implementation roadmap](v2-implementation-roadmap.md) for execution order, dependencies, milestone status, and completion criteria. The [first playthrough](playtesting.md#first-alpha-playtest-findings) informs the near-term priorities. Release verification and dedicated Floor 1 verification (6b) remain separately tracked.
 
-The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction. This roadmap owns priorities, milestone status, and dependencies. **Complete** records delivered work. **Active** includes work with verification pending. **Planned** indicates an established direction whose scope may still be open. **Exploratory** ideas may be reprioritized, redesigned, combined, deferred, or dropped as player experience and creative direction become clearer. Size labels on retained milestones are historical estimates.
-
-Use the [V2 design record](character-progression-and-itemization-v2.md) in the post-playtest review. Approved conceptual direction leaves implementation order, migration, and release targets open.
+The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction. This roadmap owns broader gameplay priorities, milestone status, and deployment gates. **Complete** records delivered work. **Active** includes work with verification pending. **Planned** indicates an established direction whose scope may still be open. **Exploratory** ideas may be reprioritized, redesigned, combined, deferred, or dropped as player experience and creative direction become clearer. Size labels on retained milestones are historical estimates.
 
 ## Development sequence
 
-1. Address mobile usability and responsiveness.
-2. Add variety to early progression and move class selection earlier.
-3. Compare existing activity rewards and strengthen incentives for harder content.
-4. Expand fishing into a viable non-combat progression path (2a).
-5. Expand Ruins difficulty, rewards, and equipment progression (20a and 20).
-6. Add meaningful economic investments alongside equipment and resource progression.
-7. Run further alpha playtests and refine these systems.
-8. Bring The Registry into Dominion and add foundational asynchronous PvP (11).
-9. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
+1. Use the V2 implementation roadmap for mobile baseline follow-up, earlier class selection, progression and gear changes, and integrated activity reward checks.
+2. Expand fishing into a viable non-combat progression path (2a), deepen The Ruins (20a and 20), and add meaningful economic investments. These are follow-on priorities. Separately approved work can overlap once the V2 rules it depends on are stable.
+3. Use further alpha playtests to refine these systems. Bring The Registry into Dominion and add foundational asynchronous PvP (11) after near-term solo progression work and follow-up playtesting.
+4. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
 
-These are the existing relative gameplay priorities for review after the current testing round. Work can overlap where the same change improves several loops, such as expedition rewards and equipment investment. The maintainer's [creative review](../world/lore.md#future-creative-review) can continue alongside development and playtesting.
+The maintainer's [creative review](../world/lore.md#future-creative-review) can continue alongside development and playtesting.
 
 ## Release verification and integrity
 
@@ -45,9 +38,9 @@ Follow the code-freeze process during candidate verification and deployment. Beg
 
 ### 12a. Finish the solo alpha foundations (Medium)
 
-- **Status.** Implementation complete. The first manual mobile run reached level 10 and informed the revised priorities. Record candidate-specific deployment evidence and remaining extended play separately. [Playtest findings](playtesting.md#first-alpha-playtest-findings)
+- **Status.** Implementation complete. The first manual mobile run reached level 10 and informed the revised priorities. The second solo run concluded the freeze. [First playthrough](playtesting.md#first-alpha-playtest-findings) · [Second playthrough](playtesting.md#second-solo-alpha-playthrough)
 - **Implemented.** Curious Emporium stocks one provisional weapon and armor pair at every ten levels from 20 to 100 and two larger healing potions. The Conclave offers free, independent attribute resets. Player-facing copy uses Attribute Points. [Equipment and potions](../gameplay/economy.md) · [Attribute resets](../gameplay/character.md#reset-attributes)
-- **Remaining verification.** Record Gates 1–3 for the exact candidate and complete the extended solo playtest. Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels.
+- **Remaining verification.** Record Gates 1–3 for the exact candidate. Use the extended playtest procedure for the next selected candidate. Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels.
 
 ## Completed foundations
 
@@ -127,15 +120,15 @@ These milestones preserve delivered implementation and audit history.
 
 ### Mobile usability and responsiveness
 
-**Status.** Planned, first priority for review after the freeze. Inventory and shop tables already stack on narrow screens. Use the mobile playtest observation to reproduce any item-table issue in the current layout before choosing a fix. Check touch use, narrow layouts, orientation changes, and visibility of actions and results on a real phone. Use the existing [manual accessibility follow-up](../audits/2026-11-24-accessibility.md#follow-up-verification) and keep the dedicated first-time Floor 1 assessment (6b).
+**Status.** V2 baseline follow-up. Inventory and shop tables already stack on narrow screens. See the [V2 baseline milestone](v2-implementation-roadmap.md#v20-baseline-and-freeze-closeout) for the item-table reproduction. Check touch use, narrow layouts, orientation changes, and visibility of actions and results on a real phone. Use the existing [manual accessibility follow-up](../audits/2026-11-24-accessibility.md#follow-up-verification) and keep the dedicated first-time Floor 1 assessment (6b).
 
 ### Early progression and class selection
 
-**Status.** Planned. Level 3 is the preferred first test for class selection. It gives players time to learn basic combat before gaining a build choice. The alpha still opens The Conclave class selection at level 10. V2 owns the changes to class mechanics and the relationship to specialization. Improve progression variety before reconsidering the XP curve. Explore later milestones, including level 10, once their purpose is clearer. [Current class rules](../gameplay/character.md#class-selection)
+**Status.** Part of V2. See the [class milestone](v2-implementation-roadmap.md#v23-class-identity-and-earlier-selection) and the [design record](character-progression-and-itemization-v2.md#class-identity). Explore later milestones, including level 10, once their purpose is clearer.
 
 ### Activity rewards and incentives
 
-**Status.** Planned. Compare Dominion training, Floor 1 expeditions, and fishing through [matched manual sessions and focused calculations](playtesting.md#activity-reward-comparisons). Judge each activity by its purpose and give harder content rewards that justify its risk and costs. Review dummy payouts while keeping training mechanically simple. Improve the rewards for stepping up before considering penalties for easier activities.
+**Status.** Initial comparison belongs to [integrated V2 verification](v2-implementation-roadmap.md#v27-integrated-gameplay-verification). Judge each activity by its purpose and give harder content rewards that justify its risk and costs. Review dummy payouts while keeping training mechanically simple. Improve the rewards for stepping up before considering penalties for easier activities.
 
 ### 2a. Expand Driftwater progression
 

@@ -1,6 +1,6 @@
 # Character progression and itemization V2
 
-V2 is the design name for Drevan's planned redesign of character growth, class identity, specialization, and equipment. The approved direction sets the roles of the systems below. **Proposed** mechanics and examples are candidates for evaluation. **Open** decisions include formulas, values, migration, and delivery. The [roadmap](roadmap.md) owns priorities and the [gameplay references](../gameplay/README.md) describe the implemented alpha.
+V2 is the design name for Drevan's planned redesign of character growth, class identity, specialization, and equipment. The approved direction sets the roles of the systems below. **Proposed** mechanics and examples are candidates for evaluation. **Open** decisions include formulas, values, and save-transition policy. The [V2 implementation roadmap](v2-implementation-roadmap.md) owns execution order, milestone status, and completion criteria. The [gameplay references](../gameplay/README.md) describe the implemented rules.
 
 ## Approved direction
 
@@ -200,6 +200,4 @@ Use exact calculations where practical and focused deterministic tests with just
 
 ## Development sequencing
 
-Continue the solo alpha on the existing implementation and use additional sessions to reinforce or challenge the first run. After testing, consolidate feedback, review V2, resolve conceptual questions, conduct focused mathematical investigations, identify dependencies, and revisit priorities in the roadmap.
-
-One exploratory sequence starts with natural progression and shared combat stats, then introduces approved aptitudes, class and equipment relationships, the accessory slot, and a gradual expansion of the item catalog. Automated verification and manual playtesting should accompany those changes. Task breakdown, dependencies, migration policy, and release targets belong to the later planning exercise. [Solo alpha playtesting](playtesting.md#extended-solo-alpha) · [Development sequence](roadmap.md#development-sequence)
+The [second solo alpha playthrough](playtesting.md#second-solo-alpha-playthrough) closed the freeze. Use the [V2 implementation roadmap](v2-implementation-roadmap.md) to identify which decisions need to be resolved before each milestone. Record approved mechanics and the evidence behind them here as decisions are made.
