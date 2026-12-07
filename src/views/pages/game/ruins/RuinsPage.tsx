@@ -86,22 +86,24 @@ function RuinsControls({
             method="post"
             aria-label="Use a healing potion"
           >
-            <ul className="ruins-consumables">
+            {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Preserve list semantics in Safari with hidden markers. */}
+            <ul className="ruins-consumables" role="list">
               {potions.map((potion) => (
                 <li key={potion.id}>
-                  <ItemFigure
-                    item={potion}
-                    compact
-                    itemQuantity={potion.quantity}
-                  />
-                  <button
-                    type="submit"
-                    name="itemId"
-                    value={potion.id}
-                    aria-label={`Use ${potion.name}`}
-                  >
-                    Use
-                  </button>
+                  <ItemFigure item={potion} compact />
+                  <div className="ruins-consumables__action">
+                    <span className="text-muted">
+                      Quantity: {formatNumber(potion.quantity)}
+                    </span>
+                    <button
+                      type="submit"
+                      name="itemId"
+                      value={potion.id}
+                      aria-label={`Use ${potion.name}`}
+                    >
+                      Use
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

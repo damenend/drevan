@@ -1,32 +1,32 @@
-import {
-  getItemEffectLabel,
-  type ItemCategory,
-} from "../../../presentation/items";
+import type { CharacterClass } from "../../../db/schema";
+import type { ItemCategory } from "../../../presentation/items";
+import { getEquipmentRequirements } from "../../../services/equipment";
 import type { EmporiumStock } from "../../../services/emporium";
 import { formatNumber } from "../../../utils/format-number";
 import { ItemCategoryNav } from "../../components/ItemCategoryNav";
-import { ItemFigure } from "../../components/ItemFigure";
-import { ItemTable } from "../../components/ItemTable";
+import { ItemList, ItemListEntry } from "../../components/ItemList";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerGold } from "../../components/PlayerGold";
+
+type Shopper = { level: number; characterClass: CharacterClass };
 
 function CartQuantity({
   fieldId,
   itemId,
-  label,
+  labelSuffix,
   price,
   max,
 }: {
   fieldId: string;
   itemId: number;
-  label: string;
+  labelSuffix: string;
   price: number;
   max?: number;
 }) {
   return (
-    <>
-      <label htmlFor={fieldId} className="visually-hidden">
-        {label}
+    <div className="item-list__quantity">
+      <label htmlFor={fieldId}>
+        Quantity<span className="visually-hidden"> {labelSuffix}</span>
       </label>
       <input
         type="number"
@@ -37,66 +37,20 @@ function CartQuantity({
         max={max}
         step={1}
         data-price={price}
-        className="item-quantity"
       />
-    </>
+    </div>
   );
-}
-
-function purchaseRow(item: EmporiumStock["purchaseItems"][number]) {
-  const { id, name, description, effect, effectValue, price, level } = item;
-  return {
-    id,
-    item: <ItemFigure item={item} />,
-    values: {
-      Description: description,
-      Effect: getItemEffectLabel(effect),
-      Value: effectValue === null ? "—" : formatNumber(effectValue),
-      Level: level === null ? "—" : formatNumber(level),
-      Price: `${formatNumber(price)} gold`,
-      Quantity: (
-        <CartQuantity
-          fieldId={`item-${id}`}
-          itemId={id}
-          label={`Quantity of ${name}`}
-          price={price}
-        />
-      ),
-    },
-  };
-}
-
-function saleRow(item: EmporiumStock["sellableItems"][number]) {
-  const { id, name, available, sellPrice } = item;
-  return {
-    id,
-    item: <ItemFigure item={item} />,
-    values: {
-      Available: formatNumber(available),
-      Value: formatNumber(sellPrice),
-      "Sell quantity":
-        available === 0 ? (
-          <a href="/game#equipped">Unequip in The Quarters</a>
-        ) : (
-          <CartQuantity
-            fieldId={`sell-${id}`}
-            itemId={id}
-            label={`Quantity of ${name} to sell`}
-            price={sellPrice}
-            max={available}
-          />
-        ),
-    },
-  };
 }
 
 function PurchaseForm({
   items,
+  character,
   category,
   gold,
   limitMessage,
 }: {
   items: EmporiumStock["purchaseItems"];
+  character: Shopper;
   category: ItemCategory;
   gold: number;
   limitMessage: string;
@@ -112,21 +66,32 @@ function PurchaseForm({
       data-cart-max-total={gold}
       data-cart-limit-message={limitMessage}
     >
-      <ItemTable
-        scrollLabel="Items for purchase"
-        headingId="buy-heading"
-        tableClass="item-table--wide"
-        columns={[
-          "Item",
-          "Description",
-          "Effect",
-          "Value",
-          "Level",
-          "Price",
-          "Quantity",
-        ]}
-        rows={items.map(purchaseRow)}
-      />
+      <ItemList headingId="buy-heading">
+        {items.map((item) => (
+          <ItemListEntry
+            key={item.id}
+            item={item}
+            requirements={getEquipmentRequirements(
+              item,
+              character.level,
+              character.characterClass,
+            )}
+          >
+            <span>
+              <strong className="currency">
+                {formatNumber(item.price)} gold
+              </strong>{" "}
+              each
+            </span>
+            <CartQuantity
+              fieldId={`item-${item.id}`}
+              itemId={item.id}
+              labelSuffix={`of ${item.name}`}
+              price={item.price}
+            />
+          </ItemListEntry>
+        ))}
+      </ItemList>
       {/* oxlint-disable jsx-a11y/prefer-tag-over-role -- Announce cart errors in a status region. */}
       <p
         id="purchase-message"
@@ -152,11 +117,13 @@ function PurchaseForm({
 
 function SaleSection({
   stock,
+  character,
   limit,
   limitMessage,
   saleResult,
 }: {
   stock: Omit<EmporiumStock, "purchaseItems">;
+  character: Shopper;
   limit: number;
   limitMessage: string;
   saleResult?: "sold" | "empty";
@@ -187,12 +154,38 @@ function SaleSection({
           data-cart-max-total={hasSellableCopies ? limit : undefined}
           data-cart-limit-message={hasSellableCopies ? limitMessage : undefined}
         >
-          <ItemTable
-            scrollLabel="Items for sale"
-            headingId="sell-heading"
-            columns={["Item", "Available", "Value", "Sell quantity"]}
-            rows={sellableItems.map(saleRow)}
-          />
+          <ItemList headingId="sell-heading">
+            {sellableItems.map((item) => (
+              <ItemListEntry
+                key={item.id}
+                item={item}
+                requirements={getEquipmentRequirements(
+                  item,
+                  character.level,
+                  character.characterClass,
+                )}
+              >
+                <span>
+                  <strong className="currency">
+                    {formatNumber(item.sellPrice)} gold
+                  </strong>{" "}
+                  each
+                </span>
+                <span>Available: {formatNumber(item.available)}</span>
+                {item.available === 0 ? (
+                  <a href="/game#equipped">Unequip in The Quarters</a>
+                ) : (
+                  <CartQuantity
+                    fieldId={`sell-${item.id}`}
+                    itemId={item.id}
+                    labelSuffix={`of ${item.name} to sell`}
+                    price={item.sellPrice}
+                    max={item.available}
+                  />
+                )}
+              </ItemListEntry>
+            ))}
+          </ItemList>
           {hasSellableCopies && (
             <>
               <p data-cart-summary="" hidden>
@@ -249,6 +242,7 @@ function SaleSection({
 
 export function EmporiumPage({
   stock,
+  character,
   category,
   purchaseCategories,
   gold,
@@ -260,6 +254,7 @@ export function EmporiumPage({
   saleResult,
 }: {
   stock: EmporiumStock;
+  character: Shopper;
   category: ItemCategory;
   purchaseCategories: Partial<Record<ItemCategory, string>>;
   gold: number;
@@ -307,12 +302,14 @@ export function EmporiumPage({
         category={category}
       />
       <PurchaseForm
+        character={character}
         items={stock.purchaseItems}
         category={category}
         gold={gold}
         limitMessage={purchaseLimitMessage}
       />
       <SaleSection
+        character={character}
         stock={stock}
         limit={saleLimit}
         limitMessage={saleLimitMessage}

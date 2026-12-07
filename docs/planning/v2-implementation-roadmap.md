@@ -78,6 +78,10 @@ The approved rules support one weapon, armor, and accessory slot, with level and
 
 **Done when.** Tests cover all three slots, class eligibility and class changes, modifiers, HP changes, ownership, sale protection, and catalog refresh. Representative equipment can be purchased or looted and used through the normal flows. Rarity remains readable in the tested layouts.
 
+### V2.4 UX follow-up
+
+The Quarters inventory and both Emporium collections use shared responsive item lists. Gear entries show level and class eligibility independently. Equipment slots and expedition summaries use compact item figures, and encounter introductions lead with the enemy name. [Item display pattern](../design/design-system.md#character-management)
+
 ## V2.5. Aptitudes
 
 - Approve a bounded initial set with distinct benefits, working activity hooks, and meaningful point costs. Use representative gear from V2.4 to prove any equipment interaction needed at this stage. The candidates in the design record remain open until selected. Settle terminology, earning, caps, resets, and any carried-forward credits before exposing the system.

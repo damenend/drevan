@@ -47,16 +47,6 @@
   text-align: end;
 }
 
-.quarters-inventory {
-  button {
-    min-width: 5rem;
-  }
-}
-
-.quarters-quantity {
-  font-variant-numeric: tabular-nums;
-}
-
 @media (width >= vars.$breakpoint-equipment) {
   .quarters-equipment {
     grid-template-columns: repeat(2, minmax(0, 1fr));

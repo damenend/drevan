@@ -19,6 +19,19 @@ const buybackStock = and(
   inArray(items.type, [...Object.keys(equipmentSlots), "fish", "material"]),
 );
 
+const itemDetails = {
+  id: items.id,
+  name: items.name,
+  type: items.type,
+  image: items.image,
+  rarity: items.rarity,
+  requiredClass: items.requiredClass,
+  description: items.description,
+  effect: items.effect,
+  effectValue: items.effectValue,
+  level: items.level,
+};
+
 function getBuybackItems(
   database: Pick<typeof db, "select">,
   player: Seller,
@@ -27,12 +40,7 @@ function getBuybackItems(
   return database
     .select({
       stackId: inventory.id,
-      id: items.id,
-      name: items.name,
-      type: items.type,
-      image: items.image,
-      rarity: items.rarity,
-      requiredClass: items.requiredClass,
+      ...itemDetails,
       sellPrice: items.sellPrice,
       quantity: inventory.quantity,
     })
@@ -62,16 +70,7 @@ function getGoldAfterSale(gold: number, payout: number) {
 export function getEmporiumItems(player: Seller) {
   const purchaseItems = db
     .select({
-      id: items.id,
-      name: items.name,
-      type: items.type,
-      image: items.image,
-      rarity: items.rarity,
-      requiredClass: items.requiredClass,
-      description: items.description,
-      effect: items.effect,
-      effectValue: items.effectValue,
-      level: items.level,
+      ...itemDetails,
       price: items.price,
     })
     .from(items)
@@ -83,10 +82,8 @@ export function getEmporiumItems(player: Seller) {
     );
 
   const sellableItems = getBuybackItems(db, player).flatMap(
-    ({ id, name, image, rarity, requiredClass, available, sellPrice }) =>
-      sellPrice === null
-        ? []
-        : [{ id, name, image, rarity, requiredClass, available, sellPrice }],
+    ({ sellPrice, ...item }) =>
+      sellPrice === null ? [] : [{ ...item, sellPrice }],
   );
   const sellAllTotal = sellableItems.reduce(
     (total, item) => total + item.available * item.sellPrice,

@@ -1,0 +1,112 @@
+@use "../abstracts/vars";
+
+.item-list {
+  padding: 0;
+  margin: 0 0 vars.$space-4;
+  list-style: none;
+
+  &__entry {
+    display: grid;
+    gap: vars.$space-2 vars.$space-6;
+    align-items: start;
+    padding-block: vars.$space-3;
+    overflow-wrap: anywhere;
+
+    & + & {
+      border-block-start: vars.$border-width solid vars.$color-surface-border;
+    }
+  }
+
+  &__context {
+    display: grid;
+    justify-items: start;
+    gap: vars.$space-2;
+    font-variant-numeric: tabular-nums;
+
+    form {
+      margin: 0;
+    }
+  }
+
+  &__quantity {
+    position: relative;
+    display: grid;
+    gap: vars.$space-1;
+
+    input {
+      inline-size: 5rem;
+      max-inline-size: 100%;
+    }
+  }
+
+  @media (width >= vars.$breakpoint-columns) {
+    &__entry {
+      grid-template-columns: minmax(0, 1fr) minmax(10rem, 25%);
+    }
+  }
+}
+
+.item-group {
+  display: flex;
+  align-items: start;
+  gap: vars.$space-3;
+  min-inline-size: 0;
+
+  &__details {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+
+    > .item-rarity {
+      display: block;
+      font-size: vars.$type-support;
+    }
+  }
+
+  &__effects {
+    margin-block-start: vars.$space-1;
+  }
+}
+
+.item-description {
+  display: block;
+  margin-block-start: vars.$space-1;
+  color: vars.$color-muted;
+  font-size: vars.$type-support;
+}
+
+.item-requirements {
+  margin-block-start: vars.$space-2;
+  font-size: vars.$type-support;
+
+  > span {
+    font-weight: vars.$weight-semibold;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: vars.$space-1 vars.$space-3;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.item-requirement {
+  position: relative;
+
+  &--met {
+    color: vars.$color-stat-positive;
+  }
+
+  &--unmet {
+    color: vars.$color-error;
+  }
+
+  @media (forced-colors: active) {
+    &--met,
+    &--unmet {
+      color: CanvasText;
+    }
+  }
+}

@@ -2,13 +2,12 @@ import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
 import {
-  describeItemEffect,
   inventoryCategories,
   type ItemCategory,
 } from "../../../presentation/items";
 import type { getNaturalStats } from "../../../services/character-stats";
 import {
-  getEquipmentRequirement,
+  getEquipmentRequirements,
   type getEffectiveStats,
 } from "../../../services/equipment";
 import type { getPlayerInventory } from "../../../services/inventory";
@@ -20,9 +19,8 @@ import { formatNumber } from "../../../utils/format-number";
 import { formatPlayerName } from "../../../utils/format-player-name";
 import { HealthMeter } from "../../components/HealthMeter";
 import { ItemCategoryNav } from "../../components/ItemCategoryNav";
-import { ItemEffect } from "../../components/ItemEffect";
 import { ItemFigure } from "../../components/ItemFigure";
-import { ItemTable } from "../../components/ItemTable";
+import { ItemList, ItemListEntry } from "../../components/ItemList";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
 
@@ -35,30 +33,13 @@ type ActionQuery = "" | `?category=${ItemCategory}`;
 
 function InventoryAction({
   item,
-  level,
-  characterClass,
+  action,
   actionQuery,
 }: {
-  item: InventoryItem;
-  level: number;
-  characterClass: AuthenticatedPlayer["characterClass"];
+  item: CatalogItem;
+  action: NonNullable<InventoryItem["action"]>;
   actionQuery: ActionQuery;
 }) {
-  const { action } = item;
-  const requirement =
-    action === "Equip"
-      ? getEquipmentRequirement(item, level, characterClass)
-      : null;
-  if (requirement === "level" && item.level !== null) {
-    return (
-      <span className="text-muted">
-        Level {formatNumber(item.level)} required
-      </span>
-    );
-  }
-  if (!action || requirement === "class")
-    return <span className="text-muted">—</span>;
-
   return (
     <form
       action={`/game/inventory/${action.toLowerCase()}${actionQuery}`}
@@ -70,51 +51,6 @@ function InventoryAction({
       </button>
     </form>
   );
-}
-
-function inventoryRow(
-  item: InventoryItem,
-  level: number,
-  characterClass: AuthenticatedPlayer["characterClass"],
-  actionQuery: ActionQuery,
-) {
-  const effect = describeItemEffect(item.effect, item.effectValue);
-  return {
-    id: item.id,
-    item: (
-      <>
-        <ItemFigure item={item} showDescription />
-        {item.type === "material" &&
-          item.sellPrice !== null &&
-          item.sellPrice > 0 && (
-            <span className="item-description">
-              Sells for {formatNumber(item.sellPrice)} gold each
-            </span>
-          )}
-      </>
-    ),
-    values: {
-      Quantity: (
-        <span className="quarters-quantity">
-          {formatNumber(item.available)}
-        </span>
-      ),
-      Level: item.level === null ? "—" : formatNumber(item.level),
-      Effect: effect ? (
-        <ItemEffect effect={effect} />
-      ) : (
-        <span className="text-muted">—</span>
-      ),
-      Action: (
-        <InventoryAction
-          item={item}
-          level={level}
-          characterClass={characterClass}
-          actionQuery={actionQuery}
-        />
-      ),
-    },
-  };
 }
 
 function StatBreakdown({ base, bonus }: { base: number; bonus: number }) {
@@ -331,10 +267,7 @@ export function QuartersPage({
               </h3>
               {item ? (
                 <>
-                  <ItemFigure item={item} />
-                  <ItemEffect
-                    effect={describeItemEffect(item.effect, item.effectValue)}
-                  />
+                  <ItemFigure item={item} compact />
                   <form
                     action={`/game/inventory/unequip${actionQuery}`}
                     method="POST"
@@ -375,20 +308,38 @@ export function QuartersPage({
         ) : inventory.length === 0 ? (
           <p>No items in this category.</p>
         ) : (
-          <ItemTable
-            scrollLabel="Inventory items"
-            headingId="inventory-heading"
-            tableClass="quarters-inventory"
-            columns={["Item", "Quantity", "Level", "Effect", "Action"]}
-            rows={inventory.map((item) =>
-              inventoryRow(
+          <ItemList headingId="inventory-heading">
+            {inventory.map((item) => {
+              const requirements = getEquipmentRequirements(
                 item,
                 progression.level,
                 user.characterClass,
-                actionQuery,
-              ),
-            )}
-          />
+              );
+              return (
+                <ItemListEntry
+                  key={item.id}
+                  item={item}
+                  requirements={requirements}
+                >
+                  <span>Quantity: {formatNumber(item.available)}</span>
+                  {item.type === "material" &&
+                    item.sellPrice !== null &&
+                    item.sellPrice > 0 && (
+                      <span className="text-muted">
+                        Sells for {formatNumber(item.sellPrice)} gold each
+                      </span>
+                    )}
+                  {item.action && requirements.every(({ met }) => met) && (
+                    <InventoryAction
+                      item={item}
+                      action={item.action}
+                      actionQuery={actionQuery}
+                    />
+                  )}
+                </ItemListEntry>
+              );
+            })}
+          </ItemList>
         )}
       </section>
     </section>

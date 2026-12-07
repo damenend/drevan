@@ -88,6 +88,9 @@ export function getRuinsSupplies(userId: number) {
       name: items.name,
       type: items.type,
       image: items.image,
+      rarity: items.rarity,
+      effect: items.effect,
+      effectValue: items.effectValue,
       quantity: inventory.quantity,
     })
     .from(inventory)

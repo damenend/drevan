@@ -114,7 +114,7 @@ th {
 }
 
 @media (width < vars.$breakpoint-equipment) {
-  .table:not(.item-table, .table--ledger) {
+  .table:not(.table--ledger) {
     :is(th, td) {
       padding-inline: vars.$space-2;
     }
@@ -122,89 +122,5 @@ th {
     thead th {
       white-space: normal;
     }
-  }
-}
-
-.item-table__label {
-  display: none;
-}
-
-@media (vars.$breakpoint-columns <= width < vars.$breakpoint-wide) {
-  .item-table:not(.item-table--wide) tbody th {
-    // Reserve room for the thumbnail and a readable line of item text.
-    min-inline-size: 11rem;
-  }
-}
-
-@mixin stack-item-rows {
-  display: block;
-
-  // Keep column headers available to assistive technology.
-  thead {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  tbody {
-    display: grid;
-    gap: vars.$space-2;
-
-    tr {
-      display: block;
-      padding: vars.$space-2 vars.$space-3;
-      border: vars.$border-width solid vars.$color-surface;
-      border-radius: vars.$radius-small;
-    }
-
-    th {
-      display: block;
-      padding: vars.$space-2 0;
-    }
-
-    td {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: vars.$space-1 vars.$space-2;
-      padding: vars.$space-1 0;
-      border: 0;
-
-      button {
-        white-space: normal;
-      }
-    }
-  }
-
-  .item-table__label {
-    display: block;
-    flex: 0 1 6rem;
-    color: vars.$color-muted;
-    font-size: vars.$type-support;
-  }
-
-  .item-table__value {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-  }
-
-  .item-quantity {
-    inline-size: 12rem;
-    max-inline-size: 100%;
-    min-block-size: 2rem;
-  }
-}
-
-@media (width < vars.$breakpoint-columns) {
-  .item-table:not(.item-table--wide) {
-    @include stack-item-rows;
-  }
-}
-
-@media (width < vars.$breakpoint-wide) {
-  .item-table--wide {
-    @include stack-item-rows;
   }
 }

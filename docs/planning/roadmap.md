@@ -120,7 +120,7 @@ These milestones preserve delivered implementation and audit history.
 
 ### Mobile usability and responsiveness
 
-**Status.** V2 baseline follow-up. Inventory and shop tables already stack on narrow screens. See the [V2 baseline milestone](v2-implementation-roadmap.md#v20-baseline-and-freeze-closeout) for the item-table reproduction. Check touch use, narrow layouts, orientation changes, and visibility of actions and results on a real phone. Use the existing [manual accessibility follow-up](../audits/2026-11-24-accessibility.md#follow-up-verification) and keep the dedicated first-time Floor 1 assessment (6b).
+**Status.** V2 baseline follow-up. Inventory and shop lists place controls below item details on narrow screens. See the [V2 baseline milestone](v2-implementation-roadmap.md#v20-baseline-and-freeze-closeout) for the item-table reproduction. Check touch use, narrow layouts, orientation changes, and visibility of actions and results on a real phone. Use the existing [manual accessibility follow-up](../audits/2026-11-24-accessibility.md#follow-up-verification) and keep the dedicated first-time Floor 1 assessment (6b).
 
 ### Early progression and class selection
 

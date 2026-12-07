@@ -48,16 +48,7 @@ const itemEffectLabels = {
   attack_power: "Attack Power",
   defense: "Defense",
   max_hp: "Maximum HP",
-  heal: "Restore HP",
-  revive: "Revive",
 } as const;
-
-export function getItemEffectLabel(effect: string | null) {
-  if (effect === null) return "—";
-  return Object.hasOwn(itemEffectLabels, effect)
-    ? itemEffectLabels[effect as keyof typeof itemEffectLabels]
-    : effect;
-}
 
 /**
  * Formats a catalog effect and supplies its signed stat modifier for styling.
