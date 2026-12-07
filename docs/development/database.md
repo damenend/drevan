@@ -74,6 +74,28 @@ These migrations illustrate adjustments that preserved character progress.
 
 Migration 0014 introduced discovery persistence. At that revision, seeding refreshed the Ruins equipment, material, and price rows. Upgrading an existing save to the current checkout requires all pending migrations before seeding.
 
+### V2 progression migration
+
+[Migration 0020](../../drizzle/0020_natural_progression.sql) keeps the old base and allocation columns as a read-only record and adds `legacy_unspent_points`. A null value identifies a character created after the upgrade. The recorded balance is calculated once from lifetime XP and spent points. Level-derived stats ignore the old columns. Current HP is capped at the new maximum without healing or reviving the character. The migration keeps player and item IDs, equipment and inventory, class, XP, gold, expedition state, and historical summaries.
+
+With the service stopped, take consistent SQLite backups of both the game database and the session database. Apply the game migration, then run the catalog seed to recheck item eligibility. Start the V2 release with the same session store and signing secret for session continuity. Check an existing session, an active expedition, a previous summary, and equipped and spare copies before resuming play. To roll back the V2 upgrade, stop the service and restore the matching pre-upgrade release and both pre-upgrade database backups. This restores the saved state at backup time. [Update procedure](deployment-updates.md#3-stop-writes-and-make-a-consistent-backup)
+
+The migration rejects negative, non-integer, or unsafe numeric values in the legacy stat and balance fields, and invalid Attack Power or Defense catalog modifiers. If `v2_progression_requires_safe_integers` fails, start with these read-only queries on the intended backup and review any repairs before retrying.
+
+```sql
+SELECT id AS player_id FROM users
+WHERE EXISTS (
+  SELECT 1 FROM json_each(json_array(
+    exp, hp, gold, strength, agility, intellect, fortitude, speed, defense,
+    strength_points, agility_points, intellect_points, fortitude_points, speed_points
+  )) WHERE type <> 'integer' OR value < 0 OR value > 9007199254740991
+);
+
+SELECT id AS item_id, name FROM items
+WHERE effect IN ('attack_power', 'defense')
+  AND (typeof(effect_value) <> 'integer' OR effect_value < 0 OR effect_value > 9007199254740991);
+```
+
 ### Persistent Ruins population migration
 
 [Migration 0015](../../drizzle/0015_eager_peter_quill.sql) adds JSON columns for an expedition's enemy instances and explored tile IDs. New expeditions fill both columns on entry. An active expedition from an older version retains its position, rewards, discoveries, and revision. It resumes with its current square treated as explored and an empty legacy population; the next successful in-expedition action saves that compatibility state, while leaving clears it with the rest of the expedition. Its next expedition receives the normal randomized population. Apply the migration before starting the updated app.

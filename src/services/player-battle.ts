@@ -1,5 +1,7 @@
+import type { CharacterClass } from "../db/schema";
 import { formatPlayerName } from "../utils/format-player-name";
 import { simulateBattle, type BattleResult, type Combatant } from "./battle";
+import { clampCurrentHp } from "./character-stats";
 import { classPassives } from "./class-passives";
 import { getEffectiveStats } from "./equipment";
 
@@ -9,7 +11,7 @@ type BattlePlayer = Parameters<typeof getEffectiveStats>[0] & {
   name: string;
   hp: number;
   gold: number;
-  exp: number;
+  characterClass: CharacterClass;
 };
 
 function capReward(balance: number, reward: number) {
@@ -19,7 +21,8 @@ function capReward(balance: number, reward: number) {
 /**
  * Resolves a fight for a living player using owned equipment from the caller's
  * transaction. Returns the report and player changes. The caller saves the
- * changes together with any encounter-specific state.
+ * changes together with any encounter-specific state, capping remaining HP
+ * after it applies any additional XP awards.
  */
 export function resolvePlayerBattle(
   player: BattlePlayer,
@@ -27,11 +30,12 @@ export function resolvePlayerBattle(
   rewards: { gold: number; xp: number },
   database: NonNullable<Parameters<typeof getEffectiveStats>[1]>,
 ) {
+  const { maxHp, ...stats } = getEffectiveStats(player, database);
   const result = simulateBattle(
     {
       name: formatPlayerName(player.name),
-      hp: player.hp,
-      ...getEffectiveStats(player, database),
+      hp: clampCurrentHp(player.hp, maxHp),
+      ...stats,
       passive: classPassives[player.characterClass],
     },
     enemy,
@@ -39,13 +43,14 @@ export function resolvePlayerBattle(
   );
   const xpEarned =
     result.outcome === "win" ? capReward(player.exp, rewards.xp) : 0;
+  const exp = player.exp + xpEarned;
   const battle: PlayerBattleReport = { ...result, xpEarned };
   return {
     battle,
     changes: {
       hp: battle.playerHp,
       gold: player.gold + battle.goldEarned,
-      exp: player.exp + battle.xpEarned,
+      exp,
     },
   };
 }

@@ -66,9 +66,3 @@ $character-stats-class: ".character-stats";
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-
-@media (width >= vars.$breakpoint-wide) {
-  #{$character-stats-class}--attributes {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}

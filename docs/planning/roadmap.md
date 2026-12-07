@@ -39,7 +39,7 @@ Follow the code-freeze process during candidate verification and deployment. Beg
 ### 12a. Finish the solo alpha foundations (Medium)
 
 - **Status.** Implementation complete. The first manual mobile run reached level 10 and informed the revised priorities. The second solo run concluded the freeze. [First playthrough](playtesting.md#first-alpha-playtest-findings) · [Second playthrough](playtesting.md#second-solo-alpha-playthrough)
-- **Implemented.** Curious Emporium stocks one provisional weapon and armor pair at every ten levels from 20 to 100 and two larger healing potions. The Conclave offers free, independent attribute resets. Player-facing copy uses Attribute Points. [Equipment and potions](../gameplay/economy.md) · [Attribute resets](../gameplay/character.md#reset-attributes)
+- **Implemented.** Curious Emporium stocks one provisional weapon and armor pair at every ten levels from 20 to 100 and two larger healing potions. The Conclave offered free attribute resets in the original alpha rules. V2 replaces allocation and reset with natural growth. [Equipment and potions](../gameplay/economy.md) · [Natural growth](../gameplay/character.md#natural-growth-and-combat-stats)
 - **Remaining verification.** Record Gates 1–3 for the exact candidate. Use the extended playtest procedure for the next selected candidate. Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels.
 
 ## Completed foundations

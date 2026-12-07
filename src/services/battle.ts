@@ -153,7 +153,8 @@ function generateDamage(
 }
 
 function createBattleState(combatant: Combatant) {
-  const speed = Math.max(1, combatant.speed);
+  const rawSpeed = Math.max(1, combatant.speed);
+  const speed = rawSpeed > 5 ? Math.sqrt(5 * rawSpeed) : rawSpeed;
   return { ...combatant, speed, attackInterval: 100 / speed, nextAttack: 0 };
 }
 

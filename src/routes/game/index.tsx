@@ -11,7 +11,6 @@ import trainingRouter from "./training";
 import inventoryRouter from "./inventory";
 import usersRouter from "./users";
 import fishingRouter from "./fishing";
-import progressionRouter from "./progression";
 import ruinsRouter from "./ruins";
 import { renderQuarters } from "./quarters";
 import conclaveRouter from "./conclave";
@@ -22,14 +21,11 @@ const router = Router();
 router.use(requireAuth);
 router.use("/ruins", ruinsRouter);
 
-// An expedition permits only potion use and point allocation outside its router.
+// An expedition permits only potion use outside its router.
 router.use((req, res, next) => {
   if (
     getAuthenticatedPlayer(res).ruinsTile !== null &&
-    !(
-      req.method === "POST" &&
-      /^\/(inventory\/use|progression)\/?$/i.test(req.path)
-    )
+    !(req.method === "POST" && /^\/inventory\/use\/?$/i.test(req.path))
   ) {
     return res.redirect(
       303,
@@ -68,7 +64,6 @@ router.use("/admin", adminRouter);
 router.use("/inventory", inventoryRouter);
 router.use("/users", usersRouter);
 router.use("/fishing", fishingRouter);
-router.use("/progression", progressionRouter);
 router.use("/conclave", conclaveRouter);
 
 export default router;

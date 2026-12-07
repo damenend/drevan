@@ -3,12 +3,8 @@ import { db } from "../../db";
 import { users } from "../../db/schema";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { getRuinsMap } from "../../presentation/ruins-map";
-import {
-  getPrimaryAttributes,
-  getSpentPoints,
-} from "../../services/character-stats";
 import { Router } from "express";
-import { getProgression, getStatAllocations } from "../../services/progression";
+import { getProgression } from "../../services/progression";
 import {
   describeRuinsDiscovery,
   getRuinsDiscovery,
@@ -99,9 +95,7 @@ router.get("/", (req, res) => {
           restoreMapFocus: req.query.focus === "map",
           supplies: getRuinsSupplies(player.id),
           recalledToday: player.recallDate === getGameDate(),
-          progression: getProgression(player.exp, getSpentPoints(player)),
-          statAllocations: getStatAllocations(player.characterClass),
-          fortitude: getPrimaryAttributes(player).fortitude,
+          progression: getProgression(player.exp),
           battle,
           clearBonus: player.ruinsStats?.clearBonus,
         };

@@ -1,3 +1,5 @@
+// Historical alpha comparison. Use checkout 4009da5 for the pre-V2 simulator
+// with linear Speed and the original allocation and catalog assumptions.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,10 +13,6 @@ import {
   simulateBattle,
   type Combatant,
 } from "../src/services/battle";
-import {
-  classPrimaryStats,
-  getMaximumHp,
-} from "../src/services/character-stats";
 import { classPassives } from "../src/services/class-passives";
 import { getProgression } from "../src/services/progression";
 import { getRuinsEncounter } from "../src/services/ruins-map";
@@ -30,6 +28,12 @@ const pointNames = {
   speed: "speedPoints",
 } as const;
 type Attribute = keyof typeof pointNames;
+const classPrimaryStats = {
+  unaligned: null,
+  melee: "strength",
+  ranged: "agility",
+  caster: "intellect",
+} as const;
 type Item = typeof items.$inferSelect;
 
 function summarize(player: Combatant, enemy: Combatant, reward: number) {
@@ -72,8 +76,6 @@ async function run(sqlite: Database.Database, file: string) {
     },
   });
   process.env.DATABASE_URL = file;
-  const { applyEquipmentBonuses } =
-    await import("../src/services/equipment.js");
   const { REVIVAL_FEE } = await import("../src/services/sanctum.js");
 
   const starter = db
@@ -109,14 +111,25 @@ async function run(sqlite: Database.Database, file: string) {
   ) {
     const player = { ...starter, characterClass };
     for (const point of points) player[pointNames[point]]++;
+    const strength = player.strength + player.strengthPoints;
+    const agility = player.agility + player.agilityPoints;
+    const intellect = player.intellect + player.intellectPoints;
+    const primary = classPrimaryStats[characterClass];
+    const classBonus = primary
+      ? 2 * { strength, agility, intellect }[primary]
+      : 0;
     return {
       name: player.name,
-      hp: getMaximumHp(player.fortitude + player.fortitudePoints),
+      hp: 10 + 3 * (player.fortitude + player.fortitudePoints),
       passive: classPassives[characterClass],
-      ...applyEquipmentBonuses(
-        player,
-        [weapon, armor].filter((item) => item !== undefined),
-      ),
+      attackPower:
+        strength +
+        agility +
+        intellect +
+        classBonus +
+        (weapon?.effectValue ?? 0),
+      defense: player.defense + (armor?.effectValue ?? 0),
+      speed: player.speed + player.speedPoints,
     };
   }
 

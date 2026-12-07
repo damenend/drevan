@@ -82,7 +82,7 @@ The design rarity column records provisional design labels. The current schema a
 | Superior Potion |                 180 |              90 |
 | Supreme Potion  |                 300 |             150 |
 
-With starting Fortitude 5, maximum HP is 25. At level 100 the 99 earned points give an ordinary range of 25 to 322 maximum HP, depending on Fortitude investment. The two larger potions cover deeper injuries at the existing rate of one gold per two points of healing capacity. All ordinary potions are usable at any level.
+Maximum HP starts at 25 and grows by 3 per level, reaching 322 at level 100. The two larger potions cover deeper injuries at the existing rate of one gold per two points of healing capacity. All ordinary potions are usable at any level.
 
 Healing potions require positive HP and restore at most the missing amount, including while exploring The Ruins. Healing and consumption save together. At full HP the potion stays in inventory.
 

@@ -261,10 +261,6 @@ input[type=submit]:hover:not(:disabled) {
   width: 100%;
 }
 
-.stat-allocation {
-  margin-block-start: 0.75rem;
-}
-
 .form-note {
   margin: 0.25rem 0 0;
   font-size: 0.875rem;
@@ -864,11 +860,6 @@ img {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (width >= 60rem) {
-  .character-stats--attributes {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 .equipment-slot {
   display: grid;
   align-content: start;
@@ -1065,15 +1056,6 @@ img {
 
 .quarters-details {
   min-width: 0;
-}
-
-.quarters-attributes-heading {
-  gap: 0.5rem 1rem;
-  margin-bottom: 0.75rem;
-}
-.quarters-attributes-heading h3,
-.quarters-attributes-heading .support-text {
-  margin: 0;
 }
 
 .quarters-inventory button {
@@ -1371,13 +1353,6 @@ img {
 }
 .conclave-class-option__description {
   overflow-wrap: anywhere;
-}
-.conclave-class-option__attribute {
-  color: #999999;
-  font-size: 0.875rem;
-}
-.conclave-class-option__attribute strong {
-  color: #e5e5e5;
 }
 
 .visually-hidden {

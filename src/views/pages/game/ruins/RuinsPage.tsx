@@ -1,9 +1,6 @@
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
-import type {
-  getProgression,
-  getStatAllocations,
-} from "../../../../services/progression";
+import type { getProgression } from "../../../../services/progression";
 import type { getRuinsSupplies, RuinsBattle } from "../../../../services/ruins";
 import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins-summary";
 import { formatNumber } from "../../../../utils/format-number";
@@ -11,7 +8,6 @@ import { BattleLog } from "../../../components/BattleLog";
 import { HealthMeter } from "../../../components/HealthMeter";
 import { ItemFigure } from "../../../components/ItemFigure";
 import { LocationImage } from "../../../components/LocationImage";
-import { StatAllocation } from "../../../components/StatAllocation";
 import { RuinsClearBonus } from "./RuinsClearBonus";
 import { RuinsMap } from "./RuinsMap";
 
@@ -24,8 +20,6 @@ type Expedition = {
   supplies: ReturnType<typeof getRuinsSupplies>;
   recalledToday: boolean;
   progression: ReturnType<typeof getProgression>;
-  statAllocations: ReturnType<typeof getStatAllocations>;
-  fortitude: number;
   battle?: RuinsBattle;
   clearBonus?: ClearBonus;
 };
@@ -42,8 +36,7 @@ function RuinsControls({
   player: Explorer;
   expedition: Expedition;
 }) {
-  const { progression, statAllocations, supplies, recalledToday, fortitude } =
-    expedition;
+  const { progression, supplies, recalledToday } = expedition;
   const { potions, hasBeacon } = supplies;
   const recallAvailable = hasBeacon && !recalledToday;
   const recallNotice = recallAvailable
@@ -66,8 +59,6 @@ function RuinsControls({
         <dl className="data-list">
           <dt>Level</dt>
           <dd>{formatNumber(progression.level)}</dd>
-          <dt>Fortitude</dt>
-          <dd>{formatNumber(fortitude)}</dd>
           <dt>Lifetime XP</dt>
           <dd>{formatNumber(player.exp)}</dd>
           {progression.nextLevelXp !== null && (
@@ -79,15 +70,9 @@ function RuinsControls({
               </dd>
             </>
           )}
-          <dt>Unspent Attribute Points</dt>
-          <dd>{formatNumber(progression.unspentPoints)}</dd>
           <dt>Gold</dt>
           <dd className="currency">{formatNumber(player.gold)}</dd>
         </dl>
-        <StatAllocation
-          points={progression.unspentPoints}
-          options={statAllocations}
-        />
       </section>
 
       <section aria-labelledby="ruins-items">

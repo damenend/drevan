@@ -43,16 +43,6 @@
   min-width: 0;
 }
 
-.quarters-attributes-heading {
-  gap: vars.$space-2 vars.$space-4;
-  margin-bottom: vars.$space-3;
-
-  h3,
-  .support-text {
-    margin: 0;
-  }
-}
-
 .quarters-inventory {
   button {
     min-width: 5rem;

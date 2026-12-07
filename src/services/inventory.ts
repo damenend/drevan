@@ -1,11 +1,12 @@
 import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../db";
-import { effectiveMaxHp, inventory, items, users } from "../db/schema";
+import { inventory, items, users } from "../db/schema";
 import {
   equipmentSlots,
   getEquipmentColumn,
   type EquipmentOwner,
 } from "./equipment";
+import { getNaturalStats } from "./character-stats";
 import { applyItemEffect } from "./items";
 import { addSummaryItem, emptyRuinsStats } from "./ruins-summary";
 import { getProgression } from "./progression";
@@ -95,7 +96,7 @@ export function useInventoryItem(userId: number, itemId: number) {
       const player = tx
         .select({
           hp: users.hp,
-          maxHp: effectiveMaxHp,
+          exp: users.exp,
           ruinsTile: users.ruinsTile,
           ruinsStats: users.ruinsStats,
         })
@@ -121,7 +122,12 @@ export function useInventoryItem(userId: number, itemId: number) {
             : player.ruinsTile === null;
       if (!canUseItem) return null;
 
-      const result = applyItemEffect(player, item.effect, item.effectValue);
+      const { maxHp } = getNaturalStats(player.exp);
+      const result = applyItemEffect(
+        { hp: player.hp, maxHp },
+        item.effect,
+        item.effectValue,
+      );
       if (!result) return null;
 
       const stack = inventoryStack(userId, itemId);

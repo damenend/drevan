@@ -4,7 +4,7 @@ import { inventory, items, users } from "../db/schema";
 import { getGameDate } from "../utils/game-date";
 import { resolvePlayerBattle, type PlayerBattleReport } from "./player-battle";
 import { generateRuinsDiscoveries } from "./ruins-discoveries";
-import { getMaximumHp, getPrimaryAttributes } from "./character-stats";
+import { clampCurrentHp, getNaturalStats } from "./character-stats";
 import {
   canMoveInRuins,
   generateRuinsEnemies,
@@ -44,7 +44,28 @@ type ActionResult = {
   revision?: number;
 };
 
-type ExpeditionPlayer = typeof users.$inferSelect;
+const expeditionPlayerFields = {
+  id: users.id,
+  name: users.name,
+  characterClass: users.characterClass,
+  hp: users.hp,
+  exp: users.exp,
+  gold: users.gold,
+  equippedWeaponId: users.equippedWeaponId,
+  equippedArmorId: users.equippedArmorId,
+  recallDate: users.recallDate,
+  ruinsDiscoveries: users.ruinsDiscoveries,
+  ruinsGoldClaimDate: users.ruinsGoldClaimDate,
+  ruinsEnemies: users.ruinsEnemies,
+  ruinsExploredTiles: users.ruinsExploredTiles,
+  ruinsRevision: users.ruinsRevision,
+  ruinsStats: users.ruinsStats,
+  ruinsTile: users.ruinsTile,
+};
+type ExpeditionPlayer = Pick<
+  typeof users.$inferSelect,
+  keyof typeof expeditionPlayerFields
+>;
 type ExpeditionDatabase = Pick<typeof db, "select" | "insert">;
 
 // Actions with changes advance the revision, including an exit with no extra fields.
@@ -209,7 +230,7 @@ function resolveEncounter(
           stats.levelsGained + levelsGained(player.exp, battle.xpEarned),
         enemiesEncountered: stats.enemiesEncountered + 1,
         enemiesDefeated: stats.enemiesDefeated + Number(won),
-        hpLost: stats.hpLost + Math.max(0, player.hp - battle.playerHp),
+        hpLost: stats.hpLost + (battle.startingPlayerHp - battle.playerHp),
       },
       ruinsEnemies: won
         ? player.ruinsEnemies?.filter(({ tile }) => tile !== enemyInstance.tile)
@@ -299,7 +320,11 @@ export function actInRuins(
   return db.transaction(
     (tx) => {
       const playerFilter = eq(users.id, userId);
-      const player = tx.select().from(users).where(playerFilter).get();
+      const player = tx
+        .select(expeditionPlayerFields)
+        .from(users)
+        .where(playerFilter)
+        .get();
       if (!player || player.ruinsRevision !== revision) {
         return {
           message:
@@ -356,6 +381,9 @@ export function actInRuins(
             : stats.itemsAcquired,
         };
       }
+      const { maxHp } = getNaturalStats(changes.exp ?? expeditionPlayer.exp);
+      const finalHp = clampCurrentHp(changes.hp ?? expeditionPlayer.hp, maxHp);
+      changes.hp = finalHp;
       if (result.left) {
         const outcome: RuinsExpeditionOutcome =
           action.kind === "recall"
@@ -365,18 +393,13 @@ export function actInRuins(
               : result.battle?.outcome === "loss"
                 ? "defeat"
                 : "exit";
-        const finalHp = changes.hp ?? expeditionPlayer.hp;
-        const attributes = getPrimaryAttributes({
-          ...expeditionPlayer,
-          ...changes,
-        });
         changes.ruinsSummary = {
           ...stats,
           outcome,
           tilesExplored,
           totalTiles: RUINS_EXPLORABLE_TILES,
           remainingHp: finalHp,
-          maximumHp: getMaximumHp(attributes.fortitude),
+          maximumHp: maxHp,
           terminalBattle: result.battle,
         };
         changes.ruinsTile = null;

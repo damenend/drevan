@@ -1,11 +1,7 @@
 import { and, eq, gt, or } from "drizzle-orm";
 import { db } from "../db";
 import { inventory, items, users } from "../db/schema";
-import {
-  getBaseAttackPower,
-  getPrimaryAttributes,
-  MAX_ATTACK_POWER,
-} from "./character-stats";
+import { getNaturalStats, MAX_ATTACK_POWER } from "./character-stats";
 
 export const equipmentSlots = {
   weapon: "equippedWeaponId",
@@ -19,22 +15,7 @@ export type EquipmentOwner = Pick<
 >;
 
 type EquippedPlayer = EquipmentOwner &
-  Pick<
-    typeof users.$inferSelect,
-    | "id"
-    | "strength"
-    | "strengthPoints"
-    | "agility"
-    | "agilityPoints"
-    | "intellect"
-    | "intellectPoints"
-    | "fortitude"
-    | "fortitudePoints"
-    | "speed"
-    | "speedPoints"
-    | "characterClass"
-    | "defense"
-  >;
+  Pick<typeof users.$inferSelect, "id" | "exp">;
 
 function isEquipmentSlot(type: string): type is EquipmentSlot {
   return Object.hasOwn(equipmentSlots, type);
@@ -43,6 +24,21 @@ function isEquipmentSlot(type: string): type is EquipmentSlot {
 /** Maps a catalog item type to its player equipment column. */
 export function getEquipmentColumn(type: string) {
   return isEquipmentSlot(type) ? equipmentSlots[type] : null;
+}
+
+/** Clears a slot when its catalog item requires a higher level. */
+export function getEquipmentLevelChanges(
+  owner: EquipmentOwner,
+  level: number,
+  requirements: ReadonlyMap<number, number | null>,
+) {
+  const changes: Partial<EquipmentOwner> = {};
+  for (const column of Object.values(equipmentSlots)) {
+    const id = owner[column];
+    const requiredLevel = id === null ? null : requirements.get(id);
+    if (requiredLevel != null && level < requiredLevel) changes[column] = null;
+  }
+  return changes;
 }
 
 /** Identifies the equipped copy and counts the remaining copies in an owned stack. */
@@ -68,7 +64,7 @@ export function getEffectiveStats(
   const { equippedWeaponId, equippedArmorId } = player;
 
   if (equippedWeaponId === null && equippedArmorId === null) {
-    return applyEquipmentBonuses(player, []);
+    return applyEquipmentBonuses(player.exp, []);
   }
 
   const equipment = database
@@ -91,39 +87,31 @@ export function getEffectiveStats(
     )
     .all();
 
-  return applyEquipmentBonuses(player, equipment);
+  return applyEquipmentBonuses(player.exp, equipment);
 }
 
 /**
  * Adds bonuses from confirmed equipment to Attack Power and Defense.
- * Speed comes directly from the player record.
+ * Invalid catalog data stops the action before it can save a result.
  */
 export function applyEquipmentBonuses(
-  player: Omit<EquippedPlayer, "id" | "equippedWeaponId" | "equippedArmorId">,
+  exp: number,
   equipment: Pick<typeof items.$inferSelect, "effect" | "effectValue">[],
 ) {
-  const attributes = getPrimaryAttributes(player);
-  const stats = {
-    attackPower: getBaseAttackPower({
-      ...attributes,
-      characterClass: player.characterClass,
-    }),
-    speed: attributes.speed,
-    defense: player.defense,
-  };
-
+  const stats = getNaturalStats(exp);
   for (const { effect, effectValue } of equipment) {
+    if (effect !== "attack_power" && effect !== "defense") continue;
     if (
-      effectValue !== null &&
-      (effect === "attack_power" || effect === "defense")
+      effectValue === null ||
+      !Number.isSafeInteger(effectValue) ||
+      effectValue < 0
     ) {
-      const stat = effect === "attack_power" ? "attackPower" : effect;
-      stats[stat] += effectValue;
+      throw new RangeError("Invalid equipped item modifier");
     }
+    const stat = effect === "attack_power" ? "attackPower" : effect;
+    const limit =
+      stat === "attackPower" ? MAX_ATTACK_POWER : Number.MAX_SAFE_INTEGER;
+    stats[stat] += Math.min(effectValue, limit - stats[stat]);
   }
-
-  return {
-    ...stats,
-    attackPower: Math.min(MAX_ATTACK_POWER, stats.attackPower),
-  };
+  return stats;
 }

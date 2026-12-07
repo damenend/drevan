@@ -9,12 +9,7 @@ type NavigationContext = {
 };
 
 export type PageScript =
-  | "/js/ruins-map.js"
-  | "/js/store.js"
-  | "/js/signup.js"
-  | "/js/driftwater.js"
-  | "/js/conclave.js"
-  | "/js/quarters.js";
+  "/js/ruins-map.js" | "/js/store.js" | "/js/signup.js" | "/js/driftwater.js";
 
 function Navigation({
   player,

@@ -154,13 +154,7 @@ export function DominionPage({
             focusSummary
           />
           {battle.gainedLevel !== null && (
-            <p>
-              You reached level {formatNumber(battle.gainedLevel)}.{" "}
-              <a href="/game#character-heading">
-                Allocate Attribute Points in The Quarters
-              </a>
-              .
-            </p>
+            <p>You reached level {formatNumber(battle.gainedLevel)}.</p>
           )}
         </section>
       )}
