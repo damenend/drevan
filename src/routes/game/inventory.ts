@@ -1,6 +1,9 @@
 import { Router, type Request, type Response } from "express";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
-import { getInventoryCategory } from "../../presentation/items";
+import {
+  itemCollectionSearch,
+  readItemCollectionQuery,
+} from "../../presentation/item-collections";
 import {
   equipInventoryItem,
   unequipInventoryItem,
@@ -25,18 +28,26 @@ const unequipMessages = {
   unequipped: "Item unequipped.",
 };
 
-/** Returns to the expedition or the current Quarters inventory category. */
-function redirectToInventory(req: Request, res: Response, message?: string) {
+/** Keeps the inventory collection and returns to the section that initiated the action. */
+function redirectToInventory(
+  req: Request,
+  res: Response,
+  message?: string,
+  section: "inventory" | "equipment" = "inventory",
+) {
   const inRuins = getAuthenticatedPlayer(res).ruinsTile !== null;
-  const path = inRuins ? "/game/ruins" : "/game";
-  const category = getInventoryCategory(req.query.category);
-  const query = [
-    message && `message=${encodeURIComponent(message)}`,
-    !inRuins && category !== "all" && `category=${category}`,
-  ]
-    .filter(Boolean)
-    .join("&");
-  return res.redirect(query ? `${path}?${query}` : path);
+  if (inRuins) {
+    const search = message ? `?message=${encodeURIComponent(message)}` : "";
+    return res.redirect(`/game/ruins${search}`);
+  }
+
+  const query = readItemCollectionQuery(req.query);
+  const search = itemCollectionSearch(
+    query,
+    message ? { message, from: section } : undefined,
+  );
+  const target = message ? "inventory-result" : "inventory-heading";
+  return res.redirect(`/game${search.replaceAll("+", "%20")}#${target}`);
 }
 
 router.post("/use", (req, res) => {
@@ -61,10 +72,11 @@ router.post("/equip", (req, res) => {
 
 router.post("/unequip", (req, res) => {
   const itemId = parseFormInteger(req.body?.itemId);
-  if (!itemId) return redirectToInventory(req, res, "Invalid item.");
+  if (!itemId)
+    return redirectToInventory(req, res, "Invalid item.", "equipment");
 
   const result = unequipInventoryItem(getAuthenticatedPlayer(res).id, itemId);
-  return redirectToInventory(req, res, unequipMessages[result]);
+  return redirectToInventory(req, res, unequipMessages[result], "equipment");
 });
 
 export default router;

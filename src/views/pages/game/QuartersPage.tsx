@@ -2,9 +2,10 @@ import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
 import {
-  inventoryCategories,
-  type ItemCategory,
-} from "../../../presentation/items";
+  itemCollectionSearch,
+  type ItemCollection,
+} from "../../../presentation/item-collections";
+import { inventoryCategories } from "../../../presentation/items";
 import type { getNaturalStats } from "../../../services/character-stats";
 import {
   getEquipmentRequirements,
@@ -18,7 +19,10 @@ import {
 import { formatNumber } from "../../../utils/format-number";
 import { formatPlayerName } from "../../../utils/format-player-name";
 import { HealthMeter } from "../../components/HealthMeter";
-import { ItemCategoryNav } from "../../components/ItemCategoryNav";
+import {
+  ItemCollectionControls,
+  ItemCollectionEmpty,
+} from "../../components/ItemCollectionControls";
 import { ItemFigure } from "../../components/ItemFigure";
 import { ItemList, ItemListEntry } from "../../components/ItemList";
 import { LocationImage } from "../../components/LocationImage";
@@ -27,9 +31,9 @@ import { PlayerAvatar } from "../../components/PlayerAvatar";
 type CatalogItem = ReturnType<typeof getPlayerInventory>[number];
 type InventoryItem = CatalogItem & {
   available: number;
+  equippedSlot: string | null;
   action: "Use" | "Equip" | null;
 };
-type ActionQuery = "" | `?category=${ItemCategory}`;
 
 function InventoryAction({
   item,
@@ -38,7 +42,7 @@ function InventoryAction({
 }: {
   item: CatalogItem;
   action: NonNullable<InventoryItem["action"]>;
-  actionQuery: ActionQuery;
+  actionQuery: string;
 }) {
   return (
     <form
@@ -85,20 +89,19 @@ export function QuartersPage({
   equipment,
   inventory,
   inventoryEmpty,
-  category,
   effectiveStats,
   baseStats,
   progression,
   message,
+  messageSection,
 }: {
   user: Pick<
     AuthenticatedPlayer,
     "name" | "avatarModel" | "characterClass" | "hp" | "maxHp" | "gold" | "exp"
   >;
   equipment: { slot: string; item?: CatalogItem }[];
-  inventory: InventoryItem[];
+  inventory: ItemCollection<InventoryItem>;
   inventoryEmpty: boolean;
-  category: ItemCategory;
   effectiveStats: ReturnType<typeof getEffectiveStats>;
   baseStats: Pick<
     ReturnType<typeof getNaturalStats>,
@@ -106,13 +109,24 @@ export function QuartersPage({
   >;
   progression: ReturnType<typeof getProgression>;
   message?: string;
+  messageSection?: "inventory" | "equipment";
 }) {
   const statsBlockClass = "character-stats";
   const maxHpBonus = user.maxHp - baseStats.maxHp;
   const hpBreakdownId =
     maxHpBonus !== 0 ? "quarters-max-hp-breakdown" : undefined;
-  const actionQuery: ActionQuery =
-    category === "all" ? "" : `?category=${category}`;
+  const actionQuery = itemCollectionSearch(inventory.query);
+  const inventoryHref = (query: typeof inventory.query) =>
+    `/game${itemCollectionSearch(query)}#inventory-heading`;
+  const feedback = message && (
+    <p
+      id={messageSection ? "inventory-result" : undefined}
+      tabIndex={-1}
+      data-result-focus=""
+    >
+      {message}
+    </p>
+  );
   return (
     <section className="quarters">
       <h1>The Quarters</h1>
@@ -137,11 +151,7 @@ export function QuartersPage({
         </div>
       </div>
 
-      {message && (
-        <p tabIndex={-1} data-result-focus="">
-          {message}
-        </p>
-      )}
+      {!messageSection && feedback}
 
       <section aria-labelledby="character-heading">
         <h2 id="character-heading" tabIndex={-1}>
@@ -255,6 +265,7 @@ export function QuartersPage({
 
       <section id="equipped" tabIndex={-1} aria-labelledby="equipped-heading">
         <h2 id="equipped-heading">Equipment</h2>
+        {messageSection === "equipment" && feedback}
         <div className="quarters-equipment">
           {equipment.map(({ slot, item }) => (
             <section
@@ -267,7 +278,15 @@ export function QuartersPage({
               </h3>
               {item ? (
                 <>
-                  <ItemFigure item={item} compact />
+                  <ItemFigure
+                    item={item}
+                    compact
+                    requirements={getEquipmentRequirements(
+                      item,
+                      progression.level,
+                      user.characterClass,
+                    )}
+                  />
                   <form
                     action={`/game/inventory/unequip${actionQuery}`}
                     method="POST"
@@ -296,49 +315,55 @@ export function QuartersPage({
         <h2 id="inventory-heading" tabIndex={-1}>
           Inventory
         </h2>
-        <ItemCategoryNav
-          label="Inventory categories"
-          path="/game"
-          headingId="inventory-heading"
+        {messageSection === "inventory" && feedback}
+        <ItemCollectionControls
+          collection={inventory}
+          label="Inventory"
           categories={inventoryCategories}
-          category={category}
+          href={inventoryHref}
+          eligibilityFilter
         />
-        {inventoryEmpty ? (
-          <p>Your inventory is empty.</p>
-        ) : inventory.length === 0 ? (
-          <p>No items in this category.</p>
-        ) : (
+        <ItemCollectionEmpty
+          collection={inventory}
+          href={inventoryHref}
+          emptyMessage={
+            inventoryEmpty
+              ? "Your inventory is empty."
+              : "All your items are equipped."
+          }
+        />
+        {inventory.total > 0 && (
           <ItemList headingId="inventory-heading">
-            {inventory.map((item) => {
-              const requirements = getEquipmentRequirements(
-                item,
-                progression.level,
-                user.characterClass,
-              );
-              return (
-                <ItemListEntry
-                  key={item.id}
-                  item={item}
-                  requirements={requirements}
-                >
+            {inventory.rows.map((item) => (
+              <ItemListEntry
+                key={item.id}
+                item={item}
+                requirements={item.requirements}
+              >
+                {item.equippedSlot ? (
+                  <span>
+                    Owned: {formatNumber(item.quantity)} · Spare:{" "}
+                    {formatNumber(item.available)} · One copy equipped
+                  </span>
+                ) : (
                   <span>Quantity: {formatNumber(item.available)}</span>
-                  {item.type === "material" &&
-                    item.sellPrice !== null &&
-                    item.sellPrice > 0 && (
-                      <span className="text-muted">
-                        Sells for {formatNumber(item.sellPrice)} gold each
-                      </span>
-                    )}
-                  {item.action && requirements.every(({ met }) => met) && (
-                    <InventoryAction
-                      item={item}
-                      action={item.action}
-                      actionQuery={actionQuery}
-                    />
+                )}
+                {item.type === "material" &&
+                  item.sellPrice !== null &&
+                  item.sellPrice > 0 && (
+                    <span className="text-muted">
+                      Sells for {formatNumber(item.sellPrice)} gold each
+                    </span>
                   )}
-                </ItemListEntry>
-              );
-            })}
+                {item.action && (
+                  <InventoryAction
+                    item={item}
+                    action={item.action}
+                    actionQuery={actionQuery}
+                  />
+                )}
+              </ItemListEntry>
+            ))}
           </ItemList>
         )}
       </section>

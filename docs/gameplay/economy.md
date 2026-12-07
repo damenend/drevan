@@ -4,11 +4,11 @@ Prepare in The Quarters, trade at Curious Emporium, and restore missing HP at Sa
 
 ## Items and equipment
 
-Inventory keeps one stack per player and item. Equipping reserves one owned copy in the matching weapon, armor, or accessory slot. The Quarters shows that copy under Equipment and counts spares in Inventory. Each equipped piece contributes its catalog modifier once. Sword +1 grants +1 Attack Power and Armor +1 grants +3 Defense.
+Inventory keeps one stack per player and item. Equipping reserves one owned copy in the matching weapon, armor, or accessory slot. The Quarters shows the equipped copy under Equipment. Stacks with spares also appear in Inventory with the owned and spare counts and the equipped status. Each equipped piece contributes its catalog modifier once. Sword +1 grants +1 Attack Power and Armor +1 grants +3 Defense.
 
 Equipment can require both level and class. Item entries show whether the character meets each requirement. Level and class govern equipping. Players of any level or class can buy gear the Emporium stocks, keep gear they loot, and sell gear that qualifies for buyback. A class change or catalog refresh that makes equipped gear ineligible clears its slot and leaves the copy in inventory. A higher maximum HP preserves current HP, and a lower maximum caps it. For example, replacing a +8 maximum HP accessory with a +5 accessory on a level-3 character at 39 HP leaves them at 36 HP.
 
-The Quarters filters available items by Equipment, Weapons, Armor, Accessories, Consumables, Fish, Materials, or Other. Missing or unknown `category` values show all. Use, Equip, and Unequip retain the selected category on redirect.
+In The Quarters, use category links to find an item. **Only show equipment I can use** filters gear by the character’s current level and class and keeps other items visible. Inventory lists up to 15 stacks per page. Use, Equip, and Unequip keep the current filters and page when possible. When the last stack on a page disappears, Inventory shows the nearest remaining page.
 
 ### Accessories
 
@@ -54,13 +54,13 @@ Each ten-level step from the level-10 +6 pair adds 3 Attack Power to the weapon,
 
 ## Buy and sell
 
-Use the purchase category links to browse all items, equipment, weapons, armor, or consumables. Purchase lists show items without a level requirement first, then items in ascending required-level order. Lower prices come first within each group. Changing categories opens a fresh purchase form. Checkout returns to the selected category. Use **All items** to buy from several categories in one checkout.
+Curious Emporium opens on **Buy items**. Choose **Sell items** to see what the merchant buys from your inventory. Both views show up to 15 entries per page and return to the active collection after checkout. Purchase stock is ordered by required level and then price, with items that have no required level listed first. Sale stock is ordered by name. Use **Only show equipment I can use** on Buy to find gear the character can equip now. Affordability is checked at purchase.
 
 The Emporium uses server-side catalog prices. A null purchase price keeps the item off the purchase list. A blank quantity counts as zero. Purchases read current prices, balance, and owned counts, then deduct gold and add inventory in one transaction. Reject totals or stacks outside JavaScript's safe integer range and show the result after redirect.
 
-With JavaScript enabled, the Purchase button shows the cost and the manual sale form shows the payout. Each form requires valid quantities and at least one positive quantity to enable its button. The purchase cost must fit the available balance, and a sale must keep the resulting balance within the gold limit. Both forms can be submitted without JavaScript. The server checks current prices, quantities, and gold at checkout.
+With JavaScript enabled, the transaction bar shows selected units and the expected total. **Review items** shows selections from every page and category and lets you remove individual entries. Buying and selling keep independent selections across navigation and refresh in the same tab and sign-in session. A completed transaction clears its own selection. Without JavaScript, submit the quantities on the current page. The server checks current prices, quantities, and gold at checkout.
 
-Buyback has its own catalog sell price. The Emporium accepts owned weapons, armor, fish, and materials with positive sell prices. An equipped copy stays reserved. Selling checks current quantities, equipped slots, and available gold balance capacity before reducing stacks and crediting the payout together.
+Buyback has its own catalog sell price. The Emporium accepts owned weapons, armor, accessories, fish, and materials with positive sell prices. An equipped copy stays reserved. Selling checks current quantities, equipped slots, and available gold balance capacity before reducing stacks and crediting the payout together.
 
 Use **Sell all for {amount} gold** to sell every eligible spare copy in one action, regardless of the quantities entered for a manual sale. The total shown on the button uses the available quantities and buyback prices on the page. The Emporium checks the current inventory and prices again at submission and credits one payout. The button is disabled when the payout would exceed the gold limit. If the balance changes before submission and the payout no longer fits, the entire sale is declined.
 

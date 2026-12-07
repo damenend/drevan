@@ -110,3 +110,63 @@
     }
   }
 }
+
+.emporium-heading {
+  scroll-margin-block-start: 3.5rem;
+}
+
+.cart-summary {
+  background: vars.$color-surface;
+  border-block: vars.$border-width solid vars.$color-surface-border;
+  overflow-wrap: anywhere;
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: vars.$space-2 vars.$space-4;
+    max-inline-size: vars.$container-max;
+    margin-inline: auto;
+    padding: vars.$space-2 vars.$space-4
+      max(vars.$space-2, env(safe-area-inset-bottom));
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: vars.$space-2;
+  }
+
+  &__message {
+    flex-basis: 100%;
+    margin: 0;
+  }
+}
+
+.cart-summary-fixed {
+  scroll-padding-block-end: calc(var(--cart-summary-height) + #{vars.$space-2});
+
+  body {
+    padding-block-end: var(--cart-summary-height);
+  }
+
+  .cart-summary {
+    position: fixed;
+    z-index: 1;
+    inset-inline: 0;
+    inset-block-end: 0;
+  }
+}
+
+.cart-review {
+  overflow-wrap: anywhere;
+
+  li {
+    margin-block-end: vars.$space-2;
+  }
+
+  li button {
+    margin-inline-start: vars.$space-2;
+  }
+}

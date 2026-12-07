@@ -33,7 +33,7 @@ export function getPlayerInventory(userId: number) {
     .from(inventory)
     .innerJoin(items, eq(inventory.itemId, items.id))
     .where(and(eq(inventory.userId, userId), gt(inventory.quantity, 0)))
-    .orderBy(asc(items.name))
+    .orderBy(asc(items.name), asc(items.id))
     .all();
 }
 

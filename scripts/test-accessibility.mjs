@@ -210,7 +210,9 @@ try {
   await scan("nexaris-desktop", "/game/nexaris");
   await scan("driftwater-desktop", "/game/fishing");
   await scan("emporium-catalog-desktop", "/game/store?category=equipment");
+  await page.goto(base + "/game/store?category=weapon&page=2");
   await page.getByLabel("Quantity of Sword +15", { exact: true }).waitFor();
+  await page.goto(base + "/game/store?category=armor&page=2");
   await page.getByLabel("Quantity of Armor +15", { exact: true }).waitFor();
   await page.setViewportSize({ width: 320, height: 768 });
 
@@ -234,12 +236,12 @@ try {
   );
   assert.equal(await potionEntry.locator(".item-rarity").count(), 0);
   assert.ok(await potionEntry.locator(".item-description").innerText());
-  assert.equal(
-    await page
-      .getByRole("button", { name: "Purchase for 0 gold" })
-      .isDisabled(),
-    true,
-  );
+  const purchase = page.getByRole("button", { name: "Purchase", exact: true });
+  const checkoutBar = page.locator("[data-cart-summary]");
+  const reviewSelection = page.getByRole("button", {
+    name: "Review items",
+  });
+  assert.equal(await checkoutBar.isHidden(), true);
   const potionQuantity = potionEntry.getByRole("spinbutton", {
     name: "Quantity of Lesser Potion",
   });
@@ -250,21 +252,143 @@ try {
     exact: true,
   });
   await swordQuantity.fill("10");
-  assert.equal(
-    await page
-      .getByRole("button", { name: "Purchase for 205 gold" })
-      .isDisabled(),
-    true,
-  );
+  assert.equal(await purchase.isDisabled(), true);
+  assert.equal(await page.locator("#total-gold").innerText(), "205");
   await page
     .getByText("You do not have enough gold.", { exact: true })
     .waitFor();
   await swordQuantity.fill("1");
-  await page.getByRole("button", { name: "Purchase for 25 gold" }).focus();
+
+  // Simulate a browser restoring a field without an input event.
+  await swordQuantity.evaluate((field) => {
+    field.value = "10";
+  });
+  await purchase.click();
+  await checkoutBar.getByText("You do not have enough gold.").waitFor();
+  assert.equal(await page.locator("#total-gold").innerText(), "205");
+  await swordQuantity.fill("1");
+
+  // Server-rendered navigation, reload and browser history all recover the same draft.
+  await page
+    .getByRole("navigation", { name: "Purchase categories" })
+    .getByRole("link", { name: "Equipment", exact: true })
+    .click();
+  await page
+    .getByRole("navigation", { name: "Purchase pages" })
+    .getByRole("link", { name: "Next" })
+    .click();
+  await page.waitForLoadState();
+  assert.equal(
+    await page.getByLabel("Quantity of Sword +1", { exact: true }).count(),
+    0,
+  );
+  assert.equal(await page.locator("#total-gold").innerText(), "25");
+  await page
+    .getByRole("link", { name: "Only show equipment I can use" })
+    .click();
+  await page.waitForLoadState();
+  assert.equal(await swordQuantity.inputValue(), "1");
+  await page.goBack();
+  assert.match(page.url(), /page=2#buy-heading$/);
+  assert.equal(await page.locator("#total-gold").innerText(), "25");
+  await page.goForward();
+  await page.reload();
+  assert.equal(await swordQuantity.inputValue(), "1");
+  assert.equal(await page.locator("#total-gold").innerText(), "25");
+
+  await reviewSelection.focus();
   await page.keyboard.press("Enter");
-  await page.waitForURL("**/game/store?purchased=1");
+  assert.equal(await page.locator(":focus").innerText(), "Purchase selection");
+  const review = page.getByRole("region", { name: "Purchase selection" });
+  await review.getByText("Lesser Potion × 1 · 5 gold").waitFor();
+  await review.getByText("Sword +1 × 1 · 20 gold").waitFor();
+  await scan("purchase-review");
+  await review.getByRole("button", { name: "Back to transaction" }).click();
+  assert.equal(await page.locator(":focus").innerText(), "Review items");
+
+  applicationDatabase.exec(`
+    INSERT INTO inventory (user_id, item_id, quantity)
+    SELECT 1, id, 1 FROM items WHERE name = 'Murkfin';
+  `);
+  const emporiumNav = page.getByRole("navigation", {
+    name: "Emporium activities",
+  });
+  await emporiumNav.getByRole("link", { name: "Sell items" }).click();
+  await page.waitForLoadState();
+  assert.equal(await checkoutBar.isHidden(), true);
+  await page.getByLabel("Quantity of Murkfin to sell").fill("1");
+  await emporiumNav.getByRole("link", { name: "Buy items" }).click();
+  await page.waitForLoadState();
+  assert.equal(await potionQuantity.inputValue(), "1");
+  assert.equal(await page.locator("#total-gold").innerText(), "25");
+
+  // The player balance can change after the server renders the cart.
+  const beforePurchase = applicationDatabase
+    .prepare("SELECT gold FROM users WHERE id = 1")
+    .pluck()
+    .get();
+  applicationDatabase.exec("UPDATE users SET gold = 0 WHERE id = 1");
+  await purchase.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/game/store?err=gold");
+  await page.waitForLoadState();
+  await page
+    .locator("#purchase-result")
+    .getByText("You do not have enough gold.")
+    .waitFor();
+  assert.equal(await potionQuantity.inputValue(), "1");
+  assert.equal(await swordQuantity.inputValue(), "1");
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "purchase-result",
+  );
+  applicationDatabase
+    .prepare("UPDATE users SET gold = ? WHERE id = 1")
+    .run(beforePurchase);
+  await page.reload();
+  await page
+    .getByRole("navigation", { name: "Purchase categories" })
+    .getByRole("link", { name: "Weapons", exact: true })
+    .click();
+  await page.waitForLoadState();
+  assert.equal(await potionQuantity.count(), 0);
+  assert.equal(await page.locator("#total-gold").innerText(), "25");
+
+  await purchase.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/\/game\/store\?purchased=1&receipt=/);
   await scan("purchase-result");
   assert.equal(await page.locator(":focus").innerText(), "Purchase complete.");
+  assert.equal(await checkoutBar.isHidden(), true);
+  assert.equal(
+    applicationDatabase
+      .prepare("SELECT gold FROM users WHERE id = 1")
+      .pluck()
+      .get(),
+    beforePurchase - 25,
+  );
+  await emporiumNav.getByRole("link", { name: "Sell items" }).click();
+  await page.waitForLoadState();
+  assert.equal(
+    await page.getByLabel("Quantity of Murkfin to sell").inputValue(),
+    "1",
+  );
+  await reviewSelection.click();
+  await page.getByRole("button", { name: "Remove Murkfin" }).click();
+  assert.equal(await checkoutBar.isHidden(), true);
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "sell-" +
+      applicationDatabase
+        .prepare("SELECT id FROM items WHERE name='Murkfin'")
+        .pluck()
+        .get(),
+  );
+  applicationDatabase.exec(
+    "DELETE FROM inventory WHERE item_id IN (SELECT id FROM items WHERE name = 'Murkfin') AND user_id = 1",
+  );
+  await emporiumNav.getByRole("link", { name: "Buy items" }).click();
+  await page.waitForLoadState();
 
   const purchaseFilters = page.getByRole("navigation", {
     name: "Purchase categories",
@@ -279,7 +403,6 @@ try {
   assert.equal(await weaponsFilter.getAttribute("aria-current"), "page");
   assert.equal(await page.getByLabel("Quantity of Lesser Potion").count(), 0);
   await page.getByLabel("Quantity of Sword +1", { exact: true }).waitFor();
-  await page.getByLabel("Quantity of Sword +15", { exact: true }).waitFor();
   await scan("purchase-weapons");
 
   await page.goto(base + "/game");
@@ -289,7 +412,7 @@ try {
   await scan("equipped");
   await page.getByRole("button", { name: "Unequip Sword +1" }).click();
   await page.getByRole("button", { name: "Equip Sword +1" }).waitFor();
-  await page.goto(base + "/game/store");
+  await page.goto(base + "/game/store?view=sell");
   const sell = page.getByRole("button", { name: "Sell", exact: true });
   const saleEntry = page
     .getByRole("list", { name: "Sell items" })
@@ -299,22 +422,35 @@ try {
     })
     .filter({ has: page.getByRole("spinbutton") });
   await saleEntry.getByText("10 gold", { exact: true }).waitFor();
-  await saleEntry.getByText("Available: 1", { exact: true }).waitFor();
+  await saleEntry
+    .getByText("Owned: 1 · Available: 1", { exact: true })
+    .waitFor();
   const sellQuantity = saleEntry.getByRole("spinbutton", {
     name: "Quantity of Sword +1 to sell",
   });
   await sellQuantity.fill("2");
-  assert.equal(await sell.isDisabled(), true);
+  assert.equal(
+    await page.locator("#sell-form button[type=submit]").isDisabled(),
+    true,
+  );
   await sellQuantity.clear();
-  assert.equal(await sell.isDisabled(), true);
+  assert.equal(
+    await page.locator("#sell-form button[type=submit]").isDisabled(),
+    true,
+  );
   await sellQuantity.fill("1");
   assert.equal(await sell.isEnabled(), true);
   await sellQuantity.clear();
-  assert.equal(await sell.isDisabled(), true);
+  assert.equal(
+    await page.locator("#sell-form button[type=submit]").isDisabled(),
+    true,
+  );
   await sellQuantity.fill("1");
   await sell.focus();
   await page.keyboard.press("Enter");
-  await page.waitForURL("**/game/store?sold=1#sale-result");
+  await page.waitForURL(
+    /\/game\/store\?sold=1&view=sell(?:&[^#]*)?#sale-result$/,
+  );
   await scan("sale-result");
   assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
 
@@ -328,6 +464,10 @@ try {
   await page.getByRole("button", { name: "Use Lesser Potion" }).focus();
   await page.keyboard.press("Enter");
   await page.getByText(/restored.*HP/i).waitFor();
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "inventory-result",
+  );
   await page.goto(base + "/game/hospital");
   await page.getByRole("button", { name: "Heal", exact: true }).click();
   await page.waitForURL("**/game/hospital?healed=*");
@@ -764,11 +904,13 @@ try {
     0,
   );
   await scan("materials-inventory");
-  await scan("material-buyback", "/game/store");
+  await scan("material-buyback", "/game/store?view=sell");
   await page
     .getByRole("button", { name: /^Sell all for [\d,]+ gold$/ })
     .click();
-  await page.waitForURL("**/game/store?sold=1#sale-result");
+  await page.waitForURL(
+    /\/game\/store\?sold=1&view=sell(?:&[^#]*)?#sale-result$/,
+  );
   assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
 
   applicationDatabase.exec("UPDATE users SET exp = 209 WHERE id = 1");
@@ -1082,7 +1224,7 @@ try {
     INSERT INTO inventory (user_id, item_id, quantity)
     SELECT 1, id, 2 FROM items WHERE name = 'Unmarked Relic';
   `);
-  for (const width of [320, 1280]) {
+  for (const width of [320, 375, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await scan(`inventory-reflow-${width}`, "/game");
     const inventory = page.getByRole("list", { name: "Inventory" });
@@ -1110,7 +1252,7 @@ try {
         })
         .then(
           ({ lines, detailsBottom, detailsRight, contextTop, contextLeft }) =>
-            width === 320
+            width < 768
               ? lines > 1 && contextTop >= detailsBottom
               : contextLeft >= detailsRight,
         ),
@@ -1129,7 +1271,7 @@ try {
         .count(),
       0,
     );
-    await scan(`sale-reflow-${width}`, "/game/store?category=accessory#sell");
+    await scan(`sale-reflow-${width}`, "/game/store?view=sell#sell-heading");
   }
   const wardenSale = page.getByRole("spinbutton", {
     name: `Quantity of ${longName} to sell`,
@@ -1137,13 +1279,69 @@ try {
   const relicSale = page.getByRole("spinbutton", {
     name: "Quantity of Unmarked Relic to sell",
   });
+  const saleFilters = page.getByRole("navigation", { name: "Sale categories" });
+  await saleFilters
+    .getByRole("link", { name: "Accessories", exact: true })
+    .click();
+  await page.waitForLoadState();
   await wardenSale.fill("1");
+  await saleFilters
+    .getByRole("link", { name: "Materials", exact: true })
+    .click();
+  await page.waitForLoadState();
+  assert.equal(await wardenSale.count(), 0);
   await relicSale.fill("2");
   assert.equal(await page.locator("#sell-total").innerText(), "34");
+  for (const width of [320, 375, 390, 430, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await scan(`sale-summary-reflow-${width}`);
+    await relicSale.focus();
+    await page.waitForFunction(() => {
+      const focused = document.activeElement;
+      const summary = document.querySelector("[data-cart-summary]");
+      return (
+        focused.matches("input[data-item]") &&
+        focused.getBoundingClientRect().top >= 0 &&
+        focused.getBoundingClientRect().bottom <=
+          summary.getBoundingClientRect().top &&
+        getComputedStyle(summary).position === "fixed"
+      );
+    });
+    await page.keyboard.press("Shift+Tab");
+    await page.waitForFunction(() => {
+      const focused = document.activeElement;
+      const summary = document.querySelector("[data-cart-summary]");
+      return (
+        summary.contains(focused) ||
+        (focused.matches("input[data-item]") &&
+          focused.getBoundingClientRect().top >= 0 &&
+          focused.getBoundingClientRect().bottom <=
+            summary.getBoundingClientRect().top)
+      );
+    });
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await scan("sale-summary-large-text");
+  const balanceBeforeSale = applicationDatabase
+    .prepare("SELECT gold FROM users WHERE id = 1")
+    .pluck()
+    .get();
   await page.getByRole("button", { name: "Sell", exact: true }).focus();
   await page.keyboard.press("Enter");
-  await page.waitForURL("**/game/store?sold=1#sale-result");
+  await page.waitForURL(
+    /\/game\/store\?sold=1&view=sell(?:&[^#]*)?#sale-result$/,
+  );
   assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
+
+  assert.equal(
+    applicationDatabase
+      .prepare("SELECT gold FROM users WHERE id = 1")
+      .pluck()
+      .get(),
+    balanceBeforeSale + 34,
+    "checkout includes the selection from the other category",
+  );
 
   assert.deepEqual(violations, []);
   console.log(

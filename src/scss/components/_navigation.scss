@@ -24,7 +24,8 @@
     }
   }
 
-  &--auth {
+  &--auth,
+  &--activities {
     gap: vars.$space-2 vars.$space-5;
     margin-block-end: vars.$space-5;
     border-block-end: vars.$border-width solid vars.$color-surface-border;
@@ -43,7 +44,7 @@
   }
 }
 
-:is(.link-nav--auth, .link-nav--filters) a {
+:is(.link-nav--auth, .link-nav--activities, .link-nav--filters) a {
   min-block-size: 1.5rem;
   padding-block: vars.$space-1;
   border-block-end: vars.$accent-width solid transparent;

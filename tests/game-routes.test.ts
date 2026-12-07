@@ -860,11 +860,14 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   `);
 
   const store = await request("/game/store", { headers: { cookie } });
-  const [buySection, sellSection] = store.html.split('<section id="sell"');
-  assert.doesNotMatch(buySection, /Murkfin/);
+  const sellSection = (
+    await request("/game/store?view=sell", { headers: { cookie } })
+  ).html;
+  assert.doesNotMatch(store.html, /Murkfin|id="sell-form"/);
+  assert.doesNotMatch(sellSection, /id="purchase-form"/);
   assert.match(sellSection, /Murkfin/);
   assert.match(sellSection, /id="sell-2"[^>]*max="1"[^>]*data-price="50"/);
-  assert.equal((sellSection.match(/type="submit"/g) ?? []).length, 2);
+  assert.equal((sellSection.match(/type="submit"/g) ?? []).length, 3);
   assert.match(sellSection, /id="sell-total"/);
 
   const home = await request("/game", { headers: { cookie } });
@@ -878,7 +881,7 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
     .slice(1)
     .find((row) => row.includes("Sword +1"));
   assert.ok(swordRow);
-  assert.match(swordRow, /<span>Quantity: 1<\/span>/);
+  assert.match(swordRow, /Owned: 2 · Spare: 1 · One copy equipped/);
   assert.match(
     swordRow,
     /Level 1<span class="visually-hidden"> — requirement met/,
@@ -911,7 +914,10 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
     }),
   );
   assert.equal(sale.status, 303);
-  assert.equal(sale.headers.get("location"), "/game/store?sold=1#sale-result");
+  assert.equal(
+    sale.headers.get("location"),
+    "/game/store?sold=1&view=sell#sale-result",
+  );
   assert.equal(player().gold, 152);
   assert.equal(player().equipped_weapon_id, 2);
   assert.deepEqual(ownedItems(), [
@@ -927,7 +933,9 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
       '<a href="/game#equipped">Unequip in The Quarters</a>',
     ),
   );
-  const afterSale = await request("/game/store", { headers: { cookie } });
+  const afterSale = await request("/game/store?view=sell", {
+    headers: { cookie },
+  });
   assert.match(afterSale.html, /Unequip in The Quarters/);
 
   await post("/game/inventory/unequip", { itemId: 2 });
@@ -949,15 +957,20 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
     UPDATE users SET equipped_weapon_id = 2;
   `);
 
-  const store = await request("/game/store?category=weapon", {
+  const store = await request("/game/store?view=sell&category=weapon", {
     headers: { cookie },
   });
-  assert.match(store.html, /action="\/game\/store\/sell-all" method="POST"/);
+  assert.match(
+    store.html,
+    /action="\/game\/store\/sell-all\?view=sell&amp;category=weapon" method="POST"/,
+  );
   assert.match(store.html, />Sell all for 57 gold<\/button>/);
 
   const originalInventory = ownedItems();
   sqlite.exec(`UPDATE users SET gold = ${Number.MAX_SAFE_INTEGER}`);
-  const atGoldLimit = await request("/game/store", { headers: { cookie } });
+  const atGoldLimit = await request("/game/store?view=sell", {
+    headers: { cookie },
+  });
   assert.match(
     atGoldLimit.html,
     /disabled(?:="")?>Sell all for 57 gold<\/button>/,
@@ -976,8 +989,8 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
     post("/game/store/sell-all"),
   ]);
   assert.deepEqual(sales.map((sale) => sale.headers.get("location")).sort(), [
-    "/game/store?sold=1#sale-result",
-    "/game/store?sold=empty#sale-result",
+    "/game/store?sold=1&view=sell#sale-result",
+    "/game/store?sold=empty&view=sell#sale-result",
   ]);
   assert.equal(player().gold, 157);
   assert.equal(player().equipped_weapon_id, 2);
@@ -986,7 +999,7 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
     { item_id: 2, quantity: 1 },
   ]);
 
-  const empty = await request("/game/store?sold=empty", {
+  const empty = await request("/game/store?sold=empty&view=sell", {
     headers: { cookie },
   });
   assert.match(
@@ -1024,8 +1037,9 @@ test("The Quarters filters materials and Emporium sells them at the direct catal
   assert.doesNotMatch(bag.html, /Lesser Potion|action="\/game\/inventory\//);
 
   const store = await request("/game/store", { headers: { cookie } });
-  const [buy, sell] = store.html.split('<section id="sell"');
-  assert.doesNotMatch(buy, /Metal Scraps/);
+  const sell = (await request("/game/store?view=sell", { headers: { cookie } }))
+    .html;
+  assert.doesNotMatch(store.html, /Metal Scraps/);
   assert.match(
     sell,
     new RegExp(`id="sell-${firstMaterialId}"[^>]*max="3"[^>]*data-price="2"`),
@@ -1066,7 +1080,7 @@ test("The Quarters filters materials and Emporium sells them at the direct catal
 
   assert.equal(
     (await sale(2)).headers.get("location"),
-    "/game/store?sold=1#sale-result",
+    "/game/store?sold=1&view=sell#sale-result",
   );
   assert.equal(player().gold, 104);
   assert.deepEqual(ownedItems(), [
@@ -1078,7 +1092,7 @@ test("The Quarters filters materials and Emporium sells them at the direct catal
   const empty = await request("/game?category=materials", {
     headers: { cookie },
   });
-  assert.match(empty.html, /No items in this category/);
+  assert.match(empty.html, /No items match these filters/);
 });
 
 test("Emporium preserves stock when crediting sale gold fails", async (t) => {
@@ -1174,7 +1188,7 @@ test("The Quarters filters available items and retains the category after action
   assert.match(useLocation, /category=consumables/);
   const healed = await request(useLocation, { headers: { cookie } });
   assert.match(healed.html, /value="13" class="resource-meter__track"/);
-  assert.match(healed.html, /No items in this category/);
+  assert.match(healed.html, /No items match these filters/);
 
   const equip = await post("/game/inventory/equip?category=equipment", {
     itemId: 2,
@@ -1183,7 +1197,7 @@ test("The Quarters filters available items and retains the category after action
   assert.match(equipLocation, /category=equipment/);
   const equipped = await request(equipLocation, { headers: { cookie } });
   assert.match(equipped.html, /\+1 Attack Power/);
-  assert.match(equipped.html, /No items in this category/);
+  assert.match(equipped.html, /No items match these filters/);
   const unequip = await post("/game/inventory/unequip?category=equipment", {
     itemId: 2,
   });
@@ -2919,6 +2933,15 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
     },
   );
   assert.match(stock, / of Revival Potion/);
+  const gearStock = await Promise.all(
+    ["weapon", "armor"].flatMap((category) =>
+      [1, 2].map((page) =>
+        request(`/game/store?category=${category}&page=${page}`, {
+          headers: { cookie },
+        }),
+      ),
+    ),
+  );
   const cart: Record<string, number> = {};
   const purchased: { item_id: number; quantity: number }[] = [];
   let total = 0;
@@ -2943,7 +2966,11 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
             : "/images/worn-leather-armor.webp",
       },
     );
-    assert.ok(stock.includes(` of ${item.name}</span></label>`));
+    assert.ok(
+      gearStock.some(({ html }) =>
+        html.includes(` of ${item.name}</span></label>`),
+      ),
+    );
     cart[`item-${id}`] = 1;
     purchased.push({ item_id: id, quantity: 1 });
     total += item.price;
@@ -2989,7 +3016,10 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
     weaponStock.indexOf(" of Sword +6") <
       weaponStock.indexOf(" of Sword +7</span></label>"),
   );
-  const finalTier = weaponStock
+  const lastWeaponPage = (
+    await request("/game/store?category=weapon&page=2", { headers: { cookie } })
+  ).html;
+  const finalTier = lastWeaponPage
     .split('<li class="item-list__entry">')
     .slice(1)
     .find((row) => row.includes("Sword +15"));
@@ -3326,7 +3356,7 @@ test("accessories stack with weapon and armor, preserve HP and protect the equip
   );
   assert.equal(
     (await post("/game/store/sell-all")).headers.get("location"),
-    "/game/store?sold=1#sale-result",
+    "/game/store?sold=1&view=sell#sale-result",
   );
   assert.deepEqual(
     ownedItems(),
@@ -3345,7 +3375,7 @@ test("accessories stack with weapon and armor, preserve HP and protect the equip
     (
       await post("/game/store/sell", { items: { [`item-${band}`]: 1 } })
     ).headers.get("location"),
-    "/game/store?sold=1#sale-result",
+    "/game/store?sold=1&view=sell#sale-result",
   );
 });
 
@@ -3393,6 +3423,16 @@ test("item lists show each equip requirement while allowing trade in ineligible 
       .prepare("UPDATE users SET exp = ?, character_class = ?")
       .run(xp, characterClass);
     const bag = await get(`/game?${category}`);
+    for (const path of [
+      `/game?${category}&eligible=1`,
+      `/game/store?${category}&eligible=1`,
+    ]) {
+      const result = await get(path);
+      assert.equal(
+        result.html.includes("Test Vanguard Gear"),
+        levelMet && classMet,
+      );
+    }
     for (const [label, met] of [
       ["Level 3", levelMet],
       ["Vanguard", classMet],
@@ -3410,9 +3450,9 @@ test("item lists show each equip requirement while allowing trade in ineligible 
   }
 
   await post("/game/conclave", { characterClass: "ranger" });
-  const sale = (await get(`/game/store?${category}`)).html.split(
-    '<section id="sell"',
-  )[1];
+  const sale = (
+    await get(`/game/store?view=sell&${category}&eligible=1`)
+  ).html.split('<section id="sell"')[1];
   assert.match(
     sale,
     /Vanguard<span class="visually-hidden"> — requirement not met/,
@@ -3580,4 +3620,191 @@ test("equipment migration keeps IDs, existing equipped pieces, and owned copies"
   } finally {
     legacy.close();
   }
+});
+
+test("Emporium workflow links expose one collection and default to buying", async () => {
+  const get = (search: string) =>
+    request(`/game/store${search}`, { headers: { cookie } });
+  for (const search of [
+    "",
+    "?view=buy",
+    "?view=unknown",
+    "?view=sell&view=sell",
+  ]) {
+    const { html, status } = await get(search);
+    assert.equal(status, 200);
+    assert.match(
+      html,
+      /href="\/game\/store#buy-heading" aria-current="page">Buy items/,
+    );
+    assert.match(html, /id="purchase-form"/);
+    assert.doesNotMatch(html, /id="sell-form"/);
+  }
+  const sale = await get("?view=sell");
+  assert.equal(sale.status, 200);
+  assert.match(
+    sale.html,
+    /href="\/game\/store\?view=sell#sell-heading" aria-current="page">Sell items/,
+  );
+  assert.match(sale.html, /You have nothing available to sell here/);
+  assert.doesNotMatch(sale.html, /purchase-form|Only show equipment I can use/);
+
+  const result = await followAction(
+    await post("/game/store/sell?view=sell&category=weapon&page=3", {
+      items: { "item-2": 1 },
+    }),
+  );
+  assert.match(result.html, /You do not own that quantity/);
+  assert.match(
+    result.html,
+    /category=weapon#sell-heading" aria-current="page"/,
+  );
+  assert.equal(player().gold, 100);
+});
+
+test("500 catalog rows paginate deterministically after category and eligibility filtering", async (t) => {
+  sqlite.exec(`
+    WITH RECURSIVE fixtures(n) AS (
+      VALUES (1) UNION ALL SELECT n + 1 FROM fixtures WHERE n < 500
+    )
+    INSERT INTO items (name, description, type, price, sell_price, level, required_class)
+    SELECT printf('Page Fixture %03d', n), '', 'weapon', 1, 1, 1, NULL FROM fixtures;
+  `);
+  t.after(() => {
+    sqlite.exec(`
+      DELETE FROM inventory WHERE item_id IN (SELECT id FROM items WHERE name LIKE 'Page Fixture %');
+      DELETE FROM items WHERE name LIKE 'Page Fixture %';
+    `);
+  });
+  const get = async (path: string) =>
+    (await request(path, { headers: { cookie } })).html;
+  const fixtures = (html: string) =>
+    [...html.matchAll(/<strong>Page Fixture (\d{3})<\/strong>/g)].map((match) =>
+      Number(match[1]),
+    );
+  const buy = "/game/store?category=weapon&eligible=1";
+  const first = await get(buy);
+  assert.deepEqual(
+    fixtures(first),
+    Array.from({ length: 15 }, (_, i) => i + 1),
+  );
+  assert.match(first, /Showing 1–15 of \d+ items/);
+  assert.match(first, /Page 1 of 34/);
+  assert.doesNotMatch(first, />Previous<|>First</);
+  assert.match(
+    first,
+    /category=weapon&amp;eligible=1&amp;page=34#buy-heading">Last/,
+  );
+  for (const page of ["0", "-1", "abc", "1.5", "1&page=2"]) {
+    assert.deepEqual(
+      fixtures(await get(`${buy}&page=${page}`)),
+      fixtures(first),
+    );
+  }
+  const second = await get(`${buy}&page=2`);
+  assert.deepEqual(
+    fixtures(second),
+    Array.from({ length: 15 }, (_, i) => i + 16),
+  );
+  assert.match(second, /Showing 16–30 of/);
+  assert.match(
+    second,
+    /category=consumables&amp;eligible=1#buy-heading">Consumables/,
+  );
+  assert.match(second, /category=weapon#buy-heading">Show all equipment/);
+  const last = await get(`${buy}&page=9007199254740991`);
+  assert.deepEqual(fixtures(last), [496, 497, 498, 499, 500]);
+  assert.match(last, /Page 34 of 34/);
+  assert.doesNotMatch(last, />Next<|>Last</);
+
+  // A category narrower than one page and one exactly a page both omit pagination.
+  const consumables = await get(
+    "/game/store?category=consumables&eligible=1&page=3",
+  );
+  assert.match(consumables, /Lesser Potion/);
+  assert.doesNotMatch(consumables, /aria-label="Purchase pages"|Page Fixture/);
+  sqlite.exec(`
+    INSERT INTO inventory (user_id, item_id, quantity)
+    SELECT users.id, items.id, 1
+    FROM users CROSS JOIN items
+    WHERE items.name BETWEEN 'Page Fixture 001' AND 'Page Fixture 015';
+  `);
+  for (const path of [
+    "/game?category=weapon",
+    "/game/store?view=sell&category=weapon",
+  ]) {
+    const exactlyOne = await get(path);
+    assert.match(exactlyOne, /Showing 1–15 of 15 items/);
+    assert.doesNotMatch(exactlyOne, /aria-label="(?:Sale|Inventory) pages"/);
+  }
+  sqlite.exec(`
+    INSERT INTO inventory (user_id, item_id, quantity)
+    SELECT users.id, items.id, 1 FROM users CROSS JOIN items
+    WHERE items.name = 'Page Fixture 016';
+  `);
+  const salePage = "/game/store?view=sell&category=weapon&page=2";
+  const inventoryPage = "/game?category=weapon&eligible=1&page=2";
+  for (const path of [salePage, inventoryPage]) {
+    const html = await get(path);
+    assert.deepEqual(fixtures(html), [16]);
+    assert.match(html, /Showing 16 of 16 items/);
+  }
+  const lastItem = sqlite
+    .prepare<[], number>("SELECT id FROM items WHERE name = 'Page Fixture 016'")
+    .pluck()
+    .get()!;
+  const sale = await followAction(
+    await post("/game/store/sell?view=sell&category=weapon&page=2", {
+      items: { [`item-${lastItem}`]: 1 },
+    }),
+  );
+  assert.match(sale.html, /Sale complete/);
+  assert.match(sale.html, /Showing 1–15 of 15 items/);
+  assert.match(sale.html, /category=weapon#sell-heading" aria-current="page"/);
+  const inventory = await get(inventoryPage);
+  assert.match(inventory, /Showing 1–15 of 15 items/);
+  assert.doesNotMatch(inventory, /Page Fixture 016/);
+});
+
+test("using the last consumable on a page retains inventory filters and corrects the page", async (t) => {
+  sqlite.exec(`
+    WITH RECURSIVE fixtures(n) AS (
+      VALUES (1) UNION ALL SELECT n + 1 FROM fixtures WHERE n < 16
+    )
+    INSERT INTO items (name, description, type, effect, effect_value)
+    SELECT printf('Test Tonic %02d', n), '', 'consumable', 'heal', 2 FROM fixtures;
+    INSERT INTO inventory (user_id, item_id, quantity)
+    SELECT users.id, items.id, 1 FROM users CROSS JOIN items WHERE items.name LIKE 'Test Tonic %';
+    UPDATE users SET hp = 3;
+  `);
+  t.after(() => {
+    sqlite.exec(`
+      DELETE FROM inventory WHERE item_id IN (SELECT id FROM items WHERE name LIKE 'Test Tonic %');
+      DELETE FROM items WHERE name LIKE 'Test Tonic %';
+    `);
+  });
+  const query = "?category=consumables&eligible=1&page=2";
+  const page = await request(`/game${query}`, { headers: { cookie } });
+  assert.match(page.html, /Use Test Tonic 16/);
+  assert.match(
+    page.html,
+    /inventory\/use\?category=consumables&amp;eligible=1&amp;page=2/,
+  );
+  const result = await post(`/game/inventory/use${query}`, {
+    itemId: sqlite
+      .prepare<[], number>("SELECT id FROM items WHERE name = 'Test Tonic 16'")
+      .pluck()
+      .get()!,
+  });
+  const location = new URL(result.headers.get("location")!, baseUrl);
+  assert.equal(location.hash, "#inventory-result");
+  assert.equal(location.searchParams.get("eligible"), "1");
+  assert.equal(location.searchParams.get("page"), "2");
+  const { html } = await request(location.pathname + location.search, {
+    headers: { cookie },
+  });
+  assert.match(html, /Restored 2 HP/);
+  assert.match(html, /Showing 1–15 of 15 items/);
+  assert.doesNotMatch(html, /Test Tonic 16/);
+  assert.equal(player().hp, 5);
 });
