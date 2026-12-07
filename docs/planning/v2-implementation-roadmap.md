@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2 development is authorized. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
+**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.1 contracts are approved and V2.2 is ready to implement. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
 
 ## Ownership and milestone status
 
@@ -8,17 +8,17 @@ This roadmap owns V2 execution order, dependencies, milestone status, and comple
 
 **Ready** means work can start. **Planned** means a prerequisite is outstanding. **In progress** means work has started, including partial delivery. **Blocked** identifies an unresolved prerequisite that prevents further work. **Complete** means the completion criteria are met and the required evidence is recorded. Milestone order governs what can be completed. Preparatory work can overlap when it relies on stable contracts.
 
-| Milestone                                                | Scope                                       | Prerequisites                                      | Status                                                                      |
-| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------- |
-| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete                                                                    |
-| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | In progress. Initial HP and save-transition proposals are ready for review. |
-| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Planned                                                                     |
-| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Planned                                                                     |
-| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Planned                                                                     |
-| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4 and working hooks for the selected effects    | Planned                                                                     |
-| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Planned                                                                     |
-| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned                                                                     |
-| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned                                                                     |
+| Milestone                                                | Scope                                       | Prerequisites                                      | Status   |
+| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | -------- |
+| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete |
+| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete |
+| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Ready    |
+| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Planned  |
+| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Planned  |
+| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4 and working hooks for the selected effects    | Planned  |
+| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Planned  |
+| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned  |
+| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned  |
 
 ## V2.0. Baseline and freeze closeout
 
@@ -43,14 +43,9 @@ The mobile reproduction attempt found no clipping or horizontal overflow in The 
 
 ## V2.1. Combat, progression, and save contracts
 
-See the [initial HP and save-transition proposals](character-progression-and-itemization-v2.md#initial-hp-and-save-transition-proposals) for the first decisions to review.
+The maintainer approved the progression, combat, and save contracts on December 7, 2026. The design record captures shared stat growth, XP and HP rules, combat timing and rounding, representative fight results, upgrade sequencing, and compatibility for equipment, expeditions, and sessions. [HP and save-transition contract](character-progression-and-itemization-v2.md#hp-and-save-transition-contract) · [Combat comparison and approved rules](character-progression-and-itemization-v2.md#first-combat-comparison)
 
-- Agree on natural Attack Power and maximum HP by level, the initial XP policy, and common rules for Defense, Speed, critical hits, initiative, attack intervals, rounding, minimum damage, and capped fights. Define how base stats, existing gear bonuses, and retained class passives combine, including bounds and invalid inputs. Use controlled rolls and matched fixtures to compare starting and early milestone builds, boundaries, lethal openers, and representative later builds. Review the [combat audit findings](../audits/2026-12-05-character-and-combat-mathematics.md#address-now) that touch these contracts and record which the replacement addresses.
-- Decide when current HP changes as maximum HP changes. Specify the ordering when XP from a fight or a Ruins completion bonus crosses a level, along with equip and unequip, healing, revival, and defeat behavior. Test what a player sees immediately after the action and on the next request.
-- Approve how saves transition. Cover lifetime XP and derived level, classes, old base and allocated stats and unspent points, current HP, gear, inventory, gold, active expedition state, saved summaries, and sessions. Decide whether an expedition resumes or must be resolved before upgrading. Define the treatment of retired allocations before removing their storage. If credits carry forward into a later aptitude system, define what must be retained now and settle the award rules before V2.5. An alpha reset requires separate maintainer approval before any destructive operation.
-- Specify the compatibility rules for existing weapons and armor under shared stats. Account for item IDs referenced by inventory and equipped slots and names used by seeded stock and Ruins loot. Decide upgrade order, backup and restore checks, and which release can run against the upgraded save. See [database development](../development/database.md#review-existing-player-data).
-
-**Done when.** The design record captures the approved core rules, expected outcomes for representative cases, and the save-transition policy. Pending class, equipment, and aptitude decisions stay with the milestone that needs them. V2.2 owns execution of the save transition on disposable data.
+V2.2 owns implementation and the upgrade and rollback rehearsal on disposable data. Approval covers the save-preserving transition. An alpha reset requires separate maintainer approval. Class tuning, equipment design, and aptitude award rules stay with their implementation milestones.
 
 ## V2.2. Natural progression and shared combat stats
 

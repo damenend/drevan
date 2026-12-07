@@ -1,6 +1,6 @@
 # Character progression and itemization V2
 
-V2 is the design name for Drevan's planned redesign of character growth, class identity, specialization, and equipment. The approved direction sets the roles of the systems below. **Proposed** mechanics and examples are candidates for evaluation. **Open** decisions include formulas, values, and save-transition policy. The [V2 implementation roadmap](v2-implementation-roadmap.md) owns execution order, milestone status, and completion criteria. The [gameplay references](../gameplay/README.md) describe the implemented rules.
+V2 is the design name for Drevan's planned redesign of character growth, class identity, specialization, and equipment. The approved direction sets the roles of the systems below. **Proposed** mechanics and examples are candidates for evaluation. The maintainer approved the first [progression, combat, and save contracts](#hp-and-save-transition-contract) on December 7, 2026. V2.2 owns their implementation. The [V2 implementation roadmap](v2-implementation-roadmap.md) owns execution order, milestone status, and completion criteria. The [gameplay references](../gameplay/README.md) describe the implemented rules.
 
 ## Approved direction
 
@@ -39,7 +39,7 @@ Players should gain meaningful power through ordinary leveling. Both specialized
 
 Retire Strength, Agility, Intellect, and Fortitude as character statistics. Remove Speed from manual allocation while retaining it as a combat statistic. Level determines at least base Attack Power and base maximum HP through documented formulas that can be evaluated from the character's level at any time. Initially, Vanguard, Ranger, and Arcanist share natural growth. Revisit class-specific growth if a concrete mechanic calls for it.
 
-Level establishes ordinary survivability. Equipment can add maximum HP, and class mechanics or exceptional gear can add other ways to survive. Durable and fragile offensive builds should still be possible. Exact growth curves, gear bonuses, healing behavior, and what happens to current HP when maximum HP changes are open.
+Level establishes ordinary survivability. Equipment can add maximum HP, and class mechanics or exceptional gear can add other ways to survive. Durable and fragile offensive builds should still be possible. The initial growth and HP rules are recorded below. Future equipment bonuses remain open.
 
 The following sources are a proposed starting model for distributing combat stats.
 
@@ -53,19 +53,49 @@ The following sources are a proposed starting model for distributing combat stat
 
 Attack Power is the universal offensive statistic. Melee, ranged, and Vhar-based attacks can use a shared damage calculation and feel different through equipment, narration, passives, and future abilities. Separate physical and magical power, damage types, and resistances would need mechanics that justify their introduction.
 
-Equipment-driven Speed can still dominate if it boosts both opening odds and attack frequency too strongly. Investigate diminishing returns on effective Speed, how it sets attack intervals, and whether initiative should scale separately. Check interactions with Attack Power, critical hits, and effects that trigger per attack. Measure lethal openers and the frequency with which an opponent has a meaningful chance to respond. The replacement Speed formula is open.
+Equipment-driven Speed can still dominate if it boosts both opening odds and attack frequency too strongly. Investigate diminishing returns on effective Speed, how it sets attack intervals, and whether initiative should scale separately. Check interactions with Attack Power, critical hits, and effects that trigger per attack. Measure lethal openers and the frequency with which an opponent has a meaningful chance to respond. The first implementation uses the [approved Speed rule](#first-combat-comparison).
 
 Keep XP pacing under playtest review alongside progression content. The first run suggests that milestones and activity variety deserve attention even if the existing XP curve proves suitable. [Current leveling reference](../gameplay/leveling-reference.md)
 
-### Initial HP and save-transition proposals
+### HP and save-transition contract
 
-These proposals are open for V2.1 review. Keep the current XP thresholds and reward amounts in the first matched combat comparison so changes in fight outcomes can be attributed to the stat model. Start the comparison at the current bare level-1 values of 10 Attack Power, 25 maximum HP, 5 Speed, and 0 Defense. Run the same opponents and controlled rolls with and without the starter gear. Compare at levels 1, 3, and 10 and with a later build before settling growth or combat coefficients.
+Keep the current XP thresholds and reward amounts for the first implementation, including lifetime XP accumulation at level 100. Use the same XP-to-level calculation for character stats, gear eligibility, and combat and expedition reports.
 
 Preserve absolute current HP when maximum HP rises and clamp it when the maximum falls. For a living character at 18 of 25 HP, a level or equip action that raises the maximum to 28 leaves them at 18 of 28. Removing gear from a character at 27 of 28 leaves them at 25 of 25 if the new maximum is 25. Defeat stays at 0 HP until an explicit revival. Use the pre-fight stats to resolve the fight, apply encounter XP and any floor-clear XP, then derive the final maximum and clamp current HP before saving. The battle log records the fight's remaining HP. The readiness panel uses the saved current and maximum HP.
 
-Preserve account and item IDs, lifetime XP, class, gear ownership, gold, and active expedition state. Derive level from XP and clamp saved HP to the new maximum. Resume the expedition at its saved revision and keep earlier summaries as historical reports. Retain the old base and allocation values through the transition rehearsal, including the fields needed to reconstruct the old unspent point balance. Decide whether those values yield future aptitude credits before removing the storage. Require a disposable upgrade and restore rehearsal with the game and session databases together before approving the deployment order.
+Preserve account and item IDs, lifetime XP, class, gear ownership, gold, and active expedition state. Derive level from XP and clamp saved HP to the new maximum. Resume the expedition at its saved revision and keep earlier summaries as historical reports. Carry forward the authenticated session using the same player ID, signing secret, and session database. If a pending one-time report cannot be read by the new release, discard that report after verifying the corresponding action and rewards are already saved.
+
+Retire allocation from play and retain a read-only record of the old base and allocated stats and unspent point balance at upgrade. The balance must reflect XP at the time of upgrade, since later XP would change the old calculation. The first release grants no spendable aptitude points from this record. Resolve any conversion and award rules before enabling aptitudes in V2.5.
 
 For the first compatibility test, keep eligible owned weapons and armor in their existing slots with their catalog Attack Power and Defense bonuses. Preserve the catalog names that starter supplies and Ruins rewards look up. Test an owned equipped copy, a spare copy, and a loot grant across an upgrade and a repeat seed run.
+
+Use the same maximum HP calculation for combat, potions, and Sanctum. Healing a living character remains limited to missing HP. Sanctum and the Revival Potion restore exactly 1 HP on revival. In the rehearsal, check a level gained by a Dominion win, a Ruins win, and a floor-clear award. Include a move that earns both Ruins awards. Verify the stats and level immediately after the action and on the next request, with a replay of the same expedition revision.
+
+For the V2.2 upgrade rehearsal, stop game writes, make consistent SQLite backups of both the game and session databases, then apply the game migration and refresh the catalog before starting the matching V2 release. Record the checks for both backups in the V2 release procedure before deployment. Verify sign-in with an existing saved session, resume and finish an active expedition, and open a summary written by the previous release. Rehearse rollback with the matching pre-upgrade release and both pre-upgrade database backups. Check that the restored session and character refer to the same player. [Database development](../development/database.md#review-existing-player-data) · [Update and rollback procedure](../development/deployment-updates.md)
+
+### First combat comparison
+
+Run `yarn node --import tsx scripts/playtest-v2-combat.ts` from the repository root. Reproduce the historical output from the checkout that introduced this script, before V2.2 changes the simulator. The experiment uses the simulator and opponents from `16228319654b30cc286b6efc7fd22564f1370e68`, with 5,000 seeded fights per row and independent roll streams for initiative, hits, and later ties. The growth comparison uses Unaligned characters at full HP except for the explicit 10 HP case. It applies the same Speed curve to both fighters. Enemy stats before that curve, existing gear bonuses, and hit resolution stay fixed across the growth candidates. HP lost includes defeats. These are single-fight results, so recovery and reward pacing still need playtesting. [Reproducible comparison script](../../scripts/playtest-v2-combat.ts)
+
+| Matched fight                                  | +1 Attack Power, +2 HP per level | +1 Attack Power, +3 HP per level | +2 Attack Power, +3 HP per level |
+| ---------------------------------------------- | -------------------------------- | -------------------------------- | -------------------------------- |
+| Level 3 with +2 pair, Warden at full player HP | 100% wins, 12.1 HP lost          | 100% wins, 12.1 HP lost          | 100% wins, 10.9 HP lost          |
+| Level 3 with +2 pair, Warden at 10 player HP   | 19.8% wins                       | 19.8% wins                       | 31.1% wins                       |
+| Level 10 with +6 pair, Dummy 10                | 99.7% wins, 26.8 HP lost         | 100% wins, 26.8 HP lost          | 100% wins, 18.5 HP lost          |
+| Level 50 with +10 pair, Dummy 30               | 53.0% wins                       | 99.4% wins                       | 100% wins                        |
+| Level 50 with +10 pair, Dummy 50               | 0% wins                          | 0% wins                          | 1.1% wins                        |
+
+The shared level-1 starter won every sampled Dummy 1 fight. The starter pair increased first-attack knockouts from 11.8% to 23.4%, and reduced average HP lost against Dummy 4 from 13.6 to 10.1. The geared starter still lost some full-HP Warden fights and lost 15.9 HP per fight on average. At level 10 the current Strength Vanguard won 96.4% against Dummy 10, losing 16.9 of its 25 HP on average. The +1 Attack Power and +3 HP candidate won every sampled fight while losing 26.8 of its 52 HP. The additional HP improves survival while leaving a recovery cost.
+
+**Approved growth.** Start level 1 at 10 bare Attack Power, 25 maximum HP, 0 Defense, and 5 raw Speed for every class. Gain 1 Attack Power and 3 maximum HP per level. The bare Attack Power and maximum HP pairs are 10 and 25 at level 1, 12 and 31 at level 3, 19 and 52 at level 10, and 109 and 322 at level 100. The slower Attack Power curve keeps early encounters closer to the current starting damage while leaving room for gear. Record the large gap between Dummy 30 and Dummy 50 as a later training balance question. Those tests model placeholder tiers beyond developed expedition content.
+
+**Approved Speed.** At raw Speed up to 5, use raw Speed with a minimum of 1. Above 5, use `sqrt(5 × raw Speed)`. Use the result for both each fighter's share of opening initiative and the `100 / effective Speed` interval. Both opening attacks are due at time zero, so a surviving opponent gets its first attack next. Resolve later timestamps within the existing floating-point tolerance with an even roll. In a legacy stress case where either Arcanist can win with the first hit, raw Speed 55 against 5 won 91.5% with linear timing, 75.7% with the curve, and 49.2% with the curve and even initiative. The curve reduces the opening advantage while keeping Speed relevant. It still allows lethal openers. Reopen initiative separately if builds of comparable durability regularly lose before acting.
+
+**Approved damage and bounds.** Add eligible gear bonuses to the shared stats once per slot, then apply class passives during the hit. Keep the current hit range, 5% baseline critical chance, rounded-up 1.5× critical damage, and existing passive values for the first implementation. Apply Arcane Surge after the critical calculation, then Defense using `0.6 × Defense / (Defense + 10)`, then Iron Resolve. Keep the simulator's current rounding after Defense and after Iron Resolve, with a minimum of 1 damage at both steps. Raw damage 45 against Defense 10 currently resolves to 31 without a passive because of floating-point rounding. Retain the 1,000-attack cap, save remaining HP on a draw, and award no fight XP or gold for a loss or draw.
+
+Validate persisted XP, integer stats, and item modifiers before deriving a combatant. Reject malformed or out-of-range input at its source and report invalid legacy rows during the disposable upgrade preflight. Keep the existing safe-integer balance limit and Attack Power cap of half the maximum safe integer, rounded down, which leaves room for critical and Surge multipliers. Check that combined bonuses fit their bounds before use. Derive current HP within zero and the current maximum, keep Defense nonnegative, and allow fractional Speed only in the combat calculation. [Current combat rules](../gameplay/combat.md#resolve-attacks) · [Controlled combat tests](../../tests/battle.test.ts)
+
+The approved growth model removes both the unequal offensive class bases and the use of grandfathered base Speed from older saves. The Speed curve limits the compounding identified in the audit. The first pass preserves the existing Defense rounding breakpoint. Review class identity and passive tuning in V2.3 once the shared model is playable. [Combat audit findings](../audits/2026-12-05-character-and-combat-mathematics.md#address-now)
 
 ## Aptitudes
 
@@ -189,13 +219,13 @@ These alternatives record the reasoning behind the preferred direction.
 | Equipment-driven class-affinity attributes                     | A Ranger-exclusive weapon granting Agility solely to convert it to Attack Power expresses the same capability more directly by granting Attack Power.                                                                            |
 | Separate accessory slots                                       | Individual slots for rings, belts, amulets, and capes add management and let players equip several benefits at once. A shared slot makes each choice compete with the others and keeps the interface compact.                    |
 
-Earlier alpha comparisons also considered directly allocated Defense, secondary universal benefits for offensive attributes, and a Speed curve of `5 * sqrt(Speed / 5)` above 5. These are historical candidates. The V2 Speed model remains open.
+Earlier alpha comparisons also considered directly allocated Defense, secondary universal benefits for offensive attributes, and a Speed curve of `5 * sqrt(Speed / 5)` above 5. V2 adopts this Speed curve for its first implementation. [Combat comparison](#first-combat-comparison)
 
 ## Questions for analysis and playtesting
 
-Foundational decisions include the level growth model, how Speed controls initiative and attack frequency, and what constitutes a meaningful Aptitude investment. Decide how existing XP, allocations, classes, HP, gear, and inventory carry forward once the replacement systems are defined. Confirm how earlier class selection and any reset policy work for characters using either progression model.
+Evaluate the approved growth and timing rules in play. Confirm how earlier class selection works and what constitutes a meaningful aptitude investment. Resolve aptitude reset rules and whether retired allocations earn credits before enabling aptitudes.
 
-The questions below guide focused calculations and playtests. Exact critical chance and damage scaling, Aptitude names and point rules, stat budgets, effect triggers and stacking, rarity taxonomy and colors, reward rates, and gold sinks remain open.
+The questions below guide focused calculations and playtests. Future changes to critical scaling, aptitude names and point rules, gear stat budgets, effect triggers and stacking, rarity presentation, reward rates, and gold sinks remain open.
 
 | Area                         | Question to resolve                                                                                                                                                                    |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
