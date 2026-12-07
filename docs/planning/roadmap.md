@@ -124,7 +124,7 @@ These milestones preserve delivered implementation and audit history.
 
 ### Early progression and class selection
 
-**Status.** Part of V2. See the [class milestone](v2-implementation-roadmap.md#v23-class-identity-and-earlier-selection) and the [design record](character-progression-and-itemization-v2.md#class-identity). Explore later milestones, including level 10, once their purpose is clearer.
+**Status.** Class selection opens at level 3. See the [class milestone](v2-implementation-roadmap.md#v23-class-identity-and-earlier-selection) and the [design record](character-progression-and-itemization-v2.md#class-identity). Explore later milestones, including level 10, once their purpose is clearer.
 
 ### Activity rewards and incentives
 

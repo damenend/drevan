@@ -18,18 +18,17 @@ type SelectableClass = Exclude<CharacterClass, "unaligned">;
 const selectableClasses = {
   vanguard: {
     characterClass: "melee",
-    description:
-      "Master the art of close-quarters combat, overcoming adversaries through raw power and martial prowess.",
+    description: "Hold your ground in close quarters and endure heavy blows.",
   },
   arcanist: {
     characterClass: "caster",
     description:
-      "Harness the enigmatic energies of the old world, bending forgotten forces to your will.",
+      "Channel the old world's energies into sudden bursts of damage.",
   },
   ranger: {
     characterClass: "ranged",
     description:
-      "Strike from afar, relying on precision, dexterity, and calculated execution.",
+      "Watch for an opening and turn a well-placed strike into a critical hit.",
   },
 } as const satisfies Record<
   string,
@@ -94,14 +93,16 @@ router.post("/", (req, res) => {
         .select({
           characterClass: users.characterClass,
           exp: users.exp,
+          ruinsTile: users.ruinsTile,
         })
         .from(users)
         .where(eq(users.id, id))
         .get();
 
-      if (!player || getProgression(player.exp).level < CLASS_SELECTION_LEVEL) {
+      if (!player) return "error";
+      if (player.ruinsTile !== null) return "in-expedition";
+      if (getProgression(player.exp).level < CLASS_SELECTION_LEVEL)
         return "error";
-      }
       if (player.characterClass === characterClass) return "unchanged";
 
       const update = tx
@@ -123,6 +124,7 @@ router.post("/", (req, res) => {
   if (result === "unchanged") {
     return res.redirect(303, "/game/conclave?unchanged=true");
   }
+  if (result === "in-expedition") return res.redirect(303, "/game/ruins");
   if (result === "error") {
     return res.redirect(303, "/game/conclave?err=true");
   }

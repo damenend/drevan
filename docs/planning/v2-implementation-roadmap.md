@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.2 implements the approved progression and save contracts. V2.3 is ready to review the Conclave gate and class-change policy. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
+**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.3 delivers the level-3 class selection milestone. V2.4 is ready to review equipment eligibility and rarity. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
 
 ## Ownership and milestone status
 
@@ -13,8 +13,8 @@ This roadmap owns V2 execution order, dependencies, milestone status, and comple
 | [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete |
 | [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete |
 | [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete |
-| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Ready    |
-| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Planned  |
+| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete |
+| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Ready    |
 | [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4 and working hooks for the selected effects    | Planned  |
 | [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Planned  |
 | [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned  |
@@ -62,9 +62,11 @@ V2.2 owns implementation and the upgrade and rollback rehearsal on disposable da
 
 ## V2.3. Class identity and earlier selection
 
-- Confirm the earlier Conclave gate and class-change policy before implementing them. Level 3 remains the preferred first test. Apply the gate to direct requests, preserve existing classes according to the transition policy, and check that Unaligned characters remain viable.
-- Keep the three passive identities and use controlled encounters under the new combat model to evaluate their provisional values. Update class selection, profiles, and battle descriptions to reflect how class identity works.
-- Establish the class-change path that V2.4 will use to revalidate gear when class eligibility is introduced.
+The maintainer approved class selection at level 3, free switching outside expeditions, and retention of the three existing passive values. The Quarters shows the unlock and links to The Conclave when the player is eligible. The Registry and combat ledger show how class passives affect play. Existing class records carry forward. [Class rules](../gameplay/character.md#class-selection) · [Matched passive comparison](character-progression-and-itemization-v2.md#level-3-passive-comparison)
+
+The [Conclave POST transaction](../../src/routes/game/conclave.tsx) rechecks level and expedition state before changing class. V2.4 can enforce class-specific equipment eligibility inside that transaction before commit, so the class and any affected slots update together.
+
+**Verification.** Route tests cover 209 and 210 lifetime XP, selecting and switching classes, repeated selection, gear and inventory preservation, blocked changes during expeditions, and all three passives in combat. Chromium checks the locked page and keyboard selection through The Quarters. The seeded comparison covers Unaligned play and all three classes at level 3.
 
 **Done when.** A fresh character sees the unlock, can choose any of the three classes at the agreed level, and can see its passive in combat. Tests cover the gate, changes, and passive outcomes. Later gear restrictions have an identified enforcement point in the class-change transaction.
 

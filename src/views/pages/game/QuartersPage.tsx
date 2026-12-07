@@ -8,7 +8,10 @@ import {
 } from "../../../presentation/items";
 import type { applyEquipmentBonuses } from "../../../services/equipment";
 import type { getPlayerInventory } from "../../../services/inventory";
-import type { getProgression } from "../../../services/progression";
+import {
+  CLASS_SELECTION_LEVEL,
+  type getProgression,
+} from "../../../services/progression";
 import { formatNumber } from "../../../utils/format-number";
 import { formatPlayerName } from "../../../utils/format-player-name";
 import { HealthMeter } from "../../components/HealthMeter";
@@ -191,6 +194,18 @@ export function QuartersPage({
                 Level {formatNumber(progression.level)} ·{" "}
                 {formatCharacterClass(user.characterClass)}
               </p>
+              {user.characterClass === "unaligned" && (
+                <p className="support-text">
+                  {progression.level < CLASS_SELECTION_LEVEL ? (
+                    <>
+                      Class selection opens at level{" "}
+                      {formatNumber(CLASS_SELECTION_LEVEL)}.
+                    </>
+                  ) : (
+                    <a href="/game/conclave">Choose a class at The Conclave</a>
+                  )}
+                </p>
+              )}
             </div>
           </div>
 

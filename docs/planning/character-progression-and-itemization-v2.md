@@ -114,7 +114,7 @@ Free and accessible point resets are a candidate for alpha experimentation. For 
 
 ## Class identity
 
-Retain Vanguard, Ranger, and Arcanist. The planned level 3 class milestone fits V2. The implemented Conclave gate is level 10. Characters currently keep spent and unspent Attribute Points when choosing or changing class, and can reset allocations separately for free. The earlier audit brief expected an automatic refund. Whether to carry forward the implemented behavior or change it when revisiting class selection is a separate policy decision. [Current class selection](../gameplay/character.md#class-selection) · [Roadmap milestone](roadmap.md#early-progression-and-class-selection) · [Audit finding](../audits/2026-12-05-character-and-combat-mathematics.md#address-now)
+The maintainer approved the level-3 Conclave gate on December 7, 2026. Selection at 210 lifetime XP is optional. Characters can stay Unaligned or choose Vanguard, Ranger, or Arcanist. Existing classes carry forward, and players at or above the gate can switch freely among the three outside expeditions. Choosing or switching replaces the combat passive. Shared Attack Power and maximum HP still come from level. [Class selection](../gameplay/character.md#class-selection) · [V2.3 milestone](v2-implementation-roadmap.md#v23-class-identity-and-earlier-selection)
 
 Use weapon categories, equipment eligibility, item names and descriptions, artwork, battle log descriptions, passives, future abilities, and equipment interactions to make classes recognizable. A staff-wielding Arcanist and a greatsword-wielding Vanguard can both use direct Attack Power while their combat presentation and mechanics establish distinct identities.
 
@@ -126,7 +126,20 @@ The retained passive identities and preferred weapon examples are listed below. 
 | Ranger   | Precision improves critical strikes.         | Longbows, daggers           |
 | Arcanist | Arcane Surge adds intermittent bonus damage. | Staves, wands               |
 
-The passive identities carry forward. Evaluate their effectiveness and scaling under V2 before proposing adjustments. Daggers represent an agile close-range Ranger style. Weapon categories initially provide thematic identity. Distinct patterns of Speed, Attack Power, critical hits, or conditional effects can emerge when they support meaningful choices. Include universal weapons for Unaligned characters and for aligned characters seeking alternatives. [Current passive effects and values](../gameplay/character.md#class-passives)
+Daggers represent an agile close-range Ranger style. Weapon categories initially provide thematic identity. Distinct patterns of Speed, Attack Power, critical hits, or conditional effects can emerge when they support meaningful choices. Include universal weapons for Unaligned characters and for aligned characters seeking alternatives.
+
+### Level-3 passive comparison
+
+The maintainer approved retaining the current passive values for the earlier unlock. Run `yarn node --import tsx scripts/playtest-v2-classes.ts` from the repository root to repeat the 5,000 seeded fights per matchup. The comparison uses the V2.2 simulator from `49da70f`. At level 3 the bare character has 12 Attack Power, 31 maximum HP, 5 raw Speed, and 0 Defense. The +2 pair adds 2 Attack Power and 4 Defense. All builds won every sampled geared fight against Dummy 4 and the three Floor 1 enemies at full HP. Bare Unaligned characters won 99.9% of the sampled Warden fights and lost 17.93 HP per fight on average. [Comparison script](../../scripts/playtest-v2-classes.ts)
+
+| Class with +2 pair against Alloy Warden | Passive logged at full HP | Mean HP lost from full HP | Win rate starting at 10 HP |
+| --------------------------------------- | ------------------------: | ------------------------: | -------------------------: |
+| Unaligned                               |                        0% |                     12.05 |                      20.4% |
+| Vanguard                                |                      7.9% |                     11.97 |                      20.4% |
+| Ranger                                  |                     15.9% |                     11.82 |                      22.7% |
+| Arcanist                                |                     30.0% |                     11.86 |                      22.0% |
+
+Iron Resolve appeared in 69.8% of bare Warden fights. Armor brought many hits below the rounding threshold where the passive changes damage. In a sensitivity check, increasing mitigation from 10% to 15% raised the geared Vanguard's win rate from 20.4% to 40.3% when starting at 10 HP. Keep 10% for this milestone and revisit how noticeable it feels once equipment and recovery choices are playtested together. The single-fight results leave expedition endurance and class preference to integrated playtesting. [Implemented passive values](../gameplay/character.md#class-passives)
 
 ## Equipment slots and eligibility
 
@@ -223,7 +236,7 @@ Earlier alpha comparisons also considered directly allocated Defense, secondary 
 
 ## Questions for analysis and playtesting
 
-Evaluate the approved growth and timing rules in play. Confirm how earlier class selection works and what constitutes a meaningful aptitude investment. Resolve aptitude reset rules and whether retired allocations earn credits before enabling aptitudes.
+Evaluate the approved growth and timing rules in play. Observe when players choose a class and what constitutes a meaningful aptitude investment. Resolve aptitude reset rules and whether retired allocations earn credits before enabling aptitudes.
 
 The questions below guide focused calculations and playtests. Future changes to critical scaling, aptitude names and point rules, gear stat budgets, effect triggers and stacking, rarity presentation, reward rates, and gold sinks remain open.
 
