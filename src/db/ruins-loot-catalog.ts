@@ -1,52 +1,63 @@
 import type { items } from "./schema";
 
 export const LESSER_POTION = "Lesser Potion";
+export const WARDEN_SEAL = "Warden Seal";
 
 // The seed uses unique catalog names as stable keys across databases.
 export const materials = [
   {
     name: "Metal Scraps",
     sellPrice: 2,
+    rarity: "common",
   },
   {
     name: "Frayed Circuitry",
     sellPrice: 3,
+    rarity: "common",
   },
   {
     name: "Shattered Alloy",
     sellPrice: 4,
+    rarity: "common",
   },
   {
     name: "Dormant Microchip",
     sellPrice: 5,
+    rarity: "common",
   },
   {
     name: "Enchantment Powder",
     sellPrice: 8,
+    rarity: "uncommon",
   },
   {
     name: "Power Cell",
     sellPrice: 10,
+    rarity: "uncommon",
   },
   {
     name: "Arcane Residue",
     sellPrice: 12,
+    rarity: "uncommon",
   },
   {
     name: "Crystallized Aether",
     sellPrice: 25,
+    rarity: "rare",
   },
   {
     name: "Fractured Energy Core",
     sellPrice: 35,
+    rarity: "rare",
   },
   {
     name: "Voidstone Fragment",
     sellPrice: 50,
+    rarity: "rare",
   },
 ] as const satisfies readonly Pick<
   typeof items.$inferInsert,
-  "name" | "sellPrice" | "image"
+  "name" | "sellPrice" | "image" | "rarity"
 >[];
 
 export const ruinsEquipment = [

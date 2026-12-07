@@ -1,3 +1,4 @@
+import type { ItemRarity } from "../db/schema";
 import type { RuinsBattle } from "./ruins";
 import { getProgression } from "./progression";
 import { RECALL_BEACON, RUINS_ENTRANCE, RUINS_SIZE } from "./ruins-map";
@@ -7,6 +8,7 @@ export type RuinsSummaryItem = {
   name: string;
   image: string | null;
   quantity: number;
+  rarity?: ItemRarity;
 };
 
 export type RuinsClearBonus = {

@@ -18,6 +18,7 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { materials, ruinsEquipment } from "../src/db/ruins-loot-catalog";
+import type { RuinsSummaryItem } from "../src/services/ruins-summary";
 import type { RuinsDiscovery } from "../src/services/ruins-discoveries";
 import { getRuinsEncounter } from "../src/services/ruins-map";
 import { DAILY_CAST_LIMIT, getFishingDate } from "../src/services/fishing";
@@ -137,7 +138,7 @@ beforeEach(() => {
   sqlite.exec(`
     DELETE FROM inventory;
     UPDATE users SET gold = 100, hp = 25, character_class = 'unaligned',
-      exp = 0, equipped_weapon_id = NULL, equipped_armor_id = NULL,
+      exp = 0, equipped_weapon_id = NULL, equipped_armor_id = NULL, equipped_accessory_id = NULL,
       fishing_casts_used = 0, fishing_cast_date = NULL,
       ruins_tile = NULL, ruins_revision = 0, ruins_enemy_pending = 0, recall_date = NULL,
       ruins_discoveries = NULL, ruins_gold_claim_date = NULL,
@@ -2779,6 +2780,14 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       .prepare("SELECT DISTINCT type, description FROM items ORDER BY type")
       .all(),
     [
+      {
+        type: "accessory",
+        description: "An inscribed band that helps travelers endure the road.",
+      },
+      {
+        type: "accessory",
+        description: "A heavy seal taken from a Warden's armor.",
+      },
       { type: "armor", description: "A standard Emporium armor set." },
       { type: "consumable", description: "A standard potion." },
       { type: "fish", description: "A fish from The Driftwater." },
@@ -3204,4 +3213,238 @@ test("a new adventurer can earn a first Dominion reward and recover at Sanctum",
   const healing = await post("/game/hospital/heal", {}, session);
   assert.equal(healing.headers.get("location"), "/game/hospital?healed=2");
   assert.deepEqual(state(), { hp: 25, exp: 10, gold: 133 });
+});
+
+function gearId(name: string) {
+  return sqlite
+    .prepare<[string], number>("SELECT id FROM items WHERE name = ?")
+    .pluck()
+    .get(name)!;
+}
+
+function equippedAccessory() {
+  return sqlite
+    .prepare("SELECT equipped_accessory_id FROM users WHERE id = 1")
+    .pluck()
+    .get();
+}
+
+test("accessories stack with weapon and armor, preserve HP and protect the equipped copy", async (t) => {
+  seedCatalog();
+  const band = gearId("Wayfarer Band");
+  const sword = gearId("Sword +1");
+  const armor = gearId("Armor +1");
+  sqlite.exec("UPDATE users SET gold = 200");
+
+  await post("/game/inventory/equip", { itemId: band }).then((response) => {
+    assert.match(response.headers.get("location") ?? "", /do%20not%20have/);
+  });
+  const stock = await request("/game/store?category=accessory", {
+    headers: { cookie },
+  });
+  assert.match(stock.html, /Wayfarer Band[\s\S]*item-rarity--common/);
+  assert.match(stock.html, /Maximum HP/);
+  const purchase = await post("/game/store", {
+    items: { [`item-${band}`]: 2, [`item-${sword}`]: 1, [`item-${armor}`]: 1 },
+  });
+  assert.equal(purchase.headers.get("location"), "/game/store?purchased=1");
+  for (const itemId of [sword, armor, band]) {
+    assert.match(
+      (await post("/game/inventory/equip", { itemId })).headers.get(
+        "location",
+      ) ?? "",
+      /Item%20equipped/,
+    );
+  }
+  assert.equal(equippedAccessory(), band);
+  assert.equal(player().hp, 25);
+
+  const arena = await request("/game/arena", { headers: { cookie } });
+  assert.match(arena.html, /max="30"[^>]*value="25"/);
+  assert.match(arena.html, /<dt>Attack Power<\/dt>\s*<dd>11<\/dd>/);
+  assert.match(arena.html, /<dt>Defense<\/dt>\s*<dd>3<\/dd>/);
+  assert.equal(
+    (await post("/game/hospital")).headers.get("location"),
+    "/game/hospital?healed=5",
+  );
+
+  sqlite.exec("UPDATE users SET exp = 50");
+  t.mock.method(Math, "random", () => 0.99);
+  const fight = await followAction(await post("/game/training", { level: 1 }));
+  assert.match(fight.html, /max="33"[^>]*value="28"/);
+
+  assert.equal(
+    (await post("/game/store/sell", { items: { [`item-${band}`]: 2 } })).status,
+    409,
+  );
+  assert.equal(
+    (await post("/game/store/sell-all")).headers.get("location"),
+    "/game/store?sold=1#sale-result",
+  );
+  assert.deepEqual(
+    ownedItems(),
+    [sword, armor, band]
+      .sort((left, right) => left - right)
+      .map((item_id) => ({ item_id, quantity: 1 })),
+  );
+  assert.equal(
+    (await post("/game/store/sell", { items: { [`item-${band}`]: 1 } })).status,
+    409,
+  );
+  await post("/game/inventory/unequip", { itemId: band });
+  assert.equal(equippedAccessory(), null);
+  assert.equal(player().hp, 28);
+  assert.equal(
+    (
+      await post("/game/store/sell", { items: { [`item-${band}`]: 1 } })
+    ).headers.get("location"),
+    "/game/store?sold=1#sale-result",
+  );
+});
+
+test("Warden Seal rarity follows loot and ineligible gear goes back to inventory", async (t) => {
+  seedCatalog();
+  const band = gearId("Wayfarer Band");
+  const seal = gearId("Warden Seal");
+  await post("/game/store?category=accessory", {
+    items: { [`item-${band}`]: 1 },
+  });
+  await post("/game/inventory/equip", { itemId: band });
+  sqlite.exec("UPDATE users SET exp = 200, hp = 33");
+  t.mock.method(Math, "random", () => 0);
+  await enterWithFixtureCaches();
+  sqlite.exec(
+    `UPDATE users SET ruins_enemies = '[{"enemyId":"alloy-warden","tile":7}]', ruins_discoveries = NULL`,
+  );
+  const fight = await explore("move", 7);
+  assert.match(fight.headers.get("location") ?? "", /^\/game\/ruins/);
+  assert.equal(ruinsState().exp, 250);
+  const report = await viewRuins();
+  assert.match(
+    report.html,
+    /Warden Seal ×1 \(<span class="item-rarity item-rarity--uncommon">Uncommon/,
+  );
+  assert.match(report.html, /max="36"/);
+  await explore("recall");
+  const summary = await request("/game/ruins/summary", { headers: { cookie } });
+  assert.match(summary.html, /Warden Seal[\s\S]*item-rarity--uncommon/);
+  assert.equal(
+    (expeditionSummary().itemsAcquired as RuinsSummaryItem[]).find(
+      (item) => item.id === seal,
+    )?.rarity,
+    "uncommon",
+  );
+
+  const inventory = await request("/game?category=accessory", {
+    headers: { cookie },
+  });
+  assert.match(inventory.html, /Requires Vanguard/);
+  assert.match(
+    (await post("/game/inventory/equip", { itemId: seal })).headers.get(
+      "location",
+    ) ?? "",
+    /class%20cannot/,
+  );
+  assert.equal(equippedAccessory(), band);
+  await post("/game/conclave", { characterClass: "vanguard" });
+  await post("/game/inventory/equip", { itemId: seal });
+  assert.equal(equippedAccessory(), seal);
+  await post("/game/inventory/unequip", { itemId: band });
+  assert.equal(equippedAccessory(), seal);
+  assert.match(
+    (await request("/game", { headers: { cookie } })).html,
+    /max="39"/,
+  );
+  await post("/game/hospital");
+  assert.equal(player().hp, 39);
+  await post("/game/inventory/equip", { itemId: band });
+  assert.equal(player().hp, 36);
+  await post("/game/inventory/equip", { itemId: seal });
+  assert.equal(player().hp, 36);
+  await post("/game/hospital");
+
+  const change = await followAction(
+    await post("/game/conclave", { characterClass: "ranger" }),
+  );
+  assert.match(change.html, /returned to your inventory/);
+  assert.equal(playerClass(), "ranged");
+  assert.equal(equippedAccessory(), null);
+  assert.equal(player().hp, 31);
+  assert.deepEqual(
+    ownedItems().filter(({ item_id }) => item_id === seal),
+    [{ item_id: seal, quantity: 1 }],
+  );
+
+  // A catalog refresh restores the Vanguard requirement and caps HP atomically.
+  sqlite
+    .prepare("UPDATE items SET required_class = NULL WHERE id = ?")
+    .run(seal);
+  await post("/game/inventory/equip", { itemId: seal });
+  await post("/game/hospital");
+  assert.equal(player().hp, 39);
+  seedCatalog();
+  seedCatalog();
+  assert.equal(equippedAccessory(), null);
+  assert.equal(player().hp, 31);
+  assert.equal(gearId("Warden Seal"), seal);
+  assert.deepEqual(
+    ownedItems().filter(({ item_id }) => item_id === seal),
+    [{ item_id: seal, quantity: 1 }],
+  );
+});
+
+test("equipment migration keeps IDs, existing equipped pieces, and owned copies", () => {
+  const { migrationsFolder, legacyFolder } = copyLegacyMigrations(
+    "0021_equipment_foundation",
+  );
+  const legacy = new Database(":memory:");
+  try {
+    const database = drizzle(legacy);
+    migrate(database, { migrationsFolder: legacyFolder });
+    legacy.pragma("foreign_keys = ON");
+    legacy.exec(`
+      INSERT INTO items (id, name, description, type) VALUES
+        (1, 'Sword +1', 'Fixture', 'weapon'),
+        (2, 'Armor +1', 'Fixture', 'armor'),
+        (3, 'Voidstone Fragment', 'Fixture', 'material');
+      INSERT INTO users (id, name, email, password_hash, equipped_weapon_id, equipped_armor_id)
+        VALUES (1, 'Legacy Gear', 'gear@example.test', 'fixture', 1, 2);
+      INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 1, 2), (1, 2, 1);
+    `);
+    migrate(database, { migrationsFolder });
+    assert.deepEqual(
+      legacy
+        .prepare(
+          "SELECT equipped_weapon_id, equipped_armor_id, equipped_accessory_id FROM users",
+        )
+        .get(),
+      {
+        equipped_weapon_id: 1,
+        equipped_armor_id: 2,
+        equipped_accessory_id: null,
+      },
+    );
+    assert.deepEqual(
+      legacy
+        .prepare("SELECT id, rarity, required_class FROM items ORDER BY id")
+        .all(),
+      [
+        { id: 1, rarity: "common", required_class: null },
+        { id: 2, rarity: "common", required_class: null },
+        { id: 3, rarity: "rare", required_class: null },
+      ],
+    );
+    assert.deepEqual(
+      legacy
+        .prepare("SELECT item_id, quantity FROM inventory ORDER BY item_id")
+        .all(),
+      [
+        { item_id: 1, quantity: 2 },
+        { item_id: 2, quantity: 1 },
+      ],
+    );
+    assert.deepEqual(legacy.pragma("foreign_key_check"), []);
+  } finally {
+    legacy.close();
+  }
 });

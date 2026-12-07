@@ -767,6 +767,27 @@ img {
     width: 100%;
   }
 }
+.item-rarity--common {
+  color: #e5e5e5;
+}
+.item-rarity--uncommon {
+  color: #9cde9b;
+}
+.item-rarity--rare {
+  color: #a8cdff;
+}
+.item-rarity--epic {
+  color: #dfbbff;
+}
+.item-rarity--legendary {
+  color: #ffd297;
+}
+@media (forced-colors: active) {
+  .item-rarity {
+    color: CanvasText;
+  }
+}
+
 .resource-meter__label {
   display: flex;
   flex-wrap: wrap;
@@ -1058,6 +1079,10 @@ img {
   min-width: 0;
 }
 
+.quarters-hp-breakdown {
+  text-align: end;
+}
+
 .quarters-inventory button {
   min-width: 5rem;
 }
@@ -1086,6 +1111,11 @@ img {
     display: grid;
     align-content: start;
     gap: 0.75rem;
+  }
+}
+@media (width >= 60rem) {
+  .quarters-equipment {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .ruins-exploration,

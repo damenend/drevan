@@ -11,7 +11,7 @@ import {
   getRuinsDiscovery,
 } from "./ruins-discoveries";
 import { rollRuinsLoot, type RuinsEnemyId } from "./ruins-loot";
-import type { RuinsClearBonus } from "./ruins-summary";
+import type { RuinsClearBonus, RuinsSummaryItem } from "./ruins-summary";
 
 type RewardDatabase = Pick<typeof db, "select" | "insert">;
 type GoldCacheState = Pick<
@@ -20,18 +20,12 @@ type GoldCacheState = Pick<
 >;
 type DiscoveryPlayer = GoldCacheState &
   Pick<typeof users.$inferSelect, "id" | "ruinsDiscoveries">;
-type AwardedItem = {
-  id: number;
-  name: string;
-  image: string | null;
-  quantity: number;
-};
 type CacheAward = {
   message: string;
   granted: boolean;
   goldChanges?: GoldCacheState;
   awardedGold?: number;
-  awardedItem?: AwardedItem;
+  awardedItem?: RuinsSummaryItem;
 };
 
 function awardGoldCache(player: GoldCacheState, amount: number): CacheAward {
@@ -62,7 +56,7 @@ function awardNamedItem(
 ): CacheAward {
   const { item: name, quantity } = definition;
   const item = database
-    .select({ id: items.id, image: items.image })
+    .select({ id: items.id, image: items.image, rarity: items.rarity })
     .from(items)
     .where(eq(items.name, name))
     .get();
@@ -80,7 +74,13 @@ function awardNamedItem(
   }
   return {
     granted: true,
-    awardedItem: { id: item.id, name, image: item.image, quantity },
+    awardedItem: {
+      id: item.id,
+      name,
+      image: item.image,
+      quantity,
+      ...(item.rarity && { rarity: item.rarity }),
+    },
     message: `You collect ${formatNumber(quantity)} × ${name}.`,
   };
 }
@@ -145,11 +145,16 @@ export function grantRuinsLoot(
   enemyId: RuinsEnemyId,
 ) {
   const drops = rollRuinsLoot(enemyId);
-  const awarded: AwardedItem[] = [];
+  const awarded: RuinsSummaryItem[] = [];
   if (drops.length === 0) return awarded;
 
   const catalog = database
-    .select({ id: items.id, name: items.name, image: items.image })
+    .select({
+      id: items.id,
+      name: items.name,
+      image: items.image,
+      rarity: items.rarity,
+    })
     .from(items)
     .where(
       inArray(
@@ -166,7 +171,8 @@ export function grantRuinsLoot(
       catalogItem &&
       grantInventoryItem(database, userId, catalogItem.id, quantity)
     ) {
-      awarded.push({ ...catalogItem, quantity });
+      const { rarity, ...itemDetails } = catalogItem;
+      awarded.push({ ...itemDetails, quantity, ...(rarity && { rarity }) });
     }
   }
   return awarded;

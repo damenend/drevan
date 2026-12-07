@@ -6,7 +6,11 @@ import {
   inventoryCategories,
   type ItemCategory,
 } from "../../../presentation/items";
-import type { applyEquipmentBonuses } from "../../../services/equipment";
+import type { getNaturalStats } from "../../../services/character-stats";
+import {
+  getEquipmentRequirement,
+  type getEffectiveStats,
+} from "../../../services/equipment";
 import type { getPlayerInventory } from "../../../services/inventory";
 import {
   CLASS_SELECTION_LEVEL,
@@ -32,21 +36,28 @@ type ActionQuery = "" | `?category=${ItemCategory}`;
 function InventoryAction({
   item,
   level,
+  characterClass,
   actionQuery,
 }: {
   item: InventoryItem;
   level: number;
+  characterClass: AuthenticatedPlayer["characterClass"];
   actionQuery: ActionQuery;
 }) {
   const { action } = item;
-  if (action === "Equip" && item.level !== null && level < item.level) {
+  const requirement =
+    action === "Equip"
+      ? getEquipmentRequirement(item, level, characterClass)
+      : null;
+  if (requirement === "level" && item.level !== null) {
     return (
       <span className="text-muted">
         Level {formatNumber(item.level)} required
       </span>
     );
   }
-  if (!action) return <span className="text-muted">—</span>;
+  if (!action || requirement === "class")
+    return <span className="text-muted">—</span>;
 
   return (
     <form
@@ -64,6 +75,7 @@ function InventoryAction({
 function inventoryRow(
   item: InventoryItem,
   level: number,
+  characterClass: AuthenticatedPlayer["characterClass"],
   actionQuery: ActionQuery,
 ) {
   const effect = describeItemEffect(item.effect, item.effectValue);
@@ -94,30 +106,38 @@ function inventoryRow(
         <span className="text-muted">—</span>
       ),
       Action: (
-        <InventoryAction item={item} level={level} actionQuery={actionQuery} />
+        <InventoryAction
+          item={item}
+          level={level}
+          characterClass={characterClass}
+          actionQuery={actionQuery}
+        />
       ),
     },
   };
 }
 
+function StatBreakdown({ base, bonus }: { base: number; bonus: number }) {
+  return (
+    <>
+      {formatNumber(base)}{" "}
+      <span
+        className={`stat-change stat-change--${bonus > 0 ? "positive" : "negative"}`}
+      >
+        {bonus > 0 ? "+" : "−"} {formatNumber(Math.abs(bonus))}
+      </span>
+    </>
+  );
+}
+
 function StatTotal({ total, base }: { total: number; base: number }) {
-  const blockClass = "stat-change";
   const bonus = total - base;
   return (
     <>
       {formatNumber(total)}
       {bonus !== 0 && (
         <span className="character-stat-breakdown">
-          ({formatNumber(base)}{" "}
-          <span
-            className={cx(
-              blockClass,
-              `${blockClass}--${bonus > 0 ? "positive" : "negative"}`,
-            )}
-          >
-            {bonus > 0 ? "+" : "−"} {formatNumber(Math.abs(bonus))}
-          </span>
-          )
+          (<StatBreakdown base={base} bonus={bonus} />)
         </span>
       )}
     </>
@@ -131,7 +151,7 @@ export function QuartersPage({
   inventoryEmpty,
   category,
   effectiveStats,
-  baseAttackPower,
+  baseStats,
   progression,
   message,
 }: {
@@ -143,12 +163,18 @@ export function QuartersPage({
   inventory: InventoryItem[];
   inventoryEmpty: boolean;
   category: ItemCategory;
-  effectiveStats: ReturnType<typeof applyEquipmentBonuses>;
-  baseAttackPower: number;
+  effectiveStats: ReturnType<typeof getEffectiveStats>;
+  baseStats: Pick<
+    ReturnType<typeof getNaturalStats>,
+    "attackPower" | "defense" | "maxHp"
+  >;
   progression: ReturnType<typeof getProgression>;
   message?: string;
 }) {
   const statsBlockClass = "character-stats";
+  const maxHpBonus = user.maxHp - baseStats.maxHp;
+  const hpBreakdownId =
+    maxHpBonus !== 0 ? "quarters-max-hp-breakdown" : undefined;
   const actionQuery: ActionQuery =
     category === "all" ? "" : `?category=${category}`;
   return (
@@ -210,7 +236,23 @@ export function QuartersPage({
           </div>
 
           <div className="quarters-details">
-            <HealthMeter id="quarters-hp" hp={user.hp} maxHp={user.maxHp} />
+            <div>
+              <HealthMeter
+                id="quarters-hp"
+                hp={user.hp}
+                maxHp={user.maxHp}
+                descriptionId={hpBreakdownId}
+              />
+              {hpBreakdownId && (
+                <span
+                  id={hpBreakdownId}
+                  className="character-stat-breakdown quarters-hp-breakdown"
+                >
+                  Max HP:{" "}
+                  <StatBreakdown base={baseStats.maxHp} bonus={maxHpBonus} />
+                </span>
+              )}
+            </div>
 
             <dl
               className={cx(statsBlockClass, `${statsBlockClass}--compact`, {
@@ -246,7 +288,7 @@ export function QuartersPage({
                   <dd>
                     <StatTotal
                       total={effectiveStats.attackPower}
-                      base={baseAttackPower}
+                      base={baseStats.attackPower}
                     />
                   </dd>
                 </div>
@@ -259,7 +301,10 @@ export function QuartersPage({
                 <div className="character-stat">
                   <dt>Defense</dt>
                   <dd>
-                    <StatTotal total={effectiveStats.defense} base={0} />
+                    <StatTotal
+                      total={effectiveStats.defense}
+                      base={baseStats.defense}
+                    />
                   </dd>
                 </div>
               </dl>
@@ -336,7 +381,12 @@ export function QuartersPage({
             tableClass="quarters-inventory"
             columns={["Item", "Quantity", "Level", "Effect", "Action"]}
             rows={inventory.map((item) =>
-              inventoryRow(item, progression.level, actionQuery),
+              inventoryRow(
+                item,
+                progression.level,
+                user.characterClass,
+                actionQuery,
+              ),
             )}
           />
         )}

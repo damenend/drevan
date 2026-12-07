@@ -1,4 +1,5 @@
-import { getEquipmentColumn } from "../services/equipment";
+import type { ItemRarity } from "../db/schema";
+import { getEquipmentColumn, isDirectModifier } from "../services/equipment";
 import { formatNumber } from "../utils/format-number";
 
 export const inventoryCategories = {
@@ -6,6 +7,7 @@ export const inventoryCategories = {
   equipment: "Equipment",
   weapon: "Weapons",
   armor: "Armor",
+  accessory: "Accessories",
   consumables: "Consumables",
   fish: "Fish",
   materials: "Materials",
@@ -45,6 +47,7 @@ export function matchesItemCategory(type: string, category: ItemCategory) {
 const itemEffectLabels = {
   attack_power: "Attack Power",
   defense: "Defense",
+  max_hp: "Maximum HP",
   heal: "Restore HP",
   revive: "Revive",
 } as const;
@@ -72,7 +75,7 @@ export function describeItemEffect(
   if (effect === "revive" && value === 1) {
     return { text: "Revives with 1 HP (requires 0 HP)", modifier: 0 };
   }
-  if (effect !== "attack_power" && effect !== "defense") return null;
+  if (!isDirectModifier(effect)) return null;
 
   const label = itemEffectLabels[effect];
   const sign = value > 0 ? "+" : value < 0 ? "−" : "";
@@ -81,3 +84,11 @@ export function describeItemEffect(
     modifier: value,
   };
 }
+
+export const itemRarityLabels = {
+  common: "Common",
+  uncommon: "Uncommon",
+  rare: "Rare",
+  epic: "Epic",
+  legendary: "Legendary",
+} satisfies Record<ItemRarity, string>;

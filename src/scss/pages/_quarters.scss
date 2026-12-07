@@ -43,6 +43,10 @@
   min-width: 0;
 }
 
+.quarters-hp-breakdown {
+  text-align: end;
+}
+
 .quarters-inventory {
   button {
     min-width: 5rem;
@@ -80,5 +84,11 @@
     display: grid;
     align-content: start;
     gap: vars.$space-3;
+  }
+}
+
+@media (width >= vars.$breakpoint-wide) {
+  .quarters-equipment {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

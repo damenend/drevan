@@ -17,6 +17,16 @@ import { STARTING_HP } from "../services/character-stats";
 const characterClasses = ["unaligned", "melee", "ranged", "caster"] as const;
 export type CharacterClass = (typeof characterClasses)[number];
 
+const equipmentClasses = ["melee", "ranged", "caster"] as const;
+const itemRarities = [
+  "common",
+  "uncommon",
+  "rare",
+  "epic",
+  "legendary",
+] as const;
+export type ItemRarity = (typeof itemRarities)[number];
+
 export const users = sqliteTable(
   "users",
   {
@@ -47,6 +57,7 @@ export const users = sqliteTable(
     speedPoints: integer("speed_points").notNull().default(0),
     equippedWeaponId: integer("equipped_weapon_id"),
     equippedArmorId: integer("equipped_armor_id"),
+    equippedAccessoryId: integer("equipped_accessory_id"),
     defense: integer("defense").notNull().default(0),
     fishing_casts_used: integer("fishing_casts_used").notNull().default(0),
     fishing_cast_date: text("fishing_cast_date"),
@@ -92,6 +103,8 @@ export const items = sqliteTable("items", {
   effectValue: integer("effect_value"),
   image: text("image"),
   level: integer("level"),
+  requiredClass: text("required_class", { enum: equipmentClasses }),
+  rarity: text("rarity", { enum: itemRarities }),
 });
 
 export const inventory = sqliteTable(

@@ -5,7 +5,6 @@ import {
   matchesItemCategory,
 } from "../../presentation/items";
 import {
-  applyEquipmentBonuses,
   equipmentSlots,
   getEquipmentColumn,
   getStackAvailability,
@@ -53,8 +52,8 @@ export function renderQuarters(req: Request, res: Response) {
           .map((item) => ({ ...item, action: getInventoryAction(item) }))}
         inventoryEmpty={available.length === 0}
         category={category}
-        effectiveStats={applyEquipmentBonuses(player.exp, equipped)}
-        baseAttackPower={getNaturalStats(player.exp).attackPower}
+        effectiveStats={player.effectiveStats}
+        baseStats={getNaturalStats(player.exp)}
         progression={getProgression(player.exp)}
         message={
           typeof req.query.message === "string" ? req.query.message : undefined

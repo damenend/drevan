@@ -1,5 +1,6 @@
 import {
   LESSER_POTION,
+  WARDEN_SEAL,
   type materials,
   type ruinsEquipment,
 } from "../db/ruins-loot-catalog";
@@ -9,6 +10,7 @@ export type RuinsEnemyId =
 
 type LootItem =
   | typeof LESSER_POTION
+  | typeof WARDEN_SEAL
   | (typeof materials)[number]["name"]
   | (typeof ruinsEquipment)[number]["name"];
 type LootEntry = {
@@ -49,6 +51,7 @@ const lootTables: Record<RuinsEnemyId, readonly LootEntry[]> = {
     { item: "Armor +3", chance: 0.05, quantity: 1 },
     { item: "Sword +4", chance: 0.02, quantity: 1 },
     { item: "Armor +4", chance: 0.02, quantity: 1 },
+    { item: WARDEN_SEAL, chance: 0.12, quantity: 1 },
   ],
 };
 

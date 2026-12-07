@@ -151,7 +151,9 @@ Iron Resolve appeared in 69.8% of bare Warden fights. Armor brought many hits be
 
 Items may cross these roles. A weapon could heal, armor could modify Speed, and an accessory could grant Attack Power. Rings, amulets, belts, capes, charms, and other artifacts share one accessory slot. Equipping any one of them means giving up the benefits of the others, with a compact equipment interface on mobile.
 
-Level remains the preferred baseline for equipment eligibility. Class requirements can reinforce identity. Exact eligibility rules remain open. Exceptional items could eventually have achievement or other contextual requirements. Use direct combat modifiers instead of requirements based on the retired attributes. Consider the risk of making an optional aptitude effectively mandatory when it gates desirable gear.
+The maintainer approved the V2.4 equipment rules on December 7, 2026. Characters equip one weapon, one armor, and one accessory. Equipping requires an owned copy that fits the slot and any level and class requirement. Class changes and catalog refreshes clear slots that become ineligible and leave the copies in inventory. Slot and current HP changes save together. Increasing maximum HP preserves current HP. Lowering the maximum caps current HP, and zero HP stays zero.
+
+The Wayfarer Band and Warden Seal demonstrate the slot and HP rules through merchant and expedition play. The Wayfarer Band is universal. The Warden Seal requires a level-3 Vanguard. Their costs, bonus amounts, and acquisition rates remain provisional for the early catalog review in V2.6. [Accessory catalog](../gameplay/economy.md#accessories)
 
 | Eligibility       | Role                                                                                                            | Example                                                                                  |
 | ----------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -207,18 +209,17 @@ Retain the name and general mechanical identity. Level requirement, stats, heali
 
 ### Rarity presentation
 
-The current materials reference uses Common, Uncommon, and Rare as provisional design labels. The item schema has no rarity field. Review that taxonomy before adopting the illustrative palette. Decide which labels are needed and whether Unique is a distinct classification. Rarity can signal the nature or scarcity of a find independently of numerical power.
+The approved rarity tiers are Common, Uncommon, Rare, Epic, and Legendary. They describe the scarcity of a find independently of its level requirement or numerical power. Unique is reserved as a separate classification for future named gear. The first catalog uses Common, Uncommon, and Rare.
 
-| Illustrative label | Color direction       |
-| ------------------ | --------------------- |
-| Common             | Neutral white or gray |
-| Uncommon           | Green                 |
-| Rare               | Blue                  |
-| Epic               | Purple                |
-| Legendary          | Orange                |
-| Unique             | Gold or amber         |
+| Rarity    | Color direction       |
+| --------- | --------------------- |
+| Common    | Neutral white or gray |
+| Uncommon  | Green                 |
+| Rare      | Blue                  |
+| Epic      | Purple                |
+| Legendary | Gold or amber         |
 
-Pair color with visible rarity text and apply it consistently in inventory, equipment, merchants, loot summaries, and item details. Check contrast with the actual background and ensure the text is readable in forced colors. Exact colors and presentation are open. [Material rarities](../gameplay/economy.md#ruins-materials) · [Item schema](../../src/db/schema.ts) · [Accessibility guidance](../design/accessibility.md#contrast-reflow-and-user-preferences)
+Inventory, equipment, merchants, and expedition loot show rarity as visible text. Forced colors use the system text color. [Material rarities](../gameplay/economy.md#ruins-materials) · [Item schema](../../src/db/schema.ts) · [Accessibility guidance](../design/accessibility.md#contrast-reflow-and-user-preferences)
 
 ## Alternatives considered
 

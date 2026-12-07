@@ -62,7 +62,7 @@ Resolve triggers, critical interactions, and stacking against concrete item desi
 
 Base equipment has fixed, deliberately designed modifiers. Progression tiers and rarity are separate concepts. Universal equipment should remain viable, and specialized gear can favor a build while remaining available across classes. Enchantments may eventually let players choose how to customize modifiers. Randomized modifiers and mandatory per-class gear variants remain outside the current design. [V2 equipment eligibility](character-progression-and-itemization-v2.md#equipment-slots-and-eligibility) · [V2 rarity presentation](character-progression-and-itemization-v2.md#rarity-presentation)
 
-- Which visible signal best communicates an item's significance: rarity, acquisition source, named identity, or a combination? Progression tier, rarity, identity, and individual quality must remain separate concepts.
+- How should future named gear communicate its acquisition source and identity alongside the approved rarity tiers?
 - Would bounded per-copy quality add enough value after equipment instances exist? How would it preserve handcrafted identities and avoid procedural affix sprawl?
 - Should category, quality, source, or enhancement level affect salvage yields?
 - Should every salvage grant materials? Should higher-quality pieces guarantee uncommon rewards? Should previews show exact yields and odds?

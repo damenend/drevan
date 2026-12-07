@@ -1,10 +1,12 @@
+import type { ItemRarity } from "../db/schema";
 import { and, eq, gt, or } from "drizzle-orm";
 import { db } from "../db";
 import { inventory, items, users } from "../db/schema";
+import { equipmentPlayerFields, getEffectiveStats } from "./equipment";
 import { getGameDate } from "../utils/game-date";
 import { resolvePlayerBattle, type PlayerBattleReport } from "./player-battle";
 import { generateRuinsDiscoveries } from "./ruins-discoveries";
-import { clampCurrentHp, getNaturalStats } from "./character-stats";
+import { clampCurrentHp } from "./character-stats";
 import {
   canMoveInRuins,
   generateRuinsEnemies,
@@ -34,7 +36,7 @@ export type RuinsAction =
 
 export type RuinsBattle = PlayerBattleReport & {
   enemyName: string;
-  loot: { name: string; quantity: number }[];
+  loot: { name: string; quantity: number; rarity?: ItemRarity }[];
 };
 
 type ActionResult = {
@@ -45,14 +47,10 @@ type ActionResult = {
 };
 
 const expeditionPlayerFields = {
-  id: users.id,
+  ...equipmentPlayerFields,
   name: users.name,
-  characterClass: users.characterClass,
   hp: users.hp,
-  exp: users.exp,
   gold: users.gold,
-  equippedWeaponId: users.equippedWeaponId,
-  equippedArmorId: users.equippedArmorId,
   recallDate: users.recallDate,
   ruinsDiscoveries: users.ruinsDiscoveries,
   ruinsGoldClaimDate: users.ruinsGoldClaimDate,
@@ -381,7 +379,10 @@ export function actInRuins(
             : stats.itemsAcquired,
         };
       }
-      const { maxHp } = getNaturalStats(changes.exp ?? expeditionPlayer.exp);
+      const { maxHp } = getEffectiveStats(
+        { ...expeditionPlayer, exp: changes.exp ?? expeditionPlayer.exp },
+        tx,
+      );
       const finalHp = clampCurrentHp(changes.hp ?? expeditionPlayer.hp, maxHp);
       changes.hp = finalHp;
       if (result.left) {

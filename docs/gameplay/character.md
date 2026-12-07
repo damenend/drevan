@@ -21,7 +21,7 @@ All classes share natural growth. Level 10 gives 19 bare Attack Power and 52 max
 
 ### Class selection
 
-Characters start Unaligned. The Conclave opens class selection at level 3, which begins at 210 lifetime XP. Players can remain Unaligned or choose Vanguard, Ranger, or Arcanist. The Quarters links to The Conclave once the choice is available. Players can switch among the three classes for free outside expeditions. A class choice changes the combat passive and leaves the character's shared level-based stats intact. [V2.3 design and evidence](../planning/character-progression-and-itemization-v2.md#class-identity)
+Characters start Unaligned. The Conclave opens class selection at level 3, which begins at 210 lifetime XP. Players can remain Unaligned or choose Vanguard, Ranger, or Arcanist. The Quarters links to The Conclave once the choice is available. Players can switch among the three classes for free outside expeditions. A class choice changes the combat passive. The Conclave unequips any item that requires a different class and caps current HP if an unequipped item lowered maximum HP. [V2.3 design and evidence](../planning/character-progression-and-itemization-v2.md#class-identity)
 
 The database retains the original `melee`, `ranged`, and `caster` identifiers so existing characters need no migration. Presentation code maps those implementation details to the canonical names before rendering them.
 

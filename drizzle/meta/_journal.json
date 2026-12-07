@@ -148,6 +148,13 @@
       "when": 1796662276881,
       "tag": "0020_natural_progression",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796665932264,
+      "tag": "0021_equipment_foundation",
+      "breakpoints": true
     }
   ]
 }

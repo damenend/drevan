@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
 import { db } from "../db";
 import { users } from "../db/schema";
-import { clampCurrentHp, getNaturalStats } from "../services/character-stats";
+import { clampCurrentHp } from "../services/character-stats";
+import {
+  equipmentPlayerFields,
+  getEffectiveStats,
+} from "../services/equipment";
 
 export type AuthenticatedPlayer = NonNullable<ReturnType<typeof findPlayer>>;
 type PlayerLocals = { user?: AuthenticatedPlayer | null };
@@ -29,15 +33,11 @@ export function loadUser(
 function findPlayer(userId: number) {
   const player = db
     .select({
-      id: users.id,
+      ...equipmentPlayerFields,
       name: users.name,
       avatarModel: users.avatarModel,
-      characterClass: users.characterClass,
       gold: users.gold,
       hp: users.hp,
-      exp: users.exp,
-      equippedWeaponId: users.equippedWeaponId,
-      equippedArmorId: users.equippedArmorId,
       fishingCastsUsed: users.fishing_casts_used,
       fishingCastDate: users.fishing_cast_date,
       ruinsTile: users.ruinsTile,
@@ -51,8 +51,14 @@ function findPlayer(userId: number) {
     .where(eq(users.id, userId))
     .get();
   if (!player) return undefined;
-  const { maxHp } = getNaturalStats(player.exp);
-  return { ...player, maxHp, hp: clampCurrentHp(player.hp, maxHp) };
+  const effectiveStats = getEffectiveStats(player);
+  const { maxHp } = effectiveStats;
+  return {
+    ...player,
+    effectiveStats,
+    maxHp,
+    hp: clampCurrentHp(player.hp, maxHp),
+  };
 }
 
 /**

@@ -23,6 +23,7 @@ const purchaseCategories = {
   equipment: inventoryCategories.equipment,
   weapon: inventoryCategories.weapon,
   armor: inventoryCategories.armor,
+  accessory: inventoryCategories.accessory,
   consumables: inventoryCategories.consumables,
 };
 

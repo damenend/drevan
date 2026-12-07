@@ -114,3 +114,31 @@ img {
     width: 100%;
   }
 }
+
+.item-rarity {
+  &--common {
+    color: vars.$color-text;
+  }
+
+  &--uncommon {
+    color: #9cde9b;
+  }
+
+  &--rare {
+    color: #a8cdff;
+  }
+
+  &--epic {
+    color: #dfbbff;
+  }
+
+  &--legendary {
+    color: #ffd297;
+  }
+
+  @media (forced-colors: active) {
+    & {
+      color: CanvasText;
+    }
+  }
+}

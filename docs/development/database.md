@@ -74,6 +74,12 @@ These migrations illustrate adjustments that preserved character progress.
 
 Migration 0014 introduced discovery persistence. At that revision, seeding refreshed the Ruins equipment, material, and price rows. Upgrading an existing save to the current checkout requires all pending migrations before seeding.
 
+### V2 equipment migration
+
+[Migration 0021](../../drizzle/0021_equipment_foundation.sql) adds the accessory slot and nullable class and rarity fields. It retains existing equipped IDs and inventory references, marks existing weapons and armor Common, and assigns the existing material rarity groups. A null class requirement allows any class. A null rarity leaves the item unclassified.
+
+After taking a consistent backup, apply the migration before refreshing the catalog. Seeding inserts the new accessories, updates matching names in place, and clears any slot that no longer matches the player's level or class. It caps current HP to the new effective maximum in the same transaction. For rollback, use the matching pre-upgrade release and backup so equipped accessories and saved HP agree. [Update and rollback procedure](deployment-updates.md)
+
 ### V2 progression migration
 
 [Migration 0020](../../drizzle/0020_natural_progression.sql) keeps the old base and allocation columns as a read-only record and adds `legacy_unspent_points`. A null value identifies a character created after the upgrade. The recorded balance is calculated once from lifetime XP and spent points. Level-derived stats ignore the old columns. Current HP is capped at the new maximum without healing or reviving the character. The migration keeps player and item IDs, equipment and inventory, class, XP, gold, expedition state, and historical summaries.

@@ -4,9 +4,20 @@ Prepare in The Quarters, trade at Curious Emporium, and restore missing HP at Sa
 
 ## Items and equipment
 
-Inventory keeps one stack per player and item. Actions require positive owned quantity. Equipping reserves one copy in the matching weapon or armor slot. The Quarters shows that copy under Equipment and counts spares in Inventory. Effective stats include the bonuses of owned gear in the correct slots. Equipment changes preserve base stats. Sword +1 grants +1 Attack Power and Armor +1 grants +3 Defense. The solo alpha catalog uses a shared placeholder description for each item type.
+Inventory keeps one stack per player and item. Equipping reserves one owned copy in the matching weapon, armor, or accessory slot. The Quarters shows that copy under Equipment and counts spares in Inventory. Each equipped piece contributes its catalog modifier once. Sword +1 grants +1 Attack Power and Armor +1 grants +3 Defense.
 
-The Quarters filters available items by Equipment, Weapons, Armor, Consumables, Fish, Materials, or Other. Missing or unknown `category` values show all. Use, Equip, and Unequip retain the selected category on redirect.
+Equipment can require both level and class. All classes can acquire and sell accessories. A class change or catalog refresh that makes equipped gear ineligible clears its slot and leaves the copy in inventory. A higher maximum HP preserves current HP, and a lower maximum caps it. For example, replacing a +8 maximum HP accessory with a +5 accessory on a level-3 character at 39 HP leaves them at 36 HP.
+
+The Quarters filters available items by Equipment, Weapons, Armor, Accessories, Consumables, Fish, Materials, or Other. Missing or unknown `category` values show all. Use, Equip, and Unequip retain the selected category on redirect.
+
+### Accessories
+
+| Item          | Rarity   | Requirement       | Modifier      | Source                        | Buyback |
+| ------------- | -------- | ----------------- | ------------- | ----------------------------- | ------: |
+| Wayfarer Band | Common   | Level 1           | +5 maximum HP | Curious Emporium, 35 gold     | 17 gold |
+| Warden Seal   | Uncommon | Level 3, Vanguard | +8 maximum HP | Alloy Warden, 12% per victory | 30 gold |
+
+The catalog has five rarity tiers from Common through Legendary. Rarity describes scarcity and appears as visible text alongside the item. Each equipped copy is protected from ordinary and bulk sales until it is unequipped. [Rarity design](../planning/character-progression-and-itemization-v2.md#rarity-presentation)
 
 ### Ruins equipment
 
@@ -57,20 +68,20 @@ Use **Sell all for {amount} gold** to sell every eligible spare copy in one acti
 
 [Floor 1 victories](ruins.md#victory-loot) can award stackable materials. In The Quarters, use the **Materials** filter to see each stack, its description, and its sale price. Materials have no equipment or use actions. The Emporium buys them at the listed price per unit and keeps them out of purchase stock. For example, three Metal Scraps sell for six gold.
 
-The design rarity column records provisional design labels. The current schema and item interfaces do not implement rarity. The game uses the same inventory rules and shared placeholder icon for all ten materials. Individual icons can be assigned in the [material catalog](../../src/db/ruins-loot-catalog.ts). Fractured Energy Core currently serves as a sellable material. Relic identification and economic balancing remain future work. [V2 rarity direction](../planning/character-progression-and-itemization-v2.md#rarity-presentation)
+Materials share the same inventory rules and placeholder icon. Individual icons can be assigned in the [material catalog](../../src/db/ruins-loot-catalog.ts). Fractured Energy Core currently serves as a sellable material.
 
-| Material              | Design rarity | Buyback (gold) |
-| --------------------- | ------------- | -------------: |
-| Metal Scraps          | Common        |              2 |
-| Frayed Circuitry      | Common        |              3 |
-| Shattered Alloy       | Common        |              4 |
-| Dormant Microchip     | Common        |              5 |
-| Enchantment Powder    | Uncommon      |              8 |
-| Power Cell            | Uncommon      |             10 |
-| Arcane Residue        | Uncommon      |             12 |
-| Crystallized Aether   | Rare          |             25 |
-| Fractured Energy Core | Rare          |             35 |
-| Voidstone Fragment    | Rare          |             50 |
+| Material              | Rarity   | Buyback (gold) |
+| --------------------- | -------- | -------------: |
+| Metal Scraps          | Common   |              2 |
+| Frayed Circuitry      | Common   |              3 |
+| Shattered Alloy       | Common   |              4 |
+| Dormant Microchip     | Common   |              5 |
+| Enchantment Powder    | Uncommon |              8 |
+| Power Cell            | Uncommon |             10 |
+| Arcane Residue        | Uncommon |             12 |
+| Crystallized Aether   | Rare     |             25 |
+| Fractured Energy Core | Rare     |             35 |
+| Voidstone Fragment    | Rare     |             50 |
 
 ## Heal
 
@@ -82,7 +93,7 @@ The design rarity column records provisional design labels. The current schema a
 | Superior Potion |                 180 |              90 |
 | Supreme Potion  |                 300 |             150 |
 
-Maximum HP starts at 25 and grows by 3 per level, reaching 322 at level 100. The two larger potions cover deeper injuries at the existing rate of one gold per two points of healing capacity. All ordinary potions are usable at any level.
+Bare maximum HP starts at 25 and grows by 3 per level, reaching 322 at level 100. The two larger potions cover deeper injuries at the existing rate of one gold per two points of healing capacity. All ordinary potions are usable at any level.
 
 Healing potions require positive HP and restore at most the missing amount, including while exploring The Ruins. Healing and consumption save together. At full HP the potion stays in inventory.
 

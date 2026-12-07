@@ -52,7 +52,7 @@ Discovery definitions hold the reward and description. An expedition stores whic
 
 ### Victory loot
 
-The server rolls each listed item independently after a win. Each successful roll awards one unit, so one fight can award several items or none. Fractured Sentinel and Dominion training have no item rolls. Leaving, defeat, and draws do not roll loot.
+The server rolls each listed item independently after a win. Each successful roll awards one unit, so one fight can award several items or none. The Alloy Warden also has a 12% chance to drop the [Warden Seal](economy.md#accessories). The victory report and expedition summary show the rarity of classified loot. Fractured Sentinel and Dominion training have no item rolls. Leaving, defeat, and draws do not roll loot.
 
 | Item                  | Vault Scavenger | Alloy Warden |
 | --------------------- | --------------: | -----------: |
