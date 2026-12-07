@@ -1,8 +1,7 @@
-import cx from "classnames";
-import type { CharacterClass, ItemRarity } from "../../db/schema";
-import { formatCharacterClass } from "../../presentation/characters";
-import { itemRarityLabels } from "../../presentation/items";
-import { formatNumber } from "../../utils/format-number";
+import type { ItemRarity } from "../../db/schema";
+import { describeItemEffect, itemRarityLabels } from "../../presentation/items";
+import { ItemEffect } from "./ItemEffect";
+import { ItemRequirements, type ItemRequirement } from "./ItemRequirements";
 
 /** Catalog images are served from the game's own static asset directory. */
 export function isCatalogImage(image: string | null): image is string {
@@ -20,62 +19,48 @@ export function ItemRarityLabel({ rarity }: { rarity?: ItemRarity | null }) {
 
 export function ItemFigure({
   item,
-  showDescription = false,
   compact = false,
-  itemQuantity,
+  requirements = [],
 }: {
   item: {
     image: string | null;
     name: string;
     description?: string | null;
     rarity?: ItemRarity | null;
-    requiredClass?: CharacterClass | null;
+    effect?: string | null;
+    effectValue?: number | null;
   };
-  showDescription?: boolean;
   compact?: boolean;
-  itemQuantity?: number;
+  requirements?: readonly ItemRequirement[];
 }) {
-  const iconBlockClass = "item-icon";
+  const effect = describeItemEffect(
+    item.effect ?? null,
+    item.effectValue ?? null,
+  );
   return (
-    <figure className="item-group">
+    <div className="item-group">
       {isCatalogImage(item.image) && (
         <img
           src={item.image}
           alt=""
           width={48}
           height={48}
-          className={cx(iconBlockClass, {
-            [`${iconBlockClass}--compact`]: compact,
-          })}
+          className={compact ? "item-icon item-icon--compact" : "item-icon"}
         />
       )}
-      <figcaption>
-        {showDescription ? (
-          <>
-            <strong>{item.name}</strong>
-            {item.description && (
-              <span className="item-description">{item.description}</span>
-            )}
-          </>
-        ) : (
-          item.name
+      <div className="item-group__details">
+        <strong>{item.name}</strong>
+        <ItemRarityLabel rarity={item.rarity} />
+        {!compact && item.description?.trim() && (
+          <span className="item-description">{item.description}</span>
         )}
-        {item.rarity && (
-          <span className="item-description">
-            <ItemRarityLabel rarity={item.rarity} />
-          </span>
+        {effect && (
+          <div className="item-group__effects">
+            <ItemEffect effect={effect} />
+          </div>
         )}
-        {item.requiredClass && (
-          <span className="item-description">
-            Requires {formatCharacterClass(item.requiredClass)}
-          </span>
-        )}
-        {itemQuantity !== undefined && (
-          <span className="item-group__quantity">
-            Quantity: {formatNumber(itemQuantity)}
-          </span>
-        )}
-      </figcaption>
-    </figure>
+        <ItemRequirements requirements={requirements} />
+      </div>
+    </div>
   );
 }

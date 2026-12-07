@@ -61,15 +61,45 @@ export function getEquipmentColumn(type: string) {
     : null;
 }
 
-export function getEquipmentRequirement(
-  item: Pick<Gear, "level" | "requiredClass">,
+/** Evaluates each applicable gear requirement independently for the current character. */
+export function getEquipmentRequirements(
+  item: Pick<Gear, "type" | "level" | "requiredClass">,
   level: number,
   characterClass: CharacterClass,
 ) {
-  if (item.level !== null && level < item.level) return "level";
-  if (item.requiredClass !== null && characterClass !== item.requiredClass)
-    return "class";
-  return null;
+  const requirements: (
+    | { kind: "level"; value: number; met: boolean }
+    | { kind: "class"; value: CharacterClass; met: boolean }
+  )[] = [];
+  if (!getEquipmentColumn(item.type)) return requirements;
+  if (item.level !== null) {
+    requirements.push({
+      kind: "level",
+      value: item.level,
+      met: level >= item.level,
+    });
+  }
+  if (item.requiredClass !== null) {
+    requirements.push({
+      kind: "class",
+      value: item.requiredClass,
+      met: characterClass === item.requiredClass,
+    });
+  }
+  return requirements;
+}
+
+/** Reports the first unmet requirement for the server's equip feedback. */
+export function getEquipmentRequirement(
+  item: Pick<Gear, "type" | "level" | "requiredClass">,
+  level: number,
+  characterClass: CharacterClass,
+) {
+  return (
+    getEquipmentRequirements(item, level, characterClass).find(
+      ({ met }) => !met,
+    )?.kind ?? null
+  );
 }
 
 /** Identifies the equipped copy and counts the remaining copies in an owned stack. */

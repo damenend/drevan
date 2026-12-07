@@ -195,20 +195,16 @@ export function BattleLog(props: BattleLogProps) {
   const outcome = battleLog.find((entry) => entry.type === "outcome");
   const introduction = encounter && (
     <>
-      <span className="battle-actor battle-actor--player">
-        {encounter.player}
-      </span>{" "}
-      encounters{" "}
       <span className="battle-actor battle-actor--enemy">
         {encounter.target}
-      </span>
-      .
+      </span>{" "}
+      encountered.
     </>
   );
   return (
     <>
       {introduction && (
-        <p className={enemyPortrait ? "battle-encounter" : undefined}>
+        <p className="battle-encounter">
           {enemyPortrait ? (
             <>
               <img

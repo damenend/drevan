@@ -220,22 +220,32 @@ try {
     1,
   );
   await page.goto(base + "/game/store");
-  const buy = page.getByRole("table", { name: "Buy items" });
-  const potionRow = buy.getByRole("row").filter({
-    has: page.getByRole("rowheader", { name: "Lesser Potion", exact: true }),
+  const buy = page.getByRole("list", { name: "Buy items" });
+  const potionEntry = buy.getByRole("listitem").filter({
+    has: page.getByText("Lesser Potion", { exact: true }),
   });
-  await potionRow.getByText("Quantity", { exact: true }).waitFor();
+  await potionEntry.getByText("Restores 10 HP", { exact: true }).waitFor();
+  await potionEntry.getByText("5 gold", { exact: true }).waitFor();
   assert.equal(
-    await buy.evaluate((table) => table.parentElement.scrollWidth),
-    await buy.evaluate((table) => table.parentElement.clientWidth),
+    await potionEntry
+      .getByRole("list", { name: "Equipment requirements" })
+      .count(),
+    0,
   );
+  assert.equal(await potionEntry.locator(".item-rarity").count(), 0);
+  assert.ok(await potionEntry.locator(".item-description").innerText());
   assert.equal(
     await page
       .getByRole("button", { name: "Purchase for 0 gold" })
       .isDisabled(),
     true,
   );
-  await potionRow.getByLabel("Quantity of Lesser Potion").fill("1");
+  const potionQuantity = potionEntry.getByRole("spinbutton", {
+    name: "Quantity of Lesser Potion",
+  });
+  await potionQuantity.focus();
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await potionQuantity.inputValue(), "1");
   const swordQuantity = page.getByLabel("Quantity of Sword +1", {
     exact: true,
   });
@@ -250,7 +260,8 @@ try {
     .getByText("You do not have enough gold.", { exact: true })
     .waitFor();
   await swordQuantity.fill("1");
-  await page.getByRole("button", { name: "Purchase for 25 gold" }).click();
+  await page.getByRole("button", { name: "Purchase for 25 gold" }).focus();
+  await page.keyboard.press("Enter");
   await page.waitForURL("**/game/store?purchased=1");
   await scan("purchase-result");
   assert.equal(await page.locator(":focus").innerText(), "Purchase complete.");
@@ -280,14 +291,29 @@ try {
   await page.getByRole("button", { name: "Equip Sword +1" }).waitFor();
   await page.goto(base + "/game/store");
   const sell = page.getByRole("button", { name: "Sell", exact: true });
-  const sellQuantity = page.getByLabel("Quantity of Sword +1 to sell");
+  const saleEntry = page
+    .getByRole("list", { name: "Sell items" })
+    .getByRole("listitem")
+    .filter({
+      has: page.getByText("Sword +1", { exact: true }),
+    })
+    .filter({ has: page.getByRole("spinbutton") });
+  await saleEntry.getByText("10 gold", { exact: true }).waitFor();
+  await saleEntry.getByText("Available: 1", { exact: true }).waitFor();
+  const sellQuantity = saleEntry.getByRole("spinbutton", {
+    name: "Quantity of Sword +1 to sell",
+  });
+  await sellQuantity.fill("2");
+  assert.equal(await sell.isDisabled(), true);
+  await sellQuantity.clear();
   assert.equal(await sell.isDisabled(), true);
   await sellQuantity.fill("1");
   assert.equal(await sell.isEnabled(), true);
   await sellQuantity.clear();
   assert.equal(await sell.isDisabled(), true);
   await sellQuantity.fill("1");
-  await sell.click();
+  await sell.focus();
+  await page.keyboard.press("Enter");
   await page.waitForURL("**/game/store?sold=1#sale-result");
   await scan("sale-result");
   assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
@@ -299,7 +325,8 @@ try {
     await page.locator("#quarters-hp-value").innerText(),
     /Critical/,
   );
-  await page.getByRole("button", { name: "Use Lesser Potion" }).click();
+  await page.getByRole("button", { name: "Use Lesser Potion" }).focus();
+  await page.keyboard.press("Enter");
   await page.getByText(/restored.*HP/i).waitFor();
   await page.goto(base + "/game/hospital");
   await page.getByRole("button", { name: "Heal", exact: true }).click();
@@ -641,7 +668,7 @@ try {
   assert.equal(await enemyPortrait.getAttribute("alt"), "");
   assert.match(
     await page.locator(".battle-encounter").innerText(),
-    /encounters Vault Scavenger/,
+    /^Vault Scavenger encountered\.$/,
   );
   assert.deepEqual(
     await enemyPortrait.evaluate((image) => ({
@@ -722,7 +749,20 @@ try {
   });
   await materialsLink.click();
   assert.equal(await materialsLink.getAttribute("aria-current"), "page");
-  await page.getByRole("rowheader", { name: /Metal Scraps/ }).waitFor();
+  const material = page
+    .getByRole("list", { name: "Inventory" })
+    .getByRole("listitem")
+    .filter({
+      has: page.getByText("Metal Scraps", { exact: true }),
+    });
+  await material.waitFor();
+  assert.equal(await material.getByRole("button").count(), 0);
+  assert.equal(
+    await material
+      .getByRole("list", { name: "Equipment requirements" })
+      .count(),
+    0,
+  );
   await scan("materials-inventory");
   await scan("material-buyback", "/game/store");
   await page
@@ -884,7 +924,13 @@ try {
     SELECT 1, id, 1 FROM items WHERE name = 'Warden Seal';
   `);
   await scan("accessory-stock", "/game/store?category=accessory");
-  const bandStock = page.getByRole("rowheader", { name: /Wayfarer Band/ });
+  const bandStock = page
+    .getByRole("list", { name: "Buy items" })
+    .getByRole("listitem")
+    .filter({
+      has: page.getByText("Wayfarer Band", { exact: true }),
+    })
+    .filter({ has: page.getByRole("spinbutton") });
   await bandStock.getByText("Common", { exact: true }).waitFor();
   assert.equal(
     await bandStock
@@ -903,7 +949,12 @@ try {
     await quartersHp.getAttribute("aria-describedby"),
     "quarters-hp-value",
   );
-  const sealRow = page.getByRole("row").filter({ hasText: "Warden Seal" });
+  const sealRow = page
+    .getByRole("list", { name: "Inventory" })
+    .getByRole("listitem")
+    .filter({
+      has: page.getByText("Warden Seal", { exact: true }),
+    });
   assert.equal(
     await sealRow
       .locator('img[src="/images/accessory-placeholder.webp"]')
@@ -912,7 +963,16 @@ try {
   );
   const sealRarity = sealRow.getByText("Uncommon", { exact: true });
   await sealRarity.waitFor();
-  await sealRow.getByText("Requires Vanguard", { exact: true }).waitFor();
+  const requirements = sealRow.getByRole("list", {
+    name: "Equipment requirements",
+  });
+  await requirements.getByText("Level 3", { exact: false }).waitFor();
+  await requirements.getByText("Vanguard", { exact: false }).waitFor();
+  assert.match(await requirements.ariaSnapshot(), /Level 3 — requirement met/);
+  assert.match(
+    await requirements.ariaSnapshot(),
+    /Vanguard — requirement not met/,
+  );
   assert.equal(
     await sealRow.getByRole("button", { name: "Equip Warden Seal" }).count(),
     0,
@@ -922,18 +982,26 @@ try {
     "rgb(156, 222, 155)",
   );
   await page.emulateMedia({ forcedColors: "active" });
-  assert.equal(
-    await sealRarity.evaluate((element) => {
+  // Compare system text directly because axe mixes forced and authored colors.
+  const requirementStates = requirements.getByRole("listitem");
+  assert.deepEqual(
+    await requirementStates.locator('[aria-hidden="true"]').allTextContents(),
+    ["✓", "✕"],
+  );
+  const colors = await sealRow
+    .locator(".item-rarity, .item-requirement")
+    .evaluateAll((elements) => {
       const reference = document.createElement("span");
       reference.style.color = "CanvasText";
-      element.parentElement.append(reference);
-      const matches =
-        getComputedStyle(reference).color === getComputedStyle(element).color;
+      document.body.append(reference);
+      const canvasText = getComputedStyle(reference).color;
+      const matches = elements.map(
+        (element) => getComputedStyle(element).color === canvasText,
+      );
       reference.remove();
       return matches;
-    }),
-    true,
-  );
+    });
+  assert.deepEqual(colors, [true, true, true]);
   await page.emulateMedia({ forcedColors: "none" });
   await page.getByRole("button", { name: "Equip Wayfarer Band" }).focus();
   await page.keyboard.press("Enter");
@@ -997,6 +1065,85 @@ try {
     await quartersHp.getAttribute("aria-describedby"),
     "quarters-hp-value",
   );
+
+  // Use a long catalog record and a minimal legacy-style item to exercise reflow.
+  const longName = "Crystalline" + "Lattice".repeat(10);
+  const longDescription = "A long description from the catalog. "
+    .repeat(8)
+    .trim();
+  applicationDatabase
+    .prepare(
+      "UPDATE items SET name = ?, description = ? WHERE name = 'Warden Seal'",
+    )
+    .run(longName, longDescription);
+  applicationDatabase.exec(`
+    INSERT INTO items (name, type, description, sell_price)
+    VALUES ('Unmarked Relic', 'material', '  ', 2);
+    INSERT INTO inventory (user_id, item_id, quantity)
+    SELECT 1, id, 2 FROM items WHERE name = 'Unmarked Relic';
+  `);
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await scan(`inventory-reflow-${width}`, "/game");
+    const inventory = page.getByRole("list", { name: "Inventory" });
+    const longEntry = inventory.getByRole("listitem").filter({
+      has: page.getByText(longName, { exact: true }),
+    });
+    assert.equal(
+      await longEntry.getByText(longDescription, { exact: true }).count(),
+      1,
+    );
+    assert.equal(
+      await longEntry
+        .evaluate((entry) => {
+          const details = entry.querySelector(".item-group__details");
+          const context = entry.querySelector(".item-list__context");
+          const name = document.createRange();
+          name.selectNodeContents(details.querySelector("strong"));
+          return {
+            lines: name.getClientRects().length,
+            detailsBottom: details.getBoundingClientRect().bottom,
+            detailsRight: details.getBoundingClientRect().right,
+            contextTop: context.getBoundingClientRect().top,
+            contextLeft: context.getBoundingClientRect().left,
+          };
+        })
+        .then(
+          ({ lines, detailsBottom, detailsRight, contextTop, contextLeft }) =>
+            width === 320
+              ? lines > 1 && contextTop >= detailsBottom
+              : contextLeft >= detailsRight,
+        ),
+      true,
+    );
+
+    const minimal = inventory.getByRole("listitem").filter({
+      has: page.getByText("Unmarked Relic", { exact: true }),
+    });
+    await minimal.getByText("Quantity: 2", { exact: true }).waitFor();
+    assert.equal(
+      await minimal
+        .locator(
+          "img, .item-rarity, .item-description, .item-group__effects, .item-requirements, button",
+        )
+        .count(),
+      0,
+    );
+    await scan(`sale-reflow-${width}`, "/game/store?category=accessory#sell");
+  }
+  const wardenSale = page.getByRole("spinbutton", {
+    name: `Quantity of ${longName} to sell`,
+  });
+  const relicSale = page.getByRole("spinbutton", {
+    name: "Quantity of Unmarked Relic to sell",
+  });
+  await wardenSale.fill("1");
+  await relicSale.fill("2");
+  assert.equal(await page.locator("#sell-total").innerText(), "34");
+  await page.getByRole("button", { name: "Sell", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/game/store?sold=1#sale-result");
+  assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
 
   assert.deepEqual(violations, []);
   console.log(

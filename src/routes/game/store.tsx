@@ -12,6 +12,7 @@ import {
   sellEmporiumItems,
   type ItemSelection,
 } from "../../services/emporium";
+import { getProgression } from "../../services/progression";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 import { EmporiumPage } from "../../views/pages/game/EmporiumPage";
 import { renderPage } from "../../views/render";
@@ -66,6 +67,10 @@ router.get("/", (req, res) => {
         }}
         category={category}
         purchaseCategories={purchaseCategories}
+        character={{
+          level: getProgression(player.exp).level,
+          characterClass: player.characterClass,
+        }}
         gold={player.gold}
         purchaseLimitMessage={purchaseErrors.gold}
         purchased={req.query.purchased === "1"}

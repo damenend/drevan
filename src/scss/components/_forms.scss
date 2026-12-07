@@ -89,10 +89,6 @@ input[type="submit"] {
   margin-bottom: vars.$space-4;
 }
 
-.item-quantity {
-  max-width: 5rem;
-}
-
 #{$button-class}--secondary {
   background: transparent;
   color: vars.$color-action;

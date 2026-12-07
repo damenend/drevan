@@ -2,7 +2,6 @@
 
 $location-image-class: ".location-image";
 $player-avatar-class: ".player-avatar";
-$item-group-class: ".item-group";
 $item-icon-class: ".item-icon";
 
 // Global image reset
@@ -46,17 +45,6 @@ img {
 }
 
 // Item images
-#{$item-group-class} {
-  display: flex;
-  align-items: center;
-  gap: vars.$space-3;
-  margin: 0;
-
-  figcaption {
-    margin: 0;
-  }
-}
-
 #{$item-icon-class} {
   inline-size: vars.$item-icon-size;
   block-size: vars.$item-icon-size;
@@ -85,23 +73,6 @@ img {
 #{$item-icon-class}--feature {
   inline-size: 5.5rem;
   block-size: 5.5rem;
-}
-
-.item-description,
-#{$item-group-class}__quantity {
-  display: block;
-  color: vars.$color-muted;
-  font-size: vars.$type-support;
-  font-weight: vars.$weight-regular;
-  overflow-wrap: anywhere;
-}
-
-.item-description {
-  margin-block-start: vars.$space-1;
-}
-
-#{$item-group-class}__quantity {
-  font-variant-numeric: tabular-nums;
 }
 
 #{$player-avatar-class}--inline {

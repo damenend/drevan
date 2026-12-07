@@ -26,10 +26,14 @@ function SummaryItems({
 }) {
   if (items.length === 0) return <p>{empty}</p>;
   return (
-    <ul className="ruins-summary__items">
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Preserve list semantics in Safari with hidden markers.
+    <ul className="ruins-summary__items" role="list">
       {items.map((item) => (
         <li key={item.id}>
-          <ItemFigure item={item} compact itemQuantity={item.quantity} />
+          <ItemFigure item={item} compact />
+          <span className="text-muted">
+            Quantity: {formatNumber(item.quantity)}
+          </span>
         </li>
       ))}
     </ul>

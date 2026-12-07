@@ -18,7 +18,7 @@ Consult the [lore reference](lore.md) before adding a claim about the world. Pre
 
 Give each location one or two details specific to its daily life. “A mysterious place full of ancient secrets” gives the player little to picture. The broken wiring a scavenger picks through tells the reader something about the animal and its surroundings.
 
-Use short category placeholders for catalog item descriptions during solo alpha. Show item effects and requirements in their own fields.
+Use short category placeholders for catalog item descriptions during solo alpha. Show effects and requirements below the description in the shared item figure.
 
 ## Humor
 
