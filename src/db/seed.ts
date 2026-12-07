@@ -36,6 +36,7 @@ const starterEquipmentPrices = { price: 20, sellPrice: 10 };
 const equipmentImages = {
   weapon: "/images/rusted-sword.webp",
   armor: "/images/worn-leather-armor.webp",
+  accessory: "/images/accessory-placeholder.webp",
 } as const;
 
 // The level-10 +6 pair starts at +6 Attack Power, +8 Defense,
@@ -234,6 +235,9 @@ function seed() {
         catalog.map((item) => ({
           ...item,
           description: item.description ?? itemDescriptions[item.type],
+          image:
+            item.image ??
+            (item.type === "accessory" ? equipmentImages.accessory : null),
           rarity:
             item.rarity ?? (getEquipmentColumn(item.type) ? "common" : null),
         })),

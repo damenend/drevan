@@ -862,11 +862,23 @@ try {
   await scan("accessory-stock", "/game/store?category=accessory");
   const bandStock = page.getByRole("rowheader", { name: /Wayfarer Band/ });
   await bandStock.getByText("Common", { exact: true }).waitFor();
+  assert.equal(
+    await bandStock
+      .locator('img[src="/images/accessory-placeholder.webp"]')
+      .evaluate((icon) => icon.naturalWidth > 0),
+    true,
+  );
   await page.getByLabel("Quantity of Wayfarer Band").fill("1");
   await page.getByRole("button", { name: /^Purchase/ }).click();
   await page.getByText("Purchase complete.", { exact: true }).waitFor();
   await scan("accessories-inventory", "/game?category=accessory");
   const sealRow = page.getByRole("row").filter({ hasText: "Warden Seal" });
+  assert.equal(
+    await sealRow
+      .locator('img[src="/images/accessory-placeholder.webp"]')
+      .evaluate((icon) => icon.naturalWidth > 0),
+    true,
+  );
   const sealRarity = sealRow.getByText("Uncommon", { exact: true });
   await sealRarity.waitFor();
   await sealRow.getByText("Requires Vanguard", { exact: true }).waitFor();
