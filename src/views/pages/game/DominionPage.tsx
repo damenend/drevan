@@ -156,6 +156,13 @@ export function DominionPage({
           {battle.gainedLevel !== null && (
             <p>You reached level {formatNumber(battle.gainedLevel)}.</p>
           )}
+          {!!battle.aptitudePointsEarned && (
+            <p>
+              You earned {formatNumber(battle.aptitudePointsEarned)} Aptitude{" "}
+              {battle.aptitudePointsEarned === 1 ? "Point" : "Points"}.{" "}
+              <a href="/game#aptitudes">Review Aptitudes</a>.
+            </p>
+          )}
         </section>
       )}
     </section>

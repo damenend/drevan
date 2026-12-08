@@ -1,3 +1,4 @@
+import { AptitudePanel, type AptitudePanelProps } from "./Aptitudes";
 import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
@@ -86,6 +87,7 @@ function StatTotal({ total, base }: { total: number; base: number }) {
 
 export function QuartersPage({
   user,
+  aptitude,
   equipment,
   inventory,
   inventoryEmpty,
@@ -99,6 +101,7 @@ export function QuartersPage({
     AuthenticatedPlayer,
     "name" | "avatarModel" | "characterClass" | "hp" | "maxHp" | "gold" | "exp"
   >;
+  aptitude: AptitudePanelProps;
   equipment: { slot: string; item?: CatalogItem }[];
   inventory: ItemCollection<InventoryItem>;
   inventoryEmpty: boolean;
@@ -262,6 +265,8 @@ export function QuartersPage({
           </div>
         </div>
       </section>
+
+      <AptitudePanel {...aptitude} />
 
       <section id="equipped" tabIndex={-1} aria-labelledby="equipped-heading">
         <h2 id="equipped-heading">Equipment</h2>

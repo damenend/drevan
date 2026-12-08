@@ -95,7 +95,7 @@ Materials share the same inventory rules and placeholder icon. Individual icons 
 
 Bare maximum HP starts at 25 and grows by 3 per level, reaching 322 at level 100. The two larger potions cover deeper injuries at the existing rate of one gold per two points of healing capacity. All ordinary potions are usable at any level.
 
-Healing potions require positive HP and restore at most the missing amount, including while exploring The Ruins. Healing and consumption save together. At full HP the potion stays in inventory.
+Endurance increases the listed capacity of healing potions. The Quarters previews the enhanced capacity, and the use result reports actual HP restored. Sanctum and revival keep their ordinary healing and fees. Healing potions require positive HP and restore at most the missing amount, including while exploring The Ruins. Healing and consumption save together. At full HP the potion stays in inventory.
 
 Revival Potion is a provisional 25-gold Emporium consumable, and each new character starts with one. A defeated character can consume one at zero HP to revive with exactly 1 HP without visiting Sanctum. Living characters cannot use it. The HP change and consumption save together, so a repeated request after revival cannot consume another potion. Revival does not restore an expedition or reverse other defeat consequences.
 

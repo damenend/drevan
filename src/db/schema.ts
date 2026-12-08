@@ -12,6 +12,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import { APTITUDE_RANK_CAP } from "../services/aptitude-effects";
 import { STARTING_HP } from "../services/character-stats";
 
 const characterClasses = ["unaligned", "melee", "ranged", "caster"] as const;
@@ -50,6 +51,10 @@ export const users = sqliteTable(
     fortitude: integer("fortitude").notNull().default(5),
     hp: integer("hp").notNull().default(STARTING_HP),
     exp: integer("exp").notNull().default(0),
+    luck: integer("aptitude_luck").notNull().default(0),
+    dexterity: integer("aptitude_dexterity").notNull().default(0),
+    endurance: integer("aptitude_endurance").notNull().default(0),
+    aptitudeRevision: integer("aptitude_revision").notNull().default(0),
     strengthPoints: integer("strength_points").notNull().default(0),
     agilityPoints: integer("agility_points").notNull().default(0),
     intellectPoints: integer("intellect_points").notNull().default(0),
@@ -87,6 +92,22 @@ export const users = sqliteTable(
     check(
       "users_character_class_check",
       sql`${table.characterClass} in ('unaligned', 'melee', 'ranged', 'caster')`,
+    ),
+    check(
+      "users_aptitude_luck_check",
+      sql`typeof(${table.luck}) = 'integer' and ${table.luck} between 0 and ${sql.raw(String(APTITUDE_RANK_CAP))}`,
+    ),
+    check(
+      "users_aptitude_dexterity_check",
+      sql`typeof(${table.dexterity}) = 'integer' and ${table.dexterity} between 0 and ${sql.raw(String(APTITUDE_RANK_CAP))}`,
+    ),
+    check(
+      "users_aptitude_endurance_check",
+      sql`typeof(${table.endurance}) = 'integer' and ${table.endurance} between 0 and ${sql.raw(String(APTITUDE_RANK_CAP))}`,
+    ),
+    check(
+      "users_aptitude_revision_check",
+      sql`typeof(${table.aptitudeRevision}) = 'integer' and ${table.aptitudeRevision} between 0 and 9007199254740991`,
     ),
     uniqueIndex("users_name_lower_unique").on(sql`lower(${table.name})`),
   ],

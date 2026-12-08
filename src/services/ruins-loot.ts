@@ -1,3 +1,4 @@
+import { getRareDropChance } from "./aptitude-effects";
 import {
   LESSER_POTION,
   WARDEN_SEAL,
@@ -18,6 +19,14 @@ type LootEntry = {
   chance: number;
   quantity: number | readonly [min: number, max: number];
 };
+
+const luckEligibleItems = new Set<LootItem>([
+  "Crystallized Aether",
+  "Fractured Energy Core",
+  "Voidstone Fragment",
+]);
+
+const WARDEN_AETHER_CHANCE = 0.03;
 
 const lootTables: Record<RuinsEnemyId, readonly LootEntry[]> = {
   "vault-scavenger": [
@@ -44,7 +53,7 @@ const lootTables: Record<RuinsEnemyId, readonly LootEntry[]> = {
     { item: "Enchantment Powder", chance: 0.1, quantity: 1 },
     { item: "Power Cell", chance: 0.15, quantity: 1 },
     { item: "Arcane Residue", chance: 0.08, quantity: 1 },
-    { item: "Crystallized Aether", chance: 0.03, quantity: 1 },
+    { item: "Crystallized Aether", chance: WARDEN_AETHER_CHANCE, quantity: 1 },
     { item: "Fractured Energy Core", chance: 0.02, quantity: 1 },
     { item: "Voidstone Fragment", chance: 0.01, quantity: 1 },
     { item: "Sword +3", chance: 0.05, quantity: 1 },
@@ -71,16 +80,24 @@ for (const entries of Object.values(lootTables)) {
   }
 }
 
+export function getWardenAetherChance(luckBonus: number) {
+  return getRareDropChance(WARDEN_AETHER_CHANCE, luckBonus);
+}
+
 export type RuinsLoot = { item: LootItem; quantity: number };
 
 /** Rolls each entry independently. The random source returns values in [0, 1). */
 export function rollRuinsLoot(
   enemyId: RuinsEnemyId,
   random = Math.random,
+  luckBonus = 0,
 ): RuinsLoot[] {
   const drops: RuinsLoot[] = [];
   for (const { item, chance, quantity } of lootTables[enemyId]) {
-    if (random() >= chance) continue;
+    const threshold = luckEligibleItems.has(item)
+      ? getRareDropChance(chance, luckBonus)
+      : chance;
+    if (random() >= threshold) continue;
     const [min, max] =
       typeof quantity === "number" ? [quantity, quantity] : quantity;
     drops.push({

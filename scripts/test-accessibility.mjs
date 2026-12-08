@@ -197,6 +197,81 @@ try {
   })) {
     await scan(name, route);
   }
+  await page.goto(base + "/game#aptitudes");
+  const aptitudes = page.getByRole("region", { name: "Aptitudes" });
+  await aptitudes.getByText(/Aptitudes unlock at level 2/).waitFor();
+  assert.equal(await aptitudes.getByRole("spinbutton").count(), 0);
+
+  applicationDatabase.exec("UPDATE users SET exp = 60 WHERE id = 1");
+  await scan("aptitudes-unlocked", "/game?fixture=aptitudes#aptitudes");
+  const reviewAllocation = aptitudes.getByRole("button", {
+    name: "Review allocation",
+  });
+  await reviewAllocation.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/aptitude=empty/);
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Add at least one point to review an allocation.",
+  );
+
+  const luckPoints = aptitudes.getByRole("spinbutton", {
+    name: "Points to add to Luck",
+  });
+  await luckPoints.focus();
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await luckPoints.inputValue(), "1");
+  await reviewAllocation.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/game/aptitudes/review");
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Review aptitude allocation",
+  );
+  await aptitudes.getByText(/4.5% Astral Koi per cast/).waitFor();
+  await scan("aptitudes-allocation-review");
+  await aptitudes.getByRole("button", { name: "Confirm allocation" }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/aptitude=allocated/);
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Aptitude Points invested.",
+  );
+
+  await scan("aptitudes-invested");
+  await page.emulateMedia({ forcedColors: "active" });
+  // As in the equipment test, check system colors directly in this mode.
+  const forcedText = await aptitudes
+    .getByText(/Invested rank 1 of 40/)
+    .evaluate((rank) => {
+      const reference = document.createElement("span");
+      reference.style.color = "CanvasText";
+      document.body.append(reference);
+      const matches =
+        getComputedStyle(rank).color === getComputedStyle(reference).color;
+      reference.remove();
+      return matches;
+    });
+  assert.equal(forcedText, true);
+  await aptitudes.getByRole("button", { name: "Review free reset" }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/game/aptitudes/review");
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Review aptitude reset",
+  );
+  await page.emulateMedia({ forcedColors: "none" });
+  await scan("aptitudes-reset-review");
+  await aptitudes.getByRole("button", { name: "Confirm reset" }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/aptitude=reset/);
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Aptitudes reset. Your points are available again.",
+  );
+  await page.emulateMedia({ forcedColors: "none" });
+  applicationDatabase.exec("UPDATE users SET exp = 0 WHERE id = 1");
+
   await scan("admin-denied", "/game/admin", 403);
   assert.equal(await page.locator(":focus").innerText(), "403 · Access denied");
   await scan("profile-missing", "/game/users/999", 404);

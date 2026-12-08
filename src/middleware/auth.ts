@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
 import { db } from "../db";
 import { users } from "../db/schema";
+import { aptitudePlayerFields } from "../services/aptitudes";
 import { clampCurrentHp } from "../services/character-stats";
 import {
   equipmentPlayerFields,
@@ -34,6 +35,7 @@ function findPlayer(userId: number) {
   const player = db
     .select({
       ...equipmentPlayerFields,
+      ...aptitudePlayerFields,
       name: users.name,
       avatarModel: users.avatarModel,
       gold: users.gold,

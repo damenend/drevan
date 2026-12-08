@@ -38,6 +38,8 @@ The HTTP and browser suites configure absolute paths in fresh temporary director
 - For a missing Chromium binary, run `yarn playwright-core install chromium` or set `DREVAN_CHROMIUM` to the absolute path of an installed Chromium executable. The [accessibility guide](../design/accessibility.md#regression-procedure) describes HTML capture and manual checks.
 - For HTTP form fixtures, send the test server's origin. For the production fixture, the HTTP client models the adjacent proxy's HTTPS scheme and the browser's public Host and Origin. Actual Tailscale verification takes place on the deployed service.
 
+For Aptitudes, the [effect tests](../../tests/aptitude-effects.test.ts) check exact probability and potion boundaries. Route fixtures cover two concurrent submissions, XP changes, real activity effects, and an upgrade from migration 0021. The [Chromium suite](../../scripts/test-accessibility.mjs) opens the locked, unlocked, review, and confirmation flows and checks keyboard focus and forced colors. Run the [seeded balance comparison](../audits/2026-12-08-v25-aptitude-balance.md#reproduce-the-assessment) when evaluating formula changes.
+
 ## Before a release
 
 Run these from a clean candidate checkout using the pinned tools. The compiled test uses the output from the build step.

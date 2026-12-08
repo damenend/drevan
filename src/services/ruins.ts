@@ -1,3 +1,4 @@
+import { aptitudeRankFields } from "./aptitudes";
 import type { ItemRarity } from "../db/schema";
 import { and, eq, gt, or } from "drizzle-orm";
 import { db } from "../db";
@@ -48,6 +49,7 @@ type ActionResult = {
 
 const expeditionPlayerFields = {
   ...equipmentPlayerFields,
+  ...aptitudeRankFields,
   name: users.name,
   hp: users.hp,
   gold: users.gold,
@@ -204,7 +206,7 @@ function resolveEncounter(
 
   const { min, max } = encounter.goldReward;
   const gold = min + Math.floor(Math.random() * (max - min + 1));
-  const { battle, changes } = resolvePlayerBattle(
+  const { battle, changes, effects } = resolvePlayerBattle(
     player,
     encounter.enemy,
     { gold, xp: encounter.xpReward },
@@ -212,7 +214,12 @@ function resolveEncounter(
   );
   const won = battle.outcome === "win";
   const loot = won
-    ? grantRuinsLoot(database, player.id, encounter.enemyId)
+    ? grantRuinsLoot(
+        database,
+        player.id,
+        encounter.enemyId,
+        effects.rareRewardBonus,
+      )
     : [];
   const stats = player.ruinsStats ?? emptyRuinsStats();
   const itemsAcquired = loot.reduce(

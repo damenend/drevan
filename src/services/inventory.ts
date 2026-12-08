@@ -1,17 +1,36 @@
-import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../db";
+import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import { inventory, items, users } from "../db/schema";
 import {
   equipmentPlayerFields,
   equipmentSlots,
-  getEffectiveStats,
+  getEffectiveLoadout,
   getEquipmentColumn,
   getEquipmentRequirement,
   reconcileEquipment,
 } from "./equipment";
+import { getAptitudeEffects, getPotionCapacity } from "./aptitude-effects";
+import { aptitudeRankFields } from "./aptitudes";
 import { applyItemEffect } from "./items";
 import { addSummaryItem, emptyRuinsStats } from "./ruins-summary";
 import { getProgression } from "./progression";
+
+/** Reads the starter potion examples used in The Quarters' aptitude preview. */
+export function getExampleHealingPotions() {
+  return db
+    .select({ name: items.name, capacity: items.effectValue })
+    .from(items)
+    .where(
+      and(
+        eq(items.type, "consumable"),
+        eq(items.effect, "heal"),
+        inArray(items.name, [LESSER_POTION, "Potion"]),
+      ),
+    )
+    .orderBy(asc(items.effectValue))
+    .all();
+}
 
 /** Lists stacks by item name. Quantities include equipped copies. */
 export function getPlayerInventory(userId: number) {
@@ -103,6 +122,7 @@ export function useInventoryItem(userId: number, itemId: number) {
         .select({
           hp: users.hp,
           ...equipmentPlayerFields,
+          ...aptitudeRankFields,
           ruinsTile: users.ruinsTile,
           ruinsStats: users.ruinsStats,
         })
@@ -128,11 +148,21 @@ export function useInventoryItem(userId: number, itemId: number) {
             : player.ruinsTile === null;
       if (!canUseItem) return null;
 
-      const { maxHp } = getEffectiveStats(player, tx);
+      const {
+        stats: { maxHp },
+        aptitudeGear,
+      } = getEffectiveLoadout(player, tx);
+      const capacity =
+        item.effect === "heal"
+          ? getPotionCapacity(
+              item.effectValue,
+              getAptitudeEffects(player, aptitudeGear),
+            )
+          : item.effectValue;
       const result = applyItemEffect(
         { hp: player.hp, maxHp },
         item.effect,
-        item.effectValue,
+        capacity,
       );
       if (!result) return null;
 

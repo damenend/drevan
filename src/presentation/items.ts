@@ -1,5 +1,9 @@
 import type { ItemRarity } from "../db/schema";
-import { getEquipmentColumn, isDirectModifier } from "../services/equipment";
+import {
+  getEquipmentColumn,
+  isAptitudeEquipmentEffect,
+  isDirectModifier,
+} from "../services/equipment";
 import { formatNumber } from "../utils/format-number";
 
 export const inventoryCategories = {
@@ -44,6 +48,15 @@ export function matchesItemCategory(type: string, category: ItemCategory) {
   );
 }
 
+const aptitudeEffectLabels = {
+  luck_rank: "Luck rank",
+  dexterity_rank: "Dexterity rank",
+  endurance_rank: "Endurance rank",
+  rare_reward_bonus: "relative rare reward odds",
+  critical_chance_bonus: "critical chance",
+  potion_healing_bonus: "potion capacity",
+} as const;
+
 const itemEffectLabels = {
   attack_power: "Attack Power",
   defense: "Defense",
@@ -65,6 +78,15 @@ export function describeItemEffect(
   }
   if (effect === "revive" && value === 1) {
     return { text: "Revives with 1 HP (requires 0 HP)", modifier: 0 };
+  }
+  if (isAptitudeEquipmentEffect(effect)) {
+    const isRank = effect.endsWith("_rank");
+    const unit = isRank ? "" : effect === "critical_chance_bonus" ? " pp" : "%";
+    const amount = isRank ? value : value / 100;
+    return {
+      text: `+${formatNumber(amount)}${unit} ${aptitudeEffectLabels[effect]}`,
+      modifier: value,
+    };
   }
   if (!isDirectModifier(effect)) return null;
 

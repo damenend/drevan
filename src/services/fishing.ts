@@ -1,3 +1,4 @@
+import { getKoiChance } from "./aptitude-effects";
 import { getGameDate } from "../utils/game-date";
 
 export { getGameDate as getFishingDate };
@@ -20,13 +21,21 @@ export function getDailyCastsUsed(
   return castDate === today ? castsUsed : 0;
 }
 
+export function getKoiChancePerCast(luckBonus: number) {
+  return BITE_CHANCE * getKoiChance(luckBonus);
+}
+
 /** Rolls for a bite first, then rolls for the species only if a fish bites. */
-export function rollFishingCatch(random = Math.random): string | null {
+export function rollFishingCatch(
+  random = Math.random,
+  luckBonus = 0,
+): string | null {
   if (random() >= BITE_CHANCE) return null;
 
-  // The species thresholds are cumulative: 70%, then 70% + 25%.
+  const koiChance = getKoiChance(luckBonus);
+  // Koi take their increased share from Murkfin while Glassscale retain 25%.
   const fishRoll = random();
-  if (fishRoll < 0.7) return fishingSpecies.murkfin;
-  if (fishRoll < 0.95) return fishingSpecies.glassscale;
+  if (fishRoll < 0.75 - koiChance) return fishingSpecies.murkfin;
+  if (fishRoll < 1 - koiChance) return fishingSpecies.glassscale;
   return fishingSpecies.astralKoi;
 }

@@ -43,6 +43,20 @@ Level-up costs follow `15 × (current level) × (current level + 3)` XP through 
 
 Level-ups now apply natural stat growth automatically. Existing characters retain a read-only record of their retired attributes and points at the time of upgrade. [Save transition](../development/database.md#v2-progression-migration)
 
+## Aptitudes
+
+At level 2, The Quarters unlocks Aptitudes. You earn one Aptitude Point each time you level up, so a level-10 character has nine to invest. Each rank costs one point. You can invest up to 40 ranks in each aptitude, regardless of class. Changing class leaves your investment in place.
+
+| Aptitude  | Benefit                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------- |
+| Luck      | Improves your odds of catching Astral Koi and finding eligible Rare materials in The Ruins. |
+| Dexterity | Improves critical-hit chance in Dominion and The Ruins. It adds to the Ranger's Precision.  |
+| Endurance | Increases the HP your healing potions can restore, up to your missing HP.                   |
+
+In The Quarters, enter the points to add and choose **Review allocation**. Review the resulting ranks, bonuses, and points left before you confirm. Bonuses grow quickly at early ranks and more slowly as you invest. A potion may keep the same capacity for several ranks because healing uses whole HP. **Review free reset** returns every invested point after confirmation. Resets are free and unlimited in alpha.
+
+Aptitude changes are available between expeditions. The points you earn during an expedition are ready when you return. The Quarters shows your actual benefit, including your class and eligible equipment. Gear that grants a rank or effect bonus uses no points. Its bonus goes away when you remove the piece or no longer meet its requirements. The current catalog includes no aptitude modifiers. Existing characters start with the full points for their level. Retired Attribute Points stay in the legacy record. [Design and exact rules](../planning/character-progression-and-itemization-v2.md#aptitudes)
+
 ## Admin playtest controls
 
-In local development, set `ENABLE_DEV_ADMIN=true` before starting the app. The tool is unavailable in production. On an opted-in local instance, signed-in players can edit their own lifetime XP, gold, and casts used on the current Central day. The fishing limit also caps that input. An XP edit applies the same HP cap as ordinary progression and unequips gear that now requires a higher level. [Admin route](../../src/routes/game/admin.tsx) · [Route tests](../../tests/game-routes.test.ts)
+In local development, set `ENABLE_DEV_ADMIN=true` before starting the app. The tool is unavailable in production. On an opted-in local instance, signed-in players can edit their own lifetime XP, gold, and casts used on the current Central day. The fishing limit also caps that input. If an XP decrease leaves the character with more invested Aptitude Points than their current level provides, the build resets. An XP edit applies the same HP cap as ordinary progression and unequips gear that now requires a higher level. [Admin route](../../src/routes/game/admin.tsx) · [Route tests](../../tests/game-routes.test.ts)
