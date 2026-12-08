@@ -200,7 +200,39 @@ Compare timed training, fishing, and expedition sessions with comparable charact
 
 Use small deterministic calculations from current rewards and costs to explain specific observations, then verify them in actual play. Ask whether the harder option gives players a reason to prepare and take a risk, and whether each activity still serves its purpose.
 
-The [V2.7 integrated record](../audits/2026-12-08-v27-integrated-gameplay.md) gives repeatable results through level 10 and defines the pending manual sessions. Use its controlled route results to choose a focused player comparison, then record elapsed player time and decisions separately.
+## V2.7 maintainer verification
+
+Use a fresh character with normal starter supplies and progress from level 1 through level 10 without Admin adjustments. Fit the following checks into that run. Record the build revision and play conditions so findings can be followed up without repeating the automated suite. [Accepted automated evidence and disposition](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-review-and-disposition)
+
+### Progression, economy, and aptitudes
+
+- Record important decisions as they happen. Choose a class, use its weapon or compare an available alternative, and note when equipment or a drop changes how you play. Observe whether combat and progression feel repetitive or predictable.
+- Invest Aptitude Points as they become available. Record whether allocation is understandable, whether specialization and later ranks make a noticeable difference, and whether a free reset before an activity feels worthwhile, repetitive, or necessary.
+- At levels 3, 6, 8, and 10, record gold on hand and major purchases. Note gear you postpone or skip, purchases made possible by loot, and the impact of recovery and supplies. Distinguish a surplus with few appealing purchases from an income or cost problem that changes access to progression.
+
+### Timed activities
+
+Compare safe Dominion training, more challenging Dominion training, Driftwater fishing, and Ruins exploration. Aim for about five minutes per activity where practical. Keep class, level, loadout, starting HP, supplies, and aptitudes comparable, or record where they differ. Include preparation and recovery in the actual elapsed time. Continue an expedition to its natural endpoint and use the recorded duration.
+
+Record XP, gross gold, sales, net gold after recovery and purchased supplies, consumables bought, used, and found, retained equipment and materials, and defeats or retreats. Add a short note on what made each activity engaging and whether its rewards felt worthwhile alongside the alternatives.
+
+### Expeditions
+
+Play at least one ordinary expedition and one deliberate Floor 1 clear attempt. Prepare with a supply you would choose in ordinary play. Three or four Lesser Potions is one useful comparison with the scripted run. Explore without using the fixture's sweep. Record gear, HP management, when you use supplies, how difficult the encounters feel, what loot you keep, and whether the clear reward justifies continuing. Record a voluntary walkout or Recall when it fits the run, and how you recover before entering again. Record defeat if it occurs. A focused disposable defeat check can supplement the session. [Separate first-time Floor 1 and reduced-marker assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium)
+
+### Physical phone and assistive technology
+
+Use a physical phone in portrait and landscape. Exercise long item names and descriptions, equipment and inventory, collection navigation and pagination, buy and sell checkout, transaction review, touch targets, and enlarged text and reflow. Run aptitude allocation and reset, merchant checkout, and expedition movement with a screen reader, checking result announcements, movement feedback, and focus. Check keyboard navigation in those flows. Record the device, OS, browser, assistive technology, and text or zoom settings used. [Accessibility regression procedure](../design/accessibility.md#regression-procedure)
+
+### Quick session notes
+
+Record one line per session and add individual findings as needed. Use the full [session journal](#session-journal) only when more context is useful.
+
+| Record    | What to write                                                                                |
+| --------- | -------------------------------------------------------------------------------------------- |
+| Session   | Build, starting conditions, actual duration, rewards and recovery, and what felt worthwhile. |
+| Finding   | Observed behavior, steps to reproduce if relevant, and gameplay or usability impact.         |
+| Follow-up | Possible explanation, proposed next step, and maintainer disposition once reviewed.          |
 
 ## Recurring session checks
 

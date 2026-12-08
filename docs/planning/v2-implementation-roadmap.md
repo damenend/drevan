@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.6 delivered the early equipment catalog and acquisition changes. V2.7 is verifying the combined progression and activity loops. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
+**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.6 delivered the early equipment catalog and acquisition changes. The maintainer has accepted the V2.7 automated verification. Manual verification remains pending. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
 
 ## Ownership and milestone status
 
@@ -104,9 +104,23 @@ The initial catalog keeps the universal numbered ladder and reduces the cost of 
 
 **Local evidence.** The seeded playthrough on `b10ec95` took a fresh Ranger from level 1 to 10 with normal character actions, compared starter training and fishing, and covered a 49-tile Floor 1 clear and an early Recall. Fresh Vanguard and Arcanist fixtures reached level 3 and used their class weapons. The full regression, Chromium, and compiled runtime checks passed. Touch emulation revisited the Quarters inventory and both Emporium views in portrait and landscape. [V2.7 verification record](../audits/2026-12-08-v27-integrated-gameplay.md)
 
-**Pending.** Observe a full maintainer play session, including timed comparisons and preparation choices. Check the mobile finding on a physical phone and verify assistive-technology feedback. Review any material findings and decide whether to select a candidate. [Maintainer session checks](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-session-and-candidate-gate)
+The maintainer accepted the automated findings on December 8, 2026. Keep the current gameplay and balance contracts while collecting manual evidence. The disposition of each finding and the deferred design work are recorded in the audit. [Maintainer review and disposition](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-review-and-disposition)
 
-**Done when.** Results cover early progression, classes, gear, aptitudes, recovery, and the current activities together. Material defects are resolved or accepted by the maintainer with their impact recorded. The maintainer agrees the build is ready for candidate selection.
+| Verification area                               | Status   |
+| ----------------------------------------------- | -------- |
+| Automated integrated gameplay verification      | Complete |
+| Regression testing                              | Complete |
+| Production runtime and persistence verification | Complete |
+| Automated accessibility verification            | Complete |
+| Mobile browser emulation                        | Complete |
+| Maintainer review of automated findings         | Complete |
+| Manual gameplay verification                    | Pending  |
+| Physical-device verification                    | Pending  |
+| Assistive-technology verification               | Pending  |
+| Final disposition of manual findings            | Pending  |
+| Candidate selection                             | Pending  |
+
+**Done when.** Manual results cover early progression, classes, gear, aptitudes, recovery, and the current activities together. The required phone and assistive-technology checks are recorded. Material findings are resolved or explicitly accepted by the maintainer, with the impact of accepted limitations documented. The maintainer agrees that the build is ready for candidate selection. PR #39 records the automated review and documentation work. V2.8 remains planned and starts with a separate candidate decision. [Maintainer verification plan](playtesting.md#v27-maintainer-verification)
 
 ## V2.8. Candidate release and solo playtest
 
