@@ -79,7 +79,7 @@ test("only eligible Rare rolls change and keep their quantity and exact threshol
     false,
   );
   assert.deepEqual(
-    rollRuinsLoot("fractured-sentinel", () => 0, bonus),
+    rollRuinsLoot("fractured-sentinel", () => 0.04, bonus),
     [],
   );
   assert.equal(getRareDropChance(0.08, 20), 0.1);

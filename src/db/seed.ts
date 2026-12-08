@@ -8,9 +8,11 @@ import {
 import { fishingSpecies } from "../services/fishing";
 import { RECALL_BEACON } from "../services/ruins-map";
 import {
+  classWeapons,
   LESSER_POTION,
   materials,
   ruinsEquipment,
+  salvagerCharm,
   WARDEN_SEAL,
 } from "./ruins-loot-catalog";
 import { items, users } from "./schema";
@@ -39,8 +41,8 @@ const equipmentImages = {
   accessory: "/images/accessory-placeholder.webp",
 } as const;
 
-// The level-10 +6 pair starts at +6 Attack Power, +8 Defense,
-// 180 gold to buy, and 90 gold to sell. Each step adds a fixed increment.
+// Keep the established level-20 through level-100 schedule independent of
+// changes to the early catalog. Each step adds a fixed increment.
 const baselineEquipment = Array.from({ length: 9 }, (_, index) => {
   const tier = index + 1;
   const stock = {
@@ -211,6 +213,11 @@ function seed() {
       image: equipmentImages[item.type],
       ...item,
     })),
+    ...classWeapons.map((item) => ({
+      ...item,
+      image: equipmentImages.weapon,
+    })),
+    salvagerCharm,
     ...fish,
     ...materials.map<CatalogItem>((material) => ({
       type: "material",

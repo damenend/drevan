@@ -3,6 +3,54 @@ import type { items } from "./schema";
 export const LESSER_POTION = "Lesser Potion";
 export const WARDEN_SEAL = "Warden Seal";
 
+export const salvagerCharm = {
+  name: "Salvager Charm",
+  description: "A brass charm threaded with wire stripped from the vaults.",
+  type: "accessory",
+  effect: "attack_power",
+  effectValue: 2,
+  level: 2,
+  price: null,
+  sellPrice: 15,
+  rarity: "uncommon",
+} as const satisfies typeof items.$inferInsert;
+
+const classWeaponStock = {
+  type: "weapon",
+  level: 3,
+  price: 55,
+  sellPrice: 27,
+  rarity: "uncommon",
+} as const;
+
+export const classWeapons = [
+  {
+    ...classWeaponStock,
+    name: "Bulwark Hammer",
+    description: "A broad warhammer with a head wide enough to catch a blow.",
+    requiredClass: "melee",
+    effect: "defense",
+    effectValue: 7,
+  },
+  {
+    ...classWeaponStock,
+    name: "Patrol Longbow",
+    description:
+      "Laminated wood and a spare wire string make for a dependable bow.",
+    requiredClass: "ranged",
+    effect: "attack_power",
+    effectValue: 3,
+  },
+  {
+    ...classWeaponStock,
+    name: "Resonant Staff",
+    description: "An etched ring in the staff hums as its bearer draws breath.",
+    requiredClass: "caster",
+    effect: "max_hp",
+    effectValue: 6,
+  },
+] as const satisfies readonly (typeof items.$inferInsert)[];
+
 // The seed uses unique catalog names as stable keys across databases.
 export const materials = [
   {
@@ -94,7 +142,7 @@ export const ruinsEquipment = [
     effect: "attack_power",
     effectValue: 5,
     sellPrice: 60,
-    price: 120,
+    price: 105,
     level: 8,
   },
   {
@@ -103,7 +151,7 @@ export const ruinsEquipment = [
     effect: "attack_power",
     effectValue: 6,
     sellPrice: 90,
-    price: 180,
+    price: 150,
     level: 10,
   },
   {
@@ -139,7 +187,7 @@ export const ruinsEquipment = [
     effect: "defense",
     effectValue: 7,
     sellPrice: 60,
-    price: 120,
+    price: 105,
     level: 8,
   },
   {
@@ -148,7 +196,7 @@ export const ruinsEquipment = [
     effect: "defense",
     effectValue: 8,
     sellPrice: 90,
-    price: 180,
+    price: 150,
     level: 10,
   },
 ] as const satisfies readonly Omit<typeof items.$inferInsert, "description">[];
