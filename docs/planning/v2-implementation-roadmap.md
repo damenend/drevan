@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.5 delivers the first three Aptitudes. V2.6 has prepared the early equipment catalog and acquisition changes for review. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
+**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.6 delivered the early equipment catalog and acquisition changes. The maintainer has accepted the V2.7 automated verification. Manual verification remains pending. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
 
 ## Ownership and milestone status
 
@@ -16,8 +16,8 @@ This roadmap owns V2 execution order, dependencies, milestone status, and comple
 | [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete    |
 | [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete    |
 | [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4, working effect hooks, and numerical approval | Complete    |
-| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | In progress |
-| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned     |
+| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Complete    |
+| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | In progress |
 | [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned     |
 
 ## V2.0. Baseline and freeze closeout
@@ -96,17 +96,31 @@ The maintainer approved the numerical contracts on December 8, 2026. Luck improv
 
 The initial catalog keeps the universal numbered ladder and reduces the cost of its level-8 and level-10 pairs. The three new level-3 class weapons are available at Curious Emporium and can drop from Fractured Sentinels. Vault Scavengers can drop the Salvager Charm as an offensive alternative to the Wayfarer Band. Existing gear rows and later tiers carry forward. Gravewhisper remains a future concept. [Playable gear](../gameplay/economy.md#class-weapons) · [Loot and acquisition](../gameplay/ruins.md#victory-loot) · [Matched balance comparison](character-progression-and-itemization-v2.md#v26-early-catalog-comparison)
 
-**Local verification.** On Node 26.13.1 and Yarn 4.18.1, `yarn check` passed 129 tests and Chromium passed 83 accessibility scans and browser interaction checks. The seeded comparisons cover 10,000 bouts per matchup. Route fixtures cover repeated catalog refreshes, preserved equipped and spare copies, class changes, purchase, victory loot, replay, and buyback. Maintainer review precedes publishing this change.
+**Local verification.** On Node 26.13.1 and Yarn 4.18.1, `yarn check` passed 129 tests and Chromium passed 83 accessibility scans and browser interaction checks. The seeded comparisons cover 10,000 bouts per matchup. Route fixtures cover repeated catalog refreshes, preserved equipped and spare copies, class changes, purchase, victory loot, replay, and buyback. The change merged in PR 38 at `b10ec95`.
 
 **Done when.** Players can earn, buy, equip, and sell the intended items at the expected stages. Representative gear produces useful build choices and observable differences in early encounters. Prices, descriptions, loot references, and refresh checks agree with the live catalog. V2.7 owns full-session progression and recovery observations.
 
 ## V2.7. Integrated gameplay verification
 
-- Play a fresh character through the early class and equipment milestones and the level 1–10 path. Use focused alternate sessions or fixtures for other classes. Compare training, fishing, Floor 1, recovery, and acquisition using the [activity reward comparison method](playtesting.md#activity-reward-comparisons).
-- Verify persistence, permissions, stale and repeated requests, catalog updates, and browser and accessibility flows. Revisit the mobile finding tracked in V2.0. Retest combat rules with the matched fixtures when formulas change.
-- Make bounded fixes needed for the integrated loop. Track larger activity and content work in the [gameplay roadmap](roadmap.md#development-sequence). Update the owning gameplay documentation and keep prior audit evidence tied to its revision.
+**Local evidence.** The seeded playthrough on `b10ec95` took a fresh Ranger from level 1 to 10 with normal character actions, compared starter training and fishing, and covered a 49-tile Floor 1 clear and an early Recall. Fresh Vanguard and Arcanist fixtures reached level 3 and used their class weapons. The full regression, Chromium, and compiled runtime checks passed. Touch emulation revisited the Quarters inventory and both Emporium views in portrait and landscape. [V2.7 verification record](../audits/2026-12-08-v27-integrated-gameplay.md)
 
-**Done when.** Results cover early progression, classes, gear, aptitudes, recovery, and the current activities together. Material defects are resolved or accepted by the maintainer with their impact recorded. The maintainer agrees the build is ready for candidate selection.
+The maintainer accepted the automated findings on December 8, 2026. Keep the current gameplay and balance contracts while collecting manual evidence. The disposition of each finding and the deferred design work are recorded in the audit. [Maintainer review and disposition](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-review-and-disposition)
+
+| Verification area                               | Status   |
+| ----------------------------------------------- | -------- |
+| Automated integrated gameplay verification      | Complete |
+| Regression testing                              | Complete |
+| Production runtime and persistence verification | Complete |
+| Automated accessibility verification            | Complete |
+| Mobile browser emulation                        | Complete |
+| Maintainer review of automated findings         | Complete |
+| Manual gameplay verification                    | Pending  |
+| Physical-device verification                    | Pending  |
+| Assistive-technology verification               | Pending  |
+| Final disposition of manual findings            | Pending  |
+| Candidate selection                             | Pending  |
+
+**Done when.** Manual results cover early progression, classes, gear, aptitudes, recovery, and the current activities together. The required phone and assistive-technology checks are recorded. Material findings are resolved or explicitly accepted by the maintainer, with the impact of accepted limitations documented. The maintainer agrees that the build is ready for candidate selection. PR #39 records the automated review and documentation work. V2.8 remains planned and starts with a separate candidate decision. [Maintainer verification plan](playtesting.md#v27-maintainer-verification)
 
 ## V2.8. Candidate release and solo playtest
 
