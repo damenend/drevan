@@ -1,6 +1,6 @@
 # V2.7 integrated gameplay verification
 
-**Status.** The maintainer reviewed and accepted the automated findings on December 8, 2026. Manual gameplay, physical-phone and assistive-technology verification, and candidate selection remain pending. The gameplay baseline is `b10ec9522445f6ec4b59727dde4c6c2bb902155a`, the V2.6 merge. The verification branch adds a reproducible playthrough and touch-emulation checks.
+**Status.** On December 8, 2026, the maintainer accepted the automated findings and reported a fresh level 1–10 Vanguard playthrough. V2.7 remains in progress. The automated gameplay baseline is `b10ec9522445f6ec4b59727dde4c6c2bb902155a`, the V2.6 merge. The manual session has its own evidence and limits. [Manual playthrough](#manual-vanguard-playthrough-december-8-2026) · [Remaining verification](#maintainer-session-and-candidate-gate)
 
 ## Fresh character progression
 
@@ -58,7 +58,7 @@ The sweep's net coin excludes the value of consumed inventory. The potion draw a
 
 ## Maintainer review and disposition
 
-The maintainer accepted the automated results on December 8, 2026. The findings support retaining the V2 progression, combat, equipment, and aptitude foundations. Current formulas, prices, reward values, and recovery costs carry forward into manual verification. Further balance work depends on what players do with the available content and incentives.
+The maintainer accepted the automated results on December 8, 2026. The findings below record that review and the checks it called for. The manual report records what was subsequently observed and the recommended dispositions. [Manual playthrough](#manual-vanguard-playthrough-december-8-2026)
 
 ### Character progression and economy
 
@@ -94,7 +94,7 @@ The maintainer accepted the automated results on December 8, 2026. The findings 
 
 **Finding.** The Ranger bought Patrol Longbow at level 3, kept it through the level-4 upgrade, and switched to a universal sword at level 6. Vanguard and Arcanist also bought and used their class weapons. The V2.6 matched fights measured trade-offs against universal alternatives. V2.7 verified their acquisition and use in the normal progression flow. [Matched equipment comparisons](../planning/character-progression-and-itemization-v2.md#v26-early-catalog-comparison)
 
-**Disposition.** Accept the initial class weapons as a functional foundation. Their short life in the transitional catalog is a known content limitation. Keep the V2.7 catalog as it stands and observe whether the initial choice feels meaningful. Future equipment, passive effects, unique items, and acquisition paths can extend class identity. [Class identity](../planning/character-progression-and-itemization-v2.md#class-identity) · [Exceptional equipment effects](../planning/character-progression-and-itemization-v2.md#exceptional-effects)
+**Disposition.** Accept the initial class weapons as a functional foundation. The scripted Ranger replaced its weapon at level 6, leaving longevity in other builds for manual play. Keep the V2.7 catalog as it stands. Future equipment, passive effects, unique items, and acquisition paths can extend class identity. [Class identity](../planning/character-progression-and-itemization-v2.md#class-identity) · [Exceptional equipment effects](../planning/character-progression-and-itemization-v2.md#exceptional-effects)
 
 ### Accessibility and mobile usability
 
@@ -104,23 +104,87 @@ The maintainer accepted the automated results on December 8, 2026. The findings 
 
 ## Comparison with the original alpha
 
-The structural changes below are present in the current implementation. The earlier observations came from a single solo run, and the player-experience questions still need manual evidence. [Original solo alpha findings](../planning/playtesting.md#first-alpha-playtest-findings) · [V2 design direction](../planning/character-progression-and-itemization-v2.md#approved-direction)
+The structural changes below are present in the current implementation. The earlier observations came from a single solo run. [Original solo alpha findings](../planning/playtesting.md#first-alpha-playtest-findings) · [V2 design direction](../planning/character-progression-and-itemization-v2.md#approved-direction)
 
 | Original concern                                  | V2.7 assessment                                                                                                                                |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Speed dominated manual attribute allocation       | V2 retired manual Speed investment and retained shared starting Speed. The effective Speed curve reduces marginal gains from higher raw Speed. |
 | Arcanist started with weaker offensive attributes | Every class derives the same base Attack Power and maximum HP from level.                                                                      |
-| Few meaningful build decisions                    | Earlier classes, Aptitudes, and gear trade-offs provide choices. Manual play will show which choices feel meaningful.                          |
+| Few meaningful build decisions                    | Earlier class selection, aptitudes, and gear trade-offs gave the manual Vanguard meaningful build choices.                                     |
 | Ruins dominated early progression                 | Activity efficiency needs timed comparisons with comparable starts.                                                                            |
 | Gold accumulated quickly                          | The surplus remains visible at level 10. Its cause and gameplay impact remain open.                                                            |
-| Early progression felt repetitive                 | A fresh manual run will show whether the current activity and unlock cadence helps.                                                            |
+| Early progression felt repetitive                 | The manual Vanguard reported a positive early progression experience. Timed comparisons remain open.                                           |
 | Fishing required many repeated actions            | Cast net reduces input effort. Fishing variety and progression remain future content.                                                          |
 | Mobile inventory caused friction                  | The browser regression checks passed. Physical-device verification remains pending.                                                            |
-| Equipment choices felt narrow                     | Early class weapons and alternatives give more variety. The transitional catalog still limits how long a class weapon stays relevant.          |
+| Equipment choices felt narrow                     | The manual Vanguard kept the class weapon through level 10 and found uncommon gear drops exciting.                                             |
+
+## Manual Vanguard playthrough, December 8, 2026
+
+The maintainer took a fresh character from level 1 through level 10, chose Vanguard, and primarily trained in Dominion at first. Regular exploration of The Ruins began around level 5. The character spent all earned Aptitude Points on Dexterity, bought level-appropriate gear upgrades, and deliberately kept the level-3 Bulwark Hammer through level 10.
+
+The observations below come from one reported session. The report leaves the build SHA, elapsed time, encounter count, complete loadout, exact potion counts, and intermediate gold balances unspecified. Approximate figures reflect the maintainer's account. The seeded Ranger and starter fixtures above supply measured results under their own conditions. The dispositions are recommendations for maintainer review.
+
+### Early progression
+
+Early levels felt noticeably faster than in previous alpha playthroughs, and the overall progression felt good. Natural stat growth, earlier class selection, aptitudes, and equipment choices give players meaningful milestones. Easy Dominion encounters may also have accelerated the initial levels. Faster early progress can be desirable. Comparable timed runs would be needed to quantify the difference or isolate the effect of the XP curve.
+
+**Disposition.** Accept and monitor the faster pace. Retain the XP curve and natural progression contracts.
+
+### Gold and spending
+
+The Vanguard finished level 10 with about 6,000 gold, most of it earned in The Ruins. Equipment and restorative consumables were the main early expenses. Potion purchases mattered initially, then expedition drops replenished supplies enough to avoid repeated purchases. Substantial early savings recur in the [original alpha](../planning/playtesting.md#first-alpha-playtest-findings), which also ended near 6,000 gold, and in the [automated Ranger run](#fresh-character-progression), which ended at 4,615 gold after primarily training in Dominion. Differences in builds, activity mix, and spending prevent a controlled economic comparison.
+
+**Disposition.** Retain current prices, rewards, buyback values, and recovery costs. Long-term spending options are limited. Reassess when fishing gear and progression, mining tools, crafting and profession investments, equipment enhancements, and more ways to acquire gear give players reasons to spend and reagents have downstream uses. How much surplus those options could absorb remains open. [Economy questions](../planning/open-questions.md#economy)
+
+### Floor 1 sustainability
+
+Floor 1 felt relatively easy to explore repeatedly from about level 5 through 10. The maintainer bought a substantial initial supply of Lesser Potions and recalled only one or two restocking trips after loot began replenishing them. At about 50 maximum HP, believed to be around level 8, the maintainer switched to regular Potions. The reported approach was to keep exploring, heal to or near full when HP fell to around 10, and continue.
+
+Natural HP growth, armor, Vanguard's Iron Resolve mitigation, the hammer's Defense, potion capacity, replenishment from loot, and accessible exits may all have supported this defensive build. Players growing stronger and finding a sustainable approach on an introductory floor are desirable outcomes. If later floors offer the same level of sustainability, preparation, resource management, and the risk of pushing farther may carry less weight. This observation covers one build on Floor 1.
+
+**Disposition.** Retain Floor 1 enemies, rewards, potion rules, and exit mechanics. Monitor supply use and retreat decisions when deeper floors and new enemies become playable. The dedicated first-time exploration and reduced-marker assessment remains open. [Exploration questions](../planning/open-questions.md#exploration) · [Floor 1 assessment](../planning/roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium)
+
+### Aptitude specialization
+
+The maintainer chose Dexterity for its immediate critical-hit benefit across Dominion and The Ruins. Luck felt less attractive while additional reagents had few downstream uses. Endurance felt less urgent because early trips were sustainable and exits were accessible. This preference suggests that supporting content shapes the value players see in each aptitude. It cannot establish a mathematical ranking across builds. Crafting, reagent acquisition, fishing progression, and enhancements could increase the value of Luck. Deeper floors, stronger enemies, and tighter supplies could increase the value of Endurance.
+
+**Disposition.** Accept the observed specialization. Retain approved formulas, bounds, point progression, and free alpha resets under their existing restrictions. Reassess as supporting content expands.
+
+### Endurance-adjusted healing presentation
+
+The maintainer flagged a usability gap. The Endurance card in The Quarters shows calculated capacity, while other item descriptions and effects present base healing. The Ruins potion controls show the catalog value, and players on an expedition cannot readily consult The Quarters. At rank 9 Endurance, a Lesser Potion has 10 HP base capacity, a rounded 2 HP bonus, and 12 HP effective capacity. Actual HP restored is limited to missing HP. This is a rules example independent of the all-Dexterity Vanguard build. The Quarters and the use-item service already use the same capacity calculation. [Endurance analysis](2026-12-08-v25-aptitude-balance.md#endurance-and-build-choice) · [Capacity calculation](../../src/services/aptitude-effects.ts) · [Ruins supplies](../../src/services/ruins.ts)
+
+**Disposition.** Correct the presentation before candidate selection. Reuse the authoritative calculation for player-specific capacity wherever players make relevant consumable decisions. Distinguish base capacity, aptitude bonus, effective capacity, and actual healing in accessible layouts that work at narrow widths. Preserve existing mechanics. The implementation remains open.
+
+### Class identity and equipment longevity
+
+The maintainer preferred the level-3 Bulwark Hammer's +7 Defense for sustained exploration to the +6 Attack Power on the level-10 universal Sword +6. Keeping the hammer while upgrading other gear was an intentional build choice. It shows how lower-level class gear can remain desirable and reinforce a recognizable playstyle. Relative performance remains unmeasured. A future matched comparison could track wins, damage received, fight duration, incoming attacks, potion use, recovery costs, and expedition completion and sustainability.
+
+**Disposition.** Accept the preference as positive qualitative evidence for horizontal progression. Retain current equipment values and develop alternatives with distinct uses alongside direct upgrades. [Itemization philosophy](../planning/character-progression-and-itemization-v2.md#itemization-philosophy)
+
+### Dominion difficulty and rewards
+
+The maintainer reported comfortably beating level-3 dummies at character level 1, making the climb to level 3 particularly easy. The automated starter fixture won all 12 scheduled Dummy 4 fights as the character gained levels. The first alpha reported a different experience with harder dummies, whose added damage felt poorly rewarded. Together these observations warrant checking the relationship between character and opponent levels, difficulty, recovery costs, defeat risk, and XP and gold. [Automated activity comparison](#activity-comparison) · [Original alpha findings](../planning/playtesting.md#first-alpha-playtest-findings)
+
+**Disposition.** Conduct a focused numerical audit before V2.8. Review the current dummy stats and reward formulas first, then compare representative early levels, classes, gear, and aptitude investments. Lower-level opponents should generally be safer with modest rewards, comparable opponents should offer reliable but meaningful combat, and higher-level opponents should generally trade higher risk for higher rewards. Effective builds should be able to outperform those expectations. Keep the investigation proportional to Dominion's planned asynchronous PvP role. Numerical changes would require separate approval. [Current training rules](../gameplay/combat.md#dominion-training) · [Dominion direction](../planning/gameplay-philosophy.md#dominion-and-asynchronous-pvp)
+
+### Loot and discovery
+
+Uncommon equipment drops from Ruins enemies excited the maintainer. That reaction supports visible rarity, unexpected discoveries, and gear acquisition through play alongside merchant purchases.
+
+**Disposition.** Retain current rarity, acquisition, and drop probabilities. Expand loot variety through future content.
+
+### Fishing and activity variety
+
+The maintainer looked forward to more fishing locations, hooks, and fish species. Those additions could diversify noncombat play, create progression goals and ways to spend gold, and give Luck and aquatic reagents greater relevance through crafting and other economic uses. These benefits remain prospective.
+
+**Disposition.** Retain the current fishing implementation. Expanding The Driftwater remains future gameplay roadmap work outside V2. [Driftwater expansion](../planning/roadmap.md#2a-expand-driftwater-progression)
 
 ## Maintainer session and candidate gate
 
-Follow the [focused V2.7 manual plan](../planning/playtesting.md#v27-maintainer-verification). V2.7 remains in progress while the manual gameplay, device, and assistive-technology requirements are outstanding. Record any material manual findings, resolve them or explicitly accept them, and document the implications before the maintainer agrees the build is ready for candidate selection. PR #39 records automated acceptance. Candidate selection is a separate maintainer decision recorded in the [implementation roadmap](../planning/v2-implementation-roadmap.md#v27-integrated-gameplay-verification).
+The reported Vanguard run supplies early progression, build, spending, and ordinary expedition observations. Remaining gameplay evidence includes comparable timed activity sessions, intermediate gold and purchase records, aptitude allocation and reset usability, a deliberate Floor 1 clear attempt, and expedition exits and recovery. Record a voluntary walkout or Recall and recovery before re-entry. Record a defeat if encountered or use a focused disposable check. Physical-phone checks in portrait and landscape and manual keyboard and screen-reader checks remain outstanding. The automated clear, Recall, and browser emulation have their own recorded scope. [Focused manual plan](../planning/playtesting.md#v27-maintainer-verification)
+
+V2.7 remains in progress. Correct the healing presentation, investigate Dominion difficulty, and record the maintainer's resolution or explicit acceptance of material findings and any remaining limitations. PR #39 records automated acceptance. Candidate selection requires a separate maintainer decision after the verification gate is satisfied. [Implementation roadmap](../planning/v2-implementation-roadmap.md#v27-integrated-gameplay-verification)
 
 ### Deferred work
 

@@ -50,6 +50,10 @@ Seeded names stayed within their cells, including “Fractured Energy Core” in
 
 On December 7, 2026, the maintainer reported that the second solo alpha playthrough was complete and produced no additional findings. The maintainer concluded the gameplay freeze and authorized V2 development. This entry records the reported outcome. Candidate-specific evidence remains tracked under [deployment gates](roadmap.md#alpha-deployment-gates) and [dedicated Floor 1 verification](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium).
 
+## First manual V2 playthrough
+
+On December 8, 2026, the maintainer reported a fresh level 1–10 Vanguard run, beginning with Dominion and regularly exploring The Ruins from about level 5. The session supplied qualitative evidence about early progression, specialization, gear, spending, and expeditions. The detailed observations, evidence limits, and recommended dispositions live in the integrated audit. [Manual Vanguard playthrough](../audits/2026-12-08-v27-integrated-gameplay.md#manual-vanguard-playthrough-december-8-2026) · [V2.7 verification status](v2-implementation-roadmap.md#v27-integrated-gameplay-verification)
+
 ## Code freeze
 
 A Drevan code freeze pauses gameplay-related commits so the maintainer can deploy a stable build and spend time playing it. It starts when the maintainer calls the freeze and ends when the maintainer confirms gameplay development can resume. Record candidate verification and the freeze decision independently.
@@ -202,7 +206,7 @@ Use small deterministic calculations from current rewards and costs to explain s
 
 ## V2.7 maintainer verification
 
-Use a fresh character with normal starter supplies and progress from level 1 through level 10 without Admin adjustments. Fit the following checks into that run. Record the build revision and play conditions so findings can be followed up without repeating the automated suite. [Accepted automated evidence and disposition](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-review-and-disposition)
+Use a fresh character with normal starter supplies and progress from level 1 through level 10 without Admin adjustments. Fit the following checks into that run where practical and use focused sessions to fill gaps. Record the build revision and play conditions so findings can be followed up without repeating the automated suite. The December 8 run supplies qualitative progression and ordinary expedition observations. The audit records the coverage still needed. [Session history](#first-manual-v2-playthrough) · [Remaining verification](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-session-and-candidate-gate)
 
 ### Progression, economy, and aptitudes
 
