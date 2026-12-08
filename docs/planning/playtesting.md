@@ -200,6 +200,8 @@ Compare timed training, fishing, and expedition sessions with comparable charact
 
 Use small deterministic calculations from current rewards and costs to explain specific observations, then verify them in actual play. Ask whether the harder option gives players a reason to prepare and take a risk, and whether each activity still serves its purpose.
 
+The [V2.7 integrated record](../audits/2026-12-08-v27-integrated-gameplay.md) gives repeatable results through level 10 and defines the pending manual sessions. Use its controlled route results to choose a focused player comparison, then record elapsed player time and decisions separately.
+
 ## Recurring session checks
 
 Apply these checks to the systems available in the build under review. Future activities, equipment options, and modes are examples of what to evaluate if they are introduced.

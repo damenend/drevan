@@ -1368,6 +1368,52 @@ try {
     );
     await scan(`sale-reflow-${width}`, "/game/store?view=sell#sell-heading");
   }
+  const touch = await browser.newContext({
+    storageState: await context.storageState(),
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  try {
+    await touch.route("https://fonts.googleapis.com/**", (route) =>
+      route.abort(),
+    );
+    const touchPage = await touch.newPage();
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 844, height: 390 },
+    ]) {
+      await touchPage.setViewportSize(viewport);
+      for (const [route, name] of [
+        ["/game?category=accessory#inventory-heading", longName],
+        ["/game/store?category=weapon#buy-heading", "Resonant Staff"],
+        ["/game/store?view=sell&category=accessory#sell-heading", longName],
+      ]) {
+        await touchPage.goto(base + route);
+        await touchPage.getByText(name, { exact: true }).waitFor();
+        assert.deepEqual(
+          await touchPage.evaluate(() => ({
+            viewport: window.innerWidth,
+            content: document.documentElement.scrollWidth,
+          })),
+          { viewport: viewport.width, content: viewport.width },
+          `${route} at ${viewport.width}×${viewport.height}`,
+        );
+        if (name === "Resonant Staff") {
+          await touchPage
+            .getByRole("navigation", { name: "Purchase pages" })
+            .getByRole("link", { name: "Next", exact: true })
+            .tap();
+          await touchPage
+            .getByLabel("Quantity of Sword +15", { exact: true })
+            .waitFor();
+        }
+      }
+    }
+  } finally {
+    await touch.close();
+  }
+
   const wardenSale = page.getByRole("spinbutton", {
     name: `Quantity of ${longName} to sell`,
   });

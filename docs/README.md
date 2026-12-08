@@ -37,6 +37,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [ADR 0002](development/decisions/0002-driftwater-line-casts.md) explains the Driftwater line-cast enhancement and its native form fallback.
 - [ADR 0003](development/decisions/0003-item-collection-navigation.md) records collection navigation, shared item layout, and Emporium draft ownership.
 - [ADR 0004](development/decisions/0004-aptitude-allocations.md) records how level-derived Aptitude Points and persistent investments work together.
+- [December 8 V2.7 integrated gameplay verification](audits/2026-12-08-v27-integrated-gameplay.md) records the level 1–10 playthrough, activity comparisons, and remaining manual checks.
 - [December 8 V2.5 aptitude balance assessment](audits/2026-12-08-v25-aptitude-balance.md) records the formulas, projections, and seeded activity comparisons.
 - [December 5 character and combat mathematics](audits/2026-12-05-character-and-combat-mathematics.md) evaluates the alpha progression and combat rules.
 - [November 30 solo staging baseline](audits/2026-11-30-solo-staging.md) records checks and measurements for an earlier candidate.
