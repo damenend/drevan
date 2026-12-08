@@ -77,11 +77,13 @@ export function createTrainingDummy(level: number): Combatant {
 /** Returns the ordinary critical threshold and the upper end of Precision's rolls. */
 export function getCriticalThresholds(
   bonus: number,
-  precision: number,
+  passive: ClassPassive | undefined,
   base = BASE_CRITICAL_CHANCE,
 ) {
   // Explicit simulator overrides replace the normal baseline for balance fixtures.
   const limit = base === BASE_CRITICAL_CHANCE ? MAX_CRITICAL_CHANCE : 1;
+  const precision =
+    passive?.id === "precision" ? passive.criticalChanceBonus : 0;
   return {
     ordinary: Math.min(limit, base + bonus),
     withPrecision: Math.min(limit, base + bonus + precision),
@@ -117,7 +119,7 @@ function generateDamage(
   const criticalRoll = random();
   const { ordinary, withPrecision } = getCriticalThresholds(
     attacker.criticalChanceBonus ?? 0,
-    passive?.id === "precision" ? passive.criticalChanceBonus : 0,
+    passive,
     criticalChance,
   );
   const precision = criticalRoll >= ordinary && criticalRoll < withPrecision;

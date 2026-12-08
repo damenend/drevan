@@ -17,13 +17,18 @@ import {
 } from "../../services/inventory";
 import { getProgression } from "../../services/progression";
 
-import { aptitudeNames } from "../../services/aptitude-effects";
+import {
+  aptitudeNames,
+  getAptitudeEffects,
+} from "../../services/aptitude-effects";
 import {
   getAptitudeBalance,
   reviewAptitudeChange,
   saveAptitudeChange,
   type AptitudeChange,
 } from "../../services/aptitudes";
+import { getCriticalThresholds } from "../../services/battle";
+import { classPassives } from "../../services/class-passives";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 import type { AptitudePanelProps } from "../../views/pages/game/Aptitudes";
 import { QuartersPage } from "../../views/pages/game/QuartersPage";
@@ -154,6 +159,11 @@ function showQuarters(
         : undefined,
     review,
   };
+  const { criticalBonus } = getAptitudeEffects(player, aptitude.gear);
+  const criticalStrikeChance = getCriticalThresholds(
+    criticalBonus,
+    classPassives[player.characterClass],
+  ).withPrecision;
   const inventory = getItemCollection(
     playerInventory.filter((item) => item.available > 0),
     readItemCollectionQuery(req.query),
@@ -180,6 +190,7 @@ function showQuarters(
         }}
         inventoryEmpty={playerInventory.length === 0}
         effectiveStats={player.effectiveStats}
+        criticalStrikeChance={criticalStrikeChance}
         baseStats={getNaturalStats(player.exp)}
         progression={progression}
         messageSection={

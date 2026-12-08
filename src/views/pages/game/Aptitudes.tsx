@@ -14,7 +14,7 @@ import { getCriticalThresholds } from "../../../services/battle";
 import { classPassives } from "../../../services/class-passives";
 import { getKoiChancePerCast } from "../../../services/fishing";
 import { getWardenAetherChance } from "../../../services/ruins-loot";
-import { formatNumber } from "../../../utils/format-number";
+import { formatNumber, formatPercent } from "../../../utils/format-number";
 
 const labels = {
   luck: "Luck",
@@ -34,11 +34,6 @@ const directLabels = {
   endurance: "% potion capacity",
 } satisfies Record<Aptitude, string>;
 
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent",
-  maximumFractionDigits: 2,
-});
-
 function describeEffects(
   ranks: AptitudeRanks,
   gear: AptitudeGear,
@@ -47,11 +42,9 @@ function describeEffects(
 ) {
   const effects = getAptitudeEffects(ranks, gear);
   const passive = classPassives[characterClass];
-  const precision =
-    passive?.id === "precision" ? passive.criticalChanceBonus : 0;
   return {
-    luck: `${percent.format(getKoiChancePerCast(effects.rareRewardBonus))} Astral Koi per cast · ${percent.format(getWardenAetherChance(effects.rareRewardBonus))} Warden Aether per win`,
-    dexterity: `${percent.format(getCriticalThresholds(effects.criticalBonus, precision).withPrecision)} critical-hit chance`,
+    luck: `${formatPercent(getKoiChancePerCast(effects.rareRewardBonus))} Astral Koi per cast · ${formatPercent(getWardenAetherChance(effects.rareRewardBonus))} Warden Aether per win`,
+    dexterity: `${formatPercent(getCriticalThresholds(effects.criticalBonus, passive).withPrecision)} critical-hit chance`,
     endurance: potions
       .flatMap(({ name, capacity }) =>
         capacity === null

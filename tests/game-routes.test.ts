@@ -4105,16 +4105,25 @@ test("Endurance affects owned potions during expeditions and leaves Sanctum and 
 });
 
 test("eligible equipment contributes temporary aptitude ranks and capped direct effects across resets", async () => {
+  const quarters = async () =>
+    (await request("/game", { headers: { cookie } })).html;
+  const combatCriticalChance = async () =>
+    (await quarters()).match(
+      /<dt>Critical Strike Chance<\/dt>\s*<dd>([^<]+)<\/dd>/,
+    )?.[1];
+  assert.equal(await combatCriticalChance(), "5%");
+
   sqlite.exec(`
     UPDATE users SET exp = 6300, character_class = 'ranged';
     INSERT INTO items (name, description, type, effect, effect_value, level, required_class) VALUES
       ('Test Luck Rank', 'Fixture', 'accessory', 'luck_rank', 2, 2, 'ranged'),
-      ('Test Critical Bonus', 'Fixture', 'weapon', 'critical_chance_bonus', 2000, 2, NULL),
+      ('Test Critical Bonus', 'Fixture', 'weapon', 'critical_chance_bonus', 300, 2, NULL),
       ('Test Potion Bonus', 'Fixture', 'armor', 'potion_healing_bonus', 3000, 2, NULL);
     INSERT INTO inventory (user_id, item_id, quantity)
       SELECT users.id, items.id, 1 FROM users CROSS JOIN items
       WHERE items.name IN ('Test Luck Rank', 'Test Critical Bonus', 'Test Potion Bonus');
   `);
+  assert.equal(await combatCriticalChance(), "10%");
   for (const name of [
     "Test Luck Rank",
     "Test Critical Bonus",
@@ -4123,8 +4132,11 @@ test("eligible equipment contributes temporary aptitude ranks and capped direct 
     await post("/game/inventory/equip", { itemId: gearId(name) });
   }
   await post(aptitudeApply, aptitudeChange(0, 1, 1, 1));
-  const quarters = async () =>
-    (await request("/game", { headers: { cookie } })).html;
+  assert.equal(await combatCriticalChance(), "15%");
+  sqlite
+    .prepare("UPDATE items SET effect_value = 2000 WHERE id = ?")
+    .run(gearId("Test Critical Bonus"));
+  assert.equal(await combatCriticalChance(), "25%");
   assert.match(await quarters(), /\+2 from gear/);
   assert.match(await quarters(), /25% critical-hit chance/);
   assert.match(await quarters(), /13 HP per Lesser Potion/);
@@ -4145,6 +4157,10 @@ test("eligible equipment contributes temporary aptitude ranks and capped direct 
     itemId: gearId("Test Potion Bonus"),
   });
   assert.match(await quarters(), /10 HP per Lesser Potion/);
+  await post("/game/inventory/unequip", {
+    itemId: gearId("Test Critical Bonus"),
+  });
+  assert.equal(await combatCriticalChance(), "5%");
 });
 
 test("aptitude migration keeps 0021 saves intact and repeat runs preserve invested ranks", () => {

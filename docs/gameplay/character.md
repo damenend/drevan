@@ -10,12 +10,13 @@ Signup trims and lowercases email addresses for sign-in and uniqueness. Signup s
 
 ## Natural growth and combat stats
 
-| Stat         | Level 1 | Rule                                                                                                                                        |
-| ------------ | ------: | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Attack Power |      10 | Gain 1 per level after level 1. Owned equipped weapons add their catalog bonus.                                                             |
-| Maximum HP   |      25 | Gain 3 per level after level 1. Current HP carries forward and is capped by the new maximum.                                                |
-| Speed        |       5 | Shared starting value. The [combat simulator](combat.md#resolve-attacks) uses effective Speed to determine initiative and attack intervals. |
-| Defense      |       0 | Owned equipped armor adds its catalog bonus.                                                                                                |
+| Stat                   | Level 1 | Rule                                                                                                                                        |
+| ---------------------- | ------: | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Attack Power           |      10 | Gain 1 per level after level 1. Owned equipped weapons add their catalog bonus.                                                             |
+| Maximum HP             |      25 | Gain 3 per level after level 1. Current HP carries forward and is capped by the new maximum.                                                |
+| Speed                  |       5 | Shared starting value. The [combat simulator](combat.md#resolve-attacks) uses effective Speed to determine initiative and attack intervals. |
+| Defense                |       0 | Owned equipped armor adds its catalog bonus.                                                                                                |
+| Critical Strike Chance |      5% | The Quarters shows the total from the baseline, class, aptitude, and eligible gear, capped at 25%.                                          |
 
 All classes share natural growth. Level 10 gives 19 bare Attack Power and 52 maximum HP. At level 100 these are 109 Attack Power and 322 maximum HP. A character who gains a level with 18 of 25 HP has 18 of 28 HP afterward. A defeated character stays at zero until revival. [Shared stat calculation](../../src/services/character-stats.ts) · [Equipment](economy.md#items-and-equipment)
 

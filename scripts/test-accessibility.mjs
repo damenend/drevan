@@ -198,6 +198,11 @@ try {
     await scan(name, route);
   }
   await page.goto(base + "/game#aptitudes");
+  const combatStats = page.getByRole("region", { name: "Combat stats" });
+  const criticalStrike = combatStats.locator(".character-stat").filter({
+    hasText: "Critical Strike Chance",
+  });
+  assert.equal(await criticalStrike.locator("dd").innerText(), "5%");
   const aptitudes = page.getByRole("region", { name: "Aptitudes" });
   await aptitudes.getByText(/Aptitudes unlock at level 2/).waitFor();
   assert.equal(await aptitudes.getByRole("spinbutton").count(), 0);

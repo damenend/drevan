@@ -17,7 +17,7 @@ import {
   CLASS_SELECTION_LEVEL,
   type getProgression,
 } from "../../../services/progression";
-import { formatNumber } from "../../../utils/format-number";
+import { formatNumber, formatPercent } from "../../../utils/format-number";
 import { formatPlayerName } from "../../../utils/format-player-name";
 import { HealthMeter } from "../../components/HealthMeter";
 import {
@@ -92,6 +92,7 @@ export function QuartersPage({
   inventory,
   inventoryEmpty,
   effectiveStats,
+  criticalStrikeChance,
   baseStats,
   progression,
   message,
@@ -106,6 +107,7 @@ export function QuartersPage({
   inventory: ItemCollection<InventoryItem>;
   inventoryEmpty: boolean;
   effectiveStats: ReturnType<typeof getEffectiveStats>;
+  criticalStrikeChance: number;
   baseStats: Pick<
     ReturnType<typeof getNaturalStats>,
     "attackPower" | "defense" | "maxHp"
@@ -231,7 +233,7 @@ export function QuartersPage({
               <h3 className="section-heading" id="combat-stats-heading">
                 Combat stats
               </h3>
-              <dl className="character-stats character-stats--compact character-stats--three">
+              <dl className="character-stats character-stats--compact">
                 <div className="character-stat">
                   <dt>Attack Power</dt>
                   <dd>
@@ -255,6 +257,10 @@ export function QuartersPage({
                       base={baseStats.defense}
                     />
                   </dd>
+                </div>
+                <div className="character-stat">
+                  <dt>Critical Strike Chance</dt>
+                  <dd>{formatPercent(criticalStrikeChance)}</dd>
                 </div>
               </dl>
               <p className="support-text support-text--spaced">

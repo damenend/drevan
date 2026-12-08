@@ -119,7 +119,7 @@ test("Dexterity only changes the bearing combatant and preserves Precision attri
     precision?.critical && precision.passiveEffects?.[0].id === "precision",
   );
   assert.equal(opposing?.critical, false);
-  assert.deepEqual(getCriticalThresholds(0.2, 0.05), {
+  assert.deepEqual(getCriticalThresholds(0.2, classPassives.ranged), {
     ordinary: 0.25,
     withPrecision: 0.25,
   });
@@ -152,7 +152,8 @@ test("Endurance rounds exact whole HP once, with separate caps on ranks and dire
   );
   assert.equal(getKoiChance(effects.rareRewardBonus), 0.1);
   assert.equal(
-    getCriticalThresholds(effects.criticalBonus, 0.05).withPrecision,
+    getCriticalThresholds(effects.criticalBonus, classPassives.ranged)
+      .withPrecision,
     0.25,
   );
 });
