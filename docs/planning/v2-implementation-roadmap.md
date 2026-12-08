@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.4 delivers the accessory slot and visible item rarity. V2.5 is ready to review the first aptitude effects and their requirements. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
+**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.5 delivers the first three Aptitudes. V2.6 is ready to set the early equipment catalog and its acquisition rules. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
 
 ## Ownership and milestone status
 
@@ -8,17 +8,17 @@ This roadmap owns V2 execution order, dependencies, milestone status, and comple
 
 **Ready** means work can start. **Planned** means a prerequisite is outstanding. **In progress** means work has started, including partial delivery. **Blocked** identifies an unresolved prerequisite that prevents further work. **Complete** means the completion criteria are met and the required evidence is recorded. Milestone order governs what can be completed. Preparatory work can overlap when it relies on stable contracts.
 
-| Milestone                                                | Scope                                       | Prerequisites                                      | Status                      |
-| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | --------------------------- |
-| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete                    |
-| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete                    |
-| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete                    |
-| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete                    |
-| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete                    |
-| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4 and working hooks for the selected effects    | Ready                       |
-| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Ready for direct modifiers. |
-| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned                     |
-| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned                     |
+| Milestone                                                | Scope                                       | Prerequisites                                      | Status   |
+| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | -------- |
+| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete |
+| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete |
+| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete |
+| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete |
+| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete |
+| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4, working effect hooks, and numerical approval | Complete |
+| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Ready    |
+| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned  |
+| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned  |
 
 ## V2.0. Baseline and freeze closeout
 
@@ -86,15 +86,15 @@ The item-management follow-up is implemented. Curious Emporium has separate Buy 
 
 ## V2.5. Aptitudes
 
-- Approve a bounded initial set with distinct benefits, working activity hooks, and meaningful point costs. Use representative gear from V2.4 to prove any equipment interaction needed at this stage. The candidates in the design record remain open until selected. Settle terminology, earning, caps, resets, and any carried-forward credits before exposing the system.
-- Compare the effects at similar investment levels and check stacking with equipment and class effects. Include the costs and benefits of switching builds between activities. Defer effects whose underlying activity or item support is absent.
-- Implement persistent earning, spending, previews, and approved reset behavior. Decide explicitly whether points can be spent during expeditions and apply that rule in both the UI and the guarded routes.
+The maintainer approved the numerical contracts on December 8, 2026. Luck improves rare fishing and eligible Ruins drops, Dexterity improves critical chance, and Endurance improves potion capacity. The Quarters unlocks at level 2 with native forms for staged allocations and free resets. Characters earn one point per level after level 1, and expedition progress carries newly earned points back to Nexaris. Fixture gear verifies the approved rank and direct-effect stacking without changing the catalog. [Player rules](../gameplay/character.md#aptitudes) · [Approved contracts](character-progression-and-itemization-v2.md#aptitudes)
 
-**Done when.** Players can choose between understandable specializations whose effects are observable. Tests cover earning, spending, caps, resets, stale or duplicate submissions, effect interactions, and the expedition policy. Implemented aptitude rules appear in the gameplay references.
+**Verification.** On Node 26.13.1 and Yarn 4.18.1, `yarn check` passed 126 tests, the compiled production suite passed, and Chromium passed 82 accessibility scans plus browser interactions, including keyboard focus and forced-colors checks. The seeded comparison reproduced the Phase A results. A disposable 0021 upgrade and rollback preserved two existing sessions, equipped gear and spare copies, an active expedition, and an earlier summary. The updated app resumed the active expedition and completed Recall. [Balance and verification evidence](../audits/2026-12-08-v25-aptitude-balance.md) · [Migration 0022](../development/database.md#v2-aptitude-migration)
+
+**Follow-through.** V2.6 can use the existing equipment modifier rules, including aptitude bonuses if a catalog item calls for them. V2.7 owns full Floor 1 potion and retreat observations, repeat respec behavior between activities, physical-phone layout, and testing with assistive technology.
 
 ## V2.6. Early equipment catalog and acquisition
 
-- Set provisional modifier budgets, prices, and reward relationships for reachable play, especially levels 1–10. Give merchants dependable upgrades and offer alternatives through play, including class-identity weapons and useful accessories. A catalog with direct modifiers can progress alongside V2.5.
+- Set provisional modifier budgets, prices, and reward relationships for reachable play, especially levels 1–10. Give merchants dependable upgrades and offer alternatives through play, including class-identity weapons and useful accessories. Use the V2.5 stacking contract if any catalog item modifies aptitude ranks or effects.
 - Refresh Floor 1 drops and merchant stock together with their acquisition checks. Preserve or explicitly transition later placeholder items and existing copies. Keep Gravewhisper in the [design record](character-progression-and-itemization-v2.md#gravewhisper) for a suitable acquisition and effect context.
 
 **Done when.** Players can earn, buy, equip, and sell the intended items at the expected stages. Representative gear produces useful build choices and observable differences in early encounters. Prices, descriptions, loot references, and upgrade and refresh checks agree with the live catalog.

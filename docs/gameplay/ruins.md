@@ -70,6 +70,8 @@ The server rolls each listed item independently after a win. Each successful rol
 | Fractured Energy Core |               — |           2% |
 | Voidstone Fragment    |               — |           1% |
 
+Luck improves the independent rolls for Crystallized Aether, Fractured Energy Core, and Voidstone Fragment. The table shows the base odds. Gear, potions, caches, gold, and XP use their usual rewards. The loot report records what you receive. [Aptitudes](character.md#aptitudes)
+
 Equipment rolls are independent of the material and potion rolls. Each success grants one copy.
 
 | Equipment | Vault Scavenger | Alloy Warden |

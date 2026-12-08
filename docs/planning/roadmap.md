@@ -163,7 +163,7 @@ The retained milestone IDs identify ideas for future review. Evaluate each idea 
 - **9. Fixed equipment modifiers and requirements.** The V2 direction favors handcrafted gear and preserves tradeoffs and distinctive acquisition sources. Permanent primary-attribute requirements were an earlier candidate tied to the alpha attribute model. [V2 equipment direction](character-progression-and-itemization-v2.md#equipment-slots-and-eligibility)
 - **22a and 22b. Lifetime records and comparisons.** Candidate records include training wins, completed expeditions, deepest floor, boss victories, lifetime gold, and discoveries. Start with events worth tracking that can be recorded reliably with their outcomes. Profiles could show selected accomplishments and make gear comparisons easier.
 - **10 and 13a. The Bounty Board.** Try a small set of repeatable contracts using established gameplay events, with one active objective and bounded rewards. A boss bounty could coexist with direct challenges.
-- **12. The Artificer.** Revisit the character if play reveals a distinct service. The Conclave already handles free attribute resets.
+- **12. The Artificer.** Revisit the character if play reveals a distinct service. V2.5 puts aptitude resets in The Quarters. [Aptitude design](character-progression-and-itemization-v2.md#aptitudes)
 
 ### Equipment investment and resources
 

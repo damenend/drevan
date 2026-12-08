@@ -16,6 +16,10 @@ import {
   equipmentPlayerFields,
   reconcileEquipment,
 } from "../../services/equipment";
+import {
+  aptitudePlayerFields,
+  reconcileAptitudes,
+} from "../../services/aptitudes";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 
 const router = Router();
@@ -103,17 +107,21 @@ router.post("/", (req, res) => {
         .select({
           hp: users.hp,
           ...equipmentPlayerFields,
+          ...aptitudePlayerFields,
+          ruinsTile: users.ruinsTile,
         })
         .from(users)
         .where(eq(users.id, id))
         .get();
-      if (!player) return false;
+      if (!player || player.ruinsTile !== null) return false;
 
       tx.update(users)
         .set({
           ...updates,
-          ...(updates.exp !== undefined &&
-            reconcileEquipment({ ...player, exp: updates.exp }, tx)),
+          ...(updates.exp !== undefined && {
+            ...reconcileEquipment({ ...player, exp: updates.exp }, tx),
+            ...reconcileAptitudes(player, updates.exp),
+          }),
           fishing_cast_date:
             updates.fishing_casts_used === undefined
               ? undefined

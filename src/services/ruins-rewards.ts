@@ -143,8 +143,9 @@ export function grantRuinsLoot(
   database: RewardDatabase,
   userId: number,
   enemyId: RuinsEnemyId,
+  luckBonus: number,
 ) {
-  const drops = rollRuinsLoot(enemyId);
+  const drops = rollRuinsLoot(enemyId, Math.random, luckBonus);
   const awarded: RuinsSummaryItem[] = [];
   if (drops.length === 0) return awarded;
 

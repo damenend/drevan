@@ -8,6 +8,13 @@ Use playtest findings and creative review to decide which questions warrant inve
 
 - Does the level 3 class milestone give players enough time to learn combat? Which later milestones, including level 10, would give players useful new goals? After those choices improve, does play still point to a problem with XP pacing?
 
+## Aptitudes
+
+- Do free alpha resets support experimentation, or do players routinely reset for each activity? Compare fishing days, potion-heavy trips, and time spent managing builds before choosing a longer-term policy.
+- Do stronger potions and longer expeditions give Endurance enough visible rank breakpoints? At higher levels, where can additional aptitudes give players a reason to move points once early bonuses approach their ceilings?
+
+[Phase A balance assessment](../audits/2026-12-08-v25-aptitude-balance.md) · [Approved direction](character-progression-and-itemization-v2.md#aptitudes)
+
 ## Combat and PvP
 
 - Which fights should qualify for drops or potential contracts, records, and titles?

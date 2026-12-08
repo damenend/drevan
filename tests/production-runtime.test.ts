@@ -345,7 +345,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   };
   const other = getCookie(await request("/signup", { body: secondPlayer }));
   const readPlayer = game.prepare(
-    "SELECT id, gold, hp, exp, character_class, equipped_weapon_id, ruins_tile, ruins_revision, ruins_stats, ruins_enemies, ruins_discoveries, ruins_explored_tiles FROM users WHERE email = ?",
+    "SELECT id, gold, hp, exp, character_class, equipped_weapon_id, aptitude_luck, aptitude_revision, ruins_tile, ruins_revision, ruins_stats, ruins_enemies, ruins_discoveries, ruins_explored_tiles FROM users WHERE email = ?",
   );
   const initial = readPlayer.get(player.email);
   const otherBefore = readPlayer.get(secondPlayer.email);
@@ -423,6 +423,21 @@ test("production binds to loopback and preserves an isolated character and sessi
     ).headers.get("location"),
     "/game/conclave?update=true",
   );
+  assert.equal(
+    (
+      await request("/game/aptitudes/apply", {
+        cookie,
+        body: {
+          kind: "allocate",
+          revision: 0,
+          luck: 1,
+          dexterity: 0,
+          endurance: 0,
+        },
+      })
+    ).headers.get("location"),
+    "/game?aptitude=allocated#aptitude-result",
+  );
   await request("/game/training", { cookie, body: { level: 1 } });
   assert.equal(
     (await request("/game/training", { cookie: other })).headers.get(
@@ -442,6 +457,8 @@ test("production binds to loopback and preserves an isolated character and sessi
   const beforeRestart = readPlayer.get(player.email);
   assert.partialDeepStrictEqual(beforeRestart, {
     equipped_weapon_id: sword.id,
+    aptitude_luck: 1,
+    aptitude_revision: 1,
     ruins_tile: 0,
     ruins_revision: 1,
     character_class: "ranged",

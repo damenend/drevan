@@ -6,7 +6,7 @@ V2 is the design name for Drevan's planned redesign of character growth, class i
 
 - Replace Strength, Agility, Intellect, and Fortitude with level-based power and maximum HP, universal combat stats, and playstyle specialization. Keep Speed as a combat stat and remove manual Speed allocation.
 - Retain Vanguard, Ranger, and Arcanist. Express class identity primarily through passives, equipment, weapon categories, presentation, and future abilities. Move class selection earlier, with level 3 as the preferred milestone to test.
-- Use **Aptitudes** and **Aptitude Points** as working terms for specialization choices with distinct purposes.
+- Use **Aptitudes** and **Aptitude Points** for class-independent playstyle specialization.
 - Favor one weapon, one armor, and one accessory slot, with handcrafted equipment and fixed modifiers. Keep most gear broadly useful and give some items class synergies or class-exclusive roles. Support both direct upgrades and alternatives that serve different builds.
 - Keep Gravewhisper as a favored universal weapon concept. Present rarity with visible text and recognizable color distinctions.
 
@@ -65,7 +65,7 @@ Preserve absolute current HP when maximum HP rises and clamp it when the maximum
 
 Preserve account and item IDs, lifetime XP, class, gear ownership, gold, and active expedition state. Derive level from XP and clamp saved HP to the new maximum. Resume the expedition at its saved revision and keep earlier summaries as historical reports. Carry forward the authenticated session using the same player ID, signing secret, and session database. If a pending one-time report cannot be read by the new release, discard that report after verifying the corresponding action and rewards are already saved.
 
-Retire allocation from play and retain a read-only record of the old base and allocated stats and unspent point balance at upgrade. The balance must reflect XP at the time of upgrade, since later XP would change the old calculation. The first release grants no spendable aptitude points from this record. Resolve any conversion and award rules before enabling aptitudes in V2.5.
+Retire allocation from play and retain a read-only record of the old base and allocated stats and unspent point balance at upgrade. The balance must reflect XP at the time of upgrade, since later XP would change the old calculation. The first release grants no spendable aptitude points from this record. V2.5 derives entitlement from current level and carries forward the record as historical data.
 
 For the first compatibility test, keep eligible owned weapons and armor in their existing slots with their catalog Attack Power and Defense bonuses. Preserve the catalog names that starter supplies and Ruins rewards look up. Test an owned equipped copy, a spare copy, and a loot grant across an upgrade and a repeat seed run.
 
@@ -99,18 +99,25 @@ The approved growth model removes both the unequal offensive class bases and the
 
 ## Aptitudes
 
-Replace Attribute Points with a playstyle specialization system. **Aptitudes** and **Aptitude Points** are working terms for the characteristics and the resource earned and invested in them. Characters of the same level and class should be able to pursue distinct goals in combat, exploration, collecting, fishing, and expedition sustainability.
+**Approved direction.** Aptitudes let characters of the same level and class specialize in different activities. The Quarters unlocks the system at level 2. Characters earn one Aptitude Point per level after level 1 and spend one point per invested rank, with free distribution within individual caps. Allocations and free, unlimited alpha resets are available outside expeditions. Points earned during an expedition are available on return. Class selection is independent. Equipment can eventually provide temporary ranks or direct effect modifiers without spending points.
 
-| Candidate | Possible benefit                                       | Example specialization | Balance question                                                             |
-| --------- | ------------------------------------------------------ | ---------------------- | ---------------------------------------------------------------------------- |
-| Luck      | Rare loot, fishing outcomes, or treasure discoveries   | Treasure hunter        | Could faster equipment acquisition and wealth make it the default choice?    |
-| Dexterity | Critical-hit probability or more consistent damage     | Duelist                | Could critical scaling make it the strongest general combat investment?      |
-| Endurance | Healing effectiveness, recovery, or longer expeditions | Expedition specialist  | Could inexpensive or unlimited recovery remove supply and retreat decisions? |
-| Mastery   | Class passive effectiveness or another class mechanic  | Class-focused build    | Would one class gain substantially more from each point than another?        |
+| Initial aptitude | Approved gameplay scope                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Luck             | Improve the odds of eligible rare catches and Ruins victory rewards.                                                    |
+| Dexterity        | Improve critical chance in the shared player combat model used by Dominion and The Ruins.                               |
+| Endurance        | Improve healing from eligible restorative consumables, up to missing HP. Sanctum and revival keep their existing roles. |
 
-The candidates, exact effects, earning and unlock rules, percentages, caps, and scaling curves remain open. Defer Perception and Resolve until systems such as deeper exploration, corruption, or resistance give them a clear role. Compare opportunity cost, combat effectiveness, economic value, progression efficiency, and long-term player behavior. Check multiplicative stacking between aptitude investments and equipment. Diminishing returns, bounded bonuses, and contextual effects are candidates where a benefit would otherwise dominate.
+**Approved numerical contract.** On December 8, 2026, the maintainer approved a 40-rank cap per aptitude and the Phase A curves. Effective rank `r` includes eligible equipment ranks up to the same cap. Direct gear effects add in the relevant units after rank scaling. Apply each final ceiling once, and calculate actual potion healing against missing HP.
 
-Free and accessible point resets are a candidate for alpha experimentation. For the longer term, consider how to let players try builds while preserving the value of committing to a specialization. If players can switch to Luck before fishing, Dexterity before fighting, and Endurance before healing as a routine, the activity determines how to spend points for the moment. Reset cost, cooldown, and restrictions remain open.
+| Aptitude  | Rank effect                                                                                                                                                                                                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Luck      | Increases eligible base odds by a fraction of `0.75 × r / (r + 5)`. Keep bites at 80%, move the extra Koi share from Murkfin, and cap Koi at 10% of bites. Opt in Aether, Fractured Energy Core, and Voidstone Fragment, each capped at twice its base probability or 10%, whichever is lower. |
+| Dexterity | Adds `0.12 × r / (r + 5)` as an absolute probability, on top of base critical chance and Precision, up to 25%.                                                                                                                                                                                 |
+| Endurance | Adds `0.30 × r / (r + 6)` as a fraction of the potion's listed capacity. Cap the fraction at 30% after equipment and round the extra HP up once.                                                                                                                                               |
+
+Existing characters start with zero invested ranks and the entitlement of their current level. Legacy points remain historical. See the audit for the alternatives, exact rounding, stacking limits, and transition evidence. [Balance assessment and approved contract](../audits/2026-12-08-v25-aptitude-balance.md#recommended-contract) · [Player rules](../gameplay/character.md#aptitudes)
+
+**Deferred.** Revisit Mastery when class mechanics have more depth. Revisit Perception and Resolve when exploration, hazards, corruption, or resistance give them a distinct role. Long-term reset policy remains open. Observe whether players use alpha resets to test builds or routinely swap before fishing, combat, or healing. [Related questions](open-questions.md#aptitudes)
 
 ## Class identity
 
@@ -237,9 +244,9 @@ Earlier alpha comparisons also considered directly allocated Defense, secondary 
 
 ## Questions for analysis and playtesting
 
-Evaluate the approved growth and timing rules in play. Observe when players choose a class and what constitutes a meaningful aptitude investment. Resolve aptitude reset rules and whether retired allocations earn credits before enabling aptitudes.
+Evaluate the approved growth and timing rules in play. Observe when players choose a class and what constitutes a meaningful aptitude investment. Compare the approved curves in a full-length expedition and across repeated activity switches during V2.7.
 
-The questions below guide focused calculations and playtests. Future changes to critical scaling, aptitude names and point rules, gear stat budgets, effect triggers and stacking, rarity presentation, reward rates, and gold sinks remain open.
+The questions below guide focused calculations and playtests. Future changes to critical scaling, aptitude effects and equipment scaling, gear stat budgets, effect triggers and stacking, rarity presentation, reward rates, and gold sinks remain open.
 
 | Area                         | Question to resolve                                                                                                                                                                    |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

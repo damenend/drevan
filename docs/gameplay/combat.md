@@ -13,6 +13,8 @@ Dominion training and The Ruins share a turn-based simulator. The server resolve
 
 The battle log reports Precision when its bonus turns the roll into a critical hit. It reports Iron Resolve and Arcane Surge when they change final rounded damage and gives the difference in damage.
 
+A player character's Dexterity adds critical-hit chance before the hit is resolved. The Ranger's Precision adds to that chance. The final player critical chance is capped at 25%. The ledger identifies Precision when the class passive turns the roll into a critical hit. See The Quarters for the chance with your current build. [Aptitudes](character.md#aptitudes)
+
 ## Dominion training
 
 Open Dominion at `/game/arena` with positive HP to train. The page defaults to level 1 when its level query is missing or invalid. A submitted training level must be a whole number from 1 through `MAX_TRAINING_LEVEL` (currently 100). An invalid submission returns to Dominion without fighting. At level `L`, a dummy has `10 + 5 * (L - 1)` HP, `L + 1` Attack Power, `L + 1` Speed, and `floor(L / 4)` Defense.

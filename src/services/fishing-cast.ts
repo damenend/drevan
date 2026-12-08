@@ -7,6 +7,9 @@ import {
   getFishingDate,
   rollFishingCatch,
 } from "./fishing";
+import { getAptitudeEffects } from "./aptitude-effects";
+import { aptitudeRankFields } from "./aptitudes";
+import { equipmentPlayerFields, getEquippedAptitudeBonuses } from "./equipment";
 import { grantInventoryItem } from "./inventory";
 
 type LineReport =
@@ -41,6 +44,8 @@ export function castFishingLine(
       const today = getFishingDate();
       const player = tx
         .select({
+          ...equipmentPlayerFields,
+          ...aptitudeRankFields,
           castsUsed: users.fishing_casts_used,
           castDate: users.fishing_cast_date,
         })
@@ -53,6 +58,10 @@ export function castFishingLine(
       const remaining = DAILY_CAST_LIMIT - used;
       if (remaining <= 0) return { castsRemaining: 0 };
 
+      const { rareRewardBonus } = getAptitudeEffects(
+        player,
+        getEquippedAptitudeBonuses(player, tx),
+      );
       const casts = mode === "net" ? remaining : 1;
       tx.update(users)
         .set({ fishing_cast_date: today, fishing_casts_used: used + casts })
@@ -60,7 +69,7 @@ export function castFishingLine(
         .run();
 
       function resolveCast(): LineReport {
-        const caughtFish = rollFishingCatch();
+        const caughtFish = rollFishingCatch(Math.random, rareRewardBonus);
         if (!caughtFish) return { kind: "empty" };
 
         const fish = tx

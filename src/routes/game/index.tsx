@@ -12,7 +12,11 @@ import inventoryRouter from "./inventory";
 import usersRouter from "./users";
 import fishingRouter from "./fishing";
 import ruinsRouter from "./ruins";
-import { renderQuarters } from "./quarters";
+import {
+  applyQuartersAptitudes,
+  renderQuarters,
+  reviewQuartersAptitudes,
+} from "./quarters";
 import conclaveRouter from "./conclave";
 
 const router = Router();
@@ -29,13 +33,17 @@ router.use((req, res, next) => {
   ) {
     return res.redirect(
       303,
-      "/game/ruins?message=Leave+The+Ruins+to+visit+Nexaris+locations.",
+      /^\/aptitudes\//i.test(req.path)
+        ? "/game/ruins?message=Leave+The+Ruins+to+change+aptitudes."
+        : "/game/ruins?message=Leave+The+Ruins+to+visit+Nexaris+locations.",
     );
   }
   next();
 });
 
 router.get("/", renderQuarters);
+router.post("/aptitudes/review", reviewQuartersAptitudes);
+router.post("/aptitudes/apply", applyQuartersAptitudes);
 
 // Location directory
 router.get("/nexaris", (req, res) => {

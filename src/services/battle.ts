@@ -36,6 +36,7 @@ export type Combatant = {
   speed: number;
   defense: number;
   passive?: ClassPassive;
+  criticalChanceBonus?: number;
 };
 
 export type BattleResult = {
@@ -52,7 +53,8 @@ export type BattleResult = {
 export const MAX_TRAINING_LEVEL = 100;
 
 const MAX_ATTACKS = 1000;
-const BASE_CRIT_CHANCE = 0.05;
+export const BASE_CRITICAL_CHANCE = 0.05;
+const MAX_CRITICAL_CHANCE = 0.25;
 const CRIT_MULTIPLIER = 1.5;
 const MAX_DAMAGE_REDUCTION = 0.6;
 const HALF_MAX_REDUCTION_DEFENSE = 10;
@@ -69,6 +71,20 @@ export function createTrainingDummy(level: number): Combatant {
     attackPower: 2 + (level - 1),
     speed: 2 + (level - 1),
     defense: Math.floor(level / 4),
+  };
+}
+
+/** Returns the ordinary critical threshold and the upper end of Precision's rolls. */
+export function getCriticalThresholds(
+  bonus: number,
+  precision: number,
+  base = BASE_CRITICAL_CHANCE,
+) {
+  // Explicit simulator overrides replace the normal baseline for balance fixtures.
+  const limit = base === BASE_CRITICAL_CHANCE ? MAX_CRITICAL_CHANCE : 1;
+  return {
+    ordinary: Math.min(limit, base + bonus),
+    withPrecision: Math.min(limit, base + bonus + precision),
   };
 }
 
@@ -99,16 +115,18 @@ function generateDamage(
   const passiveEffects: PassiveEffect[] = [];
   const { passive } = attacker;
   const criticalRoll = random();
-  const precision =
-    passive?.id === "precision" &&
-    criticalRoll >= criticalChance &&
-    criticalRoll < criticalChance + passive.criticalChanceBonus;
-  const critical = criticalRoll < criticalChance || precision;
+  const { ordinary, withPrecision } = getCriticalThresholds(
+    attacker.criticalChanceBonus ?? 0,
+    passive?.id === "precision" ? passive.criticalChanceBonus : 0,
+    criticalChance,
+  );
+  const precision = criticalRoll >= ordinary && criticalRoll < withPrecision;
+  const critical = criticalRoll < withPrecision;
 
   if (critical) {
     damage = Math.ceil(damage * CRIT_MULTIPLIER);
   }
-  if (precision) {
+  if (precision && passive?.id === "precision") {
     passiveEffects.push({ id: passive.id, name: passive.name });
   }
 
@@ -191,7 +209,7 @@ export function simulateBattle(
   goldReward = 0,
   {
     random = Math.random,
-    criticalChance = BASE_CRIT_CHANCE,
+    criticalChance = BASE_CRITICAL_CHANCE,
     rollTimingTie = random,
   }: {
     random?: () => number;

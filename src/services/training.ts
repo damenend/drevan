@@ -1,3 +1,4 @@
+import { aptitudeRankFields } from "./aptitudes";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { users } from "../db/schema";
@@ -9,6 +10,7 @@ import { getProgression } from "./progression";
 
 export type TrainingBattle = PlayerBattleReport & {
   gainedLevel: number | null;
+  aptitudePointsEarned?: number;
 };
 
 /**
@@ -30,6 +32,7 @@ export function trainAgainstDummy(
       const player = tx
         .select({
           ...equipmentPlayerFields,
+          ...aptitudeRankFields,
           name: users.name,
           hp: users.hp,
           gold: users.gold,
@@ -53,10 +56,11 @@ export function trainAgainstDummy(
         .run();
 
       const newLevel = getProgression(changes.exp).level;
+      const levelsGained = newLevel - getProgression(player.exp).level;
       return {
         ...battle,
-        gainedLevel:
-          newLevel > getProgression(player.exp).level ? newLevel : null,
+        gainedLevel: levelsGained > 0 ? newLevel : null,
+        ...(levelsGained > 0 && { aptitudePointsEarned: levelsGained }),
       };
     },
     { behavior: "immediate" },

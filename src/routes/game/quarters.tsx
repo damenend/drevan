@@ -7,12 +7,25 @@ import {
 import {
   equipmentSlots,
   getEquipmentColumn,
+  getEquippedAptitudeBonuses,
   getStackAvailability,
 } from "../../services/equipment";
 import { getNaturalStats } from "../../services/character-stats";
-import { getPlayerInventory } from "../../services/inventory";
+import {
+  getExampleHealingPotions,
+  getPlayerInventory,
+} from "../../services/inventory";
 import { getProgression } from "../../services/progression";
 
+import { aptitudeNames } from "../../services/aptitude-effects";
+import {
+  getAptitudeBalance,
+  reviewAptitudeChange,
+  saveAptitudeChange,
+  type AptitudeChange,
+} from "../../services/aptitudes";
+import { parseFormInteger } from "../../utils/parse-form-integer";
+import type { AptitudePanelProps } from "../../views/pages/game/Aptitudes";
 import { QuartersPage } from "../../views/pages/game/QuartersPage";
 import { renderPage } from "../../views/render";
 
@@ -31,7 +44,88 @@ function getInventoryAction(item: {
   return null;
 }
 
+const aptitudeFeedback = {
+  allocated: "Aptitude Points invested.",
+  reset: "Aptitudes reset. Your points are available again.",
+  "no-reset": "You have no invested Aptitude Points to reset.",
+  locked: "Aptitudes unlock at level 2.",
+  stale:
+    "Your aptitudes changed since this form was opened. Review your current build and try again.",
+  invalid: "Enter a whole number of points for each aptitude and try again.",
+  cap: "That allocation exceeds the rank cap.",
+  empty: "Add at least one point to review an allocation.",
+  overspend: "You do not have enough Aptitude Points for that allocation.",
+} as const;
+
+type AptitudeFeedback = keyof typeof aptitudeFeedback;
+
+function aptitudeRedirect(
+  res: Response,
+  result: AptitudeFeedback | "in-expedition",
+) {
+  if (result === "in-expedition") {
+    return res.redirect(
+      303,
+      "/game/ruins?message=Leave+The+Ruins+to+change+aptitudes.",
+    );
+  }
+  return res.redirect(303, `/game?aptitude=${result}#aptitude-result`);
+}
+
+function readAptitudeChange(body: unknown): AptitudeChange | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const {
+    kind,
+    revision: submittedRevision,
+    ...points
+  } = body as Record<string, unknown>;
+  const revision = parseFormInteger(submittedRevision);
+  if (revision === null) return null;
+  if (kind === "reset" && Object.keys(points).length === 0)
+    return { kind, revision };
+  if (
+    kind !== "allocate" ||
+    Object.keys(points).length !== aptitudeNames.length
+  )
+    return null;
+  const luck = parseFormInteger(points.luck);
+  const dexterity = parseFormInteger(points.dexterity);
+  const endurance = parseFormInteger(points.endurance);
+  if (luck === null || dexterity === null || endurance === null) return null;
+  return { kind, revision, points: { luck, dexterity, endurance } };
+}
+
+export function reviewQuartersAptitudes(req: Request, res: Response) {
+  const change = readAptitudeChange(req.body);
+  if (!change) return aptitudeRedirect(res, "invalid");
+  const result = reviewAptitudeChange(getAuthenticatedPlayer(res), change);
+  if (result.kind !== "ready") return aptitudeRedirect(res, result.kind);
+  if (!result.count) return aptitudeRedirect(res, "no-reset");
+  return showQuarters(req, res, {
+    change,
+    ranks: result.ranks,
+    count: result.count,
+  });
+}
+
+export function applyQuartersAptitudes(req: Request, res: Response) {
+  const change = readAptitudeChange(req.body);
+  if (!change) return aptitudeRedirect(res, "invalid");
+  return aptitudeRedirect(
+    res,
+    saveAptitudeChange(getAuthenticatedPlayer(res).id, change),
+  );
+}
+
 export function renderQuarters(req: Request, res: Response) {
+  return showQuarters(req, res);
+}
+
+function showQuarters(
+  req: Request,
+  res: Response,
+  review?: AptitudePanelProps["review"],
+) {
   const player = getAuthenticatedPlayer(res);
 
   const playerInventory = getPlayerInventory(player.id).map((item) => ({
@@ -42,6 +136,24 @@ export function renderQuarters(req: Request, res: Response) {
   const equipped = playerInventory.filter((item) => item.equippedSlot);
 
   const progression = getProgression(player.exp);
+  const { available } = getAptitudeBalance(player);
+  const aptitudeMessage = req.query.aptitude;
+  const aptitude = {
+    level: progression.level,
+    available,
+    ranks: player,
+    gear: getEquippedAptitudeBonuses(player),
+    revision: player.aptitudeRevision,
+    characterClass: player.characterClass,
+    potions: getExampleHealingPotions(),
+    message:
+      !review &&
+      typeof aptitudeMessage === "string" &&
+      Object.hasOwn(aptitudeFeedback, aptitudeMessage)
+        ? aptitudeFeedback[aptitudeMessage as AptitudeFeedback]
+        : undefined,
+    review,
+  };
   const inventory = getItemCollection(
     playerInventory.filter((item) => item.available > 0),
     readItemCollectionQuery(req.query),
@@ -54,6 +166,7 @@ export function renderQuarters(req: Request, res: Response) {
     content: (
       <QuartersPage
         user={player}
+        aptitude={aptitude}
         equipment={Object.keys(equipmentSlots).map((slot) => ({
           slot,
           item: equipped.find((item) => item.equippedSlot === slot),

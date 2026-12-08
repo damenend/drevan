@@ -36,6 +36,8 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [ADR 0001](development/decisions/0001-typed-server-rendering.md) explains the move to React-rendered HTML. The [migration checklist](development/rendering-migration.md) records the completed conversion and its verification.
 - [ADR 0002](development/decisions/0002-driftwater-line-casts.md) explains the Driftwater line-cast enhancement and its native form fallback.
 - [ADR 0003](development/decisions/0003-item-collection-navigation.md) records collection navigation, shared item layout, and Emporium draft ownership.
+- [ADR 0004](development/decisions/0004-aptitude-allocations.md) records how level-derived Aptitude Points and persistent investments work together.
+- [December 8 V2.5 aptitude balance assessment](audits/2026-12-08-v25-aptitude-balance.md) records the formulas, projections, and seeded activity comparisons.
 - [December 5 character and combat mathematics](audits/2026-12-05-character-and-combat-mathematics.md) evaluates the alpha progression and combat rules.
 - [November 30 solo staging baseline](audits/2026-11-30-solo-staging.md) records checks and measurements for an earlier candidate.
 - [November 28 pre-alpha verification](audits/2026-11-28-pre-alpha-verification.md) records gameplay and deployment readiness evidence.
