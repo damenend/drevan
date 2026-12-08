@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  classWeapons,
   materials,
   ruinsEquipment,
+  salvagerCharm,
   WARDEN_SEAL,
 } from "../src/db/ruins-loot-catalog";
 import { rollRuinsLoot } from "../src/services/ruins-loot";
@@ -10,7 +12,7 @@ import { rollRuinsLoot } from "../src/services/ruins-loot";
 test("Scavenger entries roll independently and an exact cutoff misses", () => {
   const rolls = [
     0.2, 0.299, 0.25, 0.149, 0.99, 0.99, 0.99, 0.99, 0.99, 0.05, 0.049, 0.01,
-    0.009,
+    0.009, 0.06,
   ];
   assert.deepEqual(
     rollRuinsLoot("vault-scavenger", () => rolls.shift()!),
@@ -44,12 +46,24 @@ test("Warden can drop every material and its weapons, armor, and seal", () => {
       WARDEN_SEAL,
     ].map((item) => ({ item, quantity: 1 })),
   );
-  assert.deepEqual(
-    rollRuinsLoot("fractured-sentinel", () => assert.fail("Unexpected roll")),
-    [],
-  );
 });
 
+test("Sentinel weapon rolls are independent and the Scavenger charm has its own cutoff", () => {
+  const rolls = [0.039, 0.04, 0.039];
+  assert.deepEqual(
+    rollRuinsLoot("fractured-sentinel", () => rolls.shift()!),
+    [classWeapons[0], classWeapons[2]].map(({ name }) => ({
+      item: name,
+      quantity: 1,
+    })),
+  );
+  assert.deepEqual(rolls, []);
+  const charmRolls = [...Array<number>(13).fill(0.99), 0.059];
+  assert.deepEqual(
+    rollRuinsLoot("vault-scavenger", () => charmRolls.shift()!),
+    [{ item: salvagerCharm.name, quantity: 1 }],
+  );
+});
 test("Scavenger equipment is limited to the +2 and +3 tiers", () => {
   assert.deepEqual(
     rollRuinsLoot("vault-scavenger", () => 0).filter(({ item }) =>

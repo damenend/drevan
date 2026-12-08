@@ -12,12 +12,27 @@ In The Quarters, use category links to find an item. **Only show equipment I can
 
 ### Accessories
 
-| Item          | Rarity   | Requirement       | Modifier      | Source                        | Buyback |
-| ------------- | -------- | ----------------- | ------------- | ----------------------------- | ------: |
-| Wayfarer Band | Common   | Level 1           | +5 maximum HP | Curious Emporium, 35 gold     | 17 gold |
-| Warden Seal   | Uncommon | Level 3, Vanguard | +8 maximum HP | Alloy Warden, 12% per victory | 30 gold |
+| Item           | Rarity   | Requirement       | Modifier        | Source                          | Buyback |
+| -------------- | -------- | ----------------- | --------------- | ------------------------------- | ------: |
+| Wayfarer Band  | Common   | Level 1           | +5 maximum HP   | Curious Emporium, 35 gold       | 17 gold |
+| Warden Seal    | Uncommon | Level 3, Vanguard | +8 maximum HP   | Alloy Warden, 12% per victory   | 30 gold |
+| Salvager Charm | Uncommon | Level 2           | +2 Attack Power | Vault Scavenger, 6% per victory | 15 gold |
+
+The Salvager Charm trades the Wayfarer Band's extra HP for stronger attacks. It can be equipped by Unaligned characters and every class.
 
 The catalog has five rarity tiers from Common through Legendary. Rarity describes scarcity and appears as visible text alongside the item. Each equipped copy is protected from ordinary and bulk sales until it is unequipped. [Rarity design](../planning/character-progression-and-itemization-v2.md#rarity-presentation)
+
+### Class weapons
+
+Curious Emporium sells each weapon for 55 gold. Each is Uncommon, requires level 3 and the listed class to equip, and sells back for 27 gold. Fractured Sentinels can drop any of the three weapons. Switching class returns an ineligible weapon to your available inventory.
+
+| Weapon         | Class    | Modifier        |
+| -------------- | -------- | --------------- |
+| Bulwark Hammer | Vanguard | +7 Defense      |
+| Patrol Longbow | Ranger   | +3 Attack Power |
+| Resonant Staff | Arcanist | +6 maximum HP   |
+
+The hammer and staff trade the Attack Power on a comparable sword for protection or more room to recover HP. Equipping the staff does not raise current HP. The longbow offers the same Attack Power as Sword +3 one level sooner.
 
 ### Ruins equipment
 
@@ -29,8 +44,8 @@ The catalog has five rarity tiers from Common through Legendary. Rarity describe
 |              2 |                   +2 |           +2 |      +4 |                30 |               15 |
 |              4 |                   +3 |           +3 |      +5 |                50 |               25 |
 |              6 |                   +4 |           +4 |      +6 |                80 |               40 |
-|              8 |                   +5 |           +5 |      +7 |               120 |               60 |
-|             10 |                   +6 |           +6 |      +8 |               180 |               90 |
+|              8 |                   +5 |           +5 |      +7 |               105 |               60 |
+|             10 |                   +6 |           +6 |      +8 |               150 |               90 |
 
 Catalog seeding clears an equipped slot when a newly applied requirement exceeds the player's current level. The item remains in inventory.
 
@@ -50,7 +65,7 @@ Curious Emporium stocks one weapon and armor pair at each ten-level milestone fr
 |             90 |                    +14 |          +30 |     +24 |             1,140 |              570 |
 |            100 |                    +15 |          +33 |     +26 |             1,260 |              630 |
 
-Each ten-level step from the level-10 +6 pair adds 3 Attack Power to the weapon, 2 Defense to the armor, and 120 gold to each purchase price. Buyback stays at half the purchase price. These fixed increments give the solo alpha a predictable upgrade path. Their combat impact and affordability are provisional.
+Starting at level 20, each subsequent ten-level step adds 3 Attack Power to the weapon, 2 Defense to the armor, and 120 gold to each purchase price. Buyback for these tiers stays at half the purchase price. These fixed increments give the solo alpha a predictable upgrade path. Their combat impact and affordability are provisional.
 
 ## Buy and sell
 

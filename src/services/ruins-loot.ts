@@ -1,6 +1,8 @@
 import { getRareDropChance } from "./aptitude-effects";
 import {
+  classWeapons,
   LESSER_POTION,
+  salvagerCharm,
   WARDEN_SEAL,
   type materials,
   type ruinsEquipment,
@@ -12,6 +14,8 @@ export type RuinsEnemyId =
 type LootItem =
   | typeof LESSER_POTION
   | typeof WARDEN_SEAL
+  | typeof salvagerCharm.name
+  | (typeof classWeapons)[number]["name"]
   | (typeof materials)[number]["name"]
   | (typeof ruinsEquipment)[number]["name"];
 type LootEntry = {
@@ -43,8 +47,13 @@ const lootTables: Record<RuinsEnemyId, readonly LootEntry[]> = {
     { item: "Armor +2", chance: 0.05, quantity: 1 },
     { item: "Sword +3", chance: 0.01, quantity: 1 },
     { item: "Armor +3", chance: 0.01, quantity: 1 },
+    { item: salvagerCharm.name, chance: 0.06, quantity: 1 },
   ],
-  "fractured-sentinel": [],
+  "fractured-sentinel": classWeapons.map(({ name }) => ({
+    item: name,
+    chance: 0.04,
+    quantity: 1,
+  })),
   "alloy-warden": [
     { item: "Metal Scraps", chance: 0.4, quantity: 1 },
     { item: "Frayed Circuitry", chance: 0.25, quantity: 1 },

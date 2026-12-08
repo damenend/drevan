@@ -36,7 +36,7 @@ Coordinates start at the upper left. X increases to the right and Y increases do
 | Enemy              | Weight | Win reward                                 |
 | ------------------ | -----: | ------------------------------------------ |
 | Vault Scavenger    |      6 | 25–35 gold, 30 XP, and victory loot rolls. |
-| Fractured Sentinel |      3 | 35–45 gold and 40 XP.                      |
+| Fractured Sentinel |      3 | 35–45 gold, 40 XP, and victory loot rolls. |
 | Alloy Warden       |      1 | 45–55 gold, 50 XP, and victory loot rolls. |
 
 Weights select each identity independently, so an expedition can contain several of the same enemy. They do not change the population count. Gold ranges include both endpoints and XP is fixed for each enemy. The population remains unchanged across reloads, logout, and resume; the next expedition generates a new population.
@@ -54,7 +54,7 @@ Discovery definitions hold the reward and description. An expedition stores whic
 
 ### Victory loot
 
-The server rolls each listed item independently after a win. Each successful roll awards one unit, so one fight can award several items or none. The Alloy Warden also has a 12% chance to drop the [Warden Seal](economy.md#accessories). The victory report and expedition summary show the rarity of classified loot. Fractured Sentinel and Dominion training have no item rolls. Leaving, defeat, and draws do not roll loot.
+The server rolls each listed item independently after a win. Each successful roll awards one unit, so one fight can award several items or none. The Alloy Warden also has a 12% chance to drop the [Warden Seal](economy.md#accessories). The victory report and expedition summary show the rarity of classified loot. Dominion training has no item rolls. Leaving, defeat, and draws do not roll loot.
 
 | Item                  | Vault Scavenger | Alloy Warden |
 | --------------------- | --------------: | -----------: |
@@ -83,7 +83,9 @@ Equipment rolls are independent of the material and potion rolls. Each success g
 | Sword +4  |               — |           2% |
 | Armor +4  |               — |           2% |
 
-The +5 and higher equipment tiers are available at Curious Emporium. See the [equipment catalog reference](economy.md#ruins-equipment) for stats and buyback prices.
+Vault Scavengers also have a 6% chance to drop a Salvager Charm. Each Fractured Sentinel independently rolls a 4% chance for Bulwark Hammer, Patrol Longbow, and Resonant Staff. Your class affects whether you can equip a weapon. The same drop table applies to every character.
+
+The numbered +5 and higher equipment tiers are available at Curious Emporium. See the [equipment catalog reference](economy.md#ruins-equipment) for stats and buyback prices.
 
 The expedition checks the submitted revision before rolling. Drops create or increase normal inventory stacks in the same transaction as HP, gold, XP, and expedition state. An award that would exceed the stack limit is skipped in full. The battle summary lists only items successfully added. If a database write fails, the entire fight update rolls back.
 

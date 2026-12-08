@@ -1013,6 +1013,22 @@ try {
   await scan("profile-with-passive", "/game/users/1");
   await page.getByText(/Precision/).waitFor();
 
+  await scan("ranger-weapon-stock", "/game/store?category=weapon&eligible=1");
+  const patrolBow = page.getByRole("listitem").filter({
+    has: page.getByText("Patrol Longbow", { exact: true }),
+  });
+  await patrolBow.getByText("Uncommon", { exact: true }).waitFor();
+  await patrolBow.getByText("55 gold", { exact: true }).waitFor();
+  assert.equal(
+    await patrolBow.locator("img").getAttribute("src"),
+    "/images/rusted-sword.webp",
+  );
+  assert.match(await patrolBow.ariaSnapshot(), /Ranger — requirement met/);
+  assert.equal(
+    await page.getByText("Bulwark Hammer", { exact: true }).count(),
+    0,
+  );
+
   const nativeContext = await browser.newContext({
     storageState: await context.storageState(),
     javaScriptEnabled: false,

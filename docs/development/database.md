@@ -74,6 +74,10 @@ These migrations illustrate adjustments that preserved character progress.
 
 Migration 0014 introduced discovery persistence. At that revision, seeding refreshed the Ruins equipment, material, and price rows. Upgrading an existing save to the current checkout requires all pending migrations before seeding.
 
+### V2 early equipment refresh
+
+V2.6 changes the purchase prices of the level-8 and level-10 numbered pairs and adds class weapons and a loot accessory. Run the catalog seed before starting the updated app so the new Ruins rewards resolve to item rows. There is no new schema migration. The seed updates the numbered rows by name and preserves their IDs, buyback prices, and owned and equipped copies. Back up game and session data before rollout as described in the [update and rollback procedure](deployment-updates.md).
+
 ### V2 aptitude migration
 
 [Migration 0022](../../drizzle/0022_aptitude_allocations.sql) adds three bounded integer ranks and a form revision to the existing user table. Old and new characters start with zero invested ranks. Total points are derived from level, and migration leaves current HP, gold, gear, inventory, and expedition data in place. Legacy attributes and their historical balance remain readable. The session database needs no migration.

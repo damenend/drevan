@@ -185,6 +185,25 @@ Diablo II's Stone of Jordan and Enigma illustrate the appeal of memorable drops 
 
 These are tendencies. An unusual low-level find can be exciting, and ordinary items should remain useful as the catalog grows.
 
+### V2.6 early catalog comparison
+
+The alpha catalog keeps the universal weapon and armor progression at levels 1, 2, 4, 6, 8, and 10. The +5 and +6 pairs cost 210 and 300 gold total, down from 240 and 360. Buyback values stay at 60 and 90 per item. That reduces the cost to buy +5 and sell it when upgrading to +6 from 480 to 390 gold across both slots. Keep the early tier prices while collecting full-session evidence about when players can afford upgrades.
+
+The three class weapons cost 55 gold each at the Emporium, between the early universal options and a pair of starter items plus a Wayfarer Band. A character with the 125-gold starting purse can buy a class weapon and Armor +2 at level 3 for 85 gold, with 40 left for a Wayfarer Band or supplies. The class-locked Patrol Longbow offers +3 Attack Power one level before the 50-gold Sword +3. Bulwark Hammer and Resonant Staff exchange that slot's usual offensive bonus for Defense or maximum HP. Salvager Charm gives players who prefer offense a reason to replace the Wayfarer Band.
+
+Run `yarn node --import tsx scripts/playtest-v2-equipment.ts` for 10,000 matched fights per row. Every fixture uses a level-3 character, Armor +2, no aptitude investment, and Wayfarer Band except the Salvager Charm row. Full-health trials assume healing after equipping. Ten-HP trials compare players at the same current HP. Each comparison swaps one item and keeps the class fixed.
+
+| Comparison                               | Warden mean HP left from full | Warden wins from 10 HP | Dummy 4 wins from 10 HP |
+| ---------------------------------------- | ----------------------------: | ---------------------: | ----------------------: |
+| Vanguard Sword +2 → Bulwark Hammer       |                 24.00 → 24.10 |        19.67% → 15.45% |         76.55% → 82.56% |
+| Ranger Sword +2 → Patrol Longbow         |                 24.15 → 25.10 |        21.94% → 30.94% |         77.31% → 82.12% |
+| Arcanist Sword +2 → Resonant Staff       |                 24.15 → 28.29 |         22.00% → 9.88% |         77.28% → 64.77% |
+| Unaligned Wayfarer Band → Salvager Charm |                 23.91 → 20.18 |        19.66% → 31.52% |         76.03% → 83.10% |
+
+All builds won every sampled full-health Warden fight. Defense rounding made the original +5 Defense hammer candidate lose both low-HP matchups more often than the universal weapon. At +7, the hammer improves the low-HP Dummy 4 result and still gives up low-HP performance against the Warden. The staff's extra maximum HP matters once a player heals into that capacity. The charm and band trade faster wins when injured for more remaining HP when starting at full. These are single-fight fixtures. Use V2.7 to compare repeat purchases and supplies used across a full trip.
+
+The three weapons give Fractured Sentinel an 11.5% chance of at least one class item per victory. Across 12 wins at the current 6/3/1 enemy mix, the new Sentinel and Scavenger drops add about 18.14 gold of expected buyback value if every copy fits in inventory and is sold. Ordinary enemy victory gold averages 420 for that same mix before the 50-gold floor bonus. Drop acquisition and purchase funding are separate paths. The guaranteed shop stock gives a player an available choice while the drop table gives expeditions a chance to provide that choice without a purchase. [Equipment values and prices](../gameplay/economy.md#class-weapons) · [Floor 1 drop odds](../gameplay/ruins.md#victory-loot)
+
 ### Exceptional effects
 
 Possible broadly useful effects include healing after a victory, conditional healing during combat, temporary damage absorption, extra opening damage, greater critical-hit damage, additional material recovery, improved fishing outcomes, consumable preservation, and bonuses against particular enemies. Mitigation and retaliation could suit Vanguard, critical modifiers could suit Ranger, and bonus damage could suit Arcanist while still benefiting other classes.

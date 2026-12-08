@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.5 delivers the first three Aptitudes. V2.6 is ready to set the early equipment catalog and its acquisition rules. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
+**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.5 delivers the first three Aptitudes. V2.6 has prepared the early equipment catalog and acquisition changes for review. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
 
 ## Ownership and milestone status
 
@@ -8,17 +8,17 @@ This roadmap owns V2 execution order, dependencies, milestone status, and comple
 
 **Ready** means work can start. **Planned** means a prerequisite is outstanding. **In progress** means work has started, including partial delivery. **Blocked** identifies an unresolved prerequisite that prevents further work. **Complete** means the completion criteria are met and the required evidence is recorded. Milestone order governs what can be completed. Preparatory work can overlap when it relies on stable contracts.
 
-| Milestone                                                | Scope                                       | Prerequisites                                      | Status   |
-| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | -------- |
-| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete |
-| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete |
-| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete |
-| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete |
-| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete |
-| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4, working effect hooks, and numerical approval | Complete |
-| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Ready    |
-| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned  |
-| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned  |
+| Milestone                                                | Scope                                       | Prerequisites                                      | Status      |
+| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | ----------- |
+| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete    |
+| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete    |
+| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete    |
+| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete    |
+| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete    |
+| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4, working effect hooks, and numerical approval | Complete    |
+| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | In progress |
+| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Planned     |
+| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned     |
 
 ## V2.0. Baseline and freeze closeout
 
@@ -94,10 +94,11 @@ The maintainer approved the numerical contracts on December 8, 2026. Luck improv
 
 ## V2.6. Early equipment catalog and acquisition
 
-- Set provisional modifier budgets, prices, and reward relationships for reachable play, especially levels 1–10. Give merchants dependable upgrades and offer alternatives through play, including class-identity weapons and useful accessories. Use the V2.5 stacking contract if any catalog item modifies aptitude ranks or effects.
-- Refresh Floor 1 drops and merchant stock together with their acquisition checks. Preserve or explicitly transition later placeholder items and existing copies. Keep Gravewhisper in the [design record](character-progression-and-itemization-v2.md#gravewhisper) for a suitable acquisition and effect context.
+The initial catalog keeps the universal numbered ladder and reduces the cost of its level-8 and level-10 pairs. The three new level-3 class weapons are available at Curious Emporium and can drop from Fractured Sentinels. Vault Scavengers can drop the Salvager Charm as an offensive alternative to the Wayfarer Band. Existing gear rows and later tiers carry forward. Gravewhisper remains a future concept. [Playable gear](../gameplay/economy.md#class-weapons) · [Loot and acquisition](../gameplay/ruins.md#victory-loot) · [Matched balance comparison](character-progression-and-itemization-v2.md#v26-early-catalog-comparison)
 
-**Done when.** Players can earn, buy, equip, and sell the intended items at the expected stages. Representative gear produces useful build choices and observable differences in early encounters. Prices, descriptions, loot references, and upgrade and refresh checks agree with the live catalog.
+**Local verification.** On Node 26.13.1 and Yarn 4.18.1, `yarn check` passed 129 tests and Chromium passed 83 accessibility scans and browser interaction checks. The seeded comparisons cover 10,000 bouts per matchup. Route fixtures cover repeated catalog refreshes, preserved equipped and spare copies, class changes, purchase, victory loot, replay, and buyback. Maintainer review precedes publishing this change.
+
+**Done when.** Players can earn, buy, equip, and sell the intended items at the expected stages. Representative gear produces useful build choices and observable differences in early encounters. Prices, descriptions, loot references, and refresh checks agree with the live catalog. V2.7 owns full-session progression and recovery observations.
 
 ## V2.7. Integrated gameplay verification
 
