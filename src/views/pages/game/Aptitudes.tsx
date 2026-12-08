@@ -14,7 +14,7 @@ import { getCriticalThresholds } from "../../../services/battle";
 import { classPassives } from "../../../services/class-passives";
 import { getKoiChancePerCast } from "../../../services/fishing";
 import { getWardenAetherChance } from "../../../services/ruins-loot";
-import { formatNumber, formatPercent } from "../../../utils/format-number";
+import { formatNumber } from "../../../utils/format-number";
 
 const labels = {
   luck: "Luck",
@@ -24,7 +24,8 @@ const labels = {
 
 const descriptions = {
   luck: "Improves the odds of an Astral Koi or a Rare material from Ruins victories.",
-  dexterity: "Raises your critical-hit chance in combat.",
+  dexterity:
+    "Raises your critical-hit chance in combat. Your total includes the base chance and any bonuses from your class, Dexterity rank, and gear.",
   endurance: "Restores more HP with healing potions, up to your missing HP.",
 } satisfies Record<Aptitude, string>;
 
@@ -34,6 +35,11 @@ const directLabels = {
   endurance: "% potion capacity",
 } satisfies Record<Aptitude, string>;
 
+const percent = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumFractionDigits: 2,
+});
+
 function describeEffects(
   ranks: AptitudeRanks,
   gear: AptitudeGear,
@@ -42,9 +48,11 @@ function describeEffects(
 ) {
   const effects = getAptitudeEffects(ranks, gear);
   const passive = classPassives[characterClass];
+  const precision =
+    passive?.id === "precision" ? passive.criticalChanceBonus : 0;
   return {
-    luck: `${formatPercent(getKoiChancePerCast(effects.rareRewardBonus))} Astral Koi per cast · ${formatPercent(getWardenAetherChance(effects.rareRewardBonus))} Warden Aether per win`,
-    dexterity: `${formatPercent(getCriticalThresholds(effects.criticalBonus, passive).withPrecision)} critical-hit chance`,
+    luck: `${percent.format(getKoiChancePerCast(effects.rareRewardBonus))} chance of Astral Koi per cast · ${percent.format(getWardenAetherChance(effects.rareRewardBonus))} chance of Crystallized Aether per Warden win`,
+    dexterity: `${percent.format(getCriticalThresholds(effects.criticalBonus, precision).withPrecision)} critical-hit chance`,
     endurance: potions
       .flatMap(({ name, capacity }) =>
         capacity === null
@@ -168,10 +176,14 @@ export function AptitudePanel({
                         </span>
                       )}
                     </p>
-                    {current[key] && <p>{current[key]}</p>}
+                    {current[key] && (
+                      <p>
+                        <strong>Current total</strong> · {current[key]}
+                      </p>
+                    )}
                     {changed && pending && (
                       <p>
-                        <strong>After confirmation</strong> · Rank{" "}
+                        <strong>New total after confirmation</strong> · Rank{" "}
                         {formatNumber(nextRank)} · {pending[key]}
                       </p>
                     )}

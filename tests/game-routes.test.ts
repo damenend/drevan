@@ -3880,7 +3880,10 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   );
   assert.equal(review.status, 200);
   assert.match(review.html, /Review aptitude allocation/);
-  assert.match(review.html, /4\.5% Astral Koi per cast/);
+  assert.match(
+    review.html,
+    /New total after confirmation<\/strong> · Rank 1 · 4\.5% chance of Astral Koi per cast/,
+  );
   assert.match(review.html, /11 HP per Lesser Potion/);
   assert.deepEqual(savedAptitudes(), {
     luck: 0,
@@ -3942,6 +3945,14 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   });
   assert.equal(playerClass(), "ranged");
   assert.equal(player().gold, 100);
+
+  // Rank 25 with Precision displays the entire critical-hit chance.
+  await post("/game/admin", { stats: { exp: 97_500 } });
+  await post(aptitudeApply, aptitudeChange(2, 0, 25));
+  assert.match(
+    (await quarters()).html,
+    /Current total<\/strong> · 20% critical-hit chance/,
+  );
 });
 
 test("allocation rejects malformed, stale, overspent, and over-cap points", async () => {
@@ -4105,25 +4116,16 @@ test("Endurance affects owned potions during expeditions and leaves Sanctum and 
 });
 
 test("eligible equipment contributes temporary aptitude ranks and capped direct effects across resets", async () => {
-  const quarters = async () =>
-    (await request("/game", { headers: { cookie } })).html;
-  const combatCriticalChance = async () =>
-    (await quarters()).match(
-      /<dt>Critical Strike Chance<\/dt>\s*<dd>([^<]+)<\/dd>/,
-    )?.[1];
-  assert.equal(await combatCriticalChance(), "5%");
-
   sqlite.exec(`
     UPDATE users SET exp = 6300, character_class = 'ranged';
     INSERT INTO items (name, description, type, effect, effect_value, level, required_class) VALUES
       ('Test Luck Rank', 'Fixture', 'accessory', 'luck_rank', 2, 2, 'ranged'),
-      ('Test Critical Bonus', 'Fixture', 'weapon', 'critical_chance_bonus', 300, 2, NULL),
+      ('Test Critical Bonus', 'Fixture', 'weapon', 'critical_chance_bonus', 2000, 2, NULL),
       ('Test Potion Bonus', 'Fixture', 'armor', 'potion_healing_bonus', 3000, 2, NULL);
     INSERT INTO inventory (user_id, item_id, quantity)
       SELECT users.id, items.id, 1 FROM users CROSS JOIN items
       WHERE items.name IN ('Test Luck Rank', 'Test Critical Bonus', 'Test Potion Bonus');
   `);
-  assert.equal(await combatCriticalChance(), "10%");
   for (const name of [
     "Test Luck Rank",
     "Test Critical Bonus",
@@ -4132,11 +4134,8 @@ test("eligible equipment contributes temporary aptitude ranks and capped direct 
     await post("/game/inventory/equip", { itemId: gearId(name) });
   }
   await post(aptitudeApply, aptitudeChange(0, 1, 1, 1));
-  assert.equal(await combatCriticalChance(), "15%");
-  sqlite
-    .prepare("UPDATE items SET effect_value = 2000 WHERE id = ?")
-    .run(gearId("Test Critical Bonus"));
-  assert.equal(await combatCriticalChance(), "25%");
+  const quarters = async () =>
+    (await request("/game", { headers: { cookie } })).html;
   assert.match(await quarters(), /\+2 from gear/);
   assert.match(await quarters(), /25% critical-hit chance/);
   assert.match(await quarters(), /13 HP per Lesser Potion/);
@@ -4157,10 +4156,6 @@ test("eligible equipment contributes temporary aptitude ranks and capped direct 
     itemId: gearId("Test Potion Bonus"),
   });
   assert.match(await quarters(), /10 HP per Lesser Potion/);
-  await post("/game/inventory/unequip", {
-    itemId: gearId("Test Critical Bonus"),
-  });
-  assert.equal(await combatCriticalChance(), "5%");
 });
 
 test("aptitude migration keeps 0021 saves intact and repeat runs preserve invested ranks", () => {

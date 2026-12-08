@@ -10,13 +10,12 @@ Signup trims and lowercases email addresses for sign-in and uniqueness. Signup s
 
 ## Natural growth and combat stats
 
-| Stat                   | Level 1 | Rule                                                                                                                                        |
-| ---------------------- | ------: | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Attack Power           |      10 | Gain 1 per level after level 1. Owned equipped weapons add their catalog bonus.                                                             |
-| Maximum HP             |      25 | Gain 3 per level after level 1. Current HP carries forward and is capped by the new maximum.                                                |
-| Speed                  |       5 | Shared starting value. The [combat simulator](combat.md#resolve-attacks) uses effective Speed to determine initiative and attack intervals. |
-| Defense                |       0 | Owned equipped armor adds its catalog bonus.                                                                                                |
-| Critical Strike Chance |      5% | The Quarters shows the total from the baseline, class, aptitude, and eligible gear, capped at 25%.                                          |
+| Stat         | Level 1 | Rule                                                                                                                                        |
+| ------------ | ------: | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Attack Power |      10 | Gain 1 per level after level 1. Owned equipped weapons add their catalog bonus.                                                             |
+| Maximum HP   |      25 | Gain 3 per level after level 1. Current HP carries forward and is capped by the new maximum.                                                |
+| Speed        |       5 | Shared starting value. The [combat simulator](combat.md#resolve-attacks) uses effective Speed to determine initiative and attack intervals. |
+| Defense      |       0 | Owned equipped armor adds its catalog bonus.                                                                                                |
 
 All classes share natural growth. Level 10 gives 19 bare Attack Power and 52 maximum HP. At level 100 these are 109 Attack Power and 322 maximum HP. A character who gains a level with 18 of 25 HP has 18 of 28 HP afterward. A defeated character stays at zero until revival. [Shared stat calculation](../../src/services/character-stats.ts) · [Equipment](economy.md#items-and-equipment)
 
@@ -56,7 +55,7 @@ At level 2, The Quarters unlocks Aptitudes. You earn one Aptitude Point each tim
 
 In The Quarters, enter the points to add and choose **Review allocation**. Review the resulting ranks, bonuses, and points left before you confirm. Bonuses grow quickly at early ranks and more slowly as you invest. A potion may keep the same capacity for several ranks because healing uses whole HP. **Review free reset** returns every invested point after confirmation. Resets are free and unlimited in alpha.
 
-Aptitude changes are available between expeditions. The points you earn during an expedition are ready when you return. The Quarters shows your actual benefit, including your class and eligible equipment. Gear that grants a rank or effect bonus uses no points. Its bonus goes away when you remove the piece or no longer meet its requirements. The current catalog includes no aptitude modifiers. Existing characters start with the full points for their level. Retired Attribute Points stay in the legacy record. [Design and exact rules](../planning/character-progression-and-itemization-v2.md#aptitudes)
+Aptitude changes are available between expeditions. The points you earn during an expedition are ready when you return. Each aptitude card shows your current total chance or healing capacity. For example, a Ranger with 25 Dexterity ranks and no critical-hit gear has a 20% total critical-hit chance, including the base chance and Precision. Gear that grants a rank or effect bonus uses no points. Its bonus goes away when you remove the piece or no longer meet its requirements. The current catalog includes no aptitude modifiers. Existing characters start with the full points for their level. Retired Attribute Points stay in the legacy record. [Design and exact rules](../planning/character-progression-and-itemization-v2.md#aptitudes)
 
 ## Admin playtest controls
 
