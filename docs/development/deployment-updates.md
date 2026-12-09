@@ -56,7 +56,7 @@ For the rehearsal, expect only the copy change. For later releases, review any m
 
 ## 3. Stop writes and make a consistent backup
 
-Tell testers about the maintenance window. Stop Drevan so it cannot change the game or session database while you prepare the update. SQLite's `.backup` makes a consistent game snapshot. [SQLite backup command](https://www.sqlite.org/cli.html)
+Tell testers about the maintenance window. Stop Drevan so it cannot change the game or session database while you prepare the update. SQLite's `.backup` makes consistent game and session snapshots while the writers are stopped. [SQLite backup command](https://www.sqlite.org/cli.html)
 
 **Run on your DigitalOcean Droplet**
 
@@ -71,21 +71,32 @@ sudo chown operator:operator "$BACKUP_DIR/game.sqlite" &&
 chmod 600 "$BACKUP_DIR/game.sqlite" &&
 printf '%s\n' "$PREVIOUS_SHA" > "$BACKUP_DIR/release.txt" &&
 INTEGRITY=$(sqlite3 -readonly "$BACKUP_DIR/game.sqlite" 'PRAGMA integrity_check;') &&
-printf '%s\n' "$INTEGRITY" &&
+printf 'Game integrity: %s\n' "$INTEGRITY" &&
 test "$INTEGRITY" = ok &&
+sudo test -s /srv/drevan/shared/sessions.sqlite &&
+sudo sqlite3 -readonly /srv/drevan/shared/sessions.sqlite ".backup '$BACKUP_DIR/sessions.sqlite'" &&
+sudo chown operator:operator "$BACKUP_DIR/sessions.sqlite" &&
+chmod 600 "$BACKUP_DIR/sessions.sqlite" &&
+SESSION_INTEGRITY=$(sqlite3 -readonly "$BACKUP_DIR/sessions.sqlite" 'PRAGMA integrity_check;') &&
+printf 'Session integrity: %s\n' "$SESSION_INTEGRITY" &&
+test "$SESSION_INTEGRITY" = ok &&
 printf 'Verified backup: %s\n' "$BACKUP_DIR"
 ```
 
-Expect SQLite `ok` and a `Verified backup` path. If the path is missing, inspect the service status and backup errors before continuing. The old release can be restarted while its schema is still intact. Normal updates keep the session database. Recovery uses fresh sessions.
+Expect `ok` for both databases and a `Verified backup` path. If the path is missing, inspect the service status and backup errors before continuing. The old release can be restarted while its schema is still intact. Normal updates keep the session database. Follow the recovery procedure for the session handling appropriate to a restore.
 
-**Run on your Mac**. Copy the backup folder to your encrypted backup location. Substitute the directory name printed above. Run the integrity check on this copy too. Both game files contain private player data.
+**Run on your Mac**. Copy the backup folder to your encrypted backup location. Substitute the directory name printed above. Check both copies too. The game database contains private player data and the session database contains sign-in state. Restrict access to both.
 
 ```sh
 scp -i ~/.ssh/drevan_alpha -r operator@DROPLET_IP:/srv/drevan/backups/BACKUP_FOLDER /path/to/encrypted/backups/ &&
-sqlite3 -readonly /path/to/encrypted/backups/BACKUP_FOLDER/game.sqlite 'PRAGMA integrity_check;'
+GAME_CHECK=$(sqlite3 -readonly /path/to/encrypted/backups/BACKUP_FOLDER/game.sqlite 'PRAGMA integrity_check;') &&
+SESSION_CHECK=$(sqlite3 -readonly /path/to/encrypted/backups/BACKUP_FOLDER/sessions.sqlite 'PRAGMA integrity_check;') &&
+printf 'Game: %s\nSessions: %s\n' "$GAME_CHECK" "$SESSION_CHECK" &&
+test "$GAME_CHECK" = ok &&
+test "$SESSION_CHECK" = ok
 ```
 
-Expect `ok` for the off-server copy too. Check that the copied folder includes `release.txt`. Stop here if verification fails.
+Expect `ok` for both off-server copies. Check that the copied folder includes `release.txt`. Stop here if verification fails.
 
 ## 4. Apply required migrations and activate the candidate
 
@@ -173,5 +184,5 @@ Confirm the candidate SHA in the startup log and the new copy over HTTPS again. 
 **Verification checklist**
 
 - [ ] The verified new commit is active, the expected change appears through Serve, and the previous commit is identified.
-- [ ] The snapshot passes the integrity check on the Droplet and off-server. Existing gameplay data and sessions survived.
-- [ ] The previous release worked against the same database during the rollback rehearsal, and the intended release is running again.
+- [ ] Both snapshots pass integrity checks on the Droplet and off-server. Existing gameplay data and sessions survived.
+- [ ] The rollback rehearsal verified either switching code with compatible data or restoring the matching earlier release and backup. The intended release is running again.

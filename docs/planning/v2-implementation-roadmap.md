@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** V2.7 is in progress. The maintainer accepted the automated verification and reported a fresh level 1–10 Vanguard playthrough. The closeout implements effective potion capacity and completes the numerical Dominion investigation. Focused manual verification and maintainer disposition precede the candidate decision. [V2.7 status](#v27-integrated-gameplay-verification)
+**Current phase.** V2.7 is complete. The maintainer finished manual verification and accepted the Dominion disposition. Preparation targets `0.1.0-alpha.2` for V2.8. V2.8 remains planned until the maintainer selects an exact candidate SHA. [Closeout and candidate readiness](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
 
 ## Ownership and milestone status
 
@@ -8,17 +8,17 @@ This roadmap owns V2 execution order, dependencies, milestone status, and comple
 
 **Ready** means work can start. **Planned** means a prerequisite is outstanding. **In progress** means work has started, including partial delivery. **Blocked** identifies an unresolved prerequisite that prevents further work. **Complete** means the completion criteria are met and the required evidence is recorded. Milestone order governs what can be completed. Preparatory work can overlap when it relies on stable contracts.
 
-| Milestone                                                | Scope                                       | Prerequisites                                      | Status      |
-| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | ----------- |
-| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete    |
-| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete    |
-| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete    |
-| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete    |
-| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete    |
-| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4, working effect hooks, and numerical approval | Complete    |
-| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Complete    |
-| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | In progress |
-| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and maintainer candidate selection            | Planned     |
+| Milestone                                                | Scope                                       | Prerequisites                                      | Status   |
+| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | -------- |
+| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete |
+| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete |
+| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete |
+| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete |
+| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete |
+| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4, working effect hooks, and numerical approval | Complete |
+| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Complete |
+| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Complete |
+| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and explicit maintainer candidate selection   | Planned  |
 
 ## V2.0. Baseline and freeze closeout
 
@@ -106,30 +106,30 @@ The initial catalog keeps the universal numbered ladder and reduces the cost of 
 
 On December 8, 2026, the maintainer accepted the automated findings and reported a fresh level 1–10 Vanguard playthrough. The manual findings support retaining the fundamental V2 gameplay and design contracts. The audit recommends continued observation of early pace, wealth, and specialization, with further economy and expedition evaluation as supporting content arrives. [Automated review](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-review-and-disposition) · [Manual findings and recommended dispositions](../audits/2026-12-08-v27-integrated-gameplay.md#manual-vanguard-playthrough-december-8-2026)
 
-| Verification area                               | Status   |
-| ----------------------------------------------- | -------- |
-| Effective healing presentation                  | Complete |
-| Dominion difficulty and reward audit            | Complete |
-| Automated integrated gameplay verification      | Complete |
-| Regression testing                              | Complete |
-| Production runtime and persistence verification | Complete |
-| Automated accessibility verification            | Complete |
-| Mobile browser emulation                        | Complete |
-| Maintainer review of automated findings         | Complete |
-| Fresh manual level 1–10 playthrough             | Reported |
-| Remaining manual gameplay verification          | Pending  |
-| Physical-device verification                    | Pending  |
-| Assistive-technology verification               | Pending  |
-| Final disposition of manual findings            | Pending  |
-| Candidate selection                             | Pending  |
+| Verification area                               | Status            |
+| ----------------------------------------------- | ----------------- |
+| Effective healing presentation                  | Complete          |
+| Dominion difficulty and reward audit            | Complete          |
+| Automated integrated gameplay verification      | Complete          |
+| Regression testing                              | Complete          |
+| Production runtime and persistence verification | Complete          |
+| Automated accessibility verification            | Complete          |
+| Mobile browser emulation                        | Complete          |
+| Maintainer review of automated findings         | Complete          |
+| Fresh manual level 1–10 playthrough             | Reported          |
+| Remaining manual gameplay verification          | Reported complete |
+| Physical-device verification                    | Reported complete |
+| Assistive-technology verification               | Reported complete |
+| Final disposition of manual findings            | Accepted          |
+| Candidate selection                             | Pending           |
 
-**Outstanding verification.** Record comparable timed activity sessions, missing progression and aptitude observations, a deliberate Floor 1 clear attempt, and documented exit and recovery scenarios. Record physical-phone checks in portrait and landscape and manual keyboard and assistive-technology results. The separate first-time Floor 1 and reduced-marker assessment remains active. [Maintainer verification plan](playtesting.md#v27-maintainer-verification) · [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium)
-
-**Closeout evidence.** Effective capacity is implemented with the existing healing rules, and the focused regression pass covers it across player decisions. The Dominion audit recommends retaining current numbers and reviewing how the observed efficiency advantage plays out in timed sessions. The maintainer still needs to record that disposition. [Closeout regression](../audits/2026-12-08-v27-integrated-gameplay.md#closeout-regression-evidence) · [Dominion audit](../audits/2026-12-08-v27-dominion-training.md) · [Candidate readiness](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
+**Closeout.** The maintainer reported the remaining manual gameplay, mobile, and accessibility checks complete with no blockers and accepted retaining Dominion training stats and rewards. The audit records the scope and limits of the qualitative report. PR #41 merged and passed CI on the exact `main` SHA. The separate first-time Floor 1 and reduced-marker assessment remains active. [Closeout evidence](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-session-and-candidate-gate) · [Dominion decision](../audits/2026-12-08-v27-dominion-training.md#recommendation-and-maintainer-decision) · [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium)
 
 **Done when.** Manual results cover early progression, classes, gear, aptitudes, recovery, and the current activities together. The required phone and assistive-technology checks are recorded. Material findings are resolved or explicitly accepted by the maintainer, with the impact of accepted limitations documented. The maintainer agrees that the build is ready for candidate selection. PR #39 records the automated review. V2.8 remains planned and starts with a separate maintainer candidate decision.
 
 ## V2.8. Candidate release and solo playtest
+
+**Status.** Planned. Preparation targets `0.1.0-alpha.2`. Review the version update and verify the resulting `main` SHA for the maintainer's candidate decision. Record the data rehearsal and rollback plan before deployment. [Readiness assessment](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
 
 - Select a candidate with the maintainer and follow the [release checklist](../development/releases.md), [deployment gates](roadmap.md#alpha-deployment-gates), and [update and rollback procedure](../development/deployment-updates.md). Verify the exact SHA, CI, compiled runtime, backup and restore compatibility, and persistent game and session data. Obtain approval before deploying or applying a destructive transition.
 - Start a new [freeze](playtesting.md#code-freeze) when the maintainer selects a candidate for solo testing. Begin the extended private playtest after the applicable gates are satisfied. Record the candidate and observations, and compare them with the earlier alpha evidence. Keep the dedicated [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) in its own verification record.

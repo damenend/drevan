@@ -4,7 +4,7 @@ Drevan uses version numbers for the player-facing changes, save and session comp
 
 ## Choose a version
 
-The current manifest uses `0.1.0-alpha.1`. Version publication is a separate maintainer decision. The old `game@1.0.0` value came from the initial project scaffold. Local and GitHub history had no earlier tags or published releases at the time of review.
+Check the manifest for the current build version and the changelog for its rollout notes. Version publication is a separate maintainer decision. The old `game@1.0.0` value came from the initial project scaffold.
 
 - Finish the `0.1.0` target through successive prereleases such as `0.1.0-alpha.2`. Reserve `0.1.0` for the completed target.
 - In later `0.x` releases, increase the patch for compatible fixes and the minor version for meaningful features or deliberately incompatible changes. Describe any changes to saves, sessions, and configuration in the changelog. Choose `1.0.0` when the game is ready for its stable release.
@@ -24,7 +24,7 @@ A package version describes what players and operators receive. An annotated tag
 
    ```sh
    release_sha='<approved full commit SHA>'
-   release_tag=v0.1.0-alpha.1
+   release_tag=v0.1.0-alpha.2
    git fetch origin &&
      test "$(git rev-parse --verify "$release_sha^{commit}")" = "$release_sha" &&
      git merge-base --is-ancestor "$release_sha" origin/main &&
