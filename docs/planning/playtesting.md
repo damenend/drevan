@@ -65,7 +65,7 @@ A Drevan code freeze pauses gameplay-related commits so the maintainer can deplo
 
 ### V2.8 freeze
 
-The freeze began December 8, 2026, when the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` for the private solo playtest. Use that SHA for rollout verification and session notes. The playtest starts after the applicable deployment gates pass. [Candidate and verification record](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
+The freeze began December 8, 2026, when the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` for the private solo playtest. The maintainer verified the private deployment on that SHA, including session and save continuity after reboot. Use it for session notes during the extended solo playtest. [Deployment record](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout)
 
 ## Extended solo alpha
 

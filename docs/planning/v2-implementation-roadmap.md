@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** V2.7 is complete. The maintainer finished manual verification and accepted the Dominion disposition. V2.8 is in progress with the approved `0.1.0-alpha.2` candidate and an active solo playtest freeze. [Closeout and candidate readiness](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
+**Current phase.** V2.7 is complete. The maintainer finished manual verification and accepted the Dominion disposition. V2.8 is in progress. The verified private deployment runs `0.1.0-alpha.2`, and the solo playtest freeze is active. [Closeout and candidate readiness](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
 
 ## Ownership and milestone status
 
@@ -128,7 +128,7 @@ On December 8, 2026, the maintainer accepted the automated findings and reported
 
 ## V2.8. Candidate release and solo playtest
 
-**Status.** In progress. On December 8, 2026, the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e`. Release checks passed on that exact SHA. Publication and deployment require separate approval. The off-server upgrade and restore-based rollback rehearsal passed. Droplet rollout and private playtest verification remain pending. [Rehearsal evidence](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md)
+**Status.** In progress. On December 8, 2026, the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e`. Release checks and the off-server upgrade and restore-based rollback rehearsal passed. The maintainer approved and verified the private Droplet deployment, including saved state and session continuity after reboot. The extended solo playtest and follow-up review remain pending. Publication requires separate approval. [Deployment evidence](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout)
 
 - Use the approved candidate SHA and follow the [release checklist](../development/releases.md), [deployment gates](roadmap.md#alpha-deployment-gates), and [update and rollback procedure](../development/deployment-updates.md). Verify the exact SHA, CI, compiled runtime, backup and restore compatibility, and persistent game and session data. Obtain approval before deploying or applying a destructive transition.
 - The [freeze](playtesting.md#code-freeze) began with candidate selection. Begin the extended private playtest after the applicable gates are satisfied. Record the candidate and observations, and compare them with the earlier alpha evidence. Keep the dedicated [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) in its own verification record.
