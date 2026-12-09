@@ -17,7 +17,11 @@ import {
 } from "../../services/inventory";
 import { getProgression } from "../../services/progression";
 
-import { aptitudeNames } from "../../services/aptitude-effects";
+import {
+  aptitudeNames,
+  getAptitudeEffects,
+} from "../../services/aptitude-effects";
+import { withHealingCapacity } from "../../presentation/items";
 import {
   getAptitudeBalance,
   reviewAptitudeChange,
@@ -128,6 +132,8 @@ function showQuarters(
 ) {
   const player = getAuthenticatedPlayer(res);
 
+  const gear = getEquippedAptitudeBonuses(player);
+  const effects = getAptitudeEffects(player, gear);
   const playerInventory = getPlayerInventory(player.id).map((item) => ({
     ...item,
     ...getStackAvailability(player, item),
@@ -142,7 +148,7 @@ function showQuarters(
     level: progression.level,
     available,
     ranks: player,
-    gear: getEquippedAptitudeBonuses(player),
+    gear,
     revision: player.aptitudeRevision,
     characterClass: player.characterClass,
     potions: getExampleHealingPotions(),
@@ -174,7 +180,7 @@ function showQuarters(
         inventory={{
           ...inventory,
           rows: inventory.rows.map((item) => ({
-            ...item,
+            ...withHealingCapacity(item, effects),
             action: getInventoryAction(item),
           })),
         }}

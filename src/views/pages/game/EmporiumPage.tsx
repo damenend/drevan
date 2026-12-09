@@ -104,7 +104,7 @@ export function EmporiumPage({
   receipt,
 }: {
   view: "buy" | "sell";
-  collection: ItemCollection<StockItem>;
+  collection: ItemCollection<StockItem & { healingCapacity?: number }>;
   categories: ItemCategories;
   gold: number;
   limitMessage: string;

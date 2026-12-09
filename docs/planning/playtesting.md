@@ -206,37 +206,41 @@ Use small deterministic calculations from current rewards and costs to explain s
 
 ## V2.7 maintainer verification
 
-Use a fresh character with normal starter supplies and progress from level 1 through level 10 without Admin adjustments. Fit the following checks into that run where practical and use focused sessions to fill gaps. Record the build revision and play conditions so findings can be followed up without repeating the automated suite. The December 8 run supplies qualitative progression and ordinary expedition observations. The audit records the coverage still needed. [Session history](#first-manual-v2-playthrough) · [Remaining verification](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-session-and-candidate-gate)
-
-### Progression, economy, and aptitudes
-
-- Record important decisions as they happen. Choose a class, use its weapon or compare an available alternative, and note when equipment or a drop changes how you play. Observe whether combat and progression feel repetitive or predictable.
-- Invest Aptitude Points as they become available. Record whether allocation is understandable, whether specialization and later ranks make a noticeable difference, and whether a free reset before an activity feels worthwhile, repetitive, or necessary.
-- At levels 3, 6, 8, and 10, record gold on hand and major purchases. Note gear you postpone or skip, purchases made possible by loot, and the impact of recovery and supplies. Distinguish a surplus with few appealing purchases from an income or cost problem that changes access to progression.
+Use the December 8 Vanguard run for early progression, first class choice, gear longevity, and ordinary Floor 1 exploration. Continue on an existing low-level save or use a comparable disposable character for these focused sessions. Record the build SHA and observations that affect the candidate decision. [Vanguard observations and evidence limits](../audits/2026-12-08-v27-integrated-gameplay.md#manual-vanguard-playthrough-december-8-2026)
 
 ### Timed activities
 
-Compare safe Dominion training, more challenging Dominion training, Driftwater fishing, and Ruins exploration. Aim for about five minutes per activity where practical. Keep class, level, loadout, starting HP, supplies, and aptitudes comparable, or record where they differ. Include preparation and recovery in the actual elapsed time. Continue an expedition to its natural endpoint and use the recorded duration.
+- [ ] Run about five minutes each of safe Dominion training, harder Dominion training, and Driftwater fishing. Record both dummy levels. Choose the harder target where healing frequency or defeat risk could affect the choice. Use one natural Ruins outing for the fourth comparison. Include preparation and recovery in all elapsed times.
+- [ ] Keep starting conditions as comparable as practical. Use one copy of the record per activity. If the character levels up, changes gear, or runs into a cast limit, record when it happened.
 
-Record XP, gross gold, sales, net gold after recovery and purchased supplies, consumables bought, used, and found, retained equipment and materials, and defeats or retreats. Add a short note on what made each activity engaging and whether its rewards felt worthwhile alongside the alternatives.
+| Field      | Record                                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------- |
+| Session    | Date, build SHA, activity, dummy level or Floor 1 objective, actual elapsed minutes                        |
+| Character  | Starting level, class, equipment, invested aptitudes, starting HP and supplies                             |
+| Rewards    | XP, gross gold, item-sale proceeds, and equipment and materials retained                                   |
+| Costs      | Gold spent on revival/healing and purchased supplies, net gold as gross plus sales minus those costs       |
+| Supplies   | Consumables bought, used and acquired, with quantities                                                     |
+| Outcomes   | Bouts/casts/moves if convenient, defeats or retreats, major gear or spending decisions                     |
+| Experience | What was enjoyable, whether the rewards felt worthwhile, and whether you would repeat or switch activities |
+
+### Aptitudes and progression
+
+- [ ] Review an allocation, confirm it, and use the free reset. Check the available point count, rank changes, and review clarity. Try Luck for fishing or Ruins rewards and Endurance for supplies. Compare perceived value with Dexterity from the Vanguard run. Record changes in gear or spending and any reason to reset before another activity.
+- [ ] With an Endurance bonus active, compare one potion in The Quarters, Emporium Buy, and Ruins Consumables. Predict the effective capacity and then use it while missing less HP than that capacity. Check that feedback matches HP gained. After resetting, check that capacity reflects the current build.
 
 ### Expeditions
 
-Play at least one ordinary expedition and one deliberate Floor 1 clear attempt. Prepare with a supply you would choose in ordinary play. Three or four Lesser Potions is one useful comparison with the scripted run. Explore without using the fixture's sweep. Record gear, HP management, when you use supplies, how difficult the encounters feel, what loot you keep, and whether the clear reward justifies continuing. Record a voluntary walkout or Recall when it fits the run, and how you recover before entering again. Record defeat if it occurs. A focused disposable defeat check can supplement the session. [Separate first-time Floor 1 and reduced-marker assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium)
+- [ ] Make a deliberate Floor 1 clear attempt using ordinary gear and a realistic supply budget. Three or four Lesser Potions gives a useful reference. Record potion decisions, encounter pressure, the clear bonus and retained loot. Use this outing for the timed comparison if practical.
+- [ ] Walk out or Recall voluntarily, recover, and re-enter. Record what prompted the exit, recovery costs, and whether re-entry felt practical. Observe defeat, the summary and revival on a disposable save if the ordinary session supplies no defeat.
+- [ ] Keep observations from a first-time player using reduced markers in the separate [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium).
 
 ### Physical phone and assistive technology
 
-Use a physical phone in portrait and landscape. Exercise long item names and descriptions, equipment and inventory, collection navigation and pagination, buy and sell checkout, transaction review, touch targets, and enlarged text and reflow. Run aptitude allocation and reset, merchant checkout, and expedition movement with a screen reader, checking result announcements, movement feedback, and focus. Check keyboard navigation in those flows. Record the device, OS, browser, assistive technology, and text or zoom settings used. [Accessibility regression procedure](../design/accessibility.md#regression-procedure)
+- [ ] On a physical phone in portrait and landscape, browse and paginate inventory and both Emporium views. Check long names and descriptions, touch targets, quantity inputs, purchase and sale checkout, and reflow at enlarged text settings.
+- [ ] With a keyboard, verify tab order, visible focus, checkout, aptitude allocation and reset, map movement and potion use. Check where focus lands after actions. Repeat the relevant flows with a screen reader. Listen for control names, the effective capacity on the potion control, actual healing feedback, checkout and aptitude results, and movement feedback.
+- [ ] Record device, OS, browser, input method, assistive technology and version, orientation, text size or zoom, and any display settings. Note the scenario and outcome for each setup. [Accessibility regression procedure](../design/accessibility.md#regression-procedure)
 
-### Quick session notes
-
-Record one line per session and add individual findings as needed. Use the full [session journal](#session-journal) only when more context is useful.
-
-| Record    | What to write                                                                                |
-| --------- | -------------------------------------------------------------------------------------------- |
-| Session   | Build, starting conditions, actual duration, rewards and recovery, and what felt worthwhile. |
-| Finding   | Observed behavior, steps to reproduce if relevant, and gameplay or usability impact.         |
-| Follow-up | Possible explanation, proposed next step, and maintainer disposition once reviewed.          |
+Record any material finding with the action, outcome, and impact. Link the session evidence and maintainer disposition from the [V2.7 candidate gate](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-session-and-candidate-gate).
 
 ## Recurring session checks
 

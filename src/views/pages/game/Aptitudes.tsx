@@ -1,4 +1,5 @@
 import type { CharacterClass } from "../../../db/schema";
+import { formatHealingCapacity } from "../../../presentation/items";
 import {
   APTITUDE_RANK_CAP,
   APTITUDE_UNLOCK_LEVEL,
@@ -58,7 +59,11 @@ function describeEffects(
         capacity === null
           ? []
           : [
-              `${formatNumber(getPotionCapacity(capacity, effects))} HP per ${name}`,
+              formatHealingCapacity(
+                capacity,
+                getPotionCapacity(capacity, effects),
+                `HP per ${name}`,
+              ),
             ],
       )
       .join(" · "),

@@ -11,6 +11,7 @@
 
 ### Changed
 
+- Potion listings in The Quarters, Curious Emporium, and The Ruins show effective healing capacity and the Endurance bonus when present. Using a potion reports the actual HP restored.
 - Swords and armor use numbered names from +1 to +15. The Conclave reset button enables when the confirmation box is checked on browsers with JavaScript.
 - Inventory and Emporium item tables stack rows at narrower widths.
 - All pages use typed server-rendered views. Existing routes, gameplay rules, saved characters, and sessions remain compatible.

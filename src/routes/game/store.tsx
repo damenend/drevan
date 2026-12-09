@@ -7,7 +7,12 @@ import {
   itemCollectionSearch,
   readItemCollectionQuery,
 } from "../../presentation/item-collections";
-import { inventoryCategories } from "../../presentation/items";
+import {
+  inventoryCategories,
+  withHealingCapacity,
+} from "../../presentation/items";
+import { getAptitudeEffects } from "../../services/aptitude-effects";
+import { getEquippedAptitudeBonuses } from "../../services/equipment";
 import {
   buyEmporiumItems,
   getEmporiumPurchaseItems,
@@ -72,7 +77,22 @@ router.get("/", (req, res) => {
   const sale = view === "sell" ? getEmporiumSalePreview(player) : undefined;
   const collection = sale
     ? getItemCollection(sale.sellableItems, query, ...character)
-    : getItemCollection(getEmporiumPurchaseItems(), query, ...character);
+    : getPurchaseCollection();
+  function getPurchaseCollection() {
+    const stock = getItemCollection(
+      getEmporiumPurchaseItems(),
+      query,
+      ...character,
+    );
+    const effects = getAptitudeEffects(
+      player,
+      getEquippedAptitudeBonuses(player),
+    );
+    return {
+      ...stock,
+      rows: stock.rows.map((item) => withHealingCapacity(item, effects)),
+    };
+  }
   const completed =
     view === "buy" ? req.query.purchased === "1" : req.query.sold === "1";
   const error = readFeedback(
