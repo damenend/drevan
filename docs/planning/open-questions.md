@@ -6,17 +6,19 @@ Use playtest findings and creative review to decide which questions warrant inve
 
 ## Basic progression
 
-- Does the level 3 class milestone give players enough time to learn combat? Which later milestones, including level 10, would give players useful new goals? After those choices improve, does play still point to a problem with XP pacing?
+- Does the level 3 class milestone give players enough time to learn combat? Which later milestones, including level 10, would give players useful new goals? In timed sessions, how much of the faster early pace reported in V2 comes from encounter difficulty and activity choice? [Manual progression findings](../audits/2026-12-08-v27-integrated-gameplay.md#early-progression)
 
 ## Aptitudes
 
 - Do free alpha resets support experimentation, or do players routinely reset for each activity? Compare fishing days, potion-heavy trips, and time spent managing builds before choosing a longer-term policy.
 - Do stronger potions and longer expeditions give Endurance enough visible rank breakpoints? At higher levels, where can additional aptitudes give players a reason to move points once early bonuses approach their ceilings?
+- Do reagent uses, new fishing goals, and more demanding expeditions give players reasons to choose Luck or Endurance alongside Dexterity? The manual Vanguard saw immediate value from critical hits and little need for more reagent drops or healing in the available content. [Manual aptitude findings](../audits/2026-12-08-v27-integrated-gameplay.md#aptitude-specialization)
 
 [Phase A balance assessment](../audits/2026-12-08-v25-aptitude-balance.md) · [Approved direction](character-progression-and-itemization-v2.md#aptitudes)
 
 ## Combat and PvP
 
+- How well do training dummy levels predict difficulty, recovery costs, defeat risk, and rewards for early builds? Manual and seeded play both found higher-level opponents beatable early. The focused investigation belongs to V2.7. [Dominion findings](../audits/2026-12-08-v27-integrated-gameplay.md#dominion-difficulty-and-rewards)
 - Which fights should qualify for drops or potential contracts, records, and titles?
 - **Initiating attacker.** Can a player start a Dominion challenge while on an expedition or at zero persistent HP? The current expedition guard blocks access to Dominion.
 - **Defender.** Earlier philosophy allowed exploring defenders because snapshot combat can leave their ongoing expedition untouched. Previous discussion also considered expedition-based exclusions. Confirm defender eligibility separately from access to the battle action. Can a persistently defeated character defend, and does either role require explicit registration?
@@ -57,7 +59,7 @@ Resolve triggers, critical interactions, and stacking against concrete item desi
 ## Exploration
 
 - How many floors would sustain meaningful exploration? Which environments, enemies, bosses, encounter mechanics, and story discoveries would give each floor a distinct identity?
-- How should deeper floors change difficulty and reward different preparations? How far will players push before returning to the entrance or using the Recall Beacon?
+- How should deeper floors change difficulty and reward different preparations? For a defensive build that can sustain repeated Floor 1 trips, when do supplies and retreat become consequential on a deeper floor? [Manual expedition findings](../audits/2026-12-08-v27-integrated-gameplay.md#floor-1-sustainability)
 - Should access to deeper floors persist, be earned within an expedition, or combine both? Would shortcuts, temporary keys, or optional sealed areas improve return trips?
 - What rewards make expeditions worth choosing over another training fight? The [current discovery rules](../gameplay/ruins.md#exploration-discoveries) implement the split limits tested in the [historical cache trial](../audits/balance-playtests.md#floor-1-live-cache-trial). Will players restart trips solely to stock potions, and would that change the value of Scavenger drops?
 
@@ -83,7 +85,7 @@ Base equipment has fixed, deliberately designed modifiers. Progression tiers and
 
 ## Economy
 
-- Which initial investments give players a reason to save or choose between upgrades? How do income and prices feel once those purchases exist?
+- Which initial investments give players a reason to save or choose between upgrades? How much of the recurring early surplus can those purchases absorb at current income and prices? [Manual and historical gold findings](../audits/2026-12-08-v27-integrated-gameplay.md#gold-and-spending)
 - How quickly should materials accumulate, and what makes a recipe worth its gathering time and gold cost? Would Curious Emporium benefit from a dedicated material-selling view?
 
 ## Fishing and processing

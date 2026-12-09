@@ -57,6 +57,8 @@ Equipment-driven Speed can still dominate if it boosts both opening odds and att
 
 Keep XP pacing under playtest review alongside progression content. The first run suggests that milestones and activity variety deserve attention even if the existing XP curve proves suitable. [Current leveling reference](../gameplay/leveling-reference.md)
 
+The December 8 Vanguard experience supports the combination of natural growth and shared combat statistics for early play. The maintainer enjoyed the progression and reported a faster early pace. Comparable timed sessions are still needed to isolate XP pacing from encounter difficulty and activity choice. [Manual progression findings](../audits/2026-12-08-v27-integrated-gameplay.md#early-progression)
+
 ### HP and save-transition contract
 
 Keep the current XP thresholds and reward amounts for the first implementation, including lifetime XP accumulation at level 100. Use the same XP-to-level calculation for character stats, gear eligibility, and combat and expedition reports.
@@ -119,9 +121,13 @@ Existing characters start with zero invested ranks and the entitlement of their 
 
 **Deferred.** Revisit Mastery when class mechanics have more depth. Revisit Perception and Resolve when exploration, hazards, corruption, or resistance give them a distinct role. Long-term reset policy remains open. Observe whether players use alpha resets to test builds or routinely swap before fishing, combat, or healing. [Related questions](open-questions.md#aptitudes)
 
+The manual Vanguard's Dexterity preference illustrates how reagent uses and expedition demands can affect the perceived value of Luck and Endurance. Keep the approved contract while supporting activities develop. [Manual aptitude findings](../audits/2026-12-08-v27-integrated-gameplay.md#aptitude-specialization)
+
 ## Class identity
 
 The maintainer approved the level-3 Conclave gate on December 7, 2026. Selection at 210 lifetime XP is optional. Characters can stay Unaligned or choose Vanguard, Ranger, or Arcanist. Existing classes carry forward, and players at or above the gate can switch freely among the three outside expeditions. Choosing or switching replaces the combat passive. Shared Attack Power and maximum HP still come from level. [Class selection](../gameplay/character.md#class-selection) · [V2.3 milestone](v2-implementation-roadmap.md#v23-class-identity-and-earlier-selection)
+
+The manual Vanguard used the early class choice to build around defense in The Ruins. The class weapon stayed useful through level 10, providing qualitative support for class identity and horizontal progression. [Manual equipment findings](../audits/2026-12-08-v27-integrated-gameplay.md#class-identity-and-equipment-longevity)
 
 Use weapon categories, equipment eligibility, item names and descriptions, artwork, battle log descriptions, passives, future abilities, and equipment interactions to make classes recognizable. A staff-wielding Arcanist and a greatsword-wielding Vanguard can both use direct Attack Power while their combat presentation and mechanics establish distinct identities.
 
@@ -184,6 +190,8 @@ Diablo II's Stone of Jordan and Enigma illustrate the appeal of memorable drops 
 | Exceptional finds | Distinctive effects that may change what a build can do.    |
 
 These are tendencies. An unusual low-level find can be exciting, and ordinary items should remain useful as the catalog grows.
+
+The manual run showed how loot and ordinary purchases can both matter while a distinctive weapon stays equipped. Floor 1 preparation, loot, and recovery supported this build, and the character could afford upgrades. This supports carrying the existing expedition and economy foundations into deeper content and further spending options. Balance with those additions remains to be evaluated. [Manual gold findings](../audits/2026-12-08-v27-integrated-gameplay.md#gold-and-spending) · [Manual expedition findings](../audits/2026-12-08-v27-integrated-gameplay.md#floor-1-sustainability) · [Manual loot findings](../audits/2026-12-08-v27-integrated-gameplay.md#loot-and-discovery)
 
 ### V2.6 early catalog comparison
 

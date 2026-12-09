@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** The maintainer concluded the gameplay freeze on December 7, 2026, after reporting that the second solo alpha playthrough was complete with no additional findings. V2.6 delivered the early equipment catalog and acquisition changes. The maintainer has accepted the V2.7 automated verification. Manual verification remains pending. See the [playtest record](playtesting.md#second-solo-alpha-playthrough).
+**Current phase.** V2.7 is in progress. The maintainer accepted the automated verification and reported a fresh level 1–10 Vanguard playthrough. Remaining manual checks and follow-up work precede the maintainer's candidate decision. [V2.7 status](#v27-integrated-gameplay-verification)
 
 ## Ownership and milestone status
 
@@ -104,7 +104,7 @@ The initial catalog keeps the universal numbered ladder and reduces the cost of 
 
 **Local evidence.** The seeded playthrough on `b10ec95` took a fresh Ranger from level 1 to 10 with normal character actions, compared starter training and fishing, and covered a 49-tile Floor 1 clear and an early Recall. Fresh Vanguard and Arcanist fixtures reached level 3 and used their class weapons. The full regression, Chromium, and compiled runtime checks passed. Touch emulation revisited the Quarters inventory and both Emporium views in portrait and landscape. [V2.7 verification record](../audits/2026-12-08-v27-integrated-gameplay.md)
 
-The maintainer accepted the automated findings on December 8, 2026. Keep the current gameplay and balance contracts while collecting manual evidence. The disposition of each finding and the deferred design work are recorded in the audit. [Maintainer review and disposition](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-review-and-disposition)
+On December 8, 2026, the maintainer accepted the automated findings and reported a fresh level 1–10 Vanguard playthrough. The manual findings support retaining the fundamental V2 gameplay and design contracts. The audit recommends continued observation of early pace, wealth, and specialization, with further economy and expedition evaluation as supporting content arrives. [Automated review](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-review-and-disposition) · [Manual findings and recommended dispositions](../audits/2026-12-08-v27-integrated-gameplay.md#manual-vanguard-playthrough-december-8-2026)
 
 | Verification area                               | Status   |
 | ----------------------------------------------- | -------- |
@@ -114,13 +114,18 @@ The maintainer accepted the automated findings on December 8, 2026. Keep the cur
 | Automated accessibility verification            | Complete |
 | Mobile browser emulation                        | Complete |
 | Maintainer review of automated findings         | Complete |
-| Manual gameplay verification                    | Pending  |
+| Fresh manual level 1–10 playthrough             | Reported |
+| Remaining manual gameplay verification          | Pending  |
 | Physical-device verification                    | Pending  |
 | Assistive-technology verification               | Pending  |
 | Final disposition of manual findings            | Pending  |
 | Candidate selection                             | Pending  |
 
-**Done when.** Manual results cover early progression, classes, gear, aptitudes, recovery, and the current activities together. The required phone and assistive-technology checks are recorded. Material findings are resolved or explicitly accepted by the maintainer, with the impact of accepted limitations documented. The maintainer agrees that the build is ready for candidate selection. PR #39 records the automated review and documentation work. V2.8 remains planned and starts with a separate candidate decision. [Maintainer verification plan](playtesting.md#v27-maintainer-verification)
+**Outstanding verification.** Record comparable timed activity sessions, missing progression and aptitude observations, a deliberate Floor 1 clear attempt, and documented exit and recovery scenarios. Record physical-phone checks in portrait and landscape and manual keyboard and assistive-technology results. The separate first-time Floor 1 and reduced-marker assessment remains active. [Maintainer verification plan](playtesting.md#v27-maintainer-verification) · [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium)
+
+**Follow-up before candidate selection.** Correct inconsistent effective healing capacity in consumable presentation while keeping healing mechanics intact. Perform a focused numerical audit of Dominion training difficulty and rewards before V2.8. Record the findings and any proposed action for maintainer review. [Healing presentation](../audits/2026-12-08-v27-integrated-gameplay.md#endurance-adjusted-healing-presentation) · [Dominion investigation](../audits/2026-12-08-v27-integrated-gameplay.md#dominion-difficulty-and-rewards)
+
+**Done when.** Manual results cover early progression, classes, gear, aptitudes, recovery, and the current activities together. The required phone and assistive-technology checks are recorded. Material findings are resolved or explicitly accepted by the maintainer, with the impact of accepted limitations documented. The maintainer agrees that the build is ready for candidate selection. PR #39 records the automated review. V2.8 remains planned and starts with a separate maintainer candidate decision.
 
 ## V2.8. Candidate release and solo playtest
 
