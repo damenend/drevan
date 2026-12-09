@@ -206,6 +206,8 @@ Use small deterministic calculations from current rewards and costs to explain s
 
 ## V2.7 maintainer verification
 
+**Outcome.** The maintainer reported the remaining manual gameplay, mobile, and accessibility verification complete on December 8, 2026. The integrated audit records the brief report and closeout disposition. The checklist below remains available for reproductions and later regression sessions. [Manual verification record](../audits/2026-12-08-v27-integrated-gameplay.md#maintainer-session-and-candidate-gate)
+
 Use the December 8 Vanguard run for early progression, first class choice, gear longevity, and ordinary Floor 1 exploration. Continue on an existing low-level save or use a comparable disposable character for these focused sessions. Record the build SHA and observations that affect the candidate decision. [Vanguard observations and evidence limits](../audits/2026-12-08-v27-integrated-gameplay.md#manual-vanguard-playthrough-december-8-2026)
 
 ### Timed activities

@@ -18,7 +18,7 @@ Use playtest findings and creative review to decide which questions warrant inve
 
 ## Combat and PvP
 
-- Does Dummy 3's efficiency per simulated attack lead players to repeat it in actual sessions, and do higher-payout encounters feel worthwhile after recovery? Keep the measured curve and recommendation under maintainer review until the timed comparisons. [Dominion training audit](../audits/2026-12-08-v27-dominion-training.md#recommendation-and-maintainer-decision)
+- Does Dummy 3's efficiency per simulated attack lead players to repeat it in actual sessions, and do higher-payout encounters feel worthwhile after recovery? The maintainer accepted retaining the measured curve for V2.8. Keep this as an observation in solo play. [Dominion training audit](../audits/2026-12-08-v27-dominion-training.md#recommendation-and-maintainer-decision)
 - Which fights should qualify for drops or potential contracts, records, and titles?
 - **Initiating attacker.** Can a player start a Dominion challenge while on an expedition or at zero persistent HP? The current expedition guard blocks access to Dominion.
 - **Defender.** Earlier philosophy allowed exploring defenders because snapshot combat can leave their ongoing expedition untouched. Previous discussion also considered expedition-based exclusions. Confirm defender eligibility separately from access to the battle action. Can a persistently defeated character defend, and does either role require explicit registration?

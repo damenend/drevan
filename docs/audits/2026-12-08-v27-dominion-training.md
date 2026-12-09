@@ -1,6 +1,6 @@
 # V2.7 Dominion training audit
 
-**Status.** Measured December 8, 2026, on the V2.7 closeout tree based on `5886459ed4c13d795ad73fb08bdb9a41e0b9e869`. Retaining the current numbers for V2.8 is a recommendation pending maintainer disposition.
+**Status.** Measured December 8, 2026, on the V2.7 closeout tree based on `5886459ed4c13d795ad73fb08bdb9a41e0b9e869`. The maintainer accepted retaining the current numbers for V2.8 on December 8, 2026.
 
 ## Executive summary
 
@@ -97,7 +97,7 @@ Matched level-3 rows use the same armor, band, and no invested points. The three
 
 Retain dummy stats and rewards for V2.8. No numerical adjustment is proposed. The early difficulty labels and Dummy 3 efficiency are limitations worth accepting explicitly for this candidate if the timed sessions preserve a reasonable activity choice. If repeated low-risk training crowds out other activities in actual play, start with a matched replay of the affected dummy tiers and separate dummy-stat effects from payout effects before proposing a change. Defer broader difficulty and reward work until Dominion needs it for its future role. [Dominion direction](../planning/gameplay-philosophy.md#dominion-and-asynchronous-pvp)
 
-**Pending.** The maintainer should record whether to accept these limitations for the candidate after timed comparisons. Any change to balance requires separate approval.
+**Accepted December 8, 2026.** After completing manual verification, the maintainer accepted the recommendation to retain dummy stats and rewards and carry early difficulty and Dummy 3 efficiency forward for observation. A future balance change requires a separate decision.
 
 ## Limitations
 
