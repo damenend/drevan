@@ -129,7 +129,7 @@ On December 8, 2026, the maintainer accepted the automated findings and reported
 
 ## V2.8. Candidate release and solo playtest
 
-**Status.** Planned. Preparation targets `0.1.0-alpha.2`. Review the version update, verify the resulting `main` SHA, and record the data rehearsal and rollback plan before the maintainer's candidate decision. [Readiness assessment](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
+**Status.** Planned. Preparation targets `0.1.0-alpha.2`. Review the version update and verify the resulting `main` SHA for the maintainer's candidate decision. Record the data rehearsal and rollback plan before deployment. [Readiness assessment](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
 
 - Select a candidate with the maintainer and follow the [release checklist](../development/releases.md), [deployment gates](roadmap.md#alpha-deployment-gates), and [update and rollback procedure](../development/deployment-updates.md). Verify the exact SHA, CI, compiled runtime, backup and restore compatibility, and persistent game and session data. Obtain approval before deploying or applying a destructive transition.
 - Start a new [freeze](playtesting.md#code-freeze) when the maintainer selects a candidate for solo testing. Begin the extended private playtest after the applicable gates are satisfied. Record the candidate and observations, and compare them with the earlier alpha evidence. Keep the dedicated [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) in its own verification record.
