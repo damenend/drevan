@@ -206,7 +206,7 @@ On December 8, 2026, the maintainer explicitly selected `0.1.0-alpha.2` at `5d04
 
 The release prep rehearsed the database transition locally using a synthetic save seeded from the November 30 staging SHA `167944e9ec3806b36d65d6707ef9cec44dcd4329`. The game and session backups passed SQLite integrity checks. `yarn db:migrate` and `yarn db:seed` passed on the separate upgrade copy through migration 0022. The fixture retained XP, gold, equipped item IDs, inventory, an active expedition and the saved session row. Current HP was capped and the original backups still reproduced the old item name and HP. This verifies the fixture path. The rollout rehearsal used the off-server backup from the deployed SHA. [Staging baseline](2026-11-30-solo-staging.md#release-verification) · [Candidate recovery rehearsal](../development/deployment-recovery.md#check-a-candidate-against-restored-data)
 
-**Rollout evidence.** The off-server snapshot passed the V2.8 upgrade and restore-based rollback rehearsal. Code-only rollback failed the V2 gameplay compatibility check. The dated rehearsal records the exact deployed SHA, data checks, and remaining approval and deployment gates. [V2.8 rehearsal](2026-12-08-v28-upgrade-rollback-rehearsal.md)
+**Rollout evidence.** The off-server snapshot passed the V2.8 upgrade and restore-based rollback rehearsal. Code-only rollback failed the V2 gameplay compatibility check. The maintainer approved and verified the private rollout of the exact candidate, including session and save continuity after reboot. The extended solo playtest remains open. [V2.8 rehearsal and rollout](2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout)
 
 ### Deferred work
 
