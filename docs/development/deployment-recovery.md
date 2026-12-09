@@ -69,6 +69,12 @@ Use a backup from the [manual update](deployment-updates.md#3-stop-writes-and-ma
 
    In a second **Droplet** shell, run `sudo ss -ltnp 'sport = :3001'` and expect a listener on `127.0.0.1:3001`. Run `curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/` and expect HTTP 200. If a check fails, read the startup output in the first shell. Confirm the snapshot's expected character values in SQLite. Use a separate verified private HTTPS origin if you also rehearse sign-in. Stop the process with **Ctrl+C** and dispose of the drill copy and transferred snapshot under your backup retention policy.
 
+### Check a candidate against restored data
+
+Once the matching release starts, stop the drill process and make another SQLite backup of the verified drill game. Point candidate migration and seed commands at the new copy's absolute path, using the candidate's pinned runtime and only the steps called for by its release instructions. Keep the verified pre-change drill copy and allocate a separate candidate session path. Compare integrity, foreign keys, expected accounts and progressed-character state, including HP, equipment, aptitudes, and any active expedition. Start the compiled candidate on the isolated port and verify its build identity. A private HTTPS sign-in rehearsal can also verify visible state.
+
+If considering code-only rollback, also verify the previous release against a disposable copy of the candidate's resulting game and session state. When schema or catalog compatibility fails, record the verified backup path and matching SHA as the rollback route, along with the progress that a restore would discard. [Activation and rollback](deployment-updates.md#4-apply-required-migrations-and-activate-the-candidate)
+
 **Verification checklist**
 
 - [ ] You can identify which hop failed using host, app, and tailnet checks.

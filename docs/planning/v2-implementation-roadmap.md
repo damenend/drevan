@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** V2.7 is in progress. The maintainer accepted the automated verification and reported a fresh level 1–10 Vanguard playthrough. Remaining manual checks and follow-up work precede the maintainer's candidate decision. [V2.7 status](#v27-integrated-gameplay-verification)
+**Current phase.** V2.7 is in progress. The maintainer accepted the automated verification and reported a fresh level 1–10 Vanguard playthrough. The closeout implements effective potion capacity and completes the numerical Dominion investigation. Focused manual verification and maintainer disposition precede the candidate decision. [V2.7 status](#v27-integrated-gameplay-verification)
 
 ## Ownership and milestone status
 
@@ -108,6 +108,8 @@ On December 8, 2026, the maintainer accepted the automated findings and reported
 
 | Verification area                               | Status   |
 | ----------------------------------------------- | -------- |
+| Effective healing presentation                  | Complete |
+| Dominion difficulty and reward audit            | Complete |
 | Automated integrated gameplay verification      | Complete |
 | Regression testing                              | Complete |
 | Production runtime and persistence verification | Complete |
@@ -123,7 +125,7 @@ On December 8, 2026, the maintainer accepted the automated findings and reported
 
 **Outstanding verification.** Record comparable timed activity sessions, missing progression and aptitude observations, a deliberate Floor 1 clear attempt, and documented exit and recovery scenarios. Record physical-phone checks in portrait and landscape and manual keyboard and assistive-technology results. The separate first-time Floor 1 and reduced-marker assessment remains active. [Maintainer verification plan](playtesting.md#v27-maintainer-verification) · [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium)
 
-**Follow-up before candidate selection.** Correct inconsistent effective healing capacity in consumable presentation while keeping healing mechanics intact. Perform a focused numerical audit of Dominion training difficulty and rewards before V2.8. Record the findings and any proposed action for maintainer review. [Healing presentation](../audits/2026-12-08-v27-integrated-gameplay.md#endurance-adjusted-healing-presentation) · [Dominion investigation](../audits/2026-12-08-v27-integrated-gameplay.md#dominion-difficulty-and-rewards)
+**Closeout evidence.** Effective capacity is implemented with the existing healing rules, and the focused regression pass covers it across player decisions. The Dominion audit recommends retaining current numbers and reviewing how the observed efficiency advantage plays out in timed sessions. The maintainer still needs to record that disposition. [Closeout regression](../audits/2026-12-08-v27-integrated-gameplay.md#closeout-regression-evidence) · [Dominion audit](../audits/2026-12-08-v27-dominion-training.md) · [Candidate readiness](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
 
 **Done when.** Manual results cover early progression, classes, gear, aptitudes, recovery, and the current activities together. The required phone and assistive-technology checks are recorded. Material findings are resolved or explicitly accepted by the maintainer, with the impact of accepted limitations documented. The maintainer agrees that the build is ready for candidate selection. PR #39 records the automated review. V2.8 remains planned and starts with a separate maintainer candidate decision.
 

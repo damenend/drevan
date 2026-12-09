@@ -52,7 +52,7 @@ Expect a successful build and a JSON record whose `commit` equals `NEXT_SHA`. Th
 git -C "$NEXT_RELEASE" diff --name-status "$PREVIOUS_SHA" "$NEXT_SHA"
 ```
 
-For the rehearsal, expect only the copy change. For later releases, review any migration, schema, and seed changes and test them on a [disposable restored snapshot](deployment-recovery.md#rehearse-with-an-off-server-copy).
+For the rehearsal, expect only the copy change. For later releases, review any migration, schema, and seed changes and test them on a [disposable restored snapshot](deployment-recovery.md#check-a-candidate-against-restored-data).
 
 ## 3. Stop writes and make a consistent backup
 
