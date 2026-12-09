@@ -18,7 +18,12 @@ type Expedition = {
   atNextFloor: boolean;
   emptySquare: boolean;
   restoreMapFocus: boolean;
-  supplies: ReturnType<typeof getRuinsSupplies>;
+  supplies: {
+    hasBeacon: boolean;
+    potions: (ReturnType<typeof getRuinsSupplies>["potions"][number] & {
+      healingCapacity: number | undefined;
+    })[];
+  };
   recalledToday: boolean;
   progression: ReturnType<typeof getProgression>;
   battle?: RuinsBattle;
@@ -90,7 +95,11 @@ function RuinsControls({
             <ul className="ruins-consumables" role="list">
               {potions.map((potion) => (
                 <li key={potion.id}>
-                  <ItemFigure item={potion} compact />
+                  <ItemFigure
+                    item={potion}
+                    compact
+                    effectId={`potion-effect-${potion.id}`}
+                  />
                   <div className="ruins-consumables__action">
                     <span className="text-muted">
                       Quantity: {formatNumber(potion.quantity)}
@@ -100,6 +109,11 @@ function RuinsControls({
                       name="itemId"
                       value={potion.id}
                       aria-label={`Use ${potion.name}`}
+                      aria-describedby={
+                        potion.effectValue === null
+                          ? undefined
+                          : `potion-effect-${potion.id}`
+                      }
                     >
                       Use
                     </button>

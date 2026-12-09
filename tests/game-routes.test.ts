@@ -1187,7 +1187,7 @@ test("The Quarters filters available items and retains the category after action
   assert.match((await view("?category=other")).html, /Recall Beacon/);
 
   const consumables = await view("?category=consumables");
-  assert.match(consumables.html, /Restores 10 HP/);
+  assert.match(consumables.html, /10 HP capacity/);
   assert.match(
     consumables.html,
     /action="\/game\/inventory\/use\?category=consumables"/,
@@ -2552,7 +2552,7 @@ test("Ruins permit healing but block the retired allocation route", async () => 
     before.html,
     /Quantity: 2[\s\S]*aria-label="Use Lesser Potion"[^>]*>Use/,
   );
-  assert.match(before.html, /Restores 10 HP/);
+  assert.match(before.html, /10 HP capacity/);
   assert.match(before.html, /max="28" value="20"/);
   assert.doesNotMatch(before.html, /Unspent Attribute Points/);
   const bulk = await post("/game/progression", {
@@ -4280,6 +4280,75 @@ test("Endurance affects owned potions during expeditions and leaves Sanctum and 
   sqlite.exec("UPDATE users SET hp = 0");
   await post("/game/inventory/use", { itemId: 5 });
   assert.equal(player().hp, 1);
+});
+
+test("potion capacity follows current Endurance and gear across decision screens", async (t) => {
+  t.after(() => {
+    sqlite.exec(`
+      UPDATE users SET equipped_accessory_id = NULL;
+      DELETE FROM inventory WHERE item_id IN (SELECT id FROM items WHERE name IN ('Test Healing Tonic', 'Test Endurance Band'));
+      DELETE FROM items WHERE name IN ('Test Healing Tonic', 'Test Endurance Band');
+      UPDATE items SET sell_price = NULL WHERE id = 1;
+    `);
+  });
+  sqlite.exec(`
+    UPDATE users SET exp = 6300, hp = 49;
+    UPDATE items SET sell_price = 1 WHERE id = 1;
+    INSERT INTO items (name, description, type, price, effect, effect_value)
+      VALUES ('Test Healing Tonic', 'Test potion', 'consumable', 25, 'heal', 50),
+             ('Test Endurance Band', 'Fixture', 'accessory', NULL, 'endurance_rank', 7);
+    INSERT INTO inventory (user_id, item_id, quantity)
+      SELECT users.id, items.id, 2 FROM users CROSS JOIN items
+      WHERE items.name IN ('Lesser Potion', 'Test Healing Tonic', 'Test Endurance Band');
+  `);
+  const view = async (route: string) =>
+    (await request(route, { headers: { cookie } })).html;
+  const surfaces = [
+    "/game?category=consumables",
+    "/game/store?category=consumables",
+  ];
+
+  for (const route of surfaces) {
+    const html = await view(route);
+    assert.match(html, /10 HP capacity/);
+    assert.match(html, /50 HP capacity/);
+    assert.doesNotMatch(html, /HP capacity \(/);
+  }
+
+  await post(aptitudeApply, aptitudeChange(0, 0, 0, 9));
+  assert.match(
+    await view(surfaces[0]),
+    /12 HP per Lesser Potion \(10 base \+ 2 from Endurance\)/,
+  );
+  for (const route of surfaces) {
+    const html = await view(route);
+    assert.match(html, /12 HP capacity \(10 base \+ 2 from Endurance\)/);
+    assert.match(html, /59 HP capacity \(50 base \+ 9 from Endurance\)/);
+  }
+
+  await post("/game/inventory/equip", {
+    itemId: gearId("Test Endurance Band"),
+  });
+  await post("/game/aptitudes/apply", { kind: "reset", revision: 1 });
+  await post(aptitudeApply, aptitudeChange(2, 0, 0, 2));
+  // The band raises invested rank 2 to effective rank 9.
+  for (const route of surfaces) {
+    assert.match(
+      await view(route),
+      /59 HP capacity \(50 base \+ 9 from Endurance\)/,
+    );
+  }
+  assert.doesNotMatch(
+    await view("/game/store?view=sell"),
+    /Lesser Potion|HP capacity/,
+  );
+  await enterWithFixtureCaches();
+  const ruins = await view("/game/ruins");
+  assert.match(ruins, /12 HP capacity \(10 base \+ 2 from Endurance\)/);
+  assert.match(ruins, /59 HP capacity \(50 base \+ 9 from Endurance\)/);
+  const used = await post("/game/inventory/use", { itemId: 1 });
+  assert.match(await view(used.headers.get("location")!), /Restored 3 HP/);
+  assert.equal(player().hp, 52);
 });
 
 test("eligible equipment contributes temporary aptitude ranks and capped direct effects across resets", async () => {

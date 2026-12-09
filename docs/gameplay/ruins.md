@@ -4,7 +4,7 @@ The Ruins is Drevan’s first playable dungeon. Players leave Nexaris, explore a
 
 ## Expedition loop
 
-1. **Prepare in Nexaris.** Set equipment and bring healing potions. Entry requires positive HP. The first entry grants a permanent Recall Beacon.
+1. **Prepare in Nexaris.** Set equipment and bring healing potions. During the expedition, Consumables shows each potion's current capacity, including Endurance and gear. The result shows the HP actually restored. Entry requires positive HP. The first entry grants a permanent Recall Beacon.
 2. **Explore Floor 1.** Start at the entrance at `(0, 0)`. Move one square north, south, east, or west on a fixed 7×7 grid. Unexplored squares conceal enemies and caches. The entered square becomes explored, its cache resolves once if present, and an undefeated enemy immediately starts combat.
 3. **Decide how much farther to go.** Current HP carries between mandatory fights. A victory permanently clears that enemy from the expedition. Players can safely retrace cleared squares, or use an owned healing potion while alive. Changing equipment, healing at Sanctum, and selling items require a return to Nexaris.
 4. **Leave or resume later.** Walk back to the entrance to use **Return to Nexaris**, or use the Recall Beacon from any square. The Beacon works once per Central calendar day and resets at midnight in America/Chicago. Logging out preserves the expedition position and login resumes it there.

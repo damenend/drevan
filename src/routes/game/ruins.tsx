@@ -2,6 +2,9 @@ import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { users } from "../../db/schema";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
+import { getAptitudeEffects } from "../../services/aptitude-effects";
+import { getEquippedAptitudeBonuses } from "../../services/equipment";
+import { withHealingCapacity } from "../../presentation/items";
 import { getRuinsMap } from "../../presentation/ruins-map";
 import { Router } from "express";
 import { getProgression } from "../../services/progression";
@@ -69,6 +72,20 @@ router.get("/summary", (_req, res) => {
   });
 });
 
+function getExplorerSupplies(
+  player: ReturnType<typeof getAuthenticatedPlayer>,
+) {
+  const supplies = getRuinsSupplies(player.id);
+  const effects = getAptitudeEffects(
+    player,
+    getEquippedAptitudeBonuses(player),
+  );
+  return {
+    ...supplies,
+    potions: supplies.potions.map((item) => withHealingCapacity(item, effects)),
+  };
+}
+
 router.get("/", (req, res) => {
   const player = getAuthenticatedPlayer(res);
   const position = player.ruinsTile;
@@ -93,7 +110,7 @@ router.get("/", (req, res) => {
           emptySquare:
             position !== RUINS_ENTRANCE && !atNextFloor && !discovery,
           restoreMapFocus: req.query.focus === "map",
-          supplies: getRuinsSupplies(player.id),
+          supplies: getExplorerSupplies(player),
           recalledToday: player.recallDate === getGameDate(),
           progression: getProgression(player.exp),
           battle,

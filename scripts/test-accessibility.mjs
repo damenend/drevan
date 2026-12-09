@@ -305,7 +305,7 @@ try {
   const potionEntry = buy.getByRole("listitem").filter({
     has: page.getByText("Lesser Potion", { exact: true }),
   });
-  await potionEntry.getByText("Restores 10 HP", { exact: true }).waitFor();
+  await potionEntry.getByText("10 HP capacity", { exact: true }).waitFor();
   await potionEntry.getByText("5 gold", { exact: true }).waitFor();
   assert.equal(
     await potionEntry
@@ -782,6 +782,19 @@ try {
   await scan("training-result-wide");
   await page.setViewportSize({ width: 320, height: 768 });
 
+  const enhancedCapacity = "12 HP capacity (10 base + 2 from Endurance)";
+  applicationDatabase.exec(
+    "UPDATE users SET aptitude_endurance = 9 WHERE id = 1",
+  );
+  for (const [name, route] of [
+    ["inventory", "/game?category=consumables"],
+    ["buy", "/game/store?category=consumables"],
+  ]) {
+    await page.goto(base + route);
+    await page.getByText(enhancedCapacity, { exact: true }).waitFor();
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    await scan(`${name}-endurance-enlarged-text`);
+  }
   await page.goto(base + "/game/ruins");
   const originalRandom = Math.random;
   const playerTile = page.locator("[data-player-tile]");
@@ -908,10 +921,30 @@ try {
   await scan("victory-portrait-wide");
   await page.setViewportSize({ width: 320, height: 768 });
 
-  // Give the prepared fixture missing HP so the potion can take effect.
-  applicationDatabase.exec("UPDATE users SET hp = 309 WHERE id = 1");
-  await page.getByRole("button", { name: "Use Lesser Potion" }).click();
-  await page.getByText("Restored 10 HP.", { exact: false }).waitFor();
+  // A 12 HP capacity restores only the 8 HP missing from this fixture.
+  applicationDatabase.exec("UPDATE users SET hp = 311 WHERE id = 1");
+  await scan("expedition-endurance", "/game/ruins");
+  const useLesserPotion = page.getByRole("button", {
+    name: "Use Lesser Potion",
+  });
+  assert.equal(
+    await useLesserPotion.getAttribute("aria-describedby"),
+    await page
+      .getByText(enhancedCapacity, { exact: true })
+      .evaluate((text) => text.parentElement.id),
+  );
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await scan("expedition-endurance-enlarged-text");
+  await useLesserPotion.focus();
+  await page.keyboard.press("Enter");
+  await page.getByText("Restored 8 HP.", { exact: false }).waitFor();
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "ruins-tile-feedback",
+  );
+  applicationDatabase.exec(
+    "UPDATE users SET aptitude_endurance = 0 WHERE id = 1",
+  );
   await page.locator('[data-position="9"]').waitFor();
 
   applicationDatabase

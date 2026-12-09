@@ -20,6 +20,7 @@ export function ItemRarityLabel({ rarity }: { rarity?: ItemRarity | null }) {
 export function ItemFigure({
   item,
   compact = false,
+  effectId,
   requirements = [],
 }: {
   item: {
@@ -29,13 +30,16 @@ export function ItemFigure({
     rarity?: ItemRarity | null;
     effect?: string | null;
     effectValue?: number | null;
+    healingCapacity?: number;
   };
   compact?: boolean;
+  effectId?: string;
   requirements?: readonly ItemRequirement[];
 }) {
   const effect = describeItemEffect(
     item.effect ?? null,
     item.effectValue ?? null,
+    item.healingCapacity,
   );
   return (
     <div className="item-group">
@@ -55,7 +59,7 @@ export function ItemFigure({
           <span className="item-description">{item.description}</span>
         )}
         {effect && (
-          <div className="item-group__effects">
+          <div className="item-group__effects" id={effectId}>
             <ItemEffect effect={effect} />
           </div>
         )}

@@ -31,6 +31,7 @@ import { PlayerAvatar } from "../../components/PlayerAvatar";
 
 type CatalogItem = ReturnType<typeof getPlayerInventory>[number];
 type InventoryItem = CatalogItem & {
+  healingCapacity: number | undefined;
   available: number;
   equippedSlot: string | null;
   action: "Use" | "Equip" | null;

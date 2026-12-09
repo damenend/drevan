@@ -1,5 +1,9 @@
 import type { ItemRarity } from "../db/schema";
 import {
+  getAptitudeEffects,
+  getPotionCapacity,
+} from "../services/aptitude-effects";
+import {
   getEquipmentColumn,
   isAptitudeEquipmentEffect,
   isDirectModifier,
@@ -57,6 +61,30 @@ const aptitudeEffectLabels = {
   potion_healing_bonus: "potion capacity",
 } as const;
 
+export function withHealingCapacity<
+  T extends { effect: string | null; effectValue: number | null },
+>(item: T, effects: ReturnType<typeof getAptitudeEffects>) {
+  return {
+    ...item,
+    healingCapacity:
+      item.effect === "heal" && item.effectValue !== null
+        ? getPotionCapacity(item.effectValue, effects)
+        : undefined,
+  };
+}
+
+export function formatHealingCapacity(
+  base: number,
+  capacity: number,
+  label = "HP capacity",
+) {
+  const bonus = capacity - base;
+  const total = `${formatNumber(capacity)} ${label}`;
+  return bonus > 0
+    ? `${total} (${formatNumber(base)} base + ${formatNumber(bonus)} from Endurance)`
+    : total;
+}
+
 const itemEffectLabels = {
   attack_power: "Attack Power",
   defense: "Defense",
@@ -71,10 +99,17 @@ const itemEffectLabels = {
 export function describeItemEffect(
   effect: string | null,
   value: number | null,
+  healingCapacity?: number,
 ) {
   if (value === null) return null;
   if (effect === "heal") {
-    return { text: `Restores ${formatNumber(value)} HP`, modifier: 0 };
+    return {
+      text:
+        healingCapacity === undefined
+          ? `${formatNumber(value)} HP base capacity`
+          : formatHealingCapacity(value, healingCapacity),
+      modifier: 0,
+    };
   }
   if (effect === "revive" && value === 1) {
     return { text: "Revives with 1 HP (requires 0 HP)", modifier: 0 };
