@@ -63,9 +63,13 @@ A Drevan code freeze pauses gameplay-related commits so the maintainer can deplo
 - **Urgent fixes.** Raise security or data integrity issues promptly. If a bug blocks play or access, bring it to the maintainer for a decision. Keep any fix narrow, verify the new candidate, and record the change and the before-and-after SHAs.
 - **Resume.** Review the playtest notes with the maintainer and use the findings to choose the next gameplay work.
 
+### V2.8 freeze
+
+The freeze began December 8, 2026, when the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` for the private solo playtest. Use that SHA for rollout verification and session notes. The playtest starts after the applicable deployment gates pass. [Candidate and verification record](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
+
 ## Extended solo alpha
 
-The extended playtest starts after the selected candidate passes Gates 1–3. Spend about a week casually playing a single fresh character on the private deployment. Keep the same save across desktop and phone sessions. Start with the normal resources and choose activities, gear, supplies, and Attribute Point allocations as they interest you. Try resetting attributes and changing class when it fits your play. Record session length, activity mix, and level reached without setting quotas or target levels.
+The extended playtest starts after the selected candidate passes Gates 1–3. Spend about a week casually playing a single fresh character on the private deployment. Keep the same save across desktop and phone sessions. Start with the normal resources and choose activities, gear, supplies, and Aptitude Point allocations as they interest you. Try resetting aptitudes and changing class when it fits your play. Record session length, activity mix, and level reached without setting quotas or target levels.
 
 **Functional verification** asks whether rules, transactions, saved state, and recovery work. Run the required candidate checks before beginning. For a specific question about a high-level build or an edge case, set it up locally using [development Admin](../gameplay/character.md#admin-playtest-controls) or a disposable fixture. Production Admin stays disabled. Compare the same opponent before and after a single change such as equipping a weapon, switching class, or moving points between Fortitude and Speed. Record the conditions and outcome of each attempt.
 
@@ -74,7 +78,7 @@ The extended playtest starts after the selected candidate passes Gates 1–3. Sp
 | Area                  | What to notice during ordinary play                                                                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Character progression | When build choices first appear, readiness to choose a class, spending or banking points, useful later milestones and upgrades, and where play starts to feel repetitive.                                                                              |
-| Combat and builds     | Attack Power, Speed, Defense, Fortitude, preferred and other attributes, class identity and passive visibility, fight length, log readability, and whether wins and defeats make sense.                                                                |
+| Combat and builds     | Attack Power, Speed, Defense, maximum HP, aptitudes, class identity and passive visibility, fight length, log readability, and whether wins and defeats make sense.                                                                                    |
 | Equipment and economy | Whether upgrades are noticeable and worth saving for, tier skipping, gold income and spending, potions and recovery decisions, and whether fishing feels like a choice or a chore.                                                                     |
 | Activity loop         | How naturally The Quarters, Dominion, Curious Emporium, Sanctum, The Driftwater, The Ruins, and The Conclave connect challenge, reward, recovery, and preparation. Notice tension, uncertainty, retreat, and whether rewards prompt another objective. |
 | Repeated use          | Clicks, scrolling, navigation, confirmation, form behavior, action feedback, touch targets, readability, keyboard access and focus. Saving for an upgrade can be part of play. Extra navigation for a common action can make it tedious.               |
