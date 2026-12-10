@@ -46,4 +46,4 @@ Continuous integration (CI) runs repository checks in a clean GitHub-hosted envi
 2. Open the **validate** job. Expect a successful job and the intended version and full commit in **Verify build identity**.
 3. If a step fails, open its log and start with the first reported error. Use the [testing guide](testing.md) to reproduce it locally. Resume release preparation with a successful run on the fixed SHA.
 
-Deployments to the alpha Droplet are manual. Continuous deployment (CD) would deliver an approved build after CI passes. The [automation plan](../planning/deployment-automation.md) covers that future workflow and its rehearsal.
+Deploy manually until the maintainer completes the [automation setup and rehearsal](deployment-automation.md). After enablement, the **deploy-alpha** job can activate the exact validated SHA for eligible changes. Review its reported active SHA and backup ID separately from **validate**. Use the manual guide for releases that need migrations or other compatibility review.

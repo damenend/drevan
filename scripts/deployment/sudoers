@@ -1,0 +1,3 @@
+drevan-ci ALL=(root) NOPASSWD: /usr/local/libexec/drevan-dispatch ""
+drevan-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl start drevan-build.service, /usr/bin/systemctl stop drevan.service, /usr/bin/systemctl restart drevan.service, /usr/local/libexec/drevan-running-build ""
+drevan-deploy ALL=(drevan) NOPASSWD: /usr/local/libexec/drevan-snapshot ""

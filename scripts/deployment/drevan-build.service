@@ -1,0 +1,23 @@
+[Unit]
+Description=Build a staged Drevan alpha candidate
+
+[Service]
+Type=oneshot
+User=drevan-build
+Group=drevan-build
+UMask=0022
+Environment=PATH=/opt/drevan-node/bin:/usr/bin:/bin
+WorkingDirectory=/var/lib/drevan-build
+ExecStart=/usr/local/libexec/drevan-build /var/lib/drevan-deploy/staging/candidate.bundle
+TimeoutStartSec=30min
+MemoryHigh=1100M
+MemoryMax=1500M
+MemorySwapMax=3G
+CPUQuota=100%
+TasksMax=64
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/drevan-build
+InaccessiblePaths=/srv/drevan -/etc/drevan -/var/lib/drevan-deploy/private
