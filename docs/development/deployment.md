@@ -437,6 +437,8 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://SERVE_HOSTNAME/
 
 Gate 3 is complete when these checks pass on the selected candidate. Start your [extended solo alpha playtest](../planning/playtesting.md#extended-solo-alpha), and use the [backup guide](deployment-recovery.md) as the save grows.
 
+After a verified manual update and compatible rollback exercise, follow the [alpha automation setup](deployment-automation.md) if the maintainer approves it.
+
 ## Reference
 
 You do not need to read these sections before creating the Droplet. Return here when a term or command is unfamiliar.

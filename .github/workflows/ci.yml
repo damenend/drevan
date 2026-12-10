@@ -8,13 +8,12 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   dependency-review:
     if: github.event_name == 'pull_request'
+    concurrency:
+      group: ci-dependency-review-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -23,11 +22,15 @@ jobs:
           fail-on-severity: high
 
   validate:
+    concurrency:
+      group: ci-validate-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -59,3 +62,52 @@ jobs:
         run: yarn playwright-core install --with-deps chromium
       - name: Run browser and accessibility checks
         run: yarn test:a11y
+
+  deploy-alpha:
+    needs: validate
+    if: >-
+      ${{ needs.validate.result == 'success' &&
+          github.event_name == 'push' &&
+          github.repository == 'damenend/drevan' &&
+          github.ref == 'refs/heads/main' &&
+          vars.DREVAN_ALPHA_ENABLED == 'true' }}
+    environment: alpha
+    concurrency:
+      group: deploy-alpha
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - name: Join the deployment tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:drevan-ci
+          version: "1.104.4"
+          use-cache: "false"
+      - name: Deploy the validated commit over SSH
+        env:
+          ALPHA_SSH_HOST: ${{ vars.ALPHA_SSH_HOST }}
+          ALPHA_SSH_KNOWN_HOSTS: ${{ vars.ALPHA_SSH_KNOWN_HOSTS }}
+          ALPHA_SSH_PRIVATE_KEY: ${{ secrets.ALPHA_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$ALPHA_SSH_HOST" =~ ^[a-z0-9][a-z0-9.-]+\.ts\.net$ ]]
+          test -n "$ALPHA_SSH_PRIVATE_KEY"
+          test -n "$ALPHA_SSH_KNOWN_HOSTS"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$ALPHA_SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$ALPHA_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          unset ALPHA_SSH_PRIVATE_KEY
+          ssh -F /dev/null -T -n -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none \
+            -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 \
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+            "drevan-ci@$ALPHA_SSH_HOST" "$GITHUB_SHA"

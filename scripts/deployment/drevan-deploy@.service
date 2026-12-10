@@ -1,0 +1,13 @@
+[Unit]
+Description=Deploy Drevan alpha commit %i
+
+[Service]
+Type=oneshot
+User=drevan-deploy
+Group=drevan-deploy
+UMask=0022
+Environment=PATH=/opt/drevan-node/bin:/usr/bin:/bin
+Environment=LC_ALL=C
+EnvironmentFile=-/etc/drevan/offsite.env
+ExecStart=/usr/bin/flock --nonblock --conflict-exit-code 75 --no-fork /var/lib/drevan-deploy/deploy.lock /opt/drevan-node/bin/node /usr/local/libexec/drevan-deploy.mjs %i
+TimeoutStartSec=60min

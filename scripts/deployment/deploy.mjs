@@ -1,0 +1,594 @@
+import { spawnSync } from "node:child_process";
+import {
+  closeSync,
+  existsSync,
+  fsyncSync,
+  lstatSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statfsSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+
+const shaPattern = /^[a-f0-9]{40}$/u;
+const liveRoot = "/srv/drevan";
+const state = "/var/lib/drevan-deploy";
+const enabled = "/etc/drevan/automation-enabled";
+const pending = path.join(state, "private", "interrupted");
+const buildRoot = "/var/lib/drevan-build/candidate";
+const mainRef = "refs/remotes/origin/main";
+
+export function validateRequest(args) {
+  if (args.length !== 1 || args[0].length !== 40 || !shaPattern.test(args[0])) {
+    throw new Error("Expected exactly one lowercase, full commit SHA.");
+  }
+  return args[0];
+}
+
+/** Only regular files in paths that cannot change game or session writes qualify. */
+export function firstIncompatibleChange(rawDiff) {
+  if (!rawDiff) return undefined;
+  const fields = rawDiff.slice(0, -1).split("\0");
+  const eligible =
+    /^(?:docs\/[\s\S]+\.md|(?:README|CHANGELOG)\.md|\.github\/workflows\/ci\.yml|scripts\/deployment\/[^/]+|tests\/deployment\.test\.ts|src\/scss\/[\w./-]+\.scss|public\/css\/[\w./-]+\.css(?:\.map)?|public\/images\/[\w./-]+\.(?:avif|gif|ico|jpe?g|png|webp))$/u;
+  for (let index = 0; index < fields.length; index += 2) {
+    const [metadata, filename] = fields.slice(index, index + 2);
+    if (
+      !/^:(?:000000|100644) (?:000000|100644) [0-9a-f]+ [0-9a-f]+ [ADM]$/u.test(
+        metadata,
+      ) ||
+      !filename ||
+      filename.includes("\n") ||
+      !eligible.test(filename)
+    ) {
+      return filename ?? "(invalid diff)";
+    }
+  }
+}
+
+/** The lock encloses this routine, including the recovery attempt. */
+export async function deploy(args, ops) {
+  const sha = validateRequest(args);
+  ops.checkReady();
+  ops.requireTip(sha);
+  const active = ops.activeRelease();
+  await ops.verifyRunning(active);
+  if (active.sha === sha) {
+    ops.log(`Already active ${sha}; HTTP 200 and running identity verified.`);
+    return;
+  }
+
+  ops.requireCompatible(active.sha, sha);
+  const previous = ops.previousRelease();
+  const next = ops.prepare(sha);
+  ops.log(`Prepared ${next.sha}; active release ${active.sha}.`);
+  ops.requireTip(sha);
+  ops.checkEnabled();
+  ops.beginMaintenance(active.sha, next.sha, previous);
+  let switching = false;
+
+  try {
+    ops.stop();
+    ops.backup(active.sha);
+    ops.requireTip(sha);
+    ops.checkEnabled();
+    switching = true;
+    ops.switchLink(active.directory, "previous");
+    ops.switchLink(next.directory, "current");
+    ops.restart();
+    await ops.verifyRunning(next);
+    ops.endMaintenance();
+    ops.log(
+      `Deployed ${next.sha}; previous ${active.sha}; HTTP 200 and running identity verified.`,
+    );
+  } catch (failure) {
+    ops.log(`Deployment failed: ${failure.message}`);
+    try {
+      // Both code revisions use the same persistence code and dependencies.
+      if (switching) ops.switchLink(active.directory, "current");
+      ops.restart();
+      await ops.verifyRunning(active);
+      if (switching) ops.switchLink(previous, "previous");
+      ops.endMaintenance();
+      ops.log(`Compatible rollback verified for ${active.sha}; HTTP 200.`);
+    } catch (rollbackFailure) {
+      ops.log(`Rollback could not be verified: ${rollbackFailure.message}`);
+      throw new Error(
+        "Maintenance hold remains. Inspect the Droplet before retrying.",
+      );
+    }
+    throw new Error("Deployment failed. The prior release is running.");
+  }
+}
+
+function command(label, binary, args, options = {}) {
+  const result = spawnSync(binary, args, {
+    encoding: "utf8",
+    timeout: 30_000,
+    maxBuffer: 16 * 1024 * 1024,
+    ...options,
+  });
+  if (result.status !== 0) throw new Error(label);
+  return result.stdout;
+}
+
+function git(label, directory, ...args) {
+  return command(
+    label,
+    "/usr/bin/git",
+    [
+      "-C",
+      directory,
+      "-c",
+      `safe.directory=${directory}`,
+      "-c",
+      "core.hooksPath=/dev/null",
+      ...args,
+    ],
+    { timeout: 120_000, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } },
+  );
+}
+
+function systemctl(action, unit) {
+  command(
+    `systemctl ${action} ${unit} failed. Check its journal.`,
+    "/usr/bin/sudo",
+    ["-n", "/usr/bin/systemctl", action, unit],
+    { timeout: unit === "drevan-build.service" ? 31 * 60_000 : 120_000 },
+  );
+}
+
+function syncDirectory(directory) {
+  const fd = openSync(directory, "r");
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+export function inspectBuild(directory, sha) {
+  try {
+    const loadJson = (file) =>
+      JSON.parse(readFileSync(path.join(directory, file), "utf8"));
+    const identity = loadJson("dist/build-identity.json");
+    const { version } = loadJson("package.json");
+    if (
+      identity.commit === sha &&
+      identity.version === version &&
+      typeof version === "string" &&
+      /^[0-9A-Za-z.+-]+$/u.test(version) &&
+      statSync(path.join(directory, "dist/app.js")).isFile()
+    ) {
+      return { directory, sha, version };
+    }
+  } catch {
+    // Missing output, invalid JSON or an unreadable artifact all fail closed.
+  }
+  throw new Error("Build identity or compiled application mismatch.");
+}
+
+function checkCapacity() {
+  const gib = 1024 ** 3;
+  for (const directory of [liveRoot, state, path.dirname(buildRoot)]) {
+    const { bsize, bavail, ffree } = statfsSync(directory);
+    if (bsize * bavail < 8 * gib || ffree < 50_000) {
+      throw new Error(
+        `Need 8 GiB free and 50,000 free inodes on the filesystem for ${directory}.`,
+      );
+    }
+  }
+  const meminfo = readFileSync("/proc/meminfo", "utf8");
+  const kib = (field) =>
+    Number(
+      meminfo.match(new RegExp(`^${field}:\\s+(\\d+) kB$`, "m"))?.[1] ?? 0,
+    );
+  const available = kib("MemAvailable");
+  if (available < 640 * 1024 || available + kib("SwapFree") < 3 * 1024 ** 2) {
+    throw new Error(
+      "Need 640 MiB available RAM and 3 GiB combined available RAM and free swap.",
+    );
+  }
+}
+
+function checkBackupConfig() {
+  const repo = process.env.RESTIC_REPOSITORY ?? "";
+  if (
+    !repo.startsWith("rest:https://") ||
+    process.env.RESTIC_PASSWORD_FILE !==
+      path.join(state, "private", "restic-password") ||
+    !statSync(process.env.RESTIC_PASSWORD_FILE, {
+      throwIfNoEntry: false,
+    })?.isFile()
+  ) {
+    throw new Error(
+      "Configure the off-server HTTPS restic repository and password file.",
+    );
+  }
+}
+
+function restic(label, ...args) {
+  return command(label, "/usr/bin/restic", args, { timeout: 4 * 60_000 });
+}
+
+function createBackup(previousSha) {
+  const backupRoot = path.join(liveRoot, "backups");
+  const timestamp =
+    new Date().toISOString().replace(/[-:]/gu, "").slice(0, 15) + "Z";
+  const backup = mkdtempSync(path.join(backupRoot, timestamp + "-"));
+  const scratch = mkdtempSync(path.join(state, "private", "verify-"));
+  try {
+    const archive = path.join(scratch, "pair.tar");
+    const fd = openSync(archive, "wx", 0o600);
+    try {
+      command(
+        "Could not snapshot both stopped SQLite databases.",
+        "/usr/bin/sudo",
+        ["-n", "-u", "drevan", "/usr/local/libexec/drevan-snapshot"],
+        { stdio: ["ignore", fd, "pipe"], timeout: 120_000 },
+      );
+    } finally {
+      closeSync(fd);
+    }
+    command("Could not unpack the SQLite backups.", "/usr/bin/tar", [
+      "-xf",
+      archive,
+      "-C",
+      backup,
+      "game.sqlite",
+      "sessions.sqlite",
+    ]);
+    for (const db of ["game.sqlite", "sessions.sqlite"]) {
+      const file = path.join(backup, db);
+      const result = command(
+        "SQLite backup integrity check failed.",
+        "/usr/bin/sqlite3",
+        ["-readonly", "-bail", file, "PRAGMA integrity_check;"],
+        { timeout: 120_000 },
+      );
+      if (result.trim() !== "ok")
+        throw new Error("SQLite backup integrity check failed.");
+    }
+    writeFileSync(path.join(backup, "release.txt"), previousSha + "\n", {
+      mode: 0o600,
+      flush: true,
+    });
+    const output = restic(
+      "Off-server backup upload failed.",
+      "backup",
+      "--json",
+      "--",
+      backup,
+    );
+    const summary = output
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line))
+      .find((entry) => entry.message_type === "summary");
+    const id = summary?.snapshot_id;
+    if (typeof id !== "string" || !/^[a-f0-9]{64}$/u.test(id)) {
+      throw new Error("Off-server backup did not report a snapshot ID.");
+    }
+    const restored = path.join(scratch, "restore");
+    restic(
+      "Off-server read-back failed.",
+      "restore",
+      "--verify",
+      "--target",
+      restored,
+      id,
+    );
+    for (const file of ["game.sqlite", "sessions.sqlite", "release.txt"]) {
+      command(
+        "Off-server read-back differed from the local backup.",
+        "/usr/bin/cmp",
+        ["-s", path.join(backup, file), path.join(restored, backup, file)],
+      );
+    }
+    writeFileSync(path.join(backup, "snapshot.txt"), id + "\n", {
+      mode: 0o600,
+      flush: true,
+    });
+    log(
+      `Verified paired backup ${path.basename(backup)}; off-server snapshot ${id}.`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+function log(message) {
+  console.log(`${new Date().toISOString()} ${message}`);
+}
+
+function checkEnabled() {
+  if (!existsSync(enabled))
+    throw new Error("Alpha automation is disabled on the Droplet.");
+}
+
+function productionOperations() {
+  const repo = path.join(liveRoot, "repo");
+  const releaseDirectory = (sha) => path.join(liveRoot, "releases", sha);
+  return {
+    log,
+    checkEnabled,
+    checkReady() {
+      checkEnabled();
+      if (existsSync(pending)) {
+        throw new Error(
+          "Maintenance hold exists. Inspect the active release before retrying.",
+        );
+      }
+      checkCapacity();
+      checkBackupConfig();
+      restic("Off-server backup repository is unavailable.", "cat", "config");
+    },
+    requireTip(sha) {
+      git(
+        "Fetching protected main failed.",
+        repo,
+        "fetch",
+        "--no-tags",
+        "origin",
+        `refs/heads/main:${mainRef}`,
+      );
+      const tip = git(
+        "Cannot resolve protected main.",
+        repo,
+        "rev-parse",
+        "--verify",
+        `${mainRef}^{commit}`,
+      ).trim();
+      if (tip !== sha)
+        throw new Error(`Superseded candidate ${sha}; main is ${tip}.`);
+    },
+    activeRelease() {
+      const directory = realpathSync(path.join(liveRoot, "current"));
+      const sha = path.basename(directory);
+      if (!shaPattern.test(sha) || directory !== releaseDirectory(sha)) {
+        throw new Error("Current does not point to a SHA-named release.");
+      }
+      if (
+        git(
+          "Cannot inspect the active worktree.",
+          directory,
+          "rev-parse",
+          "HEAD",
+        ).trim() !== sha ||
+        git(
+          "Cannot check the active worktree.",
+          directory,
+          "status",
+          "--porcelain",
+        )
+      ) {
+        throw new Error(
+          "Active worktree is dirty or does not match its release SHA.",
+        );
+      }
+      return inspectBuild(directory, sha);
+    },
+    previousRelease() {
+      const link = path.join(liveRoot, "previous");
+      if (!lstatSync(link, { throwIfNoEntry: false })) return undefined;
+      const directory = realpathSync(link);
+      if (
+        !lstatSync(link).isSymbolicLink() ||
+        !shaPattern.test(path.basename(directory)) ||
+        directory !== releaseDirectory(path.basename(directory))
+      ) {
+        throw new Error("Previous does not point to a SHA-named release.");
+      }
+      return directory;
+    },
+    requireCompatible(oldSha, newSha) {
+      git(
+        "Active release is not an ancestor of main.",
+        repo,
+        "merge-base",
+        "--is-ancestor",
+        oldSha,
+        newSha,
+      );
+      const diff = git(
+        "Cannot check persistence compatibility.",
+        repo,
+        "diff",
+        "--raw",
+        "-z",
+        "--no-renames",
+        "--no-ext-diff",
+        oldSha,
+        newSha,
+        "--",
+      );
+      const blocked = firstIncompatibleChange(diff);
+      if (blocked !== undefined) {
+        throw new Error(
+          `Manual compatibility review required for ${JSON.stringify(blocked)}.`,
+        );
+      }
+    },
+    prepare(sha) {
+      const requiredNode = git(
+        "Cannot read the candidate Node pin.",
+        repo,
+        "show",
+        `${sha}:.nvmrc`,
+      ).trim();
+      if (process.version !== `v${requiredNode}`) {
+        throw new Error("Node runtime does not match the candidate pin.");
+      }
+      const directory = releaseDirectory(sha);
+
+      const bundle = path.join(state, "staging", "candidate.bundle");
+      rmSync(bundle, { force: true });
+      try {
+        git(
+          "Could not stage the approved source.",
+          repo,
+          "bundle",
+          "create",
+          bundle,
+          mainRef,
+        );
+        systemctl("start", "drevan-build.service");
+        inspectBuild(buildRoot, sha);
+      } finally {
+        rmSync(bundle, { force: true });
+      }
+
+      if (lstatSync(directory, { throwIfNoEntry: false })) {
+        if (
+          realpathSync(directory) !== directory ||
+          git(
+            "Cannot inspect existing release.",
+            directory,
+            "rev-parse",
+            "HEAD",
+          ).trim() !== sha ||
+          git(
+            "Cannot check existing release.",
+            directory,
+            "status",
+            "--porcelain",
+          )
+        ) {
+          throw new Error(
+            "Existing release is dirty or mismatched. Inspect it before retrying.",
+          );
+        }
+        return inspectBuild(directory, sha);
+      }
+
+      git(
+        "Could not create a detached candidate worktree.",
+        repo,
+        "worktree",
+        "add",
+        "--detach",
+        directory,
+        sha,
+      );
+      try {
+        command(
+          "Could not copy compiled output and dependencies.",
+          "/usr/bin/cp",
+          [
+            "-R",
+            "-P",
+            "--preserve=mode,timestamps,links",
+            ...["dist", "node_modules", "public"].map((file) =>
+              path.join(buildRoot, file),
+            ),
+            directory,
+          ],
+          { timeout: 120_000 },
+        );
+        if (
+          git(
+            "Cannot check candidate worktree.",
+            directory,
+            "status",
+            "--porcelain",
+          )
+        ) {
+          throw new Error("Candidate build changed tracked files.");
+        }
+        return inspectBuild(directory, sha);
+      } catch (error) {
+        git(
+          "Could not remove the failed candidate worktree.",
+          repo,
+          "worktree",
+          "remove",
+          "--force",
+          directory,
+        );
+        throw error;
+      }
+    },
+    beginMaintenance(oldSha, newSha, previous) {
+      writeFileSync(pending, `${oldSha} ${newSha} ${previous ?? "-"}\n`, {
+        mode: 0o600,
+        flag: "wx",
+        flush: true,
+      });
+      syncDirectory(path.dirname(pending));
+    },
+    endMaintenance() {
+      rmSync(pending);
+      syncDirectory(path.dirname(pending));
+    },
+    stop() {
+      systemctl("stop", "drevan.service");
+    },
+    backup: createBackup,
+    switchLink(directory, name) {
+      if (directory === undefined && name === "previous") {
+        rmSync(path.join(liveRoot, name), { force: true });
+        syncDirectory(liveRoot);
+        return;
+      }
+      const scratch = mkdtempSync(path.join(liveRoot, ".release-link-"));
+      try {
+        const link = path.join(scratch, "link");
+        symlinkSync(directory, link);
+        renameSync(link, path.join(liveRoot, name));
+        syncDirectory(liveRoot);
+      } finally {
+        rmSync(scratch, { recursive: true, force: true });
+      }
+    },
+    restart() {
+      systemctl("restart", "drevan.service");
+    },
+    async verifyRunning({ version, sha }) {
+      const identity = () =>
+        command(
+          "Running build identity unavailable.",
+          "/usr/bin/sudo",
+          ["-n", "/usr/local/libexec/drevan-running-build"],
+          { timeout: 3000 },
+        ).trim();
+      for (let attempt = 0; attempt < 12; attempt++) {
+        try {
+          const before = identity();
+          if (before.slice(33) === `Drevan ${version} (commit ${sha})`) {
+            const response = await fetch("http://127.0.0.1:3000/", {
+              redirect: "manual",
+              signal: AbortSignal.timeout(2000),
+            });
+            await response.body?.cancel();
+            if (response.status === 200 && identity() === before) return;
+          }
+        } catch {
+          // The previous systemd process or the new listener may still be settling.
+        }
+        if (attempt < 11) await delay(2000);
+      }
+      throw new Error(
+        `HTTP 200 and current systemd invocation for ${sha} could not be verified.`,
+      );
+    },
+  };
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  void deploy(process.argv.slice(2), productionOperations()).catch((error) => {
+    log(error.message);
+    process.exitCode = 1;
+  });
+}

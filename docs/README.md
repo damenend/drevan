@@ -37,6 +37,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [ADR 0002](development/decisions/0002-driftwater-line-casts.md) explains the Driftwater line-cast enhancement and its native form fallback.
 - [ADR 0003](development/decisions/0003-item-collection-navigation.md) records collection navigation, shared item layout, and Emporium draft ownership.
 - [ADR 0004](development/decisions/0004-aptitude-allocations.md) records how level-derived Aptitude Points and persistent investments work together.
+- [ADR 0005](development/decisions/0005-alpha-deployment-automation.md) records the alpha deployment, compatibility, and recovery decisions. See the [automation setup and operating guide](development/deployment-automation.md) for the maintainer checklist.
 - [December 8 V2.8 upgrade and rollback rehearsal](audits/2026-12-08-v28-upgrade-rollback-rehearsal.md) records off-server snapshot compatibility, the verified rollback strategy, and deployment gates.
 - [December 8 V2.7 integrated gameplay verification](audits/2026-12-08-v27-integrated-gameplay.md) records the seeded Ranger and manual Vanguard playthroughs, activity comparisons, finding dispositions, and remaining verification.
 - [December 8 V2.7 Dominion training audit](audits/2026-12-08-v27-dominion-training.md) compares dummy difficulty, combat effort, payouts, and estimated recovery costs across early builds.

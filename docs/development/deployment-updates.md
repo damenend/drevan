@@ -2,6 +2,16 @@
 
 Start after the [first private deployment](deployment.md) passes Gate 3. For the Gate 4 rehearsal, update a line of copy and practice switching back while both releases support the same database. Keep the database and sessions in `shared/` and the secret in `/etc/drevan`. To diagnose a failed release or restore a database, see [recovery](deployment-recovery.md).
 
+## Serialize maintenance with automation
+
+Once the [automation helper](deployment-automation.md) is installed, acquire its lock on the Droplet before any changes to release worktrees, service state, databases or release links. Keep one operator in charge and run the update commands in the resulting shell. The shell exiting releases the lock. After a disconnect, check whether it is still held and inspect the current state before proceeding.
+
+```sh
+flock --nonblock --conflict-exit-code 75 /var/lib/drevan-deploy/deploy.lock /bin/bash
+```
+
+Expect an operator shell. Exit code 75 means another operation holds the lock. If you intentionally deploy an older approved revision or need several maintenance sessions, disable automation during that work. With the shared layout, tell Git which exact automated release directories you trust when inspecting them as `operator`. Use `git -c safe.directory="$PREVIOUS_RELEASE" -C "$PREVIOUS_RELEASE" rev-parse HEAD`, for example. Apply that per-command option to the recorded release path when required. Use your operator privileges to read private automated backup folders during recovery.
+
 ## 1. Make and publish a change you can recognize
 
 **Run on your Mac**, in your checkout. Edit one line of login-page copy and record the old and new text. Keep the schema, runtime, catalog, and sessions unchanged for this rehearsal. Run `nvm use`, `yarn check`, `yarn test:a11y`, and `yarn build`. Follow the [branch and pull request workflow](workflow.md#branches-pull-requests-and-ci) and wait for CI before merging.
