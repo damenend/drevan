@@ -34,3 +34,4 @@ export function deploy(
 ): Promise<void>;
 
 export function inspectBuild(directory: string, sha: string): Release;
+export function requireUnusedCandidate(directory: string): void;

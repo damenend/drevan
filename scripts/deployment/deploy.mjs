@@ -177,6 +177,15 @@ export function inspectBuild(directory, sha) {
   throw new Error("Build identity or compiled application mismatch.");
 }
 
+/** An inactive worktree's ignored build output cannot establish its provenance. */
+export function requireUnusedCandidate(directory) {
+  if (lstatSync(directory, { throwIfNoEntry: false })) {
+    throw new Error(
+      "Candidate release path already exists. Review it under the deployment lock before retrying.",
+    );
+  }
+}
+
 function checkCapacity() {
   const gib = 1024 ** 3;
   for (const directory of [liveRoot, state, path.dirname(buildRoot)]) {
@@ -419,6 +428,8 @@ function productionOperations() {
       }
     },
     prepare(sha) {
+      const directory = releaseDirectory(sha);
+      requireUnusedCandidate(directory);
       const requiredNode = git(
         "Cannot read the candidate Node pin.",
         repo,
@@ -428,8 +439,6 @@ function productionOperations() {
       if (process.version !== `v${requiredNode}`) {
         throw new Error("Node runtime does not match the candidate pin.");
       }
-      const directory = releaseDirectory(sha);
-
       const bundle = path.join(state, "staging", "candidate.bundle");
       rmSync(bundle, { force: true });
       try {
@@ -445,29 +454,6 @@ function productionOperations() {
         inspectBuild(buildRoot, sha);
       } finally {
         rmSync(bundle, { force: true });
-      }
-
-      if (lstatSync(directory, { throwIfNoEntry: false })) {
-        if (
-          realpathSync(directory) !== directory ||
-          git(
-            "Cannot inspect existing release.",
-            directory,
-            "rev-parse",
-            "HEAD",
-          ).trim() !== sha ||
-          git(
-            "Cannot check existing release.",
-            directory,
-            "status",
-            "--porcelain",
-          )
-        ) {
-          throw new Error(
-            "Existing release is dirty or mismatched. Inspect it before retrying.",
-          );
-        }
-        return inspectBuild(directory, sha);
       }
 
       git(

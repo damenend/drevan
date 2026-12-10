@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -16,6 +17,7 @@ import {
   deploy,
   firstIncompatibleChange,
   inspectBuild,
+  requireUnusedCandidate,
 } from "../scripts/deployment/deploy.mjs";
 
 const oldRelease = {
@@ -209,6 +211,49 @@ test("an already-verified active SHA causes no restart or backup", async () => {
   const initial = snapshot();
   await deploy([oldRelease.sha], ops);
   assert.deepEqual(snapshot(), initial);
+});
+
+test("retry refuses an existing candidate with matching metadata and altered build artifacts", async (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "drevan-deploy-retry-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const directory = path.join(root, newRelease.sha);
+  mkdirSync(path.join(directory, "dist"), { recursive: true });
+  mkdirSync(path.join(directory, "node_modules"));
+  const app = path.join(directory, "dist/app.js");
+  const dependency = path.join(directory, "node_modules/fixture.js");
+  writeFileSync(app, "// stale compiled output");
+  writeFileSync(dependency, "// stale dependency");
+  writeFileSync(
+    path.join(directory, "package.json"),
+    JSON.stringify({ version: newRelease.version }),
+  );
+  writeFileSync(
+    path.join(directory, "dist/build-identity.json"),
+    JSON.stringify({ version: newRelease.version, commit: newRelease.sha }),
+  );
+  assert.deepEqual(inspectBuild(directory, newRelease.sha), {
+    ...newRelease,
+    directory,
+  });
+
+  const { ops, snapshot } = fixture();
+  let builds = 0;
+  ops.prepare = () => {
+    requireUnusedCandidate(directory);
+    builds++;
+    return newRelease;
+  };
+  const initial = snapshot();
+  await assert.rejects(deploy([newRelease.sha], ops), /path already exists/);
+  assert.deepEqual(snapshot(), initial);
+  assert.equal(builds, 0);
+  assert.equal(readFileSync(app, "utf8"), "// stale compiled output");
+  assert.equal(readFileSync(dependency, "utf8"), "// stale dependency");
+
+  renameSync(directory, path.join(root, "quarantined"));
+  await deploy([newRelease.sha], ops);
+  assert.equal(builds, 1);
+  assert.equal(snapshot().current, newRelease.directory);
 });
 
 test("classifies real Git changes, including unknown paths and links", (t) => {

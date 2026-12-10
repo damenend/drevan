@@ -33,6 +33,34 @@ Disable the two [enablement controls](deployment-automation.md#everyday-deployme
 
 If systemd killed the worker, a host reboot interrupted deployment, or automatic recovery failed, the helper holds further deploys. Acquire the [manual lock](deployment-updates.md#serialize-maintenance-with-automation). Inspect `/var/lib/drevan-deploy/private/interrupted` with sudo. It records the original SHA, candidate SHA and original previous path, or `-` if that pointer was absent. Check both pointers, service startup identity, and the journal. Recover using the compatible release and the manual pointer commands. The automation never runs migrations, so its normal recovery is a code switch with both shared databases left in place. Verify service health, the intended current and previous pointers, private HTTPS and existing sessions before clearing the hold with `sudo rm -- /var/lib/drevan-deploy/private/interrupted`. Use the approved restore procedure below if data is damaged.
 
+### Retry an existing candidate
+
+A rollback or backup failure can leave a prepared worktree at the candidate SHA. Automation refuses that path before building because the recorded identity does not verify ignored files such as `dist/` and `node_modules/`. If the failure is understood and you want to retry, keep the old candidate for diagnosis and free its SHA path for a fresh build.
+
+On the Droplet, hold the [manual lock](deployment-updates.md#serialize-maintenance-with-automation) and use the full candidate SHA from the failed run. The following moves an automation-owned worktree to a private quarantine directory alongside the releases. It stops if either release pointer refers to the candidate or cannot be resolved.
+
+```sh
+(
+  set -euo pipefail
+  sha=PASTE_FULL_CANDIDATE_SHA
+  [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+  slot="/srv/drevan/releases/$sha"
+  test "$(realpath -e -- "$slot")" = "$slot"
+  current=$(readlink -e -- /srv/drevan/current)
+  test "$current" != "$slot"
+  if [[ -e /srv/drevan/previous || -L /srv/drevan/previous ]]; then
+    previous=$(readlink -e -- /srv/drevan/previous)
+    test "$previous" != "$slot"
+  fi
+  quarantine=$(sudo -u drevan-deploy mktemp -d /srv/drevan/releases/.quarantine.XXXXXXXX)
+  sudo -u drevan-deploy git -c safe.directory=/srv/drevan/repo -C /srv/drevan/repo \
+    worktree move "$slot" "$quarantine/release"
+  printf 'Preserved candidate at %s\n' "$quarantine/release"
+)
+```
+
+If a pointer check fails or Git cannot move the worktree, inspect the paths with the operator before proceeding. Once the slot is clear and any maintenance hold is resolved, exit the lock shell. If that SHA is still the validated tip of `main`, re-enable automation when approved and rerun deployment. The helper installs dependencies and builds from fresh source.
+
 ## Decide whether to switch code or restore data
 
 Use [code rollback](deployment-updates.md#5-roll-back-to-a-compatible-release) when the old code supports the database and session schema now on disk. Use a restored backup with the release SHA saved alongside it when data is corrupted, the VM was lost, or the schema cannot safely run with either available release. Restoring an older snapshot discards later writes. Before an actual production restore, obtain the maintainer's approval for the recovery point, stop Drevan and any other writers, preserve copies of the current game database and associated SQLite sidecars, and record the incident.
