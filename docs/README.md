@@ -29,7 +29,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [Gameplay roadmap](planning/roadmap.md) tracks broader priorities, milestones, and deployment gates.
 - [V2 implementation roadmap](planning/v2-implementation-roadmap.md) governs V2 execution order, dependencies, milestone status, and completion criteria.
 - [Gameplay playtesting](planning/playtesting.md) records alpha observations and freeze decisions and describes methods for future checks.
-- [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. The [deployment automation plan](planning/deployment-automation.md) tracks the remaining Gate 5 verification.
+- [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. The [deployment automation plan](planning/deployment-automation.md) records Gate 5 completion and the next infrastructure task.
 
 ## Read decisions and historical evidence
 
@@ -38,6 +38,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [ADR 0003](development/decisions/0003-item-collection-navigation.md) records collection navigation, shared item layout, and Emporium draft ownership.
 - [ADR 0004](development/decisions/0004-aptitude-allocations.md) records how level-derived Aptitude Points and persistent investments work together.
 - [ADR 0005](development/decisions/0005-alpha-deployment-automation.md) records the alpha deployment, compatibility, and recovery decisions. See the [automation setup and operating guide](development/deployment-automation.md) for the maintainer checklist.
+- [December 13 Gate 5 first automated deployment](audits/2026-12-13-alpha-automated-deployment.md) records the production controls, directory ACL correction, live activation and accepted limitations.
 - [December 13 Gate 5 installed-helper rehearsal](audits/2026-12-13-alpha-installed-helper.md) records the disposable activation and recovery exercises, independent restores, and build reliability limits.
 - [December 13 Gate 4 rehearsal](audits/2026-12-13-alpha-manual-update.md) records the compatible manual update and rollback, paired backup, and running release identities.
 - [December 13 V2.8 final verification and balance audit](audits/2026-12-13-v28-final-verification.md) records release checks, seeded gameplay measurements, and the completion recommendation for maintainer review.

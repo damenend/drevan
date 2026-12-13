@@ -56,7 +56,28 @@ sudo install -d -m 0755 -o drevan-build -g drevan-build /var/lib/drevan-build
 sudo install -m 0660 -o root -g drevan-deploy /dev/null /var/lib/drevan-deploy/deploy.lock
 ```
 
-Keep the lock file in place during future maintenance. If the accounts or lock already exist, verify their owner and permissions instead of recreating them. Reconnect as `operator` to pick up group membership. The following applies to the existing operator-owned Git repository and release directories. It grants the release helper access to Git and the release pointers. It preserves ownership of existing release files and private databases.
+Keep the lock file in place during future maintenance. If the accounts or lock already exist, verify their owner and permissions instead of recreating them.
+
+The deployment coordinator runs as `drevan-deploy` and needs directory search permission to discover the enable flag at its known path. Keep `/etc/drevan` owned by root with no access for the owning group or other users. Install Ubuntu's ACL tools, take the [shared maintenance lock](deployment-updates.md#serialize-maintenance-with-automation), and grant search permission to the deployment user only. Keep protected files root-owned with their existing restrictive modes.
+
+```sh
+sudo apt install acl
+flock --nonblock --conflict-exit-code 75 /var/lib/drevan-deploy/deploy.lock /bin/bash
+```
+
+In the lock shell, run
+
+```sh
+sudo setfacl -m u:drevan-deploy:--x /etc/drevan
+sudo getfacl -c /etc/drevan
+sudo -u drevan-deploy test -x /etc/drevan &&
+  sudo -u drevan-deploy test ! -r /etc/drevan &&
+  sudo -u drevan-deploy test ! -w /etc/drevan
+```
+
+Expect `user::rwx`, `user:drevan-deploy:--x`, `group::---`, `mask::--x`, and `other::---`. The checks confirm traversal is allowed and listing or modification is denied. Exit the lock shell when checks finish. The named ACL entry addresses the [first live refusal](../audits/2026-12-13-alpha-automated-deployment.md#preflight-and-initial-refusal). [Ubuntu ACL reference](https://manpages.ubuntu.com/manpages/noble/man5/acl.5.html)
+
+Reconnect as `operator` to pick up group membership. The following applies to the existing operator-owned Git repository and release directories. It grants the release helper access to Git and the release pointers. It preserves ownership of existing release files and private databases.
 
 ```sh
 sudo chgrp drevan-deploy /srv/drevan /srv/drevan/releases /srv/drevan/backups
@@ -114,6 +135,13 @@ Review `df -h /srv/drevan /var/lib/drevan-deploy /var/lib/drevan-build`, `df -i`
    RESTIC_PASSWORD_FILE=/var/lib/drevan-deploy/private/restic-password
    ```
 
+   Verify the root-owned file exists, then check that the deployment user cannot read it directly. The systemd service manager supplies its values through the unit's `EnvironmentFile`.
+
+   ```sh
+   sudo test -f /etc/drevan/offsite.env &&
+     sudo -u drevan-deploy test ! -r /etc/drevan/offsite.env
+   ```
+
 3. Initialize the repository from the trusted backup administrator's client. Then verify the Droplet client using disposable files with the deployment service's environment. Run the following on the Droplet with the automation controls still off.
 
    ```sh
@@ -134,7 +162,7 @@ Review `df -h /srv/drevan /var/lib/drevan-deploy /var/lib/drevan-build`, `df -i`
 
 ## 6. Verify restrictions and rehearse the first automated update
 
-1. **Before scheduling the window**, review the [Gate 5 checklist](../planning/deployment-automation.md#gate-5-requirements-and-evidence). Reuse the [accepted installed-helper rehearsal](../audits/2026-12-13-alpha-installed-helper.md) and the [Gate 4 disabled-server connection drill](../audits/2026-12-13-alpha-manual-update.md#hosted-ci-and-the-disabled-server-safeguard). Complete the [administrative confirmations](../planning/deployment-automation.md#remaining-administrative-confirmations) and obtain maintainer approval for one supervised run with the documented build and failed-validation evidence gaps. Keep GitHub's enable variable absent and the server flag absent while preparing.
+1. **Before scheduling the window**, review the [Gate 5 checklist](../planning/deployment-automation.md#gate-5-requirements-and-evidence). Review the [completed supervised deployment](../audits/2026-12-13-alpha-automated-deployment.md) and the [accepted installed-helper rehearsal](../audits/2026-12-13-alpha-installed-helper.md). Before a future supervised run, confirm the reviewed production administrative settings still apply and obtain maintainer approval for that run. Keep GitHub's enable variable absent and the server flag absent while preparing.
 2. **On your Mac**, record the active SHA and expected previous SHA, keep an enrolled browser signed in and note the character's current state. Review the ready PR and require successful hosted `validate` and protected-branch checks. Recheck the complete diff from the actual active SHA to the prospective merge tree after any intervening changes on `main`. From the repository root, set `ACTIVE_SHA` and `CANDIDATE_SHA` to those two full SHAs and run
 
    ```sh
@@ -156,9 +184,17 @@ Review `df -h /srv/drevan /var/lib/drevan-deploy /var/lib/drevan-build`, `df -i`
 
    Use the same helper revision as the installed one. If the baseline has incompatible intervening changes, use the reviewed [manual update path](deployment-updates.md) before the automation attempt.
 
-3. **In the approved window**, confirm the current and previous pointers, running identity, private HTTPS, and absence of the server flag and maintenance hold. Check the installed helper revision and [build capacity](#5-on-the-droplet-and-backup-host-verify-capacity-and-off-server-storage) before enabling. On the Droplet, acquire the [shared maintenance lock](deployment-updates.md#serialize-maintenance-with-automation), run `sudo install -o root -g root -m 0644 /dev/null /etc/drevan/automation-enabled`, and release the lock. In GitHub, set the repository variable `DREVAN_ALPHA_ENABLED=true` and merge the approved PR to `main`. Avoid overlapping merges during the first run. If the environment requires approval, approve only the deploy job for the intended merge SHA after `validate` succeeds.
+3. **In the approved window**, confirm the current and previous pointers, running identity, private HTTPS, and absence of the server flag and maintenance hold. Check the installed helper revision and [build capacity](#5-on-the-droplet-and-backup-host-verify-capacity-and-off-server-storage) before enabling. On the Droplet, acquire the [shared maintenance lock](deployment-updates.md#serialize-maintenance-with-automation), create the root-owned flag, and verify its visibility as the actual deployment user before releasing the lock.
+
+   ```sh
+   sudo install -o root -g root -m 0644 /dev/null /etc/drevan/automation-enabled &&
+     sudo -u drevan-deploy test -f /etc/drevan/automation-enabled
+   ```
+
+   If the check fails, remove the flag under the lock and review the [directory ACL](#4-on-the-droplet-install-the-reviewed-helper). Keep the GitHub control off until the check passes. After releasing the lock, set the repository variable `DREVAN_ALPHA_ENABLED=true` and merge the approved PR to `main`. Avoid overlapping merges during the first run. If the environment requires approval, approve only the deploy job for the intended merge SHA after `validate` succeeds.
+
 4. **In Actions**, watch the new push run. Expect `Prepared <sha>`, `Verified paired backup <folder>; off-server snapshot <id>`, and `Deployed <sha>; previous <sha>; HTTP 200 and running identity verified.` On the Droplet run `readlink -f /srv/drevan/current /srv/drevan/previous`, `systemctl is-active drevan`, and `sudo /usr/local/libexec/drevan-running-build`. The active and running SHA must equal the validated merge SHA and the previous pointer must equal the starting active SHA. Verify private HTTPS and check the brighter homepage illustration border in a separate signed-out browser context. Check the existing signed-in session and saved character in the original context.
-5. Record the CI URL, both SHAs, backup path and snapshot ID, running invocation ID, browser checks, authorization, and [installed-helper rehearsal results](#rehearse-the-installed-helper-on-disposable-linux). If the run fails, pause both controls, follow [automated recovery](deployment-recovery.md#recover-an-automated-update), and inspect the commit-specific and build journals before a retry. After a successful supervised run, remove the GitHub enable variable and remove the Droplet flag under the shared lock. Routine enablement and the Gate 5 completion decision require maintainer review.
+5. Record the CI URL, both SHAs, backup path and snapshot ID, running invocation ID, browser checks, authorization, and [installed-helper rehearsal results](#rehearse-the-installed-helper-on-disposable-linux). If the run fails, pause both controls, follow [automated recovery](deployment-recovery.md#recover-an-automated-update), and inspect the commit-specific and build journals before a retry. After a successful supervised run, remove the GitHub enable variable and remove the Droplet flag under the shared lock. Routine enablement requires separate maintainer approval.
 
 ### Rehearse the installed helper on disposable Linux
 
