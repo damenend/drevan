@@ -1,0 +1,67 @@
+[
+  {
+    "id": "F1",
+    "severity": "P2",
+    "status": "Previously accepted",
+    "systems": ["Dominion", "Progression"],
+    "description": "Dummy 3 has the strongest payouts per simulated attack in each of the six all-tier universal sweeps. Higher dummies tend to lead per bout.",
+    "evidence": "All-tier Dominion CSV, seeds 1–10000. Evidence JSON dominionByBuild.",
+    "reproduction": "Run scripts/playtest-v2-dominion.ts and rank rows by xp_per_attack and sanctum_net_per_attack.",
+    "impact": "Short, low-risk training can be attractive enough to repeat after higher opponents become feasible.",
+    "disposition": "Carry forward the V2.7 decision to retain static opponents and current rewards.",
+    "blocksCompletion": false,
+    "dependency": "Timed player sessions and the future Dominion role."
+  },
+  {
+    "id": "F2",
+    "severity": "P2",
+    "status": "Known, independently quantified",
+    "systems": ["Aptitudes", "Combat", "Fishing", "Ruins"],
+    "description": "Dexterity affects every battle and helps marginal matchups. Luck changes rare yields and Endurance changes how many HP a potion restores. Their returns depend on activity choice and resource pressure.",
+    "evidence": "Matched Warden comparisons and aptitude/fishing distributions in the evidence JSON.",
+    "reproduction": "Compare ranks 0 through 9 and equal-point full, balanced and hybrid builds in scripts/playtest-v28-balance.ts.",
+    "impact": "A combat-focused player has frequent reasons to invest in Dexterity. Potion rounding and overheal can suppress the immediate value of individual Endurance ranks.",
+    "disposition": "Retain the verified formulas and use these measurements when the activities gain depth.",
+    "blocksCompletion": false,
+    "dependency": "Reagent uses, fishing progression, equipment and more demanding expeditions."
+  },
+  {
+    "id": "F3",
+    "severity": "P2",
+    "status": "Known, independently quantified",
+    "systems": ["Ruins", "Economy", "Consumables"],
+    "description": "Efficient Floor 1 expeditions reduce recurring recovery expenses while generating gold and saleable materials. The roughly 6000-gold observation is typical of the audited Explorer policy.",
+    "evidence": "All six Explorer journeys completed. Level-10 cash was 5831–6470 gold, median 6149. Explorer recovery and potion purchases averaged about 333 gold combined.",
+    "reproduction": "Run scripts/playtest-v2-integrated.mjs --v28 and inspect Explorer, seeds 38000–38005.",
+    "impact": "Experienced explorers can fund ordinary play and build a substantial cash balance with few current competing uses for it.",
+    "disposition": "Keep the baseline for future testing with deeper expeditions and additional recurring expenses.",
+    "blocksCompletion": false,
+    "dependency": "Long-term item demand, broader progression and future gold sinks."
+  },
+  {
+    "id": "F4",
+    "severity": "P3",
+    "status": "Known content boundary",
+    "systems": ["Equipment", "Progression", "Driftwater", "Bounties"],
+    "description": "Early equipment offers limited stat trade-offs. The catalog and XP curve extend beyond current early gameplay, and reagent uses, Fishing V2, and Bounties remain future work.",
+    "evidence": "Seeded catalog, progression checkpoints, and current route inventory.",
+    "reproduction": "Inspect catalogEquipment and progression in the evidence JSON and compare the activity routes with the roadmap.",
+    "impact": "Specializations have few supporting acquisition paths and few late-game activities to express their differences.",
+    "disposition": "Leave the items with their owning design and roadmap milestones.",
+    "blocksCompletion": false,
+    "dependency": "Future equipment, activity and endgame content."
+  },
+  {
+    "id": "F5",
+    "severity": "P3",
+    "status": "New operational evidence",
+    "systems": ["Deployment automation", "Release verification"],
+    "description": "The latest main CI validated the audited SHA. The deployment job then reported that alpha automation was disabled on the Droplet.",
+    "evidence": "GitHub Actions run 48582875173, successful validate job and declined deploy-alpha request. The last rollout record is for the approved candidate.",
+    "reproduction": "Read the existing run and rollout record. No deployment attempt is needed.",
+    "impact": "The run cannot establish current deployment identity or demonstrate successful automated activation.",
+    "disposition": "Track automation acceptance separately and use the last recorded private rollout for the candidate history.",
+    "blocksCompletion": false,
+    "dependency": "Maintainer-owned first automated-update rehearsal and read-only running identity evidence."
+  }
+]
