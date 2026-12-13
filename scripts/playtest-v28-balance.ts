@@ -1,0 +1,594 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { eq } from "drizzle-orm";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { inventory, items, users } from "../src/db/schema";
+import {
+  emptyAptitudeRanks,
+  getAptitudeEffects,
+  getPotionCapacity,
+  type AptitudeRanks,
+} from "../src/services/aptitude-effects";
+import {
+  createTrainingDummy,
+  getCriticalThresholds,
+  simulateBattle,
+  type Combatant,
+} from "../src/services/battle";
+import { classPassives } from "../src/services/class-passives";
+import {
+  DAILY_CAST_LIMIT,
+  getKoiChancePerCast,
+  rollFishingCatch,
+} from "../src/services/fishing";
+import {
+  getWardenAetherChance,
+  rollRuinsLoot,
+} from "../src/services/ruins-loot";
+import { RUINS_SIZE, ruinsEnemies } from "../src/services/ruins-map";
+import { getNaturalStats } from "../src/services/character-stats";
+import { getProgression, MAX_PLAYER_LEVEL } from "../src/services/progression";
+import { seededRandom } from "./seeded-random";
+
+function progressionCheckpoints() {
+  let exp = 0;
+  const levels = Array.from({ length: MAX_PLAYER_LEVEL }, (_, index) => {
+    const level = index + 1;
+    const progress = getProgression(exp);
+    assert.equal(progress.level, level);
+    assert.equal(progress.currentLevelXp, 0);
+    if (exp) assert.equal(getProgression(exp - 1).level, level - 1);
+    const row = {
+      level,
+      exp,
+      nextXp: progress.nextLevelXp,
+      ...getNaturalStats(exp),
+    };
+    exp += progress.nextLevelXp ?? 0;
+    return row;
+  });
+  assert.equal(getProgression(Number.MAX_SAFE_INTEGER).level, MAX_PLAYER_LEVEL);
+  return levels;
+}
+
+const seedBase = 28_000;
+const gearEffects = { ranks: emptyAptitudeRanks, direct: emptyAptitudeRanks };
+const progression = progressionCheckpoints();
+const loadouts = ["starter", "shared", "class"] as const;
+const classes = ["unaligned", "melee", "ranged", "caster"] as const;
+const allocations = [
+  "unspent",
+  "dexterity",
+  "luck",
+  "endurance",
+  "balanced",
+  "hybrid",
+] as const;
+const weapons = {
+  unaligned: null,
+  melee: "Bulwark Hammer",
+  ranged: "Patrol Longbow",
+  caster: "Resonant Staff",
+};
+const tierUnlocks = [1, 2, 4, 6, 8, 10];
+
+function ranks(
+  level: number,
+  policy: (typeof allocations)[number],
+): AptitudeRanks {
+  const total = level - 1;
+  const third = Math.floor(total / 3);
+  switch (policy) {
+    case "unspent":
+      return emptyAptitudeRanks;
+    case "balanced":
+      return { dexterity: total - 2 * third, luck: third, endurance: third };
+    case "hybrid":
+      return {
+        ...emptyAptitudeRanks,
+        dexterity: Math.ceil(total / 2),
+        endurance: Math.floor(total / 2),
+      };
+    default:
+      return { ...emptyAptitudeRanks, [policy]: total };
+  }
+}
+
+function distribution(values: number[]) {
+  const sorted = values.toSorted((a, b) => a - b);
+  const at = (fraction: number) =>
+    sorted[Math.ceil(fraction * sorted.length) - 1];
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  return {
+    mean: +mean.toFixed(4),
+    p10: at(0.1),
+    median: at(0.5),
+    p90: at(0.9),
+  };
+}
+
+function winInterval(wins: number, n: number) {
+  const p = wins / n;
+  const z = 1.96;
+  const offset = z ** 2 / n;
+  const width = z * Math.sqrt((p * (1 - p) + offset / 4) / n);
+  return [-width, width].map(
+    (delta) => +((p + offset / 2 + delta) / (1 + offset)).toFixed(5),
+  );
+}
+
+function matchup(
+  player: Combatant,
+  maxHp: number,
+  enemy: Combatant,
+  gold: number,
+  xp: number,
+  n: number,
+  capacity: number,
+  price: number,
+  revivalFee: number,
+) {
+  const outcomes = { win: 0, loss: 0, draw: 0 };
+  const hp = [],
+    dealt = [],
+    received = [],
+    attackCounts = [],
+    durations = [];
+  let criticals = 0,
+    playerAttacks = 0,
+    passiveFights = 0,
+    passiveEvents = 0;
+  let cost = 0;
+  let firstLossSeed: number | undefined;
+  for (let i = 0; i < n; i++) {
+    const seed = seedBase + i;
+    const result = simulateBattle(player, enemy, gold, {
+      random: seededRandom(seed),
+    });
+    outcomes[result.outcome]++;
+    if (result.outcome === "loss") firstLossSeed ??= seed;
+    hp.push(result.playerHp);
+    dealt.push(enemy.hp - result.enemyHp);
+    received.push(player.hp - result.playerHp);
+    durations.push(result.elapsedTime);
+    let events = 0,
+      attacks = 0;
+    for (const entry of result.battleLog) {
+      if (entry.type !== "attack") continue;
+      attacks++;
+      if (entry.actor === "player") {
+        playerAttacks++;
+        criticals += Number(entry.critical);
+      }
+      events += entry.passiveEffects?.length ?? 0;
+    }
+    attackCounts.push(attacks);
+    passiveEvents += events;
+    passiveFights += Number(events > 0);
+    const missing = maxHp - Math.max(result.playerHp, 1);
+    cost +=
+      (result.playerHp === 0 ? revivalFee : 0) +
+      Math.floor(missing / capacity) * price +
+      Math.min(missing % capacity, price);
+  }
+  const gross = (outcomes.win * gold) / n;
+  return {
+    n,
+    ...outcomes,
+    win95: winInterval(outcomes.win, n),
+    firstLossSeed,
+    hp: distribution(hp),
+    dealt: distribution(dealt),
+    received: distribution(received),
+    attacks: distribution(attackCounts),
+    duration: distribution(durations),
+    criticals,
+    playerAttacks,
+    passiveFights,
+    passiveEvents,
+    xp: +((outcomes.win * xp) / n).toFixed(4),
+    gross: +gross.toFixed(4),
+    recovery: +(cost / n).toFixed(4),
+    net: +(gross - cost / n).toFixed(4),
+  };
+}
+
+function main() {
+  const directory = mkdtempSync(join(tmpdir(), "drevan-v28-balance-"));
+  process.env.NODE_ENV = "test";
+  process.env.DATABASE_URL = join(directory, "game.sqlite");
+  process.env.DOTENV_CONFIG_PATH = join(directory, ".env");
+  const { db } = require("../src/db/index") as typeof import("../src/db/index");
+  const random = Math.random;
+  try {
+    migrate(db, { migrationsFolder: "drizzle" });
+    require("../src/db/seed");
+    const { getEffectiveLoadout, getEquipmentRequirement } =
+      require("../src/services/equipment") as typeof import("../src/services/equipment");
+    const { REVIVAL_FEE, healPlayer, revivePlayer } =
+      require("../src/services/sanctum") as typeof import("../src/services/sanctum");
+    const { actInRuins } =
+      require("../src/services/ruins") as typeof import("../src/services/ruins");
+    const { useInventoryItem } =
+      require("../src/services/inventory") as typeof import("../src/services/inventory");
+    const catalog = db.select().from(items).orderBy(items.name).all();
+    const fingerprint = createHash("sha256")
+      .update(JSON.stringify(catalog.map(({ id: _id, ...item }) => item)))
+      .digest("hex");
+    const byName = new Map(catalog.map((item) => [item.name, item]));
+    const lesser = byName.get("Lesser Potion")!;
+    const comparisons = [];
+    const builds = [];
+    for (let level = 1; level <= 10; level++) {
+      for (const characterClass of level < 3
+        ? (["unaligned"] as const)
+        : classes) {
+        for (const loadout of loadouts) {
+          if (loadout === "class" && !weapons[characterClass]) continue;
+          if (loadout === "starter" && characterClass !== "unaligned") continue;
+          const tier =
+            loadout === "starter"
+              ? 1
+              : tierUnlocks.filter((unlock) => level >= unlock).length;
+          const gear = [
+            (loadout === "class" && weapons[characterClass]) ||
+              `Sword +${tier}`,
+            `Armor +${tier}`,
+            ...(loadout === "starter" ? [] : ["Wayfarer Band"]),
+          ].map((name) => byName.get(name)!);
+          assert.ok(
+            gear.every(
+              (item) => !getEquipmentRequirement(item, level, characterClass),
+            ),
+          );
+          const player = db
+            .insert(users)
+            .values({
+              name: `Audit Build ${builds.length}`,
+              email: `build-${builds.length}@example.test`,
+              passwordHash: "fixture",
+              exp: progression[level - 1].exp,
+              characterClass,
+              equippedWeaponId: gear[0].id,
+              equippedArmorId: gear[1].id,
+              equippedAccessoryId: gear[2]?.id,
+            })
+            .returning()
+            .get();
+          db.insert(inventory)
+            .values(
+              gear.map(({ id }) => ({
+                itemId: id,
+                userId: player.id,
+                quantity: 1,
+              })),
+            )
+            .run();
+          const { stats, aptitudeGear } = getEffectiveLoadout(player, db);
+          const budget = gear.reduce((total, item) => total + item.price!, 0);
+          const id = `${level}-${characterClass}-${loadout}`;
+          builds.push({
+            id,
+            level,
+            characterClass,
+            loadout,
+            budget,
+            gear: gear.map(({ name }) => name),
+            ...stats,
+          });
+          const opponents = [
+            ...[1, 3, level + 1, 10]
+              .filter((value, index, all) => all.indexOf(value) === index)
+              .map((tier) => ({
+                name: `Dummy ${tier}`,
+                enemy: createTrainingDummy(tier),
+                gold: { min: tier * 10, max: tier * 10 },
+                xp: tier * 10,
+              })),
+            ...ruinsEnemies.map(({ enemy, goldReward, xpReward }) => ({
+              name: enemy.name,
+              enemy,
+              gold: goldReward,
+              xp: xpReward,
+            })),
+          ];
+          for (const allocation of allocations) {
+            if (level === 1 && allocation !== "unspent") continue;
+            const effects = getAptitudeEffects(
+              ranks(level, allocation),
+              aptitudeGear,
+            );
+            // Luck and Endurance have the same battle outcome as unspent. Only
+            // recovery differs, so screen those comparisons except at key levels.
+            const keyLevel = [1, 3, 5, 10].includes(level);
+            const capacity = getPotionCapacity(lesser.effectValue!, effects);
+            for (const start of ["full", "half"] as const) {
+              const { maxHp, ...combatStats } = stats;
+              const fighter = {
+                name: "Audit Fixture",
+                ...combatStats,
+                hp: start === "full" ? maxHp : Math.floor(maxHp / 2),
+                passive: classPassives[characterClass],
+                criticalChanceBonus: effects.criticalBonus,
+              };
+              for (const { name, enemy, gold, xp } of opponents) {
+                const n =
+                  keyLevel && (name === "Dummy 3" || name === "Alloy Warden")
+                    ? 10_000
+                    : 500;
+                comparisons.push({
+                  id,
+                  allocation,
+                  start,
+                  opponent: name,
+                  capacity,
+                  ...matchup(
+                    fighter,
+                    maxHp,
+                    enemy,
+                    (gold.min + gold.max) / 2,
+                    xp,
+                    n,
+                    capacity,
+                    lesser.price!,
+                    REVIVAL_FEE,
+                  ),
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+    const fishing = [];
+    const aptitudes = [];
+    for (let rank = 0; rank <= 9; rank++) {
+      const effects = (key: keyof AptitudeRanks) =>
+        getAptitudeEffects({ ...emptyAptitudeRanks, [key]: rank }, gearEffects);
+      const { rareRewardBonus } = effects("luck");
+      const species: Record<string, number> = {};
+      const aether = [];
+      const dailyGold = [],
+        dailyCatches = [];
+      for (let i = 0; i < 2000; i++) {
+        const rng = seededRandom(seedBase + i);
+        let gold = 0,
+          catches = 0;
+        for (let cast = 0; cast < DAILY_CAST_LIMIT; cast++) {
+          const fish = rollFishingCatch(rng, rareRewardBonus);
+          if (fish) {
+            catches++;
+            gold += byName.get(fish)!.sellPrice!;
+          }
+          const name = fish ?? "Empty";
+          species[name] = (species[name] ?? 0) + 1;
+        }
+        dailyGold.push(gold);
+        dailyCatches.push(catches);
+      }
+      for (let i = 0; i < 10_000; i++) {
+        const loot = rollRuinsLoot(
+          "alloy-warden",
+          seededRandom(seedBase + i),
+          rareRewardBonus,
+        );
+        aether.push(
+          loot
+            .filter(({ item }) => item === "Crystallized Aether")
+            .reduce((sum, entry) => sum + entry.quantity, 0),
+        );
+      }
+      fishing.push({
+        rank,
+        sessions: 2000,
+        casts: 100_000,
+        species,
+        koiExpectedPerCast: getKoiChancePerCast(rareRewardBonus),
+        dailyGold: distribution(dailyGold),
+        dailyCatches: distribution(dailyCatches),
+      });
+      aptitudes.push({
+        rank,
+        aetherExpected: getWardenAetherChance(rareRewardBonus),
+        aetherObserved: distribution(aether),
+        critical: getCriticalThresholds(effects("dexterity").criticalBonus, 0)
+          .ordinary,
+        potionCapacity: catalog
+          .filter(({ effect }) => effect === "heal")
+          .map(({ name, effectValue }) => [
+            name,
+            getPotionCapacity(effectValue!, effects("endurance")),
+          ]),
+      });
+    }
+    // Follow a public grid sweep and track only visited tiles. Backtrack over
+    // the same route when supplies run short. No hidden-map information is used.
+    const route = Array.from({ length: RUINS_SIZE ** 2 }, (_, i) => {
+      const row = Math.floor(i / RUINS_SIZE);
+      return row % 2 === 0 ? i : (row + 1) * RUINS_SIZE - 1 - (i % RUINS_SIZE);
+    });
+    const expeditions = [];
+    for (const build of builds.filter(
+      ({ level, loadout, characterClass }) =>
+        [3, 5, 10].includes(level) &&
+        (loadout === "class" ||
+          (loadout === "starter" && characterClass === "unaligned")),
+    )) {
+      for (const [policy, allocation, supply, threshold] of [
+        ["limited", "unspent", 0, 0.6],
+        ["conservative", "luck", 3, 0.75],
+        ["full", "dexterity", 5, 0.65],
+        ["prepared", "endurance", 12, 0.7],
+        ["aggressive", "hybrid", 3, 0.35],
+      ] as const) {
+        for (let i = 0; i < 100; i++) {
+          const seed = seedBase + i;
+          Math.random = seededRandom(seed);
+          const before: typeof users.$inferSelect = db
+            .insert(users)
+            .values({
+              name: `Audit Ruins ${expeditions.length}`,
+              email: `ruins-${expeditions.length}@example.test`,
+              passwordHash: "fixture",
+              exp: progression[build.level - 1].exp,
+              characterClass: build.characterClass,
+              gold: 100,
+              hp: build.maxHp,
+              ...ranks(build.level, allocation),
+              equippedWeaponId: byName.get(build.gear[0])!.id,
+              equippedArmorId: byName.get(build.gear[1])!.id,
+              equippedAccessoryId: byName.get(build.gear[2])?.id,
+            })
+            .returning()
+            .get();
+          const read = () =>
+            db.select().from(users).where(eq(users.id, before.id)).get()!;
+          const supplies = () =>
+            db
+              .select()
+              .from(inventory)
+              .where(eq(inventory.userId, before.id))
+              .all();
+          const quantity = () =>
+            supplies().find(({ itemId }) => itemId === lesser.id)?.quantity ??
+            0;
+          const owned = build.gear.map((name) => ({
+            userId: before.id,
+            itemId: byName.get(name)!.id,
+            quantity: 1,
+          }));
+          if (supply)
+            owned.push({
+              userId: before.id,
+              itemId: lesser.id,
+              quantity: supply,
+            });
+          db.insert(inventory).values(owned).run();
+          let actions = 0;
+          const act = (action: Parameters<typeof actInRuins>[2]) => {
+            actions++;
+            const current = read();
+            const result = actInRuins(before.id, current.ruinsRevision, action);
+            assert.equal(result.revision, current.ruinsRevision + 1);
+            return result;
+          };
+          act({ kind: "enter" });
+          let last = 0,
+            consumed = 0,
+            replayed = false,
+            encounterGold = 0;
+          for (let step = 1; step < route.length; step++) {
+            const result = act({ kind: "move", destination: route[step] });
+            last = step;
+            if (result.battle) {
+              encounterGold += result.battle.goldEarned;
+              if (!replayed) {
+                const snapshot = read();
+                const stacks = supplies();
+                const stale = actInRuins(before.id, result.revision! - 1, {
+                  kind: "move",
+                  destination: route[step],
+                });
+                assert.match(stale.message ?? "", /moved on/);
+                assert.deepEqual(read(), snapshot);
+                assert.deepEqual(supplies(), stacks);
+                replayed = true;
+              }
+            }
+            if (result.left) break;
+            const maxHp = getEffectiveLoadout(read(), db).stats.maxHp;
+            while (read().hp < Math.ceil(maxHp * threshold) && quantity()) {
+              useInventoryItem(before.id, lesser.id);
+              consumed++;
+            }
+            if (
+              read().hp < Math.ceil(maxHp * threshold) ||
+              (policy === "conservative" && step >= 18)
+            ) {
+              act({ kind: "recall" });
+              break;
+            }
+          }
+          if (read().ruinsTile !== null) {
+            for (let step = last - 1; step >= 0; step--)
+              act({ kind: "move", destination: route[step] });
+            act({ kind: "exit" });
+          }
+          const after = read();
+          const summary = after.ruinsSummary!;
+          assert.equal(summary.goldAcquired, after.gold - before.gold);
+          assert.equal(summary.xpGained, after.exp - before.exp);
+          assert.equal(summary.remainingHp, after.hp);
+          assert.equal(
+            summary.consumablesUsed.find(({ id }) => id === lesser.id)
+              ?.quantity ?? 0,
+            consumed,
+          );
+          const initial = new Map(
+            owned.map(({ itemId, quantity }) => [itemId, quantity]),
+          );
+          for (const { id, quantity } of summary.itemsAcquired)
+            initial.set(id, (initial.get(id) ?? 0) + quantity);
+          initial.set(lesser.id, (initial.get(lesser.id) ?? 0) - consumed);
+          const beacon = byName.get("Recall Beacon")!.id;
+          initial.set(beacon, 1);
+          const actual = new Map(
+            supplies().map(({ itemId, quantity }) => [itemId, quantity]),
+          );
+          for (const [itemId, expected] of initial)
+            assert.equal(actual.get(itemId) ?? 0, expected);
+          assert.ok(supplies().every(({ itemId }) => initial.has(itemId)));
+          const remaining = quantity();
+          if (!after.hp) revivePlayer(before.id);
+          healPlayer(before.id);
+          const recovery = after.gold - read().gold;
+          const { terminalBattle: _terminalBattle, ...record } = summary;
+          expeditions.push({
+            id: build.id,
+            policy,
+            allocation,
+            supply,
+            seed,
+            actions,
+            encounterGold,
+            cacheGold:
+              summary.goldAcquired -
+              encounterGold -
+              (summary.clearBonus?.gold ?? 0),
+            consumed,
+            remaining,
+            recovery,
+            cashNet: summary.goldAcquired - recovery,
+            replacementNet:
+              summary.goldAcquired -
+              recovery -
+              Math.max(0, supply - remaining) * lesser.price!,
+            ...record,
+          });
+        }
+      }
+    }
+    console.log(
+      JSON.stringify({
+        seedBase,
+        fingerprint,
+        catalog,
+        progression,
+        builds,
+        comparisons,
+        aptitudes,
+        fishing,
+        expeditions,
+      }),
+    );
+  } finally {
+    Math.random = random;
+    db.$client.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+main();

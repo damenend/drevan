@@ -7,6 +7,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { runV28Journeys } from "./playtest-v28-journeys.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const require = createRequire(import.meta.url);
@@ -53,7 +54,7 @@ try {
     WHERE inventory.user_id = ? ORDER BY items.name
   `);
 
-  async function createPlayer(name, seed) {
+  async function createPlayer(name, seed, { replayAptitudes = true } = {}) {
     Math.random = seededRandom(seed);
     const email = `${name.toLowerCase().replaceAll(" ", "-")}@example.test`;
     const password = "disposable progression fixture";
@@ -127,8 +128,10 @@ try {
       assert.match(review.html, /Review aptitude (allocation|reset)/);
       const result = await request("/game/aptitudes/apply", body);
       assert.match(result.location ?? "", /aptitude=(allocated|reset)/);
-      const replay = await request("/game/aptitudes/apply", body);
-      assert.match(replay.location ?? "", /aptitude=stale/);
+      if (replayAptitudes) {
+        const replay = await request("/game/aptitudes/apply", body);
+        assert.match(replay.location ?? "", /aptitude=stale/);
+      }
     }
 
     async function selectClass(characterClass) {
@@ -436,114 +439,118 @@ try {
     assert.ok(replayed && used > 0);
   }
 
-  await measuredStarterActivities();
+  if (process.argv.includes("--v28")) {
+    await runV28Journeys({ createPlayer, item, itemName, route });
+  } else {
+    await measuredStarterActivities();
 
-  const ranger = await createPlayer("Progression Ranger", 2704);
-  await ranger.starterKit(true);
-  const milestones = () => {
-    const player = ranger.state();
-    console.log(
-      JSON.stringify({
-        level: ranger.level(),
-        xp: player.exp,
-        gold: player.gold,
-        hp: player.hp,
-        trainingFights: ranger.training.fights,
-        armor: itemName.get(player.equipped_armor_id),
-        weapon: itemName.get(player.equipped_weapon_id),
-      }),
-    );
-  };
-  milestones();
-  await ranger.trainTo(2);
-  await ranger.aptitudes({ dexterity: 1 });
-  milestones();
-  await ranger.trainTo(3);
-  await ranger.selectClass("ranger");
-  await ranger.buy({ "Patrol Longbow": 1, "Armor +2": 1 });
-  await ranger.equip("Patrol Longbow");
-  await ranger.equip("Armor +2");
-  await ranger.aptitudes();
-  await ranger.aptitudes({ luck: 2 });
-  console.log(
-    JSON.stringify({
-      activity: "Ranger net with Luck 2",
-      ...(await fishingRun(ranger, true)),
-    }),
-  );
-  await ranger.aptitudes();
-  await ranger.aptitudes({ dexterity: 1, endurance: 1 });
-  const supplies = Math.max(0, 12 - ranger.hasItem("Lesser Potion"));
-  if (supplies) await ranger.buy({ "Lesser Potion": supplies });
-  milestones();
-  await fullExpedition(ranger);
-
-  // A second trip returns immediately after the first encounter.
-  const beforeRetreat = ranger.state().exp;
-  await ranger.expeditionAction("enter");
-  for (const tile of route) {
-    await ranger.expeditionAction("move", tile);
-    if (ranger.state().exp > beforeRetreat) break;
-  }
-  const recall = await ranger.expeditionAction("recall");
-  assert.match(recall.html, /Emergency extraction/);
-  assert.equal(ranger.state().ruins_tile, null);
-  const retreat = JSON.parse(ranger.state().ruins_summary);
-  assert.equal(retreat.enemiesDefeated, 1);
-  console.log(
-    JSON.stringify({
-      expedition: "Early Recall",
-      ...retreat,
-      recoveryCost: await ranger.sanctum(),
-    }),
-  );
-  for (const [level, tier] of [
-    [4, 3],
-    [6, 4],
-    [8, 5],
-    [10, 6],
-  ]) {
-    await ranger.trainTo(level, true);
-    await ranger.buy({
-      [`Armor +${tier}`]: 1,
-      ...(tier > 3 && { [`Sword +${tier}`]: 1 }),
-    });
-    await ranger.equip(`Armor +${tier}`);
-    if (tier > 3) await ranger.equip(`Sword +${tier}`);
+    const ranger = await createPlayer("Progression Ranger", 2704);
+    await ranger.starterKit(true);
+    const milestones = () => {
+      const player = ranger.state();
+      console.log(
+        JSON.stringify({
+          level: ranger.level(),
+          xp: player.exp,
+          gold: player.gold,
+          hp: player.hp,
+          trainingFights: ranger.training.fights,
+          armor: itemName.get(player.equipped_armor_id),
+          weapon: itemName.get(player.equipped_weapon_id),
+        }),
+      );
+    };
     milestones();
-  }
-  console.log(
-    JSON.stringify({
-      activity: "Ranger level 1–10 training subtotal",
-      ...ranger.training,
-    }),
-  );
-
-  for (const [name, seed, characterClass, weapon] of [
-    ["Alternate Vanguard", 2705, "vanguard", "Bulwark Hammer"],
-    ["Alternate Arcanist", 2706, "arcanist", "Resonant Staff"],
-  ]) {
-    const player = await createPlayer(name, seed);
-    await player.starterKit(true);
-    await player.trainTo(3);
-    await player.selectClass(characterClass);
-    await player.aptitudes({ endurance: 2 });
-    await player.buy({ [weapon]: 1 });
-    await player.equip(weapon);
-    await player.sanctum();
-    assert.equal(player.state().equipped_weapon_id, item.get(weapon).id);
-    const previousWins = player.training.wins;
-    await player.train(4);
+    await ranger.trainTo(2);
+    await ranger.aptitudes({ dexterity: 1 });
+    milestones();
+    await ranger.trainTo(3);
+    await ranger.selectClass("ranger");
+    await ranger.buy({ "Patrol Longbow": 1, "Armor +2": 1 });
+    await ranger.equip("Patrol Longbow");
+    await ranger.equip("Armor +2");
+    await ranger.aptitudes();
+    await ranger.aptitudes({ luck: 2 });
     console.log(
       JSON.stringify({
-        activity: name,
-        seed,
-        weapon,
-        level: player.level(),
-        maxHp: player.maxHp(),
-        winsOnDummy4: player.training.wins - previousWins,
+        activity: "Ranger net with Luck 2",
+        ...(await fishingRun(ranger, true)),
       }),
     );
+    await ranger.aptitudes();
+    await ranger.aptitudes({ dexterity: 1, endurance: 1 });
+    const supplies = Math.max(0, 12 - ranger.hasItem("Lesser Potion"));
+    if (supplies) await ranger.buy({ "Lesser Potion": supplies });
+    milestones();
+    await fullExpedition(ranger);
+
+    // A second trip returns immediately after the first encounter.
+    const beforeRetreat = ranger.state().exp;
+    await ranger.expeditionAction("enter");
+    for (const tile of route) {
+      await ranger.expeditionAction("move", tile);
+      if (ranger.state().exp > beforeRetreat) break;
+    }
+    const recall = await ranger.expeditionAction("recall");
+    assert.match(recall.html, /Emergency extraction/);
+    assert.equal(ranger.state().ruins_tile, null);
+    const retreat = JSON.parse(ranger.state().ruins_summary);
+    assert.equal(retreat.enemiesDefeated, 1);
+    console.log(
+      JSON.stringify({
+        expedition: "Early Recall",
+        ...retreat,
+        recoveryCost: await ranger.sanctum(),
+      }),
+    );
+    for (const [level, tier] of [
+      [4, 3],
+      [6, 4],
+      [8, 5],
+      [10, 6],
+    ]) {
+      await ranger.trainTo(level, true);
+      await ranger.buy({
+        [`Armor +${tier}`]: 1,
+        ...(tier > 3 && { [`Sword +${tier}`]: 1 }),
+      });
+      await ranger.equip(`Armor +${tier}`);
+      if (tier > 3) await ranger.equip(`Sword +${tier}`);
+      milestones();
+    }
+    console.log(
+      JSON.stringify({
+        activity: "Ranger level 1–10 training subtotal",
+        ...ranger.training,
+      }),
+    );
+
+    for (const [name, seed, characterClass, weapon] of [
+      ["Alternate Vanguard", 2705, "vanguard", "Bulwark Hammer"],
+      ["Alternate Arcanist", 2706, "arcanist", "Resonant Staff"],
+    ]) {
+      const player = await createPlayer(name, seed);
+      await player.starterKit(true);
+      await player.trainTo(3);
+      await player.selectClass(characterClass);
+      await player.aptitudes({ endurance: 2 });
+      await player.buy({ [weapon]: 1 });
+      await player.equip(weapon);
+      await player.sanctum();
+      assert.equal(player.state().equipped_weapon_id, item.get(weapon).id);
+      const previousWins = player.training.wins;
+      await player.train(4);
+      console.log(
+        JSON.stringify({
+          activity: name,
+          seed,
+          weapon,
+          level: player.level(),
+          maxHp: player.maxHp(),
+          winsOnDummy4: player.training.wins - previousWins,
+        }),
+      );
+    }
   }
 } finally {
   Math.random = originalRandom;

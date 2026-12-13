@@ -67,6 +67,8 @@ A Drevan code freeze pauses gameplay-related commits so the maintainer can deplo
 
 The freeze began December 8, 2026, when the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` for the private solo playtest. The maintainer verified the private deployment on that SHA, including session and save continuity after reboot. Use it for session notes during the extended solo playtest. [Deployment record](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout)
 
+On December 13, 2026, the maintainer reported that the extended solo playtest had gone well and identified no outstanding gameplay blockers. The [V2.8 verification and balance audit](../audits/2026-12-13-v28-final-verification.md) compares that report with reproducible local and hosted evidence. The milestone and freeze decision remain pending maintainer review.
+
 ## Extended solo alpha
 
 The extended playtest starts after the selected candidate passes Gates 1–3. Spend about a week casually playing a single fresh character on the private deployment. Keep the same save across desktop and phone sessions. Start with the normal resources and choose activities, gear, supplies, and Aptitude Point allocations as they interest you. Try resetting aptitudes and changing class when it fits your play. Record session length, activity mix, and level reached without setting quotas or target levels.

@@ -3270,6 +3270,42 @@ test("concurrent purchases can only spend the same gold once", async () => {
   assert.deepEqual(ownedItems(), [{ item_id: 2, quantity: 1 }]);
 });
 
+test("concurrent sales only pay for the spare copy of equipped gear once", async () => {
+  const initialGold = player().gold;
+  sqlite
+    .prepare(
+      "INSERT INTO inventory (user_id, item_id, quantity) SELECT id, 2, 2 FROM users WHERE email = ?",
+    )
+    .run(account.email);
+  await post("/game/inventory/equip", { itemId: 2 });
+  const sellPrice = sqlite
+    .prepare<[], number>("SELECT sell_price FROM items WHERE id = 2")
+    .pluck()
+    .get();
+  assert.ok(sellPrice && sellPrice > 0);
+
+  const responses = await Promise.all(
+    Array.from({ length: 2 }, () =>
+      post("/game/store/sell", { items: { "item-2": 1 } }),
+    ),
+  );
+  assert.equal(
+    responses.filter(({ headers }) =>
+      headers.get("location")?.includes("sold=1"),
+    ).length,
+    1,
+  );
+  assert.equal(player().gold, initialGold + sellPrice);
+  assert.deepEqual(ownedItems(), [{ item_id: 2, quantity: 1 }]);
+  assert.equal(
+    sqlite
+      .prepare("SELECT equipped_weapon_id FROM users WHERE email = ?")
+      .pluck()
+      .get(account.email),
+    2,
+  );
+});
+
 test("a pending victory report follows its own Ruins revision", async (t) => {
   t.mock.method(Math, "random", () => 0);
   await reachScavenger();

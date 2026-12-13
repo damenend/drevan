@@ -133,6 +133,8 @@ On December 8, 2026, the maintainer accepted the automated findings and reported
 - Use the approved candidate SHA and follow the [release checklist](../development/releases.md), [deployment gates](roadmap.md#alpha-deployment-gates), and [update and rollback procedure](../development/deployment-updates.md). Verify the exact SHA, CI, compiled runtime, backup and restore compatibility, and persistent game and session data. Obtain approval before deploying or applying a destructive transition.
 - The [freeze](playtesting.md#code-freeze) began with candidate selection. Begin the extended private playtest after the applicable gates are satisfied. Record the candidate and observations, and compare them with the earlier alpha evidence. Keep the dedicated [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) in its own verification record.
 
+The [December 13 final verification and balance audit](../audits/2026-12-13-v28-final-verification.md) records the regression results, gameplay measurements, and completion recommendation for maintainer review.
+
 **Done when.** The approved candidate has documented release and applicable deployment evidence, the solo playtest outcome is recorded, and the maintainer has reviewed the follow-up and freeze decision. Private solo verification leaves public release and external testing to their existing planning process.
 
 ## Working through milestones
