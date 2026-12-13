@@ -7,6 +7,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { createServer } from "node:net";
@@ -449,6 +450,104 @@ test("production binds to loopback and preserves an isolated character and sessi
     (await request("/game/training", { cookie })).html,
     /Battle summary/,
   );
+
+  if (process.env.DREVAN_TEST_COMPILED === "1") {
+    const fixtureGame = game;
+    await t.test(
+      "the prior build reads game and session writes from a compatible candidate",
+      async () => {
+        const candidate = path.join(directory, "candidate");
+        const candidateDist = path.join(candidate, "dist");
+        cpSync(path.join(directory, "dist"), candidateDist, {
+          recursive: true,
+        });
+        symlinkSync(
+          path.join(directory, "public"),
+          path.join(candidate, "public"),
+          "dir",
+        );
+        const fishingModule = path.join(
+          candidateDist,
+          "services/fishing-cast.js",
+        );
+        const compiledFishing = readFileSync(fishingModule, "utf8");
+        // A fixture-only gameplay change makes the existing catch deterministic.
+        const candidateFishing = compiledFishing.replace(
+          /const caughtFish = [^;\n]+;/u,
+          'const caughtFish = "Murkfin";',
+        );
+        assert.notEqual(candidateFishing, compiledFishing);
+        writeFileSync(fishingModule, candidateFishing);
+        const buildIdentity = path.join(candidateDist, "build-identity.json");
+        const identity = JSON.parse(readFileSync(buildIdentity, "utf8"));
+        const fixtureCommit = "f".repeat(40);
+        writeFileSync(
+          buildIdentity,
+          JSON.stringify({ ...identity, commit: fixtureCommit }),
+        );
+
+        const fishingState = fixtureGame.prepare(`
+        SELECT fishing_casts_used AS casts, fishing_cast_date AS date,
+          COALESCE((
+            SELECT quantity FROM inventory JOIN items ON items.id = inventory.item_id
+            WHERE inventory.user_id = users.id AND items.name = 'Murkfin'
+          ), 0) AS murkfin
+        FROM users WHERE id = ?
+      `);
+        const before = fishingState.get(row.id) as {
+          casts: number;
+          date: string | null;
+          murkfin: number;
+        };
+        const characterBefore = readPlayer.get(player.email);
+        await stopApplication(child);
+        child = startApplication([path.join(candidateDist, "app.js")], env);
+        assert.ok(
+          (await waitForListening(child, base)).includes(
+            `(commit ${fixtureCommit})`,
+          ),
+        );
+        assert.equal((await request("/game", { cookie })).status, 200);
+        assert.deepEqual(fishingState.get(row.id), before);
+
+        const cast = await request("/game/fishing", { cookie, body: {} });
+        assert.equal(cast.status, 303);
+        assert.equal(cast.headers.get("location"), "/game/fishing?cast=1");
+        const after = fishingState.get(row.id);
+        assert.partialDeepStrictEqual(after, {
+          casts: before.casts + 1,
+          murkfin: before.murkfin + 1,
+        });
+
+        await stopApplication(child);
+        child = startApplication(appArgs, env);
+        const priorStartup = await waitForListening(child, base);
+        assert.ok(
+          priorStartup.includes(
+            identity.commit
+              ? `(commit ${identity.commit})`
+              : "(commit unavailable)",
+          ),
+        );
+        assert.equal((await request("/game", { cookie })).status, 200);
+        const report = await request("/game/fishing?cast=1", { cookie });
+        assert.equal(report.status, 200);
+        assert.match(report.html, /You reel in a Murkfin\./u);
+        assert.deepEqual(readPlayer.get(player.email), characterBefore);
+        assert.deepEqual(fishingState.get(row.id), after);
+        assert.deepEqual(fixtureGame.pragma("integrity_check"), [
+          { integrity_check: "ok" },
+        ]);
+        assert.deepEqual(fixtureGame.pragma("foreign_key_check"), []);
+        sessions = new Database(env.SESSION_DB_PATH, { readonly: true });
+        assert.deepEqual(sessions.pragma("integrity_check"), [
+          { integrity_check: "ok" },
+        ]);
+        sessions.close();
+        sessions = undefined;
+      },
+    );
+  }
 
   await request("/game/ruins/action", {
     cookie,

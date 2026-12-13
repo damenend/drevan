@@ -1,6 +1,6 @@
 # Set up and operate automated alpha deployments
 
-The CI workflow can deploy a validated push to `main` when GitHub and the Droplet both allow it. The Droplet builds the commit while Drevan is serving players. It pauses the service to make and verify a paired backup off-server, then switches to the new release. The protected helper accepts documentation, selected infrastructure files, Sass, generated CSS, and common raster images. Server code, dependencies, configuration, migrations, seeds, and unknown files go through the [manual update guide](deployment-updates.md). After any manual update, the new active SHA becomes the next compatibility baseline. [Deployment decision](decisions/0005-alpha-deployment-automation.md)
+The CI workflow can deploy a validated push to `main` when GitHub and the Droplet both allow it. The Droplet builds the commit while Drevan is serving players. It pauses the service to make and verify a paired backup off-server, then switches to the new release. The expanded protected helper accepts reviewed gameplay, presentation, asset, test, and documentation changes that preserve both databases through activation and code rollback. Use the [eligibility matrix](#deployment-eligibility) before approving a candidate. A controlled update establishes a new active baseline when the compatibility contract changes. [Deployment decision](decisions/0005-alpha-deployment-automation.md)
 
 ## 1. On your Mac, check the baseline
 
@@ -56,7 +56,7 @@ sudo install -d -m 0755 -o drevan-build -g drevan-build /var/lib/drevan-build
 sudo install -m 0660 -o root -g drevan-deploy /dev/null /var/lib/drevan-deploy/deploy.lock
 ```
 
-Keep the lock file in place during future maintenance. If the accounts or lock already exist, verify their owner and permissions instead of recreating them.
+Keep the lock file in place during future maintenance. If the accounts or lock already exist, verify their owner and permissions instead of recreating them. Reconnect as `operator` to pick up the `drevan-deploy` group before taking the lock for the directory ACL.
 
 The deployment coordinator runs as `drevan-deploy` and needs directory search permission to discover the enable flag at its known path. Keep `/etc/drevan` owned by root with no access for the owning group or other users. Install Ubuntu's ACL tools, take the [shared maintenance lock](deployment-updates.md#serialize-maintenance-with-automation), and grant search permission to the deployment user only. Keep protected files root-owned with their existing restrictive modes.
 
@@ -77,7 +77,7 @@ sudo -u drevan-deploy test -x /etc/drevan &&
 
 Expect `user::rwx`, `user:drevan-deploy:--x`, `group::---`, `mask::--x`, and `other::---`. The checks confirm traversal is allowed and listing or modification is denied. Exit the lock shell when checks finish. The named ACL entry addresses the [first live refusal](../audits/2026-12-13-alpha-automated-deployment.md#preflight-and-initial-refusal). [Ubuntu ACL reference](https://manpages.ubuntu.com/manpages/noble/man5/acl.5.html)
 
-Reconnect as `operator` to pick up group membership. The following applies to the existing operator-owned Git repository and release directories. It grants the release helper access to Git and the release pointers. It preserves ownership of existing release files and private databases.
+The following applies to the existing operator-owned Git repository and release directories. It grants the release helper access to Git and the release pointers. It preserves ownership of existing release files and private databases.
 
 ```sh
 sudo chgrp drevan-deploy /srv/drevan /srv/drevan/releases /srv/drevan/backups
@@ -168,7 +168,7 @@ Review `df -h /srv/drevan /var/lib/drevan-deploy /var/lib/drevan-build`, `df -i`
    ```sh
    set -o pipefail
    git merge-base --is-ancestor "$ACTIVE_SHA" "$CANDIDATE_SHA" &&
-     git diff --raw -z --no-renames --no-ext-diff "$ACTIVE_SHA" "$CANDIDATE_SHA" |
+     git diff --raw -z --no-renames --no-ext-diff --ignore-submodules=none "$ACTIVE_SHA" "$CANDIDATE_SHA" |
      node --input-type=module -e '
        import { readFileSync } from "node:fs";
        import { firstIncompatibleChange } from "./scripts/deployment/deploy.mjs";
@@ -193,7 +193,7 @@ Review `df -h /srv/drevan /var/lib/drevan-deploy /var/lib/drevan-build`, `df -i`
 
    If the check fails, remove the flag under the lock and review the [directory ACL](#4-on-the-droplet-install-the-reviewed-helper). Keep the GitHub control off until the check passes. After releasing the lock, set the repository variable `DREVAN_ALPHA_ENABLED=true` and merge the approved PR to `main`. Avoid overlapping merges during the first run. If the environment requires approval, approve only the deploy job for the intended merge SHA after `validate` succeeds.
 
-4. **In Actions**, watch the new push run. Expect `Prepared <sha>`, `Verified paired backup <folder>; off-server snapshot <id>`, and `Deployed <sha>; previous <sha>; HTTP 200 and running identity verified.` On the Droplet run `readlink -f /srv/drevan/current /srv/drevan/previous`, `systemctl is-active drevan`, and `sudo /usr/local/libexec/drevan-running-build`. The active and running SHA must equal the validated merge SHA and the previous pointer must equal the starting active SHA. Verify private HTTPS and check the brighter homepage illustration border in a separate signed-out browser context. Check the existing signed-in session and saved character in the original context.
+4. **In Actions**, watch the new push run. Expect `Prepared <sha>`, `Verified paired backup <folder>; off-server snapshot <id>`, and `Deployed <sha>; previous <sha>; HTTP 200 and running identity verified.` On the Droplet run `readlink -f /srv/drevan/current /srv/drevan/previous`, `systemctl is-active drevan`, and `sudo /usr/local/libexec/drevan-running-build`. The active and running SHA must equal the validated merge SHA and the previous pointer must equal the starting active SHA. Verify private HTTPS and the candidate's recognizable change. For a signed-out marker, use a separate browser context. Check the existing signed-in session and saved character in the original context.
 5. Record the CI URL, both SHAs, backup path and snapshot ID, running invocation ID, browser checks, authorization, and [installed-helper rehearsal results](#rehearse-the-installed-helper-on-disposable-linux). If the run fails, pause both controls, follow [automated recovery](deployment-recovery.md#recover-an-automated-update), and inspect the commit-specific and build journals before a retry. After a successful supervised run, remove the GitHub enable variable and remove the Droplet flag under the shared lock. Routine enablement requires separate maintainer approval.
 
 ### Rehearse the installed helper on disposable Linux
@@ -241,9 +241,62 @@ Set the fixture's active release to `d12c114bf0b5ee57ee95c3b4f85974b156d21f1c`. 
 
 For each scenario record the request exit and deploy journal, the app invocation and pointers before and after, and whether a build or paired backup ran. For backup and activation cases include the exact snapshot ID, restore comparison, HTTP result and fixture character and session checks. Hosted CI already covers the PR skip and disabled Droplet. For a hosted failed-validation example, use a throwaway GitHub repository with the same `needs` and deployment conditions, its own repository name in the condition, and a deploy step that only prints a marker. Set its own fixture enable variable and push to fixture `main` with a deliberately failing validation step. Expect `validate` to fail and deployment to skip. Keep all production secrets, access, and identities out of that repository.
 
+## Deployment eligibility
+
+The installed helper compares the complete candidate tree with the actual active release. Both versions must use the same game and session databases as they are. The previous release must also understand any values the candidate writes before rollback. A successful build, startup, or unchanged schema provides only part of that evidence.
+
+| Classification                     | Paths and examples                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Eligible after application review  | Gameplay routes in `src/routes/game/`, services in `src/services/`, and helpers in `src/utils/`, subject to the protected paths below. Examples include changing the XP reward for an existing Dominion dummy or changing the presentation of a report. Both builds must understand the resulting saves and sessions.                                                                            |
+| Eligible after application review  | `src/views/`, `src/presentation/`, TypeScript browser modules in `src/client/`, Sass in `src/scss/`, CSS and maps in `public/css/`, and AVIF, GIF, ICO, JPEG, PNG and WebP files in `public/images/`.                                                                                                                                                                                            |
+| Eligible                           | Top-level `tests/*.test.ts`, Markdown under `docs/`, `README.md`, and `CHANGELOG.md`.                                                                                                                                                                                                                                                                                                            |
+| Controlled application update      | `src/db/`, `drizzle/`, `drizzle.config.ts`, `src/config/`, `src/app.ts`, `src/types/`, `src/middleware/`, `src/routes/auth.tsx`, `src/routes/index.ts`, and the `src/routes/game/index.tsx` and `admin.tsx` boundaries. These cover schema, initialization, startup, authentication, and session contracts.                                                                                      |
+| Controlled application update      | `src/services/equipment.ts`, `fishing.ts`, `ruins-map.ts`, `ruins-loot.ts`, `ruins-discoveries.ts`, and `ruins-summary.ts`. These define catalog keys or seed reconciliation outside `src/db/`, or define stored expeditions and their identifiers. Also protected are `src/utils/game-date.ts`, which defines persisted day keys, and the [persistence marker](#mark-a-persistence-transition). |
+| Controlled build or runtime update | `package.json`, `yarn.lock`, `.nvmrc`, `.yarnrc.yml`, `.yarn/`, environment files, TypeScript configuration and declaration files, and build tooling.                                                                                                                                                                                                                                            |
+| Manual infrastructure maintenance  | `.github/` and `scripts/deployment/`. Review changes to workflow access and the installed helper explicitly. A merged source change does not update the installed helper.                                                                                                                                                                                                                        |
+| Refused by default                 | Unlisted paths, unsupported file types, malformed diff records, symlinks, executable files, submodules and unexpected Git file modes.                                                                                                                                                                                                                                                            |
+
+Use the [controlled update guide](deployment-updates.md) for migrations, catalog refreshes, session resets, conversions, backfills, dependency or runtime transitions, or changes whose rollback compatibility is uncertain. The coordinator uses its installed classifier directly on the Git diff. A PR declaration or candidate program cannot override it.
+
+### Mark a persistence transition
+
+Use the repository-root file `deployment-compatibility.txt` when an otherwise eligible path changes the persisted contract or requires a controlled transition. The initial contract is represented by the file's absence. For the first transition, add it with a short, unique contract identifier and a plain-language description of the change. For each later transition, replace the identifier and description. Keep the file unchanged for compatible updates and preserve the latest identifier after rollout. Never delete the marker or reuse an earlier identifier to clear a refusal.
+
+Examples include a new stored identifier the previous release cannot interpret, a different session payload, or a new serialization format for an existing saved field. Adding, removing or changing the marker blocks automation. Subsequent compatible commits remain blocked while the active release still has the old marker. Once the controlled deployment is complete, its Git tree, including the marker, becomes the baseline for the next candidate. Changes to a protected path require a controlled update even with an unchanged marker.
+
+## Roll out the expanded helper
+
+1. Keep both enablement controls off. After the compatibility PR merges and its `main` validation passes, review the exact merged `scripts/deployment/deploy.mjs` revision and compare the complete tree against the currently active release. The last verified production baseline for this change is `9c3f20a91af4cc21cc2e7a359812467430bc9ad8`. Recheck the actual SHA before working. Review any accumulated changes for data or infrastructure transitions.
+2. Transfer only the reviewed `deploy.mjs` to the operator staging directory using the existing trusted connection. Record its SHA-256 from the reviewed checkout with `shasum -a 256 scripts/deployment/deploy.mjs`. Under the [shared maintenance lock](deployment-updates.md#serialize-maintenance-with-automation), confirm no deploy is in flight and no persistent hold exists. Back up the old helper outside the release tree, then install the new file as root. From the operator session, set `EXPECTED_SHA256` to the reviewed file hash and run
+
+   ```sh
+   (
+     set -eu
+     reviewed="$HOME/drevan-deployment/deploy.mjs"
+     installed=/usr/local/libexec/drevan-deploy.mjs
+     printf '%s  %s\n' "$EXPECTED_SHA256" "$reviewed" | sha256sum -c -
+     /opt/drevan-node/bin/node --input-type=module --check < "$reviewed"
+     saved=$(sudo mktemp -d /var/lib/drevan-deploy/helper-backup.XXXXXXXX)
+     sudo install -o root -g root -m 0644 "$installed" "$saved/drevan-deploy.mjs"
+     sudo sha256sum "$saved/drevan-deploy.mjs"
+     staged=$(sudo mktemp /usr/local/libexec/.drevan-deploy.XXXXXXXX)
+     trap 'sudo rm -f -- "$staged"' EXIT
+     sudo install -o root -g root -m 0644 "$reviewed" "$staged"
+     sudo mv -T "$staged" "$installed"
+     sudo cmp "$reviewed" "$installed"
+     sudo stat -c '%U %G %a %n' "$installed"
+     sudo sha256sum "$installed"
+   )
+   ```
+
+   Expect `root root 644` and the reviewed hash. Record the saved file's path and hash. The existing unit loads the file on the next invocation. If helper recovery is needed, keep automation off and restore the saved file under the lock with the same root ownership, permissions and hash check.
+
+3. Establish the baseline with the [controlled update procedure](deployment-updates.md). The compatibility PR changes the protected helper files in the release tree, so installing the coordinator separately does not make that cumulative application diff eligible. Take one controlled update to the reviewed, validated merge with both controls off. Apply persistence transitions only if accumulated changes call for them. Verify the new active SHA, a compatible rollback target where applicable, the verified backup, and the existing browser session and character. This aligns the active Git tree with the reviewed policy, without changing or bypassing either classifier.
+4. Review a separate small application-code PR using an eligible path, such as a visible Quarters copy adjustment. Keep the persistence marker and protected paths unchanged. Require the normal CI and PR review, classify the complete prospective merge against the new baseline, and use the [supervised activation procedure](#6-verify-restrictions-and-rehearse-the-first-automated-update). Verify the paired backup, exact active SHA and runtime identity, private HTTPS, visible change, existing browser session and saved character. Pause both controls after the exercise. Routine enablement needs explicit maintainer approval.
+
 ## Everyday deployment
 
-Merge a reviewed, eligible PR after `validate` passes. Watch the new **CI** run on `main` for the **deploy-alpha** job and compare its reported SHA with the commit. Check private HTTPS from an enrolled device after the first change in a maintenance window. A superseded run can fail while a newer one is waiting for CI. Check the latest `main` run before rerunning anything. For a deliberate server, dependency, runtime, configuration or persistence change, use the manual workflow and rehearse on restored data.
+Once routine automation is approved and both controls are enabled, merge a reviewed, eligible PR after `validate` passes. Watch the new **CI** run on `main` for the **deploy-alpha** job and compare its reported SHA with the commit. Check private HTTPS from an enrolled device after the first change in a maintenance window. A superseded run can fail while a newer one is waiting for CI. Check the latest `main` run before rerunning anything. For a deliberate server, dependency, runtime, configuration or persistence change, use the manual workflow and rehearse on restored data.
 
 For a failure, start with the Actions message and inspect the matching unit using `sudo journalctl -u "drevan-deploy@<sha>.service" --no-pager`. For build and runtime errors, check `drevan-build.service` and `drevan.service` separately. GitHub can replace a pending deployment with a newer pending one. The maintenance lock also blocks overlap with manual operations. An SSH disconnect leaves server work running. Check systemd and the lock before retrying. If a prior attempt left the candidate worktree, [quarantine it under the lock](deployment-recovery.md#retry-an-existing-candidate) before rerunning.
 

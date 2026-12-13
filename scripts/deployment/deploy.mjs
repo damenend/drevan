@@ -26,6 +26,24 @@ const enabled = "/etc/drevan/automation-enabled";
 const pending = path.join(state, "private", "interrupted");
 const buildRoot = "/var/lib/drevan-build/candidate";
 const mainRef = "refs/remotes/origin/main";
+const persistenceMarker = "deployment-compatibility.txt";
+
+const protectedPaths = [
+  /^(?:\.github|\.yarn|drizzle|scripts|src\/(?:config|db|middleware|types))\//u,
+  /^(?:\.env(?:\..+)?|\.nvmrc|\.yarnrc\.yml|package\.json|yarn\.lock|drizzle\.config\.ts|tsconfig(?:\.[\w-]+)?\.json)$/u,
+  /^src\/(?:app\.ts|client\/tsconfig\.json|routes\/(?:auth\.tsx|index\.ts|game\/(?:admin|index)\.tsx))$/u,
+  // Catalog keys, seed reconciliation, and stored identifiers outside src/db.
+  /^src\/(?:services\/(?:equipment|fishing|ruins-discoveries|ruins-loot|ruins-map|ruins-summary)|utils\/game-date)\.ts$/u,
+  /\.d\.ts$/u,
+];
+const eligiblePaths = [
+  /^(?:docs\/.+|README|CHANGELOG)\.md$/u,
+  /^src\/(?:client|presentation|services|utils)\/.+\.ts$/u,
+  /^src\/(?:views|routes\/game)\/.+\.tsx?$/u,
+  /^src\/scss\/.+\.scss$/u,
+  /^public\/(?:css\/.+\.css(?:\.map)?|images\/.+\.(?:avif|gif|ico|jpe?g|png|webp))$/u,
+  /^tests\/[^/]+\.test\.ts$/u,
+];
 
 export function validateRequest(args) {
   if (args.length !== 1 || args[0].length !== 40 || !shaPattern.test(args[0])) {
@@ -34,23 +52,31 @@ export function validateRequest(args) {
   return args[0];
 }
 
-/** Only regular files in paths that cannot change game or session writes qualify. */
+/** Checks the installed policy against the complete active-to-candidate Git diff. */
 export function firstIncompatibleChange(rawDiff) {
   if (!rawDiff) return undefined;
+  if (!rawDiff.endsWith("\0")) return "(invalid diff)";
   const fields = rawDiff.slice(0, -1).split("\0");
-  const eligible =
-    /^(?:docs\/[\s\S]+\.md|(?:README|CHANGELOG)\.md|\.github\/workflows\/ci\.yml|scripts\/deployment\/[^/]+|tests\/deployment\.test\.ts|src\/scss\/[\w./-]+\.scss|public\/css\/[\w./-]+\.css(?:\.map)?|public\/images\/[\w./-]+\.(?:avif|gif|ico|jpe?g|png|webp))$/u;
+  if (fields.length % 2 !== 0) return "(invalid diff)";
   for (let index = 0; index < fields.length; index += 2) {
     const [metadata, filename] = fields.slice(index, index + 2);
+    // Permit only regular file additions, deletions and modifications.
     if (
-      !/^:(?:000000|100644) (?:000000|100644) [0-9a-f]+ [0-9a-f]+ [ADM]$/u.test(
+      /[\r\n]/u.test(metadata) ||
+      !/^:(?:000000 100644 [0-9a-f]+ [0-9a-f]+ A|100644 000000 [0-9a-f]+ [0-9a-f]+ D|100644 100644 [0-9a-f]+ [0-9a-f]+ M)$/u.test(
         metadata,
       ) ||
-      !filename ||
-      filename.includes("\n") ||
-      !eligible.test(filename)
+      /[^\w./-]/u.test(filename) ||
+      filename.split("/").some((part) => !part || part === "." || part === "..")
     ) {
-      return filename ?? "(invalid diff)";
+      return filename || "(invalid diff)";
+    }
+    if (
+      filename === persistenceMarker ||
+      protectedPaths.some((pattern) => pattern.test(filename)) ||
+      !eligiblePaths.some((pattern) => pattern.test(filename))
+    ) {
+      return filename;
     }
   }
 }
@@ -93,7 +119,7 @@ export async function deploy(args, ops) {
   } catch (failure) {
     ops.log(`Deployment failed: ${failure.message}`);
     try {
-      // Both code revisions use the same persistence code and dependencies.
+      // The reviewed candidate can leave writes that the prior release must read.
       if (switching) ops.switchLink(active.directory, "current");
       ops.restart();
       await ops.verifyRunning(active);
@@ -416,14 +442,19 @@ function productionOperations() {
         "-z",
         "--no-renames",
         "--no-ext-diff",
+        "--ignore-submodules=none",
         oldSha,
         newSha,
         "--",
       );
       const blocked = firstIncompatibleChange(diff);
       if (blocked !== undefined) {
+        const reason =
+          blocked === persistenceMarker
+            ? `Persistence contract marker changed (${persistenceMarker}).`
+            : `Path or diff outside the automation policy: ${JSON.stringify(blocked)}.`;
         throw new Error(
-          `Manual compatibility review required for ${JSON.stringify(blocked)}.`,
+          `Manual compatibility review required. ${reason} See docs/development/deployment-updates.md for controlled updates and docs/development/deployment-automation.md for helper changes.`,
         );
       }
     },

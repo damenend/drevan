@@ -27,6 +27,8 @@ df -h /srv/drevan
 
 If dependency installation or the build stops with a process reported as killed, check available RAM and the kernel journal before retrying. Run `free -h`, `swapon --show`, and `sudo journalctl -k -b` on the Droplet. If the log confirms an out-of-memory kill, choose more build capacity or consider swap, which uses disk to cover occasional memory spikes. Check available disk space before choosing swap. The repository records no measured minimum RAM or swap requirement for a Drevan build.
 
+If the helper reports the persistence marker or an ineligible path, inspect the full diff from the active release. The refusal happens before candidate preparation, stopping the service or writing a maintenance hold. Use the [controlled update procedure](deployment-updates.md) for a persistence transition and the [operating guide](deployment-automation.md#roll-out-the-expanded-helper) for protected helper changes. An unchanged marker cannot authorize an ineligible path.
+
 ## Recover an automated update
 
 Disable the two [enablement controls](deployment-automation.md#everyday-deployment) during incident response. Check the commit-specific `drevan-deploy@<sha>.service` journal and the shared lock before touching files or the service. A failed job can report a successful compatible rollback. Verify the prior SHA and both release links before retrying. An upload or verification failure may leave a private local backup directory without `snapshot.txt`. Select a verified backup using its recorded SHA and off-server snapshot ID.

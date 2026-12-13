@@ -2,6 +2,8 @@
 
 Start after the [first private deployment](deployment.md) passes Gate 3. For the Gate 4 rehearsal, update a line of copy and practice switching back while both releases support the same database. Keep the database and sessions in `shared/` and the secret in `/etc/drevan`. To diagnose a failed release or restore a database, see [recovery](deployment-recovery.md).
 
+Use this procedure when the [automation policy](deployment-automation.md#deployment-eligibility) refuses the complete diff or a release needs a migration, catalog refresh, session transition, backfill, dependency change, or manual compatibility review. Document whether the previous build understands saves and sessions written by the candidate. If it cannot, record the matching verified backup and the restore-based recovery procedure before activation. A controlled activation establishes the next active compatibility baseline, including its persistence marker.
+
 ## Serialize maintenance with automation
 
 Once the [automation helper](deployment-automation.md) is installed, acquire its lock on the Droplet before any changes to release worktrees, service state, databases or release links. Keep one operator in charge and run the update commands in the resulting shell. The shell exiting releases the lock. After a disconnect, check whether it is still held and inspect the current state before proceeding.
