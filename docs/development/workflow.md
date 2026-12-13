@@ -47,6 +47,12 @@ Use a branch and pull request for changes going into `main`. Reserve updates to 
 
 A push to a feature branch triggers CI when that branch has an open pull request. A direct push to `main` triggers CI after the change has landed. To enforce the merge workflow, configure GitHub branch protection for `main` to require a pull request and a passing `validate` check. [CI workflow](../../.github/workflows/ci.yml)
 
+### Review application deployment compatibility
+
+In each application-code PR, add a short **Deployment compatibility** entry. State whether the change is eligible for automation or requires a controlled update, with the reason and the checks you ran. Authors identify changed persisted identifiers, values, states, or serialized formats and any migration, catalog refresh, session reset, conversion or backfill. Reviewers confirm both that the candidate reads existing saves and sessions and that the previous release can read what the candidate writes before rollback. A compatible change can say, for example, that an existing Dominion dummy now awards a different amount of XP using the same stored fields and valid values.
+
+If an otherwise eligible change alters the persistence contract or rollback is uncertain because of it, [advance the persistence marker](deployment-automation.md#mark-a-persistence-transition) and plan a controlled update. CI checks the code and supplies verification evidence. The declaration and passing CI never override the installed path classifier or its comparison with the active release. [Eligibility matrix](deployment-automation.md#deployment-eligibility)
+
 ## Git hooks and commits
 
 Run `yarn hooks:install` once per clone. The installer preserves existing hook configurations. Vault Radar runs the executable [pre-commit hook](../../.husky/pre-commit) directly. For another hook setup, configure it to invoke that hook or run `yarn check` before committing. The hook checks staged whitespace and runs the check suite. Leave secret scanning enabled.

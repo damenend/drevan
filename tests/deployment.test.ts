@@ -280,33 +280,125 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
     git("diff", "--cached", "--raw", "-z", "--no-renames", "HEAD", "--");
   writeFileSync(path.join(root, "README.md"), "Safe documentation change");
   git("add", "README.md");
+  const blob = git("rev-parse", ":README.md").trim();
+  const stageFile = (filename: string, mode = "100644") =>
+    git("update-index", "--add", "--cacheinfo", `${mode},${blob},${filename}`);
+  for (const filename of [
+    "docs/gameplay/character.md",
+    "src/views/pages/game/QuartersPage.tsx",
+    "src/routes/game/training.ts",
+    "src/services/training.ts",
+    "src/services/fishing-cast.ts",
+    "src/client/driftwater.ts",
+    "src/presentation/characters.ts",
+    "src/utils/format-number.ts",
+    "src/scss/base/_base.scss",
+    "public/css/main.css.map",
+    "public/images/drevan-homepage.webp",
+    "tests/game-routes.test.ts",
+    "tests/deployment.test.ts",
+    "tests/production-runtime.test.ts",
+  ]) {
+    stageFile(filename);
+  }
   assert.equal(firstIncompatibleChange(diff()), undefined);
 
   for (const filename of [
-    "drizzle/0023.sql",
+    "drizzle/0024.sql",
     "src/db/schema.ts",
+    "src/db/index.ts",
     "src/db/seed.ts",
+    "src/db/ruins-loot-catalog.ts",
+    "src/db/starter-supplies.ts",
+    "src/services/fishing.ts",
+    "src/services/equipment.ts",
+    "src/services/ruins-map.ts",
+    "src/services/ruins-loot.ts",
+    "src/services/ruins-discoveries.ts",
+    "src/services/ruins-summary.ts",
+    "src/utils/game-date.ts",
     "src/db/session-store.ts",
-    "src/services/inventory.ts",
+    "src/types/express-session.d.ts",
+    "src/config/runtime.ts",
+    "src/config/database.ts",
+    "src/app.ts",
+    "src/routes/auth.tsx",
+    "src/routes/index.ts",
+    "src/routes/game/index.tsx",
+    "src/routes/game/admin.tsx",
+    "src/middleware/auth.ts",
+    "src/client/tsconfig.json",
+    "tsconfig.json",
     "package.json",
     "yarn.lock",
     ".nvmrc",
+    ".yarnrc.yml",
+    ".env.example",
+    ".github/workflows/ci.yml",
+    "scripts/deployment/deploy.mjs",
+    "scripts/deployment/drevan-build.service",
+    "scripts/write-build-identity.mjs",
+    "deployment-compatibility.txt",
+    "src/services/inventory.js",
+    "src/client/fishing.tsx",
+    "public/images/example.svg",
     "unrecognized.cfg",
   ]) {
-    const blob = git("rev-parse", ":README.md").trim();
-    git("update-index", "--add", "--cacheinfo", `100644,${blob},${filename}`);
+    stageFile(filename);
     assert.equal(firstIncompatibleChange(diff()), filename);
     git("update-index", "--force-remove", filename);
   }
 
-  const target = git("rev-parse", ":README.md").trim();
-  git(
-    "update-index",
-    "--add",
-    "--cacheinfo",
-    `120000,${target},public/images/link.png`,
+  for (const [filename, mode] of [
+    ["public/images/link.png", "120000"],
+    ["src/services/tool.ts", "100755"],
+  ]) {
+    stageFile(filename, mode);
+    assert.equal(firstIncompatibleChange(diff()), filename);
+    git("update-index", "--force-remove", filename);
+  }
+
+  const active = git("rev-parse", "HEAD").trim();
+  stageFile("deployment-compatibility.txt");
+  git("commit", "-qm", "declare persistence transition");
+  const transition = git("rev-parse", "HEAD").trim();
+  // A later PR only changes eligible code. The active release is older still.
+  writeFileSync(path.join(root, "README.md"), "Later compatible update");
+  git("add", "README.md");
+  git("commit", "-qm", "later compatible update");
+  const fromRelease = (sha: string) =>
+    git("diff", "--raw", "-z", "--no-renames", sha, "HEAD", "--");
+  assert.equal(firstIncompatibleChange(fromRelease(transition)), undefined);
+  assert.equal(
+    firstIncompatibleChange(fromRelease(active)),
+    "deployment-compatibility.txt",
   );
-  assert.equal(firstIncompatibleChange(diff()), "public/images/link.png");
+  stageFile("src/db/schema.ts");
+  assert.equal(firstIncompatibleChange(diff()), "src/db/schema.ts");
+  git("update-index", "--force-remove", "src/db/schema.ts");
+  const marker = "deployment-compatibility.txt";
+  writeFileSync(path.join(root, marker), "next contract");
+  git("add", marker);
+  assert.equal(firstIncompatibleChange(diff()), marker);
+  git("update-index", "--force-remove", marker);
+  assert.equal(firstIncompatibleChange(diff()), marker);
+});
+
+test("fails closed on malformed records and unsupported status or file modes", () => {
+  const filename = "src/services/training.ts";
+  const valid = `:100644 100644 aaaa bbbb M\0${filename}\0`;
+  assert.equal(firstIncompatibleChange(valid), undefined);
+  for (const invalid of [
+    valid.slice(0, -1),
+    valid + ":100644 100644 aaaa bbbb M\0",
+    valid.replace(" M\0", " R100\0"),
+    valid.replace(" M\0", " A\0"),
+    valid.replace(" M\0", " M\n\0"),
+    valid.replace("100644", "160000"),
+    valid.replace(filename, "src/services/../../training.ts"),
+  ]) {
+    assert.notEqual(firstIncompatibleChange(invalid), undefined);
+  }
 });
 
 test(

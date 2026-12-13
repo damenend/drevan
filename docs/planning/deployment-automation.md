@@ -22,4 +22,8 @@ Gate 5 completed with accepted limitations on December 13, 2026. The supervised 
 
 ## Next infrastructure task
 
-**Routine gameplay deployment compatibility.** Review how to deploy ordinary application-code and gameplay updates safely, including which changes can reuse the current SQLite data and session format after rollback and which need a migration or coordinated restore. The current automation allowlist remains in effect. Use the manual update path for changes outside it. A compatibility expansion and routine automation enablement each require a separate maintainer decision. [Manual update guide](../development/deployment-updates.md) · [Deployment decision](../development/decisions/0005-alpha-deployment-automation.md)
+### Routine gameplay deployment compatibility
+
+The expanded helper is implemented in the repository. Production still needs the [protected helper installation and controlled baseline update](../development/deployment-automation.md#roll-out-the-expanded-helper), followed by a supervised eligible application-code deployment. Merge and successful CI alone leave the installed helper unchanged.
+
+The [eligibility matrix](../development/deployment-automation.md#deployment-eligibility) and [PR compatibility review](../development/workflow.md#review-application-deployment-compatibility) cover ordinary gameplay updates and distinguish changes that require a controlled transition. The [persistence marker](../development/deployment-automation.md#mark-a-persistence-transition) carries a required transition across later commits until the active release advances. The compiled runtime test uses a fixture candidate to exercise game and session writes and prior-code recovery. General build reliability and semantic compatibility of future changes remain subject to review. Routine enablement is a separate decision after the supervised run.
