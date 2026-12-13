@@ -1,11 +1,11 @@
 # Gate 4 manual deployment and rollback
 
-**Complete on December 13, 2026.** The maintainer rehearsed a manual update and a compatible code rollback on the private alpha Droplet. All release identities below are for application version `0.1.0-alpha.2`.
+**Complete on December 13, 2026.** The maintainer rehearsed a manual update and a compatible code rollback on the private alpha Droplet.
 
-| Pointer  | Before the rehearsal                       | After the rehearsal                        |
-| -------- | ------------------------------------------ | ------------------------------------------ |
-| Active   | `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` | `d12c114bf0b5ee57ee95c3b4f85974b156d21f1c` |
-| Previous | `bc21919ebacac92683c8fbd9bd777ab6a0bf99ea` | `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` |
+| Pointer  | Before the rehearsal                                         | After the rehearsal                                          |
+| -------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| Active   | `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` (`0.1.0-alpha.2`) | `d12c114bf0b5ee57ee95c3b4f85974b156d21f1c` (`0.1.0-alpha.2`) |
+| Previous | `bc21919ebacac92683c8fbd9bd777ab6a0bf99ea` (`0.1.0-alpha.1`) | `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` (`0.1.0-alpha.2`) |
 
 ## Preflight and backup
 
