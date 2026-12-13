@@ -1021,6 +1021,9 @@ img {
 .homepage-art {
   grid-area: art;
 }
+.homepage-art .location-image img {
+  border: 2px solid rgb(26.1176470588%, 26.1176470588%, 26.1176470588%);
+}
 .homepage-intro > :last-child, .homepage-auth > :last-child {
   margin-bottom: 0;
 }

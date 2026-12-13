@@ -22,6 +22,10 @@
 
   &-art {
     grid-area: art;
+
+    .location-image img {
+      border: vars.$accent-width solid vars.$color-surface-border;
+    }
   }
 
   &-intro > :last-child,
