@@ -26,10 +26,10 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [Gameplay philosophy](planning/gameplay-philosophy.md) records the durable design principles and direction for major activities.
 - [Character progression and itemization V2](planning/character-progression-and-itemization-v2.md) records the approved conceptual direction, mechanics under consideration, and design rationale.
 - [Open design questions](planning/open-questions.md) tracks unresolved alpha and future content choices.
-- [Gameplay roadmap](planning/roadmap.md) tracks broader priorities, milestones, and deployment gates.
-- [V2 implementation roadmap](planning/v2-implementation-roadmap.md) governs V2 execution order, dependencies, milestone status, and completion criteria.
+- [Gameplay roadmap](planning/roadmap.md) tracks gameplay expansion, starting with the separate Fishing V2 epic, and deployment gates.
+- [V2 implementation roadmap](planning/v2-implementation-roadmap.md) preserves completed V2 milestones, their dependencies, and final disposition.
 - [Gameplay playtesting](planning/playtesting.md) records alpha observations and freeze decisions and describes methods for future checks.
-- [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. The [deployment automation plan](planning/deployment-automation.md) records Gate 5 completion and the next infrastructure task.
+- [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. The [deployment automation plan](planning/deployment-automation.md) records Gate 5, the supervised application-code deployment, and routine automation approval.
 
 ## Read decisions and historical evidence
 
@@ -38,11 +38,12 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [ADR 0003](development/decisions/0003-item-collection-navigation.md) records collection navigation, shared item layout, and Emporium draft ownership.
 - [ADR 0004](development/decisions/0004-aptitude-allocations.md) records how level-derived Aptitude Points and persistent investments work together.
 - [ADR 0005](development/decisions/0005-alpha-deployment-automation.md) records the alpha deployment, compatibility, and recovery decisions. See the [automation setup and operating guide](development/deployment-automation.md) for the maintainer checklist.
+- [December 13 supervised compatible gameplay deployment](audits/2026-12-13-alpha-compatible-gameplay-deployment.md) records the automated Quarters update, verified backup and live continuity, and routine automation approval.
 - [December 13 compatible gameplay deployment baseline](audits/2026-12-13-alpha-compatible-deployment-baseline.md) records the installed coordinator, verified backup, and controlled activation.
 - [December 13 Gate 5 first automated deployment](audits/2026-12-13-alpha-automated-deployment.md) records the production controls, directory ACL correction, live activation and accepted limitations.
 - [December 13 Gate 5 installed-helper rehearsal](audits/2026-12-13-alpha-installed-helper.md) records the disposable activation and recovery exercises, independent restores, and build reliability limits.
 - [December 13 Gate 4 rehearsal](audits/2026-12-13-alpha-manual-update.md) records the compatible manual update and rollback, paired backup, and running release identities.
-- [December 13 V2.8 final verification and balance audit](audits/2026-12-13-v28-final-verification.md) records release checks, seeded gameplay measurements, and the completion recommendation for maintainer review.
+- [December 13 V2.8 final verification and balance audit](audits/2026-12-13-v28-final-verification.md) records release checks, seeded gameplay measurements, and the maintainer’s accepted completion disposition.
 - [December 8 V2.8 upgrade and rollback rehearsal](audits/2026-12-08-v28-upgrade-rollback-rehearsal.md) records off-server snapshot compatibility, the verified rollback strategy, and deployment gates.
 - [December 8 V2.7 integrated gameplay verification](audits/2026-12-08-v27-integrated-gameplay.md) records the seeded Ranger and manual Vanguard playthroughs, activity comparisons, finding dispositions, and remaining verification.
 - [December 8 V2.7 Dominion training audit](audits/2026-12-08-v27-dominion-training.md) compares dummy difficulty, combat effort, payouts, and estimated recovery costs across early builds.

@@ -1,6 +1,6 @@
 # V2.8 upgrade and rollback rehearsal
 
-**Status.** The December 8, 2026 rehearsal passed on disposable copies of the verified off-server backup. The maintainer approved and verified the private Droplet rollout of `0.1.0-alpha.2`. V2.8 remains in progress for the extended solo playtest, and the gameplay freeze remains active. [Candidate and freeze record](2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness) · [Candidate CI](https://github.com/damenend/drevan/actions/runs/48208970630/job/147980003235)
+**Status.** The December 8, 2026 rehearsal passed on disposable copies of the verified off-server backup. The maintainer approved and verified the private Droplet rollout of `0.1.0-alpha.2`. The extended solo playtest was underway and the gameplay freeze was active at this point. Both concluded at the [December 13 V2 closeout](2026-12-13-v28-final-verification.md#final-maintainer-disposition). [Candidate and freeze record](2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness) · [Candidate CI](https://github.com/damenend/drevan/actions/runs/48208970630/job/147980003235)
 
 ## Revisions and upgrade scope
 

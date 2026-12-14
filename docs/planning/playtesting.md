@@ -65,9 +65,9 @@ A Drevan code freeze pauses gameplay-related commits so the maintainer can deplo
 
 ### V2.8 freeze
 
-The freeze began December 8, 2026, when the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` for the private solo playtest. The maintainer verified the private deployment on that SHA, including session and save continuity after reboot. Use it for session notes during the extended solo playtest. [Deployment record](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout)
+The freeze began December 8, 2026, when the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e` for the private solo playtest. The maintainer verified the private deployment on that SHA, including session and save continuity after reboot. It was the baseline for the extended solo playtest. [Deployment record](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout)
 
-On December 13, 2026, the maintainer reported that the extended solo playtest had gone well and identified no outstanding gameplay blockers. The [V2.8 verification and balance audit](../audits/2026-12-13-v28-final-verification.md) compares that report with reproducible local and hosted evidence. The milestone and freeze decision remain pending maintainer review.
+On December 13, 2026 (Central time), the maintainer closed the extended solo playtest as successful with no reported gameplay blockers. The maintainer accepted the final automated verification and balance audit and its nonblocking findings. The applicable private deployment and recovery evidence was complete. The supervised application-code deployment passed, and the maintainer approved routine compatible deployment. The maintainer formally lifted the gameplay freeze on December 13, so gameplay development may resume. Gate 6, external tester onboarding, and public release remain deferred. [Final V2 disposition](../audits/2026-12-13-v28-final-verification.md#final-maintainer-disposition) · [Deployment and routine approval](../audits/2026-12-13-alpha-compatible-gameplay-deployment.md)
 
 ## Extended solo alpha
 
