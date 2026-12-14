@@ -63,9 +63,9 @@ The Ruins is Drevan's primary exploration and PvE activity. Expeditions combine 
 
 ### The Driftwater
 
-Fishing should offer relaxed, repeatable play with regular character XP from successful catches, income, resources, fishing equipment upgrades, and species discovery and collection. Players should be able to keep casting without a daily allowance and progress their character through fishing without needing combat or a separate fishing level. Keep the cast interaction simple. Revisit a minigame only if play demonstrates a clear need.
+Fishing is an ecological puzzle. Players learn which waters, equipment, and bait suit their goals by experimenting and observing catches. Keep the decision to cast simple and let players fish for relaxation, income, discoveries, or optional aquatic encounters.
 
-Choose equipment and optional bait, fish for desired catches, earn XP, sell or keep catches for use or collection, and reinvest in equipment and new fishing opportunities. Provide baseline fishing without purchased bait per cast. Specialized opportunities can require investment. Rod capability, hook suitability for particular species, bait that changes species odds or rarity, and waters with distinct catches are exploratory. Add categories only when each creates a distinct tradeoff. Before public release, evaluate reward generation, automation, and the economy under unlimited fishing. [Fishing questions](open-questions.md#fishing-and-processing)
+Fishing should offer a meaningful path to character XP and economic progression without requiring combat or a separate fishing level. Reward knowledge and preparation, keep familiar waters worth revisiting, and let players continue casting at their own pace. The Fishing V2 design record owns the approved rules and scope. [Fishing V2](fishing-v2.md)
 
 ## Worldbuilding and economic progression
 

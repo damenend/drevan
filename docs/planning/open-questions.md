@@ -90,9 +90,9 @@ Base equipment has fixed, deliberately designed modifiers. Progression tiers and
 
 ## Fishing and processing
 
-- Which equipment choices and waters make targeting species worthwhile? Which catches belong in a collection, and how much character XP should they grant?
-- What should become of Cast net when the remaining-allowance mechanic is removed? If it stays, what defines a bounded net cast and gives it a distinct purpose?
-- Which fish-processing outputs have immediate uses? What common yield and exceptional yield make processing a real alternative to guaranteed sale?
+The Fishing V2 record owns the remaining decisions for the initial epic, including the content catalogs, balance, Journal, Cast net, and compatibility with existing saves. [Fishing V2 design questions](fishing-v2.md#remaining-design-questions)
+
+- **Deferred fish processing.** Which outputs would have immediate uses? What common yield and exceptional yield would make processing a real alternative to guaranteed sale?
 - What do alpha sessions reveal about reward generation and automation under unlimited fishing? Which safeguards, if any, are warranted before public release?
 
 ## Records, achievements, and collections
