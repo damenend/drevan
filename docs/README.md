@@ -38,6 +38,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [ADR 0003](development/decisions/0003-item-collection-navigation.md) records collection navigation, shared item layout, and Emporium draft ownership.
 - [ADR 0004](development/decisions/0004-aptitude-allocations.md) records how level-derived Aptitude Points and persistent investments work together.
 - [ADR 0005](development/decisions/0005-alpha-deployment-automation.md) records the alpha deployment, compatibility, and recovery decisions. See the [automation setup and operating guide](development/deployment-automation.md) for the maintainer checklist.
+- [December 13 compatible gameplay deployment baseline](audits/2026-12-13-alpha-compatible-deployment-baseline.md) records the installed coordinator, verified backup, and controlled activation.
 - [December 13 Gate 5 first automated deployment](audits/2026-12-13-alpha-automated-deployment.md) records the production controls, directory ACL correction, live activation and accepted limitations.
 - [December 13 Gate 5 installed-helper rehearsal](audits/2026-12-13-alpha-installed-helper.md) records the disposable activation and recovery exercises, independent restores, and build reliability limits.
 - [December 13 Gate 4 rehearsal](audits/2026-12-13-alpha-manual-update.md) records the compatible manual update and rollback, paired backup, and running release identities.
