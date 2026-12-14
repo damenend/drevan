@@ -149,9 +149,7 @@ export function QuartersPage({
           <p className="quarters-welcome">
             Welcome back, {formatPlayerName(user.name)}.
           </p>
-          <p>
-            There’s room here to stow your gear and prepare for the next outing.
-          </p>
+          <p>Check your HP, equip gear, and use supplies before heading out.</p>
         </div>
       </div>
 
