@@ -5,7 +5,7 @@ The CI workflow can deploy a validated push to `main` when GitHub and the Drople
 ## 1. On your Mac, check the baseline
 
 1. Use the installed Node version from `.nvmrc`. Review the [Gate 4 record](../audits/2026-12-13-alpha-manual-update.md) for the verified live baseline, paired off-server backup and successful compatible switch and switch-back. The earlier [V2.8 rollout record](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout) covers the separate database upgrade and restore-based recovery.
-2. Record the active SHA and version, the expected previous release, the latest known-good off-server backup, and a signed-in character baseline. Reuse the verified Gate 4 backup and restored-copy evidence if they still cover the active baseline. Confirm the V2.8 freeze with the maintainer. [Recovery drill](deployment-recovery.md#rehearse-with-an-off-server-copy)
+2. Record the active SHA and version, the expected previous release, the latest known-good off-server backup, and a signed-in character baseline. Reuse the verified backup and restored-copy evidence when it still covers the active baseline. Record any gameplay freeze requirements that apply to the planned change. [Recovery drill](deployment-recovery.md#rehearse-with-an-off-server-copy)
 3. Create a dedicated SSH key when setting up infrastructure. Keep the existing operator key for recovery. The Actions key needs no passphrase for batch login. Keep the private key in your approved credential store during setup and rotation.
 
    ```sh
@@ -266,7 +266,9 @@ Examples include a new stored identifier the previous release cannot interpret, 
 
 ## Roll out the expanded helper
 
-1. Keep both enablement controls off. After the compatibility PR merges and its `main` validation passes, review the exact merged `scripts/deployment/deploy.mjs` revision and compare the complete tree against the currently active release. The last verified production baseline for this change is `9c3f20a91af4cc21cc2e7a359812467430bc9ad8`. Recheck the actual SHA before working. Review any accumulated changes for data or infrastructure transitions.
+The [controlled baseline](../audits/2026-12-13-alpha-compatible-deployment-baseline.md) and [supervised application-code deployment](../audits/2026-12-13-alpha-compatible-gameplay-deployment.md) completed on December 13, 2026. Use this procedure for later coordinator changes that need a controlled baseline and supervised activation.
+
+1. Keep both enablement controls off. After the compatibility PR merges and its `main` validation passes, review the exact merged `scripts/deployment/deploy.mjs` revision and compare the complete tree against the currently active release. The completed rollout used `9c3f20a91af4cc21cc2e7a359812467430bc9ad8` as its starting release. Recheck the actual SHA before future helper changes. Review any accumulated changes for data or infrastructure transitions.
 2. Transfer only the reviewed `deploy.mjs` to the operator staging directory using the existing trusted connection. Record its SHA-256 from the reviewed checkout with `shasum -a 256 scripts/deployment/deploy.mjs`. Under the [shared maintenance lock](deployment-updates.md#serialize-maintenance-with-automation), confirm no deploy is in flight and no persistent hold exists. Back up the old helper outside the release tree, then install the new file as root. From the operator session, set `EXPECTED_SHA256` to the reviewed file hash and run
 
    ```sh
@@ -296,7 +298,9 @@ Examples include a new stored identifier the previous release cannot interpret, 
 
 ## Everyday deployment
 
-Once routine automation is approved and both controls are enabled, merge a reviewed, eligible PR after `validate` passes. Watch the new **CI** run on `main` for the **deploy-alpha** job and compare its reported SHA with the commit. Check private HTTPS from an enrolled device after the first change in a maintenance window. A superseded run can fail while a newer one is waiting for CI. Check the latest `main` run before rerunning anything. For a deliberate server, dependency, runtime, configuration or persistence change, use the manual workflow and rehearse on restored data.
+Routine compatible automation was approved on December 13, 2026. Both controls were paused after the supervised run. The maintainer will restore the Droplet flag under the shared lock, verify it is visible to `drevan-deploy`, release the lock, and set the GitHub repository variable `DREVAN_ALPHA_ENABLED=true`. Use the [enablement commands](#6-verify-restrictions-and-rehearse-the-first-automated-update). [Approval and supervised evidence](../audits/2026-12-13-alpha-compatible-gameplay-deployment.md)
+
+When both controls are enabled, merge a reviewed, eligible PR after the required checks pass. Verify semantic save and session compatibility during [PR review](workflow.md#review-application-deployment-compatibility) and check the full diff from the actual active release. Watch the new **CI** run on `main` for the **deploy-alpha** job and compare its reported SHA with the commit. Check private HTTPS from an enrolled device after the first change in a maintenance window. A superseded run can fail while a newer one is waiting for CI. Check the latest `main` run before rerunning anything. For a deliberate server, dependency, runtime, configuration or persistence change, use the manual workflow and rehearse on restored data.
 
 For a failure, start with the Actions message and inspect the matching unit using `sudo journalctl -u "drevan-deploy@<sha>.service" --no-pager`. For build and runtime errors, check `drevan-build.service` and `drevan.service` separately. GitHub can replace a pending deployment with a newer pending one. The maintenance lock also blocks overlap with manual operations. An SSH disconnect leaves server work running. Check systemd and the lock before retrying. If a prior attempt left the candidate worktree, [quarantine it under the lock](deployment-recovery.md#retry-an-existing-candidate) before rerunning.
 

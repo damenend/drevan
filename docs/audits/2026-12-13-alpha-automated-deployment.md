@@ -1,6 +1,6 @@
 # Gate 5 first automated alpha deployment
 
-Gate 5 completed on December 13, 2026, after a supervised production deployment of PR #48 at version `0.1.0-alpha.2`. The maintainer verified the live release and browser continuity, accepted the remaining evidence gaps, and paused both automation controls. Routine enablement requires a separate decision. [Gate 5 checklist](../planning/deployment-automation.md) · [PR #48](https://github.com/damenend/drevan/pull/48)
+Gate 5 completed on December 13, 2026, after a supervised production deployment of PR #48 at version `0.1.0-alpha.2`. The maintainer verified the live release and browser continuity, accepted the remaining evidence gaps, and paused both automation controls. The maintainer later approved routine compatible automation after the [supervised application-code deployment](2026-12-13-alpha-compatible-gameplay-deployment.md). [Gate 5 checklist](../planning/deployment-automation.md) · [PR #48](https://github.com/damenend/drevan/pull/48)
 
 ## Production administrative review
 
@@ -42,11 +42,11 @@ After the ACL correction, the maintainer reenabled both controls and retried CI 
 
 After CI completed, the maintainer independently checked that Drevan was active, HTTP returned 200, both pointers were correct, and the running identity matched `9c3f20a`. The shared lock was available and there was no persistent hold. The existing browser session, character progress, equipment, and inventory survived. The signed-out homepage showed the brighter illustration border.
 
-The maintainer removed the GitHub repository variable `DREVAN_ALPHA_ENABLED` and removed `/etc/drevan/automation-enabled` under the shared lock. The server verification returned `Automation paused: OK`. Both controls remain disabled pending a routine enablement decision.
+The maintainer removed the GitHub repository variable `DREVAN_ALPHA_ENABLED` and removed `/etc/drevan/automation-enabled` under the shared lock. The server verification returned `Automation paused: OK`. Both controls were disabled at the end of this exercise.
 
 ## Accepted limitations
 
 - Cold-cache dependency fetch completion is still inconsistent, and the disposable VM saw intermittent compiler thread exhaustion under `TasksMax=64`. The successful production build adds evidence for current Droplet viability. General build reliability remains unestablished. [Installed-helper rehearsal](2026-12-13-alpha-installed-helper.md#reliability-gaps-and-cleanup)
 - An independent failed-validation case on an otherwise deployment-eligible `main` push remains untested.
 - The access review verified policy and positive connectivity. Independent negative network connectivity remains untested.
-- The current compatibility allowlist excludes ordinary application-code and gameplay changes. Routine gameplay deployment compatibility is the next infrastructure task. [Automation plan](../planning/deployment-automation.md#next-infrastructure-task)
+- The allowlist at the time of this deployment excluded ordinary application-code and gameplay changes. The expanded policy was later verified in the [supervised application-code deployment](2026-12-13-alpha-compatible-gameplay-deployment.md).

@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Current phase.** V2.7 is complete. The maintainer finished manual verification and accepted the Dominion disposition. V2.8 is in progress. The verified private deployment runs `0.1.0-alpha.2`, and the solo playtest freeze is active. [Closeout and candidate readiness](../audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)
+**Status.** V2 is complete with accepted limitations. The maintainer concluded V2.8 and lifted the gameplay freeze on December 13, 2026. The [final verification audit](../audits/2026-12-13-v28-final-verification.md#final-maintainer-disposition) owns the evidence and accepted findings. Follow the [gameplay roadmap](roadmap.md#development-sequence) for the next phase.
 
 ## Ownership and milestone status
 
@@ -8,17 +8,17 @@ This roadmap owns V2 execution order, dependencies, milestone status, and comple
 
 **Ready** means work can start. **Planned** means a prerequisite is outstanding. **In progress** means work has started, including partial delivery. **Blocked** identifies an unresolved prerequisite that prevents further work. **Complete** means the completion criteria are met and the required evidence is recorded. Milestone order governs what can be completed. Preparatory work can overlap when it relies on stable contracts.
 
-| Milestone                                                | Scope                                       | Prerequisites                                      | Status      |
-| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | ----------- |
-| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete    |
-| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete    |
-| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete    |
-| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete    |
-| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete    |
-| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4, working effect hooks, and numerical approval | Complete    |
-| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Complete    |
-| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Complete    |
-| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and explicit maintainer candidate selection   | In progress |
+| Milestone                                                | Scope                                       | Prerequisites                                      | Status   |
+| -------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------- | -------- |
+| [V2.0](#v20-baseline-and-freeze-closeout)                | Baseline and freeze closeout                | Maintainer authorization received                  | Complete |
+| [V2.1](#v21-combat-progression-and-save-contracts)       | Combat, progression, and save contracts     | V2.0                                               | Complete |
+| [V2.2](#v22-natural-progression-and-shared-combat-stats) | Natural progression and shared combat stats | V2.1                                               | Complete |
+| [V2.3](#v23-class-identity-and-earlier-selection)        | Class identity and earlier selection        | V2.2                                               | Complete |
+| [V2.4](#v24-equipment-foundation-and-rarity)             | Equipment foundation and rarity             | V2.3                                               | Complete |
+| [V2.5](#v25-aptitudes)                                   | First set of aptitudes                      | V2.4, working effect hooks, and numerical approval | Complete |
+| [V2.6](#v26-early-equipment-catalog-and-acquisition)     | Early equipment catalog and acquisition     | V2.4. Also V2.5 if catalog items modify aptitudes. | Complete |
+| [V2.7](#v27-integrated-gameplay-verification)            | Integrated gameplay verification            | V2.5 and V2.6                                      | Complete |
+| [V2.8](#v28-candidate-release-and-solo-playtest)         | Candidate release and solo playtest         | V2.7 and explicit maintainer candidate selection   | Complete |
 
 ## V2.0. Baseline and freeze closeout
 
@@ -128,14 +128,11 @@ On December 8, 2026, the maintainer accepted the automated findings and reported
 
 ## V2.8. Candidate release and solo playtest
 
-**Status.** In progress. On December 8, 2026, the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e`. Release checks and the off-server upgrade and restore-based rollback rehearsal passed. The maintainer approved and verified the private Droplet deployment, including saved state and session continuity after reboot. The extended solo playtest and follow-up review remain pending. Publication requires separate approval. [Deployment evidence](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout)
+**Status.** Complete with accepted limitations. On December 8, 2026, the maintainer approved `0.1.0-alpha.2` at `5d045f62d41d8f095890c1c7bc5306bcb680cd7e`. Release checks, the off-server upgrade and restore-based rollback rehearsal, and the private deployment passed. The maintainer confirmed saved state and session continuity after reboot. [Candidate evidence](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout)
 
-- Use the approved candidate SHA and follow the [release checklist](../development/releases.md), [deployment gates](roadmap.md#alpha-deployment-gates), and [update and rollback procedure](../development/deployment-updates.md). Verify the exact SHA, CI, compiled runtime, backup and restore compatibility, and persistent game and session data. Obtain approval before deploying or applying a destructive transition.
-- The [freeze](playtesting.md#code-freeze) began with candidate selection. Begin the extended private playtest after the applicable gates are satisfied. Record the candidate and observations, and compare them with the earlier alpha evidence. Keep the dedicated [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) in its own verification record.
+On December 13, the maintainer reported a successful extended private playtest with no gameplay blockers, accepted the final verification and balance audit, and lifted the freeze. The applicable private deployment and recovery checks and the supervised compatible application-code deployment were recorded. [Final disposition](../audits/2026-12-13-v28-final-verification.md#final-maintainer-disposition) · [Playtest closeout](playtesting.md#v28-freeze) · [Verified application-code deployment](../audits/2026-12-13-alpha-compatible-gameplay-deployment.md)
 
-The [December 13 final verification and balance audit](../audits/2026-12-13-v28-final-verification.md) records the regression results, gameplay measurements, and completion recommendation for maintainer review.
-
-**Done when.** The approved candidate has documented release and applicable deployment evidence, the solo playtest outcome is recorded, and the maintainer has reviewed the follow-up and freeze decision. Private solo verification leaves public release and external testing to their existing planning process.
+The [human Floor 1 and reduced-marker assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) remains separately tracked. Gate 6, external testing, and public release remain deferred.
 
 ## Working through milestones
 

@@ -1,6 +1,6 @@
 # Controlled baseline for compatible gameplay deployments
 
-On December 13, 2026 (Central time), the maintainer installed the expanded coordinator and deployed the reviewed baseline through the controlled update procedure. The separate supervised application-code deployment remains pending. [Rollout procedure](../development/deployment-automation.md#roll-out-the-expanded-helper) · [Automation plan](../planning/deployment-automation.md#routine-gameplay-deployment-compatibility)
+On December 13, 2026 (Central time), the maintainer installed the expanded coordinator and deployed the reviewed baseline through the controlled update procedure. The [subsequent supervised application-code deployment](2026-12-13-alpha-compatible-gameplay-deployment.md) verified this baseline. [Rollout procedure](../development/deployment-automation.md#roll-out-the-expanded-helper) · [Automation plan](../planning/deployment-automation.md#routine-gameplay-deployment-compatibility)
 
 ## Validated release
 

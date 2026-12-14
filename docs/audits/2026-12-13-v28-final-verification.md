@@ -1,12 +1,12 @@
 # V2.8 final automated verification and balance audit
 
-**Date.** December 13, 2026 (Central time). This is a verification record for maintainer review. V2.8 remains in progress under the active gameplay freeze.
+**Date.** December 13, 2026 (Central time). This audit was prepared for maintainer review during the V2.8 gameplay freeze. The [final maintainer disposition](#final-maintainer-disposition) records the subsequent closeout.
 
 ## Executive summary
 
 All 90 signed-in characters reached level 10, including 20 per class. The controlled comparisons show that all three classes can handle current early-game encounters with attainable equipment. The Ruins-focused Vanguard finished with a median 6,149 gold, compared with 3,892–4,244 across the three conventional class cohorts. Activity choice and recurring recovery costs explain much of the gap. Dummy 3 retains the previously accepted advantage per simulated attack.
 
-The audit found no P0 or P1 gameplay finding. It records three P2 improvements and two P3 limitations. Local and hosted release validation passed for the gameplay baseline. The [Gate 4 rehearsal](2026-12-13-alpha-manual-update.md) subsequently verified the running private release identity. The completion decision remains with the maintainer.
+The audit found no P0 or P1 gameplay finding. It records three P2 improvements and two P3 limitations. Local and hosted release validation passed for the gameplay baseline. The [Gate 4 rehearsal](2026-12-13-alpha-manual-update.md) subsequently verified the running private release identity. The maintainer subsequently accepted the completion recommendation.
 
 ## Verification baseline
 
@@ -326,4 +326,12 @@ The tracked [evidence JSON](2026-12-13-v28-evidence.json) contains the catalog f
 
 **READY TO COMPLETE V2 WITH ACCEPTED LIMITATIONS**
 
-The required verification suites and sampled gameplay paths support closeout on the approved gameplay baseline. The recommendation carries forward the previously accepted Dominion incentive and current content boundaries, with measured follow-up on aptitude utility and the Floor 1 economy. Gate 4 subsequently verified live identity. The [Gate 5 deployment](2026-12-13-alpha-automated-deployment.md) subsequently verified automated activation. Human Floor 1 assessment remains open. Completion, the private playtest closeout and the freeze decision require maintainer review.
+The required verification suites and sampled gameplay paths support closeout on the approved gameplay baseline. The recommendation carries forward the previously accepted Dominion incentive and current content boundaries, with measured follow-up on aptitude utility and the Floor 1 economy. Gate 4 subsequently verified live identity. The [Gate 5 deployment](2026-12-13-alpha-automated-deployment.md) subsequently verified automated activation. Human Floor 1 assessment remains open. At the time of the recommendation, completion, private playtest closeout and the freeze decision awaited maintainer review.
+
+## Final maintainer disposition
+
+**V2 COMPLETE WITH ACCEPTED LIMITATIONS**
+
+On December 13, 2026 (Central time), the maintainer accepted the recommendation and all five nonblocking findings, closed V2.8 and V2, and lifted the gameplay freeze. The finding totals remain **0 P0, 0 P1, 3 P2 and 2 P3**. F5 records the earlier disabled deployment attempt. Gate 4 subsequently resolved live identity verification, Gate 5 verified automated activation, and the supervised application-code deployment verified the expanded policy. [Gate 4 evidence](2026-12-13-alpha-manual-update.md) · [Gate 5 evidence](2026-12-13-alpha-automated-deployment.md) · [Supervised application-code deployment](2026-12-13-alpha-compatible-gameplay-deployment.md)
+
+Carry forward Dominion training reward efficiency, uneven aptitude utility, early expedition wealth and potion replenishment, limited equipment diversity and later-tier coverage, and broader economic progression as activities and sinks expand. The [dedicated human Floor 1 and reduced-marker assessment](../planning/roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) remains separately tracked. [Solo playtest and freeze closeout](../planning/playtesting.md#v28-freeze)
