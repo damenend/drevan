@@ -6,7 +6,7 @@ The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction.
 
 ## Development sequence
 
-1. Develop [Fishing V2](#2a-expand-driftwater-progression) as a separate epic. Define its design and implementation roadmap with the maintainer.
+1. Develop [Fishing V2](#2a-expand-driftwater-progression) as a separate epic. Work through its open content and balance decisions with the maintainer before planning implementation.
 2. Deepen The Ruins (20a and 20), broaden equipment choices, explore crafting and processing, and create meaningful economic progression as new activities and sinks become available.
 3. Use further private playtests to refine these systems. Bring The Registry into Dominion and add foundational asynchronous PvP (11) after near-term solo progression work and follow-up playtesting.
 4. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
@@ -132,7 +132,7 @@ These milestones preserve delivered implementation and audit history.
 
 ### 2a. Expand Driftwater progression
 
-**Status.** Fishing V2 is the next planned epic. Develop its design and implementation roadmap separately with the maintainer. Existing proposals include revisiting the daily cast allowance, awarding character XP for successful catches, and adding preparation and equipment choices. The intended design question is whether fishing can support meaningful progression and upgrades without combat. Specific mechanics remain open. [Fishing direction](gameplay-philosophy.md#the-driftwater) · [Open design questions](open-questions.md)
+**Status.** Planned. The maintainer approved the conceptual direction and foundational rules on December 13, 2026. The design record owns the initial scope. Content and balance decisions, existing-player transitions, and the implementation roadmap are still open. [Fishing V2 design](fishing-v2.md) · [Remaining design questions](fishing-v2.md#remaining-design-questions)
 
 ### 20a. Explore the next playable Ruins floor
 
@@ -169,7 +169,7 @@ The retained milestone IDs identify ideas for future review. Evaluate each idea 
 
 - **14, 15, and 18. The Forge, salvage, and materials.** Salvaging could trade guaranteed sale gold for useful materials, with yield previews and inventory protection. Pair new material sources with practical uses.
 - **16 and 17. Enhancements and enchantments.** Consider guaranteed gold-funded upgrades and removable bonuses with explicit material costs. Track individual copies if different copies of the same item need different state.
-- **2b. Fish processing.** Consider processing as an alternative to sale when its outputs have uses. [Fishing questions](open-questions.md#fishing-and-processing)
+- **2b. Fish processing.** Deferred beyond initial Fishing V2. Consider processing as an alternative to sale when its outputs have uses. [Fishing questions](open-questions.md#fishing-and-processing)
 - **18a, 18b, and 19. Automatic effects.** A named item could have a fixed effect, or an encounter could introduce a temporary effect such as Poison. Regeneration, Armor Break, Retaliation, and other automatic effects could change how players prepare for a fight. Make any effect understandable from the encounter and combat report.
 - **21 and 23. Rarity and character options.** Rarity labels and colors are approved direction in V2 and their exact presentation remains open. Per-copy quality and appearance options remain exploratory. Earlier proposals included multiple accessory slots and attribute options. [V2 rarity](character-progression-and-itemization-v2.md#rarity-presentation) · [V2 alternatives](character-progression-and-itemization-v2.md#alternatives-considered)
 

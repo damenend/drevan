@@ -25,6 +25,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 - [Gameplay philosophy](planning/gameplay-philosophy.md) records the durable design principles and direction for major activities.
 - [Character progression and itemization V2](planning/character-progression-and-itemization-v2.md) records the approved conceptual direction, mechanics under consideration, and design rationale.
+- [Fishing V2](planning/fishing-v2.md) records the approved fishing design, foundational rules, scope, and decisions for the next design session.
 - [Open design questions](planning/open-questions.md) tracks unresolved alpha and future content choices.
 - [Gameplay roadmap](planning/roadmap.md) tracks gameplay expansion, starting with the separate Fishing V2 epic, and deployment gates.
 - [V2 implementation roadmap](planning/v2-implementation-roadmap.md) preserves completed V2 milestones, their dependencies, and final disposition.
