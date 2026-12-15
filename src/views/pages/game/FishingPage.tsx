@@ -1,6 +1,6 @@
 import type { FishingReport } from "../../../services/fishing-cast";
 import { formatNumber } from "../../../utils/format-number";
-import { isCatalogImage } from "../../components/ItemFigure";
+import { getCatalogImage } from "../../components/ItemFigure";
 import { LocationImage } from "../../components/LocationImage";
 import { ResourceMeter } from "../../components/ResourceMeter";
 
@@ -33,12 +33,13 @@ function CastResult({ report }: { report?: FishingReport }) {
           </ul>
         </>
       );
-    case "caught":
+    case "caught": {
+      const image = getCatalogImage(report.image);
       return (
         <div className="item-group">
-          {isCatalogImage(report.image) && (
+          {image && (
             <img
-              src={report.image}
+              src={image}
               alt=""
               width={88}
               height={88}
@@ -51,6 +52,7 @@ function CastResult({ report }: { report?: FishingReport }) {
           </div>
         </div>
       );
+    }
     case "released":
       return (
         <>

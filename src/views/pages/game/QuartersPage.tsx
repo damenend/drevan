@@ -1,5 +1,7 @@
 import { AptitudePanel, type AptitudePanelProps } from "./Aptitudes";
 import cx from "classnames";
+import { FishingSetup } from "./FishingSetup";
+import type { getFishingSetupOptions } from "../../../services/fishing-v2-setup";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
 import {
@@ -89,6 +91,8 @@ function StatTotal({ total, base }: { total: number; base: number }) {
 export function QuartersPage({
   user,
   aptitude,
+  fishingSetup,
+  fishingMessage,
   equipment,
   inventory,
   inventoryEmpty,
@@ -103,6 +107,8 @@ export function QuartersPage({
     "name" | "avatarModel" | "characterClass" | "hp" | "maxHp" | "gold" | "exp"
   >;
   aptitude: AptitudePanelProps;
+  fishingSetup: ReturnType<typeof getFishingSetupOptions>;
+  fishingMessage?: string;
   equipment: { slot: string; item?: CatalogItem }[];
   inventory: ItemCollection<InventoryItem>;
   inventoryEmpty: boolean;
@@ -314,6 +320,10 @@ export function QuartersPage({
           ))}
         </div>
       </section>
+
+      {fishingSetup && (
+        <FishingSetup setup={fishingSetup} message={fishingMessage} />
+      )}
 
       <section aria-labelledby="inventory-heading">
         <h2 id="inventory-heading" tabIndex={-1}>

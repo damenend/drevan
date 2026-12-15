@@ -78,6 +78,10 @@ Migration 0014 introduced discovery persistence. At that revision, seeding refre
 
 V2.6 changes the purchase prices of the level-8 and level-10 numbered pairs and adds class weapons and a loot accessory. Run the catalog seed before starting the updated app so the new Ruins rewards resolve to item rows. There is no new schema migration. The seed updates the numbered rows by name and preserves their IDs, buyback prices, and owned and equipped copies. Back up game and session data before rollout as described in the [update and rollback procedure](deployment-updates.md).
 
+### Fishing V2 equipment and bait
+
+[Migration 0024](../../drizzle/0024_fishing_v2_equipment.sql) adds a unique nullable fishing key to items and permits an incomplete fishing setup. It preserves existing item IDs, inventory and fishing state. On a disposable database for the epic branch, apply the migration before running `yarn db:seed`. Seed refresh binds Murkfin and Glassscale in place and inserts or updates fishing stock by stable key. Compiled startup validates stocked equipment and bait after the existing alpha catalog checks. [F2.3 setup and catalog contracts](../planning/fishing-v2-implementation-roadmap.md#f23-equipment-bait-and-economy)
+
 ### Fishing V2 core persistence
 
 [Migration 0023](../../drizzle/0023_fishing_v2_core.sql) belongs to the Fishing V2 integration branch. It creates empty per-character fishing setup and per-character, per-habitat abundance tables. It preserves existing characters, inventory and item identities, legacy fishing counters, and expedition data. It adds no Journal history or catalog rows. A missing abundance row represents full abundance. The session database needs no migration for F2.2. Use a disposable game database for this milestone and follow the [Fishing V2 roadmap](../planning/fishing-v2-implementation-roadmap.md#f22-persistence-and-core-casting) for controlled release planning.

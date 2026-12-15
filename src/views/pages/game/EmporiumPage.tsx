@@ -289,7 +289,13 @@ export function EmporiumPage({
                     </>
                   )}
                   {"available" in item && item.available === 0 ? (
-                    <a href="/game#equipped">Unequip in The Quarters</a>
+                    item.equippedSlot?.startsWith("fishing-") ? (
+                      <a href="/game#fishing-setup">
+                        Change fishing setup in The Quarters
+                      </a>
+                    ) : (
+                      <a href="/game#equipped">Unequip in The Quarters</a>
+                    )
                   ) : (
                     <CartQuantity item={item} />
                   )}

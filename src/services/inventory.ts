@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../db";
+import { getFishingGearSlot } from "../db/fishing-v2-catalog";
 import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import { inventory, items, users } from "../db/schema";
 import {
@@ -8,6 +9,8 @@ import {
   getEffectiveLoadout,
   getEquipmentColumn,
   getEquipmentRequirement,
+  getFishingEquipmentSelection,
+  getStackAvailability,
   reconcileEquipment,
 } from "./equipment";
 import { getAptitudeEffects, getPotionCapacity } from "./aptitude-effects";
@@ -40,6 +43,7 @@ export function getPlayerInventory(userId: number) {
       name: items.name,
       description: items.description,
       image: items.image,
+      fishingKey: items.fishingKey,
       sellPrice: items.sellPrice,
       type: items.type,
       quantity: inventory.quantity,
@@ -76,15 +80,28 @@ export function getInventoryQuantity(
 
 /** Removes one available unit and clears an empty stack within the caller's transaction. */
 export function consumeInventoryUnit(
-  database: Pick<typeof db, "update" | "delete">,
+  database: Pick<typeof db, "select" | "update" | "delete">,
   userId: number,
   itemId: number,
 ) {
+  const item = database
+    .select({ id: items.id, type: items.type, fishingKey: items.fishingKey })
+    .from(items)
+    .where(eq(items.id, itemId))
+    .get();
+  if (!item) return false;
+  const equipped =
+    getFishingGearSlot(item.type) &&
+    getStackAvailability(
+      null,
+      { ...item, quantity: 1 },
+      getFishingEquipmentSelection(database, userId),
+    ).equippedSlot !== null;
   const stack = inventoryStack(userId, itemId);
   const consumed = database
     .update(inventory)
     .set({ quantity: sql`${inventory.quantity} - 1` })
-    .where(and(stack, gt(inventory.quantity, 0)))
+    .where(and(stack, gt(inventory.quantity, equipped ? 1 : 0)))
     .returning({ quantity: inventory.quantity })
     .get();
   if (!consumed) return false;

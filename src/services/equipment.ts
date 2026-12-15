@@ -1,6 +1,13 @@
 import { and, eq, gt, inArray } from "drizzle-orm";
 import { db } from "../db";
-import { inventory, items, users, type CharacterClass } from "../db/schema";
+import { getFishingGearSlot } from "../db/fishing-v2-catalog";
+import {
+  fishingState,
+  inventory,
+  items,
+  users,
+  type CharacterClass,
+} from "../db/schema";
 import {
   clampCurrentHp,
   getNaturalStats,
@@ -107,14 +114,35 @@ export function getEquipmentRequirement(
   );
 }
 
+export function getFishingEquipmentSelection(
+  database: EquipmentDatabase,
+  userId: number,
+) {
+  return database
+    .select({ rodId: fishingState.rodId, hookId: fishingState.hookId })
+    .from(fishingState)
+    .where(eq(fishingState.userId, userId))
+    .get();
+}
+
 /** Identifies the equipped copy and counts the remaining copies in an owned stack. */
 export function getStackAvailability(
-  player: EquipmentOwner,
-  item: Pick<Gear, "id" | "type"> & { quantity: number },
+  player: EquipmentOwner | null,
+  item: Pick<Gear, "id" | "type"> & {
+    quantity: number;
+    fishingKey?: string | null;
+  },
+  fishing?: ReturnType<typeof getFishingEquipmentSelection>,
 ) {
   const column = getEquipmentColumn(item.type);
+  const fishingSlot = getFishingGearSlot(item.type);
+  const fishingKey = fishingSlot === "rod" ? fishing?.rodId : fishing?.hookId;
   const equippedSlot =
-    column && item.id === player[column] ? (item.type as EquipmentSlot) : null;
+    column && item.id === player?.[column]
+      ? (item.type as EquipmentSlot)
+      : fishingSlot && fishingKey && fishingKey === item.fishingKey
+        ? item.type
+        : null;
   return {
     equippedSlot,
     available: item.quantity - Number(equippedSlot !== null),

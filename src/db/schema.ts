@@ -128,6 +128,7 @@ export const items = sqliteTable("items", {
   level: integer("level"),
   requiredClass: text("required_class", { enum: equipmentClasses }),
   rarity: text("rarity", { enum: itemRarities }),
+  fishingKey: text("fishing_key").unique(),
 });
 
 export const inventory = sqliteTable(
@@ -153,9 +154,9 @@ export const fishingState = sqliteTable(
     userId: integer("user_id")
       .primaryKey()
       .references(() => users.id, { onDelete: "cascade" }),
-    habitatId: text("habitat_id").notNull(),
-    rodId: text("rod_id").notNull(),
-    hookId: text("hook_id").notNull(),
+    habitatId: text("habitat_id"),
+    rodId: text("rod_id"),
+    hookId: text("hook_id"),
     baitId: text("bait_id"),
     revision: integer("revision").notNull().default(0),
     latestReceipt: text("latest_receipt", {

@@ -20,7 +20,6 @@ import {
   fishingAbundance,
   fishingState,
   inventory,
-  items,
   users,
 } from "../src/db/schema";
 import type {
@@ -112,35 +111,24 @@ function disposable(t: TestContext, folder = migrations) {
 }
 
 function seedFixture(game: Game, { setup = true }: { setup?: boolean } = {}) {
-  game.db
-    .insert(items)
-    .values([
-      { id: ROD, name: "Fixture Rod", type: "fixture-rod", description: "Rod" },
-      {
-        id: HOOK,
-        name: "Fixture Hook",
-        type: "fixture-hook",
-        description: "Hook",
-      },
-      { id: FISH, name: "Murkfin", type: "fish", description: "Fish" },
-      { id: FISH + 1, name: "Glassscale", type: "fish", description: "Fish" },
-      { id: FISH + 2, name: "Astral Koi", type: "fish", description: "Fish" },
-      {
-        id: BAIT,
-        name: "Fixture Bait",
-        type: "fixture-bait",
-        description: "Bait",
-      },
-      {
-        id: LUCK_GEAR,
-        name: "Fixture Charm",
-        type: "accessory",
-        effect: "luck_rank",
-        effectValue: 5,
-        description: "Charm",
-      },
-    ])
-    .run();
+  // Use only columns shared by the current schema and migration 0022.
+  const insertItem = game.sqlite.prepare(
+    "INSERT INTO items (id, name, type, description, effect, effect_value) VALUES (?, ?, ?, ?, ?, ?)",
+  );
+  insertItem.run(ROD, "Fixture Rod", "fixture-rod", "Rod", null, null);
+  insertItem.run(HOOK, "Fixture Hook", "fixture-hook", "Hook", null, null);
+  insertItem.run(FISH, "Murkfin", "fish", "Fish", null, null);
+  insertItem.run(FISH + 1, "Glassscale", "fish", "Fish", null, null);
+  insertItem.run(FISH + 2, "Astral Koi", "fish", "Fish", null, null);
+  insertItem.run(BAIT, "Fixture Bait", "fixture-bait", "Bait", null, null);
+  insertItem.run(
+    LUCK_GEAR,
+    "Fixture Charm",
+    "accessory",
+    "Charm",
+    "luck_rank",
+    5,
+  );
   for (const id of [1, 2]) {
     game.db
       .insert(users)
@@ -258,7 +246,7 @@ function setQuantity(game: Game, itemId: number, amount: number, userId = 1) {
 function snapshot(game: Game) {
   return {
     users: game.db.select().from(users).orderBy(users.id).all(),
-    items: game.db.select().from(items).orderBy(items.id).all(),
+    items: game.sqlite.prepare("SELECT * FROM items ORDER BY id").all(),
     inventory: game.db.select().from(inventory).orderBy(inventory.id).all(),
     abundance: game.db
       .select()
@@ -376,7 +364,10 @@ test("upgrading migration 0022 preserves existing characters, equipment, activit
     .run();
   const before = {
     users: game.db.select().from(users).orderBy(users.id).all(),
-    items: game.db.select().from(items).orderBy(items.id).all(),
+    items: game.sqlite
+      .prepare<[], object>("SELECT * FROM items ORDER BY id")
+      .all()
+      .map((item) => ({ ...item, fishing_key: null })),
     inventory: game.db.select().from(inventory).orderBy(inventory.id).all(),
   };
   migrate(game.db, { migrationsFolder: migrations });
