@@ -35,7 +35,7 @@ Nexari Bay is geographically relevant and outside the initial playable locations
 
 These 15 creatures meet the initial target. Add a creature only when content review identifies a specific ecological or economic gap. The four small bait candidates are provisional. Confirm what attracts their targets, how players acquire them, and their sale value before assigning affinities.
 
-Keep the existing item identities and owned quantities for Murkfin, Glassscale, and Astral Koi. Their alpha sale prices are 1, 3, and 10 gold respectively, and the alpha Emporium sells none of them. V2 rarity, XP, prices, and stock remain open.
+Keep the existing item identities and owned quantities for Murkfin, Glassscale, and Astral Koi. Their alpha sale prices are 1, 3, and 10 gold respectively, and the alpha Emporium sells none of them. V2 rarity, XP, prices, and stock remain open. Fish placeholder filenames follow `<rarity>-fish.webp`. Murkfin, Glassscale, and Astral Koi use the common, uncommon, and rare icons respectively as artwork tiers.
 
 ## Aquatic encounters
 

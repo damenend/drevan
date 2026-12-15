@@ -1,6 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "./index";
-import { fishingItems } from "./fishing-v2-catalog";
+import {
+  alphaFishImages,
+  fishingItems,
+  getFishImage,
+} from "./fishing-v2-catalog";
 import { loadFishingInventoryCatalog } from "../services/fishing-v2-catalog";
 import {
   equipmentPlayerFields,
@@ -158,7 +162,7 @@ function seed() {
   const fish: CatalogItem[] = [
     {
       name: fishingSpecies.murkfin,
-      image: "/images/murkfin.webp",
+      image: alphaFishImages.murkfin,
       price: null,
       sellPrice: 1,
       type: "fish",
@@ -167,7 +171,7 @@ function seed() {
     },
     {
       name: fishingSpecies.glassscale,
-      image: "/images/glassscale.webp",
+      image: alphaFishImages.glassscale,
       price: null,
       sellPrice: 3,
       type: "fish",
@@ -176,7 +180,7 @@ function seed() {
     },
     {
       name: fishingSpecies.astralKoi,
-      image: "/images/astral-koi.webp",
+      image: alphaFishImages.astralKoi,
       price: null,
       sellPrice: 10,
       type: "fish",
@@ -246,7 +250,11 @@ function seed() {
           description: item.description ?? itemDescriptions[item.type],
           image:
             item.image ??
-            (item.type === "accessory" ? equipmentImages.accessory : null),
+            (item.type === "fish" && item.rarity
+              ? getFishImage(item.rarity)
+              : item.type === "accessory"
+                ? equipmentImages.accessory
+                : null),
           rarity:
             item.rarity ?? (getEquipmentColumn(item.type) ? "common" : null),
         })),

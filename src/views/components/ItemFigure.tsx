@@ -1,11 +1,23 @@
+import { alphaFishImages } from "../../db/fishing-v2-catalog";
 import type { ItemRarity } from "../../db/schema";
 import { describeItemEffect, itemRarityLabels } from "../../presentation/items";
 import { ItemEffect } from "./ItemEffect";
 import { ItemRequirements, type ItemRequirement } from "./ItemRequirements";
 
-/** Catalog images are served from the game's own static asset directory. */
-export function isCatalogImage(image: string | null): image is string {
-  return image !== null && /^\/images\/[\w-]+\.webp$/i.test(image);
+/** Resolves catalog artwork, including paths saved before the fish icon refresh. */
+export function getCatalogImage(image: string | null) {
+  switch (image) {
+    case "/images/murkfin.webp":
+      return alphaFishImages.murkfin;
+    case "/images/glassscale.webp":
+      return alphaFishImages.glassscale;
+    case "/images/astral-koi.webp":
+      return alphaFishImages.astralKoi;
+    default:
+      return image !== null && /^\/images\/[\w-]+\.webp$/i.test(image)
+        ? image
+        : null;
+  }
 }
 
 export function ItemRarityLabel({ rarity }: { rarity?: ItemRarity | null }) {
@@ -41,11 +53,12 @@ export function ItemFigure({
     item.effectValue ?? null,
     item.healingCapacity,
   );
+  const image = getCatalogImage(item.image);
   return (
     <div className="item-group">
-      {isCatalogImage(item.image) && (
+      {image && (
         <img
-          src={item.image}
+          src={image}
           alt=""
           width={48}
           height={48}

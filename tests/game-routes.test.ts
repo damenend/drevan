@@ -1539,6 +1539,7 @@ test("a Dominion level-up updates maximum HP without healing on either request",
 });
 
 test("the Driftwater shows full availability and reports consecutive catches", async (t) => {
+  // Legacy saved paths still render the replacement artwork before reseeding.
   sqlite.exec(`
     INSERT INTO items (id, name, description, type, image)
     VALUES (103, 'Glassscale', 'Test fish', 'fish', '/images/glassscale.webp'),
@@ -1558,9 +1559,9 @@ test("the Driftwater shows full availability and reports consecutive catches", a
   t.mock.method(Math, "random", () => rolls.shift() ?? 0.9);
 
   const catches = [
-    ["Murkfin", "murkfin"],
-    ["Glassscale", "glassscale"],
-    ["Astral Koi", "astral-koi"],
+    ["Murkfin", "common-fish"],
+    ["Glassscale", "uncommon-fish"],
+    ["Astral Koi", "rare-fish"],
   ];
 
   for (const [index, [name, image]] of catches.entries()) {

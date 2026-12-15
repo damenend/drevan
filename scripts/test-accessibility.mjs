@@ -605,6 +605,9 @@ try {
     releaseCast();
     enhancedBytes = (await (await received).body()).length;
     await page.getByText("You reel in a Murkfin.", { exact: true }).waitFor();
+    await page
+      .locator('[src="/images/common-fish.webp"]')
+      .evaluate((image) => image.decode());
   } finally {
     releaseCast();
     Math.random = fishingRandom;

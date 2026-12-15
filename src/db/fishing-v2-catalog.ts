@@ -36,6 +36,16 @@ export type FishingItemDefinition = { key: string } & (
     }
 );
 
+export function getFishImage(rarity: ItemRarity) {
+  return `/images/${rarity}-fish.webp`;
+}
+
+export const alphaFishImages = {
+  murkfin: getFishImage("common"),
+  glassscale: getFishImage("uncommon"),
+  astralKoi: getFishImage("rare"),
+} as const;
+
 const rodImage = "/images/fishing-rod.webp";
 const hookImage = "/images/fishing-hook.webp";
 const baitImage = "/images/material-placeholder.webp";
