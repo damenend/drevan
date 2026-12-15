@@ -18,14 +18,14 @@ Give each location a distinct ecological and thematic identity and a population 
 
 Players should generally be free to visit available locations without level or achievement requirements. Gear capabilities can determine which inhabitants a player can reach or attract once there. Keep familiar locations relevant over time. A shallow freshwater habitat could contain valuable or exceptionally rare creatures found nowhere in deeper water.
 
-**Initial scope.** Open Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Include approximately 15–20 ordinary creatures, including Murkfin, Glassscale, and Astral Koi, five hostile aquatic creatures, and the peaceful Aether Whale special encounter. The [candidate catalog](fishing-v2-content-catalog.md) proposes habitat relationships and keeps unapproved lore and item values open.
+**Initial scope.** Open Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Include approximately 15–20 ordinary creatures, including Murkfin, Glassscale, and Astral Koi, five hostile aquatic creatures, and the peaceful Aether Whale special encounter. The [candidate catalog](fishing-v2-content-catalog.md) records the maintainer’s 15-creature starting roster, habitat assignments, and environmental identities. Nexari Bay is outside the initial playable scope. Environmental hazards can inform lore and eligibility, and direct environmental damage is deferred.
 
 ## Catch eligibility and probability
 
 Eligibility determines whether a creature can be caught under the current circumstances. Probability determines how likely it is to be caught if eligible.
 
 - **Ordinary creatures.** An ordinary creature in its eligible habitat keeps a nonzero chance with basic or poorly suited but valid equipment and no bait. Some odds can be extremely low. An unexpected discovery should still be possible.
-- **Conditional creatures.** A meaningful capability or environmental condition can establish eligibility where the creature's ecology, physical habitat, or theme explains it. Specialized bait may be required for an exceptional creature if its behavior warrants it. As an illustration, a hypothetical Midnight Jellyfish in bathypelagic waters could require a rod capable of reaching those depths.
+- **Conditional creatures.** A meaningful capability or environmental condition can establish eligibility where the creature's ecology, physical habitat, or theme explains it. Specialized bait may be required for an exceptional creature if its behavior warrants it. For example, a deep-water creature could require a rod capable of reaching its depth.
 - **Unique creatures.** Narrative conditions could establish eligibility for a future quest-exclusive, bounty-exclusive, or otherwise unique creature. Quest and bounty catches are deferred.
 
 Resolve a cast in two stages.
@@ -50,13 +50,13 @@ Communicate abundance with qualitative states. Abundant, Healthy, Diminished, Sc
 
 The initial catalog includes four rods and three hooks. Players own permanent, interchangeable rods and hooks. Each has a dedicated fishing slot separate from conventional combat equipment. There is no durability, rod breakage, hook consumption, repair cost, or maintenance.
 
-Gear should support different goals. A more expensive or rarer setup can serve one goal well while a cheaper one suits another. Possible effects include overall catch chance, rarity or creature affinity, bait preservation, environmental capabilities, hostile encounter affinity, and aquatic combat modifiers. Environmental capabilities can make otherwise unreachable creatures eligible. Lightweight tags give equipment and bait a way to target groups of creatures. Undead, mechanical, arcane, abyssal, and predatory are illustrative tags. The gear catalog, requirements, tag vocabulary, modifier values, and stacking rules remain open.
+Gear should support different goals. A more expensive or rarer setup can serve one goal well while a cheaper one suits another. Possible effects include overall catch chance, rarity or creature affinity, bait preservation, environmental capabilities, hostile encounter affinity, and aquatic combat modifiers. Environmental capabilities can make otherwise unreachable creatures eligible. Lightweight tags give equipment and bait a way to target groups of creatures. Undead, mechanical, arcane, abyssal, and predatory are illustrative tags. The [initial gear lineup](fishing-v2-content-catalog.md#equipment-and-bait) records the intended roles. Requirements, tag vocabulary, modifier values, and stacking rules remain open.
 
 ### Aquatic combat modifiers
 
 Rods and hooks may supplement conventional combat gear with modifiers active exclusively during aquatic combat. Dominion, The Ruins, PvP, and unrelated fights receive no benefit from fishing equipment. Describe that scope clearly on each item so players can compare gear and optimize ordinary combat builds independently.
 
-**Illustrative equipment effects.** An Axe Rod could increase Attack Power, a Bulwark Rod could increase Defense, and a Serrated Hook could increase Critical Chance during aquatic combat. Item names and effects here illustrate options. Catalog entries and values remain open.
+The Axe Rod is intended for aquatic combat. An Attack Power bonus is one proposed effect. Exact effects and values remain open.
 
 ## Bait and merchant availability
 
@@ -66,7 +66,7 @@ Bait can influence bite chance, creature affinity, rarity, hostile encounter pro
 
 Bait eligibility and effects are properties of individual items. Dedicated bait and eligible aquatic creatures share the same modifier model. Players can sell, keep, or use eligible catches directly as bait without processing or crafting. Creatures that make suitable bait give ordinary catches another use and can connect fishing in one environment to fishing in another.
 
-Start with a selective, static Curious Emporium catalog and inexpensive, accessible starter bait. Merchants may stock appropriate ordinary fish and useful bait creatures, while exceptionally rare creatures may stay catch-only for discovery or economic reasons. A meaningful retail markup gives self-sufficient anglers an economic advantage and lets wealthier players pay for convenience. A self-caught bait fish still costs the sale gold the player forgoes by using it. Avoid profitable purchase-and-resale loops. Exact stock, prices, and economic targets remain open.
+Start with a selective, static Curious Emporium catalog and inexpensive, accessible starter bait. The maintainer favors inexpensive starter gear available immediately through the Emporium. F2.3 will evaluate permanent lockout safeguards, including an automatic, nonsellable starter pair as an alternative. Merchants may stock appropriate ordinary fish and useful bait creatures, while exceptionally rare creatures may stay catch-only for discovery or economic reasons. A meaningful retail markup gives self-sufficient anglers an economic advantage and lets wealthier players pay for convenience. A self-caught bait fish still costs the sale gold the player forgoes by using it. Avoid profitable purchase-and-resale loops. Exact stock, prices, and economic targets remain open.
 
 ## Hostile aquatic encounters
 
@@ -74,11 +74,13 @@ Hostile aquatic creatures are a possible fishing outcome. Use creatures that fit
 
 Give the player meaningful information about the creature before offering a choice to engage or release it. Releasing it before engagement deals no combat damage and refunds no consumed bait. The encounter itself records a Journal discovery. A victory is a separate record.
 
-Persist the encounter so the engage-or-release choice survives refresh, sign-in, and restart. Use the existing combat engine and reward model with the contextual aquatic equipment modifiers. Victories may award existing reward types such as character XP, gold, equipment, and consumables. Specialized crafting reagent rewards are deferred. The Ferrite Leviathan is an illustrative hostile creature concept. Hostile identities, stats, encounter odds, post-engagement exit behavior, rewards, and effects on abundance remain open.
+Persist the pending encounter and its engage-or-release choice across navigation, refresh, logout and restart. Those actions cannot reroll it. Use the existing combat engine and reward model with contextual aquatic equipment modifiers. Emphasize character XP for victories. F2.5 may consider additional existing rewards such as gold, equipment, or consumables. Specialized crafting reagents remain deferred.
+
+F2.5 will decide whether players may change their fishing loadout before engagement. Allowing changes gives players room to prepare after seeing the threat, while using the cast setup for combat preserves a trade-off between gear that attracts a hostile creature and gear that helps defeat it. Detailed combat profiles, encounter odds, post-engagement exit behavior, reward values, and abundance effects remain open.
 
 ### Peaceful special encounter
 
-Aether Whale is a peaceful special encounter. Its appearance can provide a firsthand Journal discovery. Its habitat, eligibility, frequency, presentation, and any further effects require creative review. The candidate flow resolves the sighting on the cast without starting a battle.
+Aether Whale is a peaceful Spectral Sea encounter requiring potent magical attraction. The sighting provides firsthand Journal discovery and has character XP as an intended reward. It resolves outside the combat system. The qualifying setup, other eligibility conditions, frequency, XP amount, and repeat reward policy remain open.
 
 ## Character XP and economic progression
 
@@ -116,13 +118,14 @@ Preserve responsive layout, keyboard access, and understandable feedback. Review
 
 ### Decisions before F2.1
 
-The maintainer needs to approve the F2.0 foundation before F2.1 starts. Within that review, settle the reusable ecological rules where alternatives would change engine behavior.
+The following ecological rules are proposed for maintainer approval before F2.1 starts.
 
-- **Eligibility vocabulary.** Confirm that baseline-eligible ordinary species always retain positive weight, while an explicitly conditional species can require a capability or exceptional bait. Confirm how multiple requirements combine. Proposed default: all requirements must be met, and ordinary affinity never becomes a requirement.
-- **Probability stages.** Confirm which modifiers affect bite chance and which affect selection, and how special and hostile outcomes enter the roll. Proposed default: filter the habitat, use one bounded bite roll, then normalize all eligible ordinary, hostile, and special weights together. Use Luck as a relative weight input on explicitly tagged rare targets, with the shared effective Luck calculation and unchanged Ruins behavior.
-- **Combination and saturation.** Agree on a tunable, monotonic abundance curve with a positive bite floor, a bounded modifier combination rule, and handling for empty pools and invalid inputs. Proposed default: use bounded positive factors for affinities, clamp bite probability once after modifiers, and return an empty outcome for a valid empty pool. Reject malformed catalog definitions during validation.
+- **Eligibility.** Require every explicit eligibility condition. Affinity modifiers apply only after eligibility and never grant it. Baseline-eligible ordinary creatures retain positive selection weights.
+- **Cast stages.** Use a single bounded bite roll followed by normalized weighted selection across eligible ordinary, hostile, and peaceful outcomes. A valid empty eligible pool produces an empty outcome. Malformed catalog definitions fail validation.
+- **Modifier combination and Luck.** Use bounded positive multiplicative weight modifiers. Apply the shared effective Luck bonus to designated rare outcome weights. Test the resulting hostile encounter rates to avoid unintentionally increasing unwanted hostility. Preserve the existing Ruins Luck behavior.
+- **Abundance.** Use a tunable monotonic curve with a positive bite floor. Abundance affects bite probability only. Conditional outcome shares stay independent of abundance.
 
-F2.1 can use labeled fixture coefficients. Final catalog names, gear and bait values, encounter rewards, XP, abundance thresholds, and economy targets can follow their owning milestones. The roadmap assigns full-stack handling to F2.2, starter ownership and buyback to F2.3, encounter resolution and overlap rules to F2.5, and Journal disclosure and retention to F2.6. Any specific creative assignment in the candidate catalog remains open unless already approved in the brief.
+Numerical coefficients remain provisional and may use synthetic fixtures in F2.1. Final gear and bait values, reward amounts, abundance thresholds, and economy targets follow their owning milestones. The roadmap assigns full-stack handling to F2.2, starter acquisition and buyback to F2.3, encounter loadout and reward policies to F2.5, and Journal disclosure and retention to F2.6.
 
 ## Implementation and deployment considerations
 

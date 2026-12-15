@@ -1,85 +1,86 @@
 # Fishing V2 candidate content catalog
 
-**Status.** Candidate matrix for review. The four environment names, scope counts, three existing species, and peaceful Aether Whale follow the [approved design](fishing-v2.md). All new creature and item names, habitats, tags, capabilities, stock assignments, and art directions below are working proposals unless identified as existing alpha behavior. They establish no world canon or balance values. F2.3 and F2.4 review the equipment, bait, and habitat definitions, and F2.5 reviews encounter profiles.
+**Status.** Initial catalog foundation supplied by the maintainer during F2.0 review. The names, habitat assignments and broad roles below guide content development. Exact affinities, tags, eligibility conditions, statistics, prices, stock, acquisition, and art assignments remain provisional. This planning record establishes no additional world canon. F2.3 and F2.4 review equipment, bait, and habitat definitions, and F2.5 reviews encounter profiles and rewards. [Fishing V2 design](fishing-v2.md)
 
 ## Environments
 
-| Environment       | Proposed identity                                       | Proposed ecological relationships                                                                        |
-| ----------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Nexaris Spring    | Shallow freshwater with calm margins                    | Starter casts, a rare shallow-water target, and bait fish used in other waters                           |
-| Kinetic Reservoir | Industrial water with still pockets and strong currents | Shared freshwater species and mechanical affinities                                                      |
-| Desolate Strait   | Brackish channel with shoals and a deep current         | Shared coastal species, scavengers, and a hostile ambush                                                 |
-| Spectral Sea      | Offshore waters with shallow margins and deep reaches   | Arcane and abyssal affinities, a depth requirement for selected creatures, and a possible whale sighting |
+| Environment       | Initial identity                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| Nexaris Spring    | Accessible, peaceful introductory fishing and bait acquisition                              |
+| Kinetic Reservoir | Industrial runoff and magically enhanced machinery                                          |
+| Desolate Strait   | Dark, icy, dangerous waters containing rare creatures                                       |
+| Spectral Sea      | Magical interference, large commercial game, deep-water creatures, and geothermal phenomena |
 
-Each habitat should support a viable unbaited starter setup. The candidate requirements below apply to particular creatures. Players can visit all four locations in the initial design.
+Nexari Bay is geographically relevant and outside the initial playable locations. Environmental hazards can inform lore and proposed eligibility requirements. Environmental damage remains deferred. Each playable habitat should support a viable unbaited starter setup.
 
 ## Ordinary creatures
 
-All entries are candidates for item grants and sale. The rarity column gives a qualitative starting hypothesis. A dash indicates no special requirement or use proposed.
+| Creature             | Initial habitats                   | Direct-use bait candidate |
+| -------------------- | ---------------------------------- | ------------------------- |
+| Murkfin              | Nexaris Spring                     | Yes                       |
+| Glassscale           | Nexaris Spring                     | Yes                       |
+| Astral Koi           | Nexaris Spring                     |                           |
+| Celestial Salamander | Nexaris Spring                     |                           |
+| Supreme Flounder     | Nexaris Spring                     |                           |
+| Emerald Catfish      | Nexaris Spring, Spectral Sea       |                           |
+| Bog Shrimp           | Kinetic Reservoir, Desolate Strait | Yes                       |
+| Curse Toad           | Kinetic Reservoir                  | Excluded as poisonous     |
+| Plague Shrimp        | Kinetic Reservoir, Desolate Strait |                           |
+| Servo Carp           | Kinetic Reservoir                  |                           |
+| Decay Spine          | Kinetic Reservoir, Desolate Strait | Excluded as poisonous     |
+| Frost Goby           | Desolate Strait, Spectral Sea      | Yes                       |
+| Shade Claw           | Desolate Strait, Spectral Sea      |                           |
+| Plasma Squid         | Spectral Sea                       |                           |
+| Thermal Ray          | Spectral Sea                       |                           |
 
-| Creature              | Proposed habitats         | Proposed rarity and affinity | Capability or use                                |
-| --------------------- | ------------------------- | ---------------------------- | ------------------------------------------------ |
-| Murkfin (existing)    | Spring, Reservoir         | Common freshwater            | Bait for current predators                       |
-| Glassscale (existing) | Spring, Reservoir, Strait | Uncommon shoal               | Bait for coastal and mechanical predators        |
-| Astral Koi (existing) | Spring                    | Rare arcane                  | Shallow-water specimen                           |
-| Reed Darter           | Spring                    | Common freshwater            | Inexpensive starter catch                        |
-| Pearl Minnow          | Spring                    | Uncommon shoal               | Bait for coastal fish                            |
-| Cinder Loach          | Spring, Reservoir         | Uncommon benthic             | —                                                |
-| Rivet Perch           | Reservoir                 | Common mechanical            | —                                                |
-| Silt Eel              | Reservoir, Strait         | Uncommon scavenger           | Bait for deep predators                          |
-| Coil Ray              | Reservoir                 | Rare mechanical              | —                                                |
-| Turbine Sturgeon      | Reservoir                 | Rare current                 | Candidate strong-current capability              |
-| Brine Herring         | Strait, Sea               | Common shoal                 | Bait for sea predators                           |
-| Saltback Sole         | Strait                    | Common benthic               | —                                                |
-| Bonejaw Gar           | Strait                    | Uncommon predatory           | —                                                |
-| Pale Mullet           | Strait, Sea               | Uncommon coastal             | —                                                |
-| Veilfin               | Sea                       | Common arcane                | Starter catch in the Sea                         |
-| Lantern Squid         | Sea                       | Uncommon abyssal             | Candidate deep reach capability                  |
-| Midnight Jellyfish    | Sea                       | Rare abyssal                 | Candidate deep reach capability                  |
-| Starwake Skate        | Sea                       | Rare arcane                  | Exceptional bait requirement under consideration |
+These 15 creatures meet the initial target. Add a creature only when content review identifies a specific ecological or economic gap. The four small bait candidates are provisional. Confirm what attracts their targets, how players acquire them, and their sale value before assigning affinities.
 
-The three legacy fish keep their existing item rows and owned quantities. Their alpha sale prices are 1, 3, and 10 gold respectively, and the alpha merchant sells none of them. V2 habitat placement, rarity, XP, and stock remain proposals even for these species. Candidate retail trials can start with Murkfin or Glassscale and keep rare specimens catch-only.
+Keep the existing item identities and owned quantities for Murkfin, Glassscale, and Astral Koi. Their alpha sale prices are 1, 3, and 10 gold respectively, and the alpha Emporium sells none of them. V2 rarity, XP, prices, and stock remain open.
 
 ## Aquatic encounters
 
-| Creature          | Kind             | Proposed habitat | Proposed role                                                                                 |
-| ----------------- | ---------------- | ---------------- | --------------------------------------------------------------------------------------------- |
-| Reedsnapper       | Hostile          | Spring           | Entry opponent, attracted to shoaling prey                                                    |
-| Coilmaw           | Hostile          | Reservoir        | Mechanical predator                                                                           |
-| Wreckjaw          | Hostile          | Strait           | Shoal ambush                                                                                  |
-| Gloam Stalker     | Hostile          | Sea              | Deep-water threat                                                                             |
-| Ferrite Leviathan | Hostile          | Reservoir or Sea | Rare high-threat target, final placement open                                                 |
-| Aether Whale      | Peaceful special | Sea              | Sighting and Journal discovery, with separate creative review of eligibility and presentation |
+| Creature            | Kind             | Initial habitats              | Intended role                                |
+| ------------------- | ---------------- | ----------------------------- | -------------------------------------------- |
+| Grave Steel Serpent | Hostile          | Kinetic Reservoir             | Defense-oriented miniboss                    |
+| Ghost Kraken        | Hostile          | Desolate Strait               | Speed-oriented miniboss                      |
+| Ferrite Leviathan   | Hostile          | Spectral Sea                  | Attack-oriented miniboss                     |
+| Illusion Fang       | Hostile          | Spectral Sea                  | Combat profile open                          |
+| Vortex Hydra        | Hostile          | Desolate Strait, Spectral Sea | Combat profile open                          |
+| Aether Whale        | Peaceful special | Spectral Sea                  | Firsthand Journal discovery and character XP |
 
-Confirm whether Ferrite Leviathan fits the Reservoir's industrial identity or the Sea's deep-water identity. Pick the canonical placement during content review. Hostile fights need reviewed enemy stats, resistance or affinity rationale where applicable, encounter frequency, recovery costs, and existing reward types. No ordinary inventory or merchant row is assumed for an encounter creature.
+Hostile rarity, frequency, numerical statistics, detailed combat profiles, and reward values remain provisional. Emphasize character XP for victories. F2.5 can consider additional existing reward types within the initial scope.
+
+Aether Whale requires potent magical attraction. The qualifying setup, other eligibility conditions, frequency, XP amount, and repeat reward policy remain open. Resolve the sighting through the peaceful cast path outside the combat system.
 
 ## Equipment and bait
 
-| Candidate rod | Intended role             | Proposed effect or capability                |
-| ------------- | ------------------------- | -------------------------------------------- |
-| Reed Rod      | Starter                   | Valid basic setup for all locations          |
-| Current Rod   | Industrial specialization | Strong-current reach and mechanical affinity |
-| Sounding Rod  | Offshore specialization   | Deep reach                                   |
-| Bulwark Rod   | Encounter hunting         | Aquatic-only Defense                         |
+| Rod                | Intended role                                        |
+| ------------------ | ---------------------------------------------------- |
+| Simple Fishing Rod | General-purpose starter rod                          |
+| Merchant's Rod     | Commercial fishing                                   |
+| Axe Rod            | Aquatic combat                                       |
+| Reinforced Rod     | Physical capability for demanding fishing conditions |
 
-| Candidate hook | Intended role                  | Proposed effect                                              |
-| -------------- | ------------------------------ | ------------------------------------------------------------ |
-| Plain Hook     | Starter                        | Valid basic setup                                            |
-| Fine Hook      | Specimen or commercial fishing | Candidate small-creature affinity or bait preservation       |
-| Serrated Hook  | Aquatic hunting                | Predator affinity and candidate aquatic-only critical chance |
+| Hook           | Intended role                |
+| -------------- | ---------------------------- |
+| Iron Hook      | General-purpose starter hook |
+| Barbed Hook    | Catch efficiency             |
+| Retention Hook | Bait preservation            |
 
-| Dedicated bait candidate | Proposed affinities or acquisition                        |
-| ------------------------ | --------------------------------------------------------- |
-| Spring Grubs             | Inexpensive Emporium stock, improves starter fishing      |
-| Shoal Paste              | Shoaling creatures across freshwater and coastal habitats |
-| Ferrite Lure Bait        | Mechanical creatures in the Reservoir, consumable         |
-| Glow Larvae              | Arcane or deep-water affinity                             |
-| Brine Chunks             | Coastal and sea predators, including some hostiles        |
+| Dedicated bait      | Intended relationship                                               |
+| ------------------- | ------------------------------------------------------------------- |
+| Bread Ball          | Introductory bait candidate                                         |
+| Magnetic Transistor | Magnetic attraction for Servo Carp                                  |
+| Rot Shrimp          | Rotten bait attraction for Decay Spine                              |
+| Elemental Flies     | Elemental bait concept                                              |
+| Amplified Lure      | Provisional fifth bait with potential for potent magical attraction |
 
-Five direct-use bait candidates appear in the ordinary table. For example, Murkfin from the Spring can target Reservoir predators and Brine Herring from the Strait can target Sea predators. Fish and dedicated bait use the same effect fields. Review whether five dedicated choices and all five bait fish earn distinct roles. Consider basic gear availability and markup before pricing specialized equipment.
+The Servo Carp and Decay Spine bait relationships guide F2.3–F2.4. The milestones decide whether each relationship changes eligibility or adjusts weight. The exact source of attraction for Aether Whale also remains open. Fish and dedicated bait share a modifier model.
+
+The maintainer favors inexpensive, immediately available starter gear at Curious Emporium. F2.3 will evaluate ways to prevent permanent fishing lockout. An automatic, nonsellable starter pair remains an alternative proposal. Exact prices, stock assignments, and item acquisition relationships remain provisional.
 
 ## Definition and approval checklist
 
-Each location needs a permanent key, eligible population and per-species base weights, base bite and abundance profile, and player-facing copy. Each creature needs a permanent key, outcome kind, habitats, rarity, tags, clear requirements, Journal description and image, and verified references to any item or enemy definition. Confirm ordinary XP, price and stock, bait modifiers for eligible catches, and any special observation effects. Each rod, hook and bait item needs an item mapping, acquisition source, visible effect scope, modifier bounds, price and buyback policy. The [balance plan](fishing-v2-balance-plan.md) owns evaluation of these values. Stable key rules and legacy mapping belong to the [roadmap](fishing-v2-implementation-roadmap.md#engineering-contracts).
+Each location needs a permanent key, eligible population and per-species base weights, base bite and abundance profile, and player-facing copy. Each creature needs a permanent key, outcome kind, habitats, rarity, tags, clear requirements, Journal description and image, and verified references to any item or enemy definition. Confirm ordinary XP, price and stock, bait modifiers for eligible catches, and special encounter rewards. Each rod, hook and bait item needs an item mapping, acquisition source, visible effect scope, modifier bounds, price and buyback policy. The [balance plan](fishing-v2-balance-plan.md) owns evaluation of these values. Stable key rules and legacy mapping belong to the [roadmap](fishing-v2-implementation-roadmap.md#engineering-contracts).
 
 Initial content excludes treasure, salvage, old boots, reagents, processing recipes, quest or bounty exclusives, and stock that changes with catches or purchases. Also exclude content dependent on weather, environmental damage, travel, shared populations, automation, professions, or separate fishing progression. See the full [scope boundaries](fishing-v2.md#scope-boundaries).
