@@ -4,6 +4,7 @@ import { simulateBattle, type BattleResult, type Combatant } from "./battle";
 import { clampCurrentHp } from "./character-stats";
 import { classPassives } from "./class-passives";
 import { getEffectiveLoadout } from "./equipment";
+import { capReward } from "./progression";
 import { getAptitudeEffects, type AptitudeRanks } from "./aptitude-effects";
 
 export type PlayerBattleReport = BattleResult & { xpEarned: number };
@@ -15,10 +16,6 @@ type BattlePlayer = Parameters<typeof getEffectiveLoadout>[0] &
     gold: number;
     characterClass: CharacterClass;
   };
-
-function capReward(balance: number, reward: number) {
-  return Math.min(reward, Math.max(0, Number.MAX_SAFE_INTEGER - balance));
-}
 
 /**
  * Resolves a fight for a living player using owned equipment from the caller's

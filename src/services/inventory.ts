@@ -60,6 +60,46 @@ function inventoryStack(userId: number, itemId: number) {
   return and(eq(inventory.userId, userId), eq(inventory.itemId, itemId));
 }
 
+export function getInventoryQuantity(
+  database: Pick<typeof db, "select">,
+  userId: number,
+  itemId: number,
+) {
+  return (
+    database
+      .select({ quantity: inventory.quantity })
+      .from(inventory)
+      .where(inventoryStack(userId, itemId))
+      .get()?.quantity ?? 0
+  );
+}
+
+/** Removes one available unit and clears an empty stack within the caller's transaction. */
+export function consumeInventoryUnit(
+  database: Pick<typeof db, "update" | "delete">,
+  userId: number,
+  itemId: number,
+) {
+  const stack = inventoryStack(userId, itemId);
+  const consumed = database
+    .update(inventory)
+    .set({ quantity: sql`${inventory.quantity} - 1` })
+    .where(and(stack, gt(inventory.quantity, 0)))
+    .returning({ quantity: inventory.quantity })
+    .get();
+  if (!consumed) return false;
+
+  if (consumed.quantity === 0) {
+    const deleted = database
+      .delete(inventory)
+      .where(and(stack, eq(inventory.quantity, 0)))
+      .run();
+    if (deleted.changes !== 1)
+      throw new Error("Could not remove the empty inventory stack.");
+  }
+  return true;
+}
+
 function findOwnedItem(
   database: Pick<typeof db, "select">,
   userId: number,
@@ -166,13 +206,7 @@ export function useInventoryItem(userId: number, itemId: number) {
       );
       if (!result) return null;
 
-      const stack = inventoryStack(userId, itemId);
-      const consumed = tx
-        .update(inventory)
-        .set({ quantity: sql`${inventory.quantity} - 1` })
-        .where(and(stack, gt(inventory.quantity, 0)))
-        .run();
-      if (consumed.changes !== 1) return null;
+      if (!consumeInventoryUnit(tx, userId, itemId)) return null;
 
       const ruinsStats =
         player.ruinsTile === null
@@ -192,9 +226,6 @@ export function useInventoryItem(userId: number, itemId: number) {
       tx.update(users)
         .set({ hp: result.hp, ...(ruinsStats && { ruinsStats }) })
         .where(playerFilter)
-        .run();
-      tx.delete(inventory)
-        .where(and(stack, eq(inventory.quantity, 0)))
         .run();
       return result;
     },

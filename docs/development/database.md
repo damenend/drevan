@@ -78,6 +78,10 @@ Migration 0014 introduced discovery persistence. At that revision, seeding refre
 
 V2.6 changes the purchase prices of the level-8 and level-10 numbered pairs and adds class weapons and a loot accessory. Run the catalog seed before starting the updated app so the new Ruins rewards resolve to item rows. There is no new schema migration. The seed updates the numbered rows by name and preserves their IDs, buyback prices, and owned and equipped copies. Back up game and session data before rollout as described in the [update and rollback procedure](deployment-updates.md).
 
+### Fishing V2 core persistence
+
+[Migration 0023](../../drizzle/0023_fishing_v2_core.sql) belongs to the Fishing V2 integration branch. It creates empty per-character fishing setup and per-character, per-habitat abundance tables. It preserves existing characters, inventory and item identities, legacy fishing counters, and expedition data. It adds no Journal history or catalog rows. A missing abundance row represents full abundance. The session database needs no migration for F2.2. Use a disposable game database for this milestone and follow the [Fishing V2 roadmap](../planning/fishing-v2-implementation-roadmap.md#f22-persistence-and-core-casting) for controlled release planning.
+
 ### V2 aptitude migration
 
 [Migration 0022](../../drizzle/0022_aptitude_allocations.sql) adds three bounded integer ranks and a form revision to the existing user table. Old and new characters start with zero invested ranks. Total points are derived from level, and migration leaves current HP, gold, gear, inventory, and expedition data in place. Legacy attributes and their historical balance remain readable. The session database needs no migration.
