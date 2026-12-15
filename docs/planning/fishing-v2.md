@@ -1,10 +1,12 @@
 # Fishing V2
 
-**Status.** Approved conceptual direction and foundational rules from the December 13, 2026 maintainer and design discussions. Fishing V2 follows the completion of character progression and itemization V2. This record owns the fishing design and its scope. Examples illustrate possibilities, open decisions need further design, and deferred features sit outside the initial epic. The roadmap tracks priority and the gameplay reference describes the live Driftwater rules. [Gameplay roadmap](roadmap.md#2a-expand-driftwater-progression) · [Implemented fishing](../gameplay/activities.md#the-driftwater)
+**Status.** Approved direction from the December 13, 2026 design discussions and the F2.0 epic brief. Fishing V2 follows completed character progression and itemization V2. F2.0 consolidates the rules for maintainer review. The [implementation roadmap](fishing-v2-implementation-roadmap.md) owns delivery and the approval gate. The [candidate catalog](fishing-v2-content-catalog.md) and [balance plan](fishing-v2-balance-plan.md) own proposals and validation. The [gameplay reference](../gameplay/activities.md#the-driftwater) documents the live alpha.
+
+Unqualified rules below describe approved direction. Examples and proposed defaults require review before they become mechanics. Numerical values remain provisional until supported by simulation and gameplay tests.
 
 ## Approved direction
 
-**Fishing is an ecological puzzle, not a skill grind.** Players gain expertise through observation, experimentation, preparation, equipment choices, and discoveries. The primary interaction stays simple. Choose a location, prepare a rod and hook with optional bait, and cast a line.
+**Fishing is an ecological puzzle.** Players gain expertise through observation, experimentation, preparation, equipment choices, and discoveries. The primary interaction stays simple. Choose a location, prepare a rod and hook with optional bait, and cast a line.
 
 Fishing provides a meaningful alternative to combat for character progression. Players can fish casually, earn gold commercially, discover and collect species, hunt a particular specimen, or deliberately seek hostile aquatic creatures. These are ways to play within the same activity. Specialization comes from decisions, equipment, and knowledge.
 
@@ -16,7 +18,7 @@ Give each location a distinct ecological and thematic identity and a population 
 
 Players should generally be free to visit available locations without level or achievement requirements. Gear capabilities can determine which inhabitants a player can reach or attract once there. Keep familiar locations relevant over time. A shallow freshwater habitat could contain valuable or exceptionally rare creatures found nowhere in deeper water.
 
-**Exploratory environments.** Freshwater ponds, industrial waters, submerged burial grounds, deep oceans, arcane waters, and volcanic waters are content concepts. The initial catalog and canonical place names remain open.
+**Initial scope.** Open Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Include approximately 15–20 ordinary creatures, including Murkfin, Glassscale, and Astral Koi, five hostile aquatic creatures, and the peaceful Aether Whale special encounter. The [candidate catalog](fishing-v2-content-catalog.md) proposes habitat relationships and keeps unapproved lore and item values open.
 
 ## Catch eligibility and probability
 
@@ -35,7 +37,7 @@ Specialization should improve the desired outcome's relative odds while preservi
 
 ## Abundance and daily replenishment
 
-Replace the hard daily cast allowance with gradual depletion. Track one abundance state per player and location. Other players' catches leave that personal abundance untouched.
+Replace the hard daily cast allowance with gradual depletion and retire **Cast net**. Cast line remains available without a daily action limit. Track one abundance state per player and location. Other players' catches leave that personal abundance untouched.
 
 - Each successful ordinary catch depletes local abundance by the same amount regardless of species or rarity. Unsuccessful casts leave it unchanged.
 - Abundance affects bite chance only. The relative distribution among eligible creatures stays the same.
@@ -46,7 +48,7 @@ Communicate abundance with qualitative states. Abundant, Healthy, Diminished, Sc
 
 ## Rods and hooks
 
-Players own permanent, interchangeable rods and hooks. Each has a dedicated fishing slot separate from conventional combat equipment. There is no durability, rod breakage, hook consumption, repair cost, or maintenance.
+The initial catalog includes four rods and three hooks. Players own permanent, interchangeable rods and hooks. Each has a dedicated fishing slot separate from conventional combat equipment. There is no durability, rod breakage, hook consumption, repair cost, or maintenance.
 
 Gear should support different goals. A more expensive or rarer setup can serve one goal well while a cheaper one suits another. Possible effects include overall catch chance, rarity or creature affinity, bait preservation, environmental capabilities, hostile encounter affinity, and aquatic combat modifiers. Environmental capabilities can make otherwise unreachable creatures eligible. Lightweight tags give equipment and bait a way to target groups of creatures. Undead, mechanical, arcane, abyssal, and predatory are illustrative tags. The gear catalog, requirements, tag vocabulary, modifier values, and stacking rules remain open.
 
@@ -58,7 +60,7 @@ Rods and hooks may supplement conventional combat gear with modifiers active exc
 
 ## Bait and merchant availability
 
-Bait is optional and stackable. A valid baited cast consumes one unit of the selected item directly from inventory by default, including on an unsuccessful cast. Equipment may provide a chance to preserve it. Players can fish unbaited indefinitely at substantially lower efficiency. Once selected bait runs out, the player must explicitly choose different bait or opt to fish unbaited. The cast should never silently switch strategies.
+Bait is optional and stackable. Plan for four to five dedicated bait varieties and approximately three to five ordinary creatures usable directly as bait. A valid baited cast consumes one unit of the selected item directly from inventory by default, including on an unsuccessful cast. Equipment may provide a chance to preserve it. Players can fish unbaited indefinitely at substantially lower efficiency. Once selected bait runs out, the player must explicitly choose different bait or opt to fish unbaited. The cast should never silently switch strategies.
 
 Bait can influence bite chance, creature affinity, rarity, hostile encounter probability, or eligibility for exceptional catches. Price alone should tell players little about which bait suits their goal.
 
@@ -72,7 +74,11 @@ Hostile aquatic creatures are a possible fishing outcome. Use creatures that fit
 
 Give the player meaningful information about the creature before offering a choice to engage or release it. Releasing it before engagement deals no combat damage and refunds no consumed bait. The encounter itself records a Journal discovery. A victory is a separate record.
 
-Use the existing combat engine and reward model with the contextual aquatic equipment modifiers. Victories may award existing reward types such as character XP, gold, equipment, and consumables. Specialized crafting reagent rewards are deferred. The Ferrite Leviathan is an illustrative hostile creature concept. Canon, stats, encounter odds and persistence, combat exit behavior after engagement, rewards, and abundance interactions remain open.
+Persist the encounter so the engage-or-release choice survives refresh, sign-in, and restart. Use the existing combat engine and reward model with the contextual aquatic equipment modifiers. Victories may award existing reward types such as character XP, gold, equipment, and consumables. Specialized crafting reagent rewards are deferred. The Ferrite Leviathan is an illustrative hostile creature concept. Hostile identities, stats, encounter odds, post-engagement exit behavior, rewards, and effects on abundance remain open.
+
+### Peaceful special encounter
+
+Aether Whale is a peaceful special encounter. Its appearance can provide a firsthand Journal discovery. Its habitat, eligibility, frequency, presentation, and any further effects require creative review. The candidate flow resolves the sighting on the cast without starting a battle.
 
 ## Character XP and economic progression
 
@@ -102,30 +108,22 @@ Preserve responsive layout, keyboard access, and understandable feedback. Review
 
 ## Scope boundaries
 
-**Included.** Distinct locations and local creature populations, personal abundance and daily replenishment, rods and hooks with capabilities and modifiers, optional consumable bait and fish usable directly as bait, lightweight creature tags, catch XP, fishing economy and merchant integration, hostile encounters and contextual aquatic combat modifiers, and the Fishing Journal with discovery tracking.
+**Included.** Distinct locations and local creature populations, personal abundance and daily replenishment, rods and hooks with capabilities and modifiers, optional consumable bait and fish usable directly as bait, lightweight creature tags, catch XP, fishing economy and merchant integration, persistent optional hostile encounters, the peaceful Aether Whale encounter, contextual aquatic combat modifiers, and the Fishing Journal with discovery tracking.
 
-**Deferred.** Salvage, treasure, old boots and other non-creature fishing loot, raw or unrefined reagent discoveries, specialized crafting reagent rewards, fish processing, forging and enchanting, quest-exclusive and bounty-exclusive catches, dynamic merchant inventories (including player-driven stock, supply and demand, and complex restocking), shared multiplayer populations, species-specific population simulation, Journal completion rewards and achievements, and minigames. Initial items should have practical uses with the systems available when they arrive. [Deferred roadmap ideas](roadmap.md#exploratory-gameplay-systems) · [Fishing and processing questions](open-questions.md#fishing-and-processing)
+**Deferred.** Salvage, treasure, old boots and other non-creature fishing loot, raw or unrefined reagent discoveries, specialized crafting reagent rewards, fish processing, forging and enchanting, quest-exclusive and bounty-exclusive catches, dynamic merchant inventories (including player-driven stock, supply and demand, and complex restocking), shared multiplayer populations, species-specific population simulation, Journal completion rewards and achievements, minigames, environmental damage, travel systems, weather, and automated fishing. Initial items should have practical uses with the systems available when they arrive. [Deferred roadmap ideas](roadmap.md#exploratory-gameplay-systems) · [Fishing and processing questions](open-questions.md#fishing-and-processing)
 
 ## Remaining design questions
 
-1. Which fishing environments should open first, and what defines each ecology?
-2. Which ordinary and hostile creatures belong in the initial catalog?
-3. What rarity, habitats, and tags fit each creature?
-4. Which rods and hooks should the initial catalog offer?
-5. Which dedicated baits and eligible bait creatures should be available?
-6. What should the Emporium stock, and at what prices?
-7. How should bite probability and creature weights be calculated and bounded?
-8. How should equipment modifiers combine, and which capabilities establish eligibility?
-9. How quickly should abundance decline, where should its thresholds fall, and what is the minimum bite chance?
-10. What XP rewards and economic targets hold up over comparable active playtime?
-11. How should hostile encounters persist and resolve, including exit after engagement, abundance, stats, and rewards?
-12. How should the Journal present and persist its discoveries and observations?
-13. What becomes of the existing **Cast net** interaction once the daily allowance is removed?
-14. What transition and persistence compatibility requirements apply to existing players?
-15. Which focused implementation milestones and verification criteria follow from the settled design?
+### Decisions before F2.1
+
+The maintainer needs to approve the F2.0 foundation before F2.1 starts. Within that review, settle the reusable ecological rules where alternatives would change engine behavior.
+
+- **Eligibility vocabulary.** Confirm that baseline-eligible ordinary species always retain positive weight, while an explicitly conditional species can require a capability or exceptional bait. Confirm how multiple requirements combine. Proposed default: all requirements must be met, and ordinary affinity never becomes a requirement.
+- **Probability stages.** Confirm which modifiers affect bite chance and which affect selection, and how special and hostile outcomes enter the roll. Proposed default: filter the habitat, use one bounded bite roll, then normalize all eligible ordinary, hostile, and special weights together. Use Luck as a relative weight input on explicitly tagged rare targets, with the shared effective Luck calculation and unchanged Ruins behavior.
+- **Combination and saturation.** Agree on a tunable, monotonic abundance curve with a positive bite floor, a bounded modifier combination rule, and handling for empty pools and invalid inputs. Proposed default: use bounded positive factors for affinities, clamp bite probability once after modifiers, and return an empty outcome for a valid empty pool. Reject malformed catalog definitions during validation.
+
+F2.1 can use labeled fixture coefficients. Final catalog names, gear and bait values, encounter rewards, XP, abundance thresholds, and economy targets can follow their owning milestones. The roadmap assigns full-stack handling to F2.2, starter ownership and buyback to F2.3, encounter resolution and overlap rules to F2.5, and Journal disclosure and retention to F2.6. Any specific creative assignment in the candidate catalog remains open unless already approved in the brief.
 
 ## Implementation and deployment considerations
 
-Fishing V2 will likely need persistent state, item capabilities, and changes to fishing services. Later implementation planning must evaluate the complete candidate against the actual active production release. Review whether the candidate reads existing saves and sessions and whether the previous release can still read data written by the candidate after rollback. Schema, catalog, protected service paths, and changes to saved formats or meanings can require a controlled update.
-
-Plan migrations, a persistence compatibility marker where the change calls for one, a controlled transition, and recovery verification using the established procedures as applicable. Record the compatibility decision for each implementation change when its contracts are known. [Deployment eligibility](../development/deployment-automation.md#deployment-eligibility) · [Persistence transitions](../development/deployment-automation.md#mark-a-persistence-transition) · [Controlled updates](../development/deployment-updates.md) · [Recovery verification](../development/deployment-recovery.md)
+Keep the existing character XP, combat, and inventory systems. Preserve character and item ownership through the upgrade. Start V2 abundance fresh and Journal history empty for all players. Existing ownership cannot distinguish catches from other acquisition or recover the original cast conditions. The [engineering contracts](fishing-v2-implementation-roadmap.md#engineering-contracts) describe proposed persistence, concurrency, migration, and activation boundaries. The final candidate requires a controlled deployment review against the actual active release and supported rollback target.
