@@ -36,7 +36,8 @@ export type FishingItemDefinition = { key: string } & (
     }
 );
 
-const gearImage = "/images/accessory-placeholder.webp";
+const rodImage = "/images/fishing-rod.webp";
+const hookImage = "/images/fishing-hook.webp";
 const baitImage = "/images/material-placeholder.webp";
 
 export const fishingItems = [
@@ -47,7 +48,7 @@ export const fishingItems = [
     rarity: "common",
     price: 10,
     sellPrice: null,
-    image: gearImage,
+    image: rodImage,
     description: "A general-purpose fishing rod.",
     effects: {},
   },
@@ -58,7 +59,7 @@ export const fishingItems = [
     rarity: "uncommon",
     price: 75,
     sellPrice: 37,
-    image: gearImage,
+    image: rodImage,
     description: "Commercial fish have 1.5× selection weight.",
     effects: { affinity: { kind: "tag", id: "commercial", multiplier: 1.5 } },
   },
@@ -69,7 +70,7 @@ export const fishingItems = [
     rarity: "uncommon",
     price: 100,
     sellPrice: 50,
-    image: gearImage,
+    image: rodImage,
     description: "+3 Attack Power during aquatic combat only.",
     effects: {},
     combat: { scope: "aquatic", attackPower: 3 },
@@ -81,7 +82,7 @@ export const fishingItems = [
     rarity: "uncommon",
     price: 125,
     sellPrice: 62,
-    image: gearImage,
+    image: rodImage,
     description:
       "Meets the reinforced gear requirement of some aquatic creatures.",
     effects: { capabilities: ["reinforced"] },
@@ -93,7 +94,7 @@ export const fishingItems = [
     rarity: "common",
     price: 5,
     sellPrice: null,
-    image: gearImage,
+    image: hookImage,
     description: "A standard fishing hook.",
     effects: {},
   },
@@ -104,7 +105,7 @@ export const fishingItems = [
     rarity: "uncommon",
     price: 40,
     sellPrice: 20,
-    image: gearImage,
+    image: hookImage,
     description: "Multiplies bite probability by 1.25, up to 100%.",
     effects: { biteMultiplier: 1.25 },
   },
@@ -115,7 +116,7 @@ export const fishingItems = [
     rarity: "uncommon",
     price: 60,
     sellPrice: 30,
-    image: gearImage,
+    image: hookImage,
     description: "25% chance to preserve bait on a cast.",
     effects: { baitPreservationChance: 0.25 },
   },

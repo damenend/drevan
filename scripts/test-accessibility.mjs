@@ -1135,6 +1135,16 @@ try {
 
   applicationDatabase.exec("UPDATE users SET gold = 100 WHERE id = 1");
   await scan("fishing-gear-stock", "/game/store?category=fishing-gear");
+  for (const [type, count] of [
+    ["rod", 4],
+    ["hook", 3],
+  ]) {
+    const icons = page.locator(`img[src="/images/fishing-${type}.webp"]`);
+    assert.equal(await icons.count(), count);
+    await icons.evaluateAll((images) =>
+      Promise.all(images.map((image) => image.decode())),
+    );
+  }
   await scan("fishing-bait-stock", "/game/store?category=fishing-bait");
   await nativePage.goto(base + "/game/store?category=fishing-gear");
   await nativePage.getByLabel("Quantity of Simple Fishing Rod").fill("1");

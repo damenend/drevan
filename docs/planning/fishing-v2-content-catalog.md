@@ -54,7 +54,7 @@ Aether Whale requires potent magical attraction. The qualifying setup, other eli
 
 ## Equipment and bait
 
-Curious Emporium stocks the following items on the integration branch. Prices, rarities and numerical effects are provisional. The slots are separate from conventional equipment. All gear is permanent and has no level or class requirement.
+Curious Emporium stocks the following items on the integration branch. Prices, rarities and numerical effects are provisional. The slots are separate from conventional equipment. All gear is permanent and has no level or class requirement. Rods share the [rod placeholder](../../public/images/fishing-rod.webp), and hooks share the [hook placeholder](../../public/images/fishing-hook.webp).
 
 | Rod                | Rarity   | Price | Buyback | Role and provisional effect                                           |
 | ------------------ | -------- | ----: | ------: | --------------------------------------------------------------------- |
