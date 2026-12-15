@@ -1,6 +1,6 @@
 # Fishing V2
 
-**Status.** Approved direction from the December 13, 2026 design discussions and the F2.0 epic brief. Fishing V2 follows completed character progression and itemization V2. F2.0 consolidates the rules for maintainer review. The [implementation roadmap](fishing-v2-implementation-roadmap.md) owns delivery and the approval gate. The [candidate catalog](fishing-v2-content-catalog.md) and [balance plan](fishing-v2-balance-plan.md) own proposals and validation. The [gameplay reference](../gameplay/activities.md#the-driftwater) documents the live alpha.
+**Status.** Approved direction from the December 13, 2026 design discussions and the F2.0 epic brief. Fishing V2 follows completed character progression and itemization V2. The maintainer approved the F2.0 foundation and the ecological rules below on December 15, 2026, after [PR #54](https://github.com/damenend/drevan/pull/54) merged. The [implementation roadmap](fishing-v2-implementation-roadmap.md) owns delivery and the approval gate. The [candidate catalog](fishing-v2-content-catalog.md) and [balance plan](fishing-v2-balance-plan.md) own proposals and validation. The [gameplay reference](../gameplay/activities.md#the-driftwater) documents the live alpha.
 
 Unqualified rules below describe approved direction. Examples and proposed defaults require review before they become mechanics. Numerical values remain provisional until supported by simulation and gameplay tests.
 
@@ -114,11 +114,9 @@ Preserve responsive layout, keyboard access, and understandable feedback. Review
 
 **Deferred.** Salvage, treasure, old boots and other non-creature fishing loot, raw or unrefined reagent discoveries, specialized crafting reagent rewards, fish processing, forging and enchanting, quest-exclusive and bounty-exclusive catches, dynamic merchant inventories (including player-driven stock, supply and demand, and complex restocking), shared multiplayer populations, species-specific population simulation, Journal completion rewards and achievements, minigames, environmental damage, travel systems, weather, and automated fishing. Initial items should have practical uses with the systems available when they arrive. [Deferred roadmap ideas](roadmap.md#exploratory-gameplay-systems) · [Fishing and processing questions](open-questions.md#fishing-and-processing)
 
-## Remaining design questions
+## Ecological rule decisions
 
-### Decisions before F2.1
-
-The following ecological rules are proposed for maintainer approval before F2.1 starts.
+The maintainer approved these rules for F2.1. Numerical tuning remains provisional.
 
 - **Eligibility.** Require every explicit eligibility condition. Affinity modifiers apply only after eligibility and never grant it. Baseline-eligible ordinary creatures retain positive selection weights.
 - **Cast stages.** Use a single bounded bite roll followed by normalized weighted selection across eligible ordinary, hostile, and peaceful outcomes. A valid empty eligible pool produces an empty outcome. Malformed catalog definitions fail validation.
