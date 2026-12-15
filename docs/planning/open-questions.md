@@ -90,7 +90,7 @@ Base equipment has fixed, deliberately designed modifiers. Progression tiers and
 
 ## Fishing and processing
 
-The Fishing V2 record owns the remaining decisions for the initial epic, including the content catalogs, balance, Journal, Cast net, and compatibility with existing saves. [Fishing V2 design questions](fishing-v2.md#remaining-design-questions)
+The Fishing V2 record owns the remaining decisions for the initial epic, including content, balance, Journal visibility, and the engineering review gates. The initial scope retires Cast net. [Fishing V2 design questions](fishing-v2.md#remaining-design-questions)
 
 - **Deferred fish processing.** Which outputs would have immediate uses? What common yield and exceptional yield would make processing a real alternative to guaranteed sale?
 - What do alpha sessions reveal about reward generation and automation under unlimited fishing? Which safeguards, if any, are warranted before public release?

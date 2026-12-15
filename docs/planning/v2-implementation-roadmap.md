@@ -1,6 +1,6 @@
 # V2 implementation roadmap
 
-**Status.** V2 is complete with accepted limitations. The maintainer concluded V2.8 and lifted the gameplay freeze on December 13, 2026. The [final verification audit](../audits/2026-12-13-v28-final-verification.md#final-maintainer-disposition) owns the evidence and accepted findings. Follow the [gameplay roadmap](roadmap.md#development-sequence) for the next phase.
+**Status.** V2 is complete with accepted limitations. The maintainer concluded V2.8 and lifted the gameplay freeze on December 13, 2026. The [final verification audit](../audits/2026-12-13-v28-final-verification.md#final-maintainer-disposition) owns the evidence and accepted findings. Follow the [gameplay roadmap](roadmap.md#development-sequence) for the next phase and the [Fishing V2 implementation roadmap](fishing-v2-implementation-roadmap.md) for the separate fishing epic.
 
 ## Ownership and milestone status
 

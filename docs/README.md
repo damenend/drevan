@@ -25,7 +25,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 - [Gameplay philosophy](planning/gameplay-philosophy.md) records the durable design principles and direction for major activities.
 - [Character progression and itemization V2](planning/character-progression-and-itemization-v2.md) records the approved conceptual direction, mechanics under consideration, and design rationale.
-- [Fishing V2](planning/fishing-v2.md) records the approved fishing design, foundational rules, scope, and decisions for the next design session.
+- [Fishing V2](planning/fishing-v2.md) records approved direction, foundational rules, and open decisions. Follow the [implementation roadmap](planning/fishing-v2-implementation-roadmap.md) for milestone gates, the [candidate catalog](planning/fishing-v2-content-catalog.md) for content proposals, and the [balance plan](planning/fishing-v2-balance-plan.md) for evaluation.
 - [Open design questions](planning/open-questions.md) tracks unresolved alpha and future content choices.
 - [Gameplay roadmap](planning/roadmap.md) tracks gameplay expansion, starting with the separate Fishing V2 epic, and deployment gates.
 - [V2 implementation roadmap](planning/v2-implementation-roadmap.md) preserves completed V2 milestones, their dependencies, and final disposition.
@@ -34,6 +34,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Read decisions and historical evidence
 
+- [December 15 Fishing V2 baseline audit](audits/2026-12-15-f20-fishing-baseline.md) records the implemented alpha behavior, its consumers, and verification at the start of F2.0.
 - [ADR 0001](development/decisions/0001-typed-server-rendering.md) explains the move to React-rendered HTML. The [migration checklist](development/rendering-migration.md) records the completed conversion and its verification.
 - [ADR 0002](development/decisions/0002-driftwater-line-casts.md) explains the Driftwater line-cast enhancement and its native form fallback.
 - [ADR 0003](development/decisions/0003-item-collection-navigation.md) records collection navigation, shared item layout, and Emporium draft ownership.
