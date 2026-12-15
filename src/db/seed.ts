@@ -1,17 +1,12 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "./index";
-import {
-  alphaFishImages,
-  fishingItems,
-  getFishImage,
-} from "./fishing-v2-catalog";
-import { loadFishingInventoryCatalog } from "../services/fishing-v2-catalog";
+import { fishingItems } from "./fishing-v2-catalog";
+import { validateProductionFishingCatalog } from "../services/fishing-v2-catalog";
 import {
   equipmentPlayerFields,
   getEquipmentColumn,
   reconcileEquipment,
 } from "../services/equipment";
-import { fishingSpecies } from "../services/fishing";
 import { RECALL_BEACON } from "../services/ruins-map";
 import {
   classWeapons,
@@ -29,7 +24,6 @@ const itemDescriptions = {
   armor: "A standard Emporium armor set.",
   accessory: "",
   consumable: "A standard potion.",
-  fish: "A fish from The Driftwater.",
   material: "A material from The Ruins.",
   utility: "A reusable tool for returning from The Ruins.",
 } as const;
@@ -159,36 +153,6 @@ function seed() {
     },
   ];
 
-  const fish: CatalogItem[] = [
-    {
-      name: fishingSpecies.murkfin,
-      image: alphaFishImages.murkfin,
-      price: null,
-      sellPrice: 1,
-      type: "fish",
-      effect: null,
-      effectValue: null,
-    },
-    {
-      name: fishingSpecies.glassscale,
-      image: alphaFishImages.glassscale,
-      price: null,
-      sellPrice: 3,
-      type: "fish",
-      effect: null,
-      effectValue: null,
-    },
-    {
-      name: fishingSpecies.astralKoi,
-      image: alphaFishImages.astralKoi,
-      price: null,
-      sellPrice: 10,
-      type: "fish",
-      effect: null,
-      effectValue: null,
-    },
-  ];
-
   const catalog: CatalogItem[] = [
     ...potions,
     ...weapons,
@@ -224,7 +188,6 @@ function seed() {
       image: equipmentImages.weapon,
     })),
     salvagerCharm,
-    ...fish,
     ...materials.map<CatalogItem>((material) => ({
       type: "material",
       price: null,
@@ -250,11 +213,7 @@ function seed() {
           description: item.description ?? itemDescriptions[item.type],
           image:
             item.image ??
-            (item.type === "fish" && item.rarity
-              ? getFishImage(item.rarity)
-              : item.type === "accessory"
-                ? equipmentImages.accessory
-                : null),
+            (item.type === "accessory" ? equipmentImages.accessory : null),
           rarity:
             item.rarity ?? (getEquipmentColumn(item.type) ? "common" : null),
         })),
@@ -277,14 +236,19 @@ function seed() {
       .run();
 
     for (const definition of fishingItems) {
-      if (definition.type === "fish") {
-        if ("legacyName" in definition) {
-          tx.update(items)
-            .set({ fishingKey: definition.key })
-            .where(eq(items.name, definition.legacyName))
-            .run();
-        }
-        continue;
+      // Only the three legacy fish may acquire a key by their old name.
+      // Subsequent refreshes use the fishing key and retain the numeric ID.
+      if (definition.type === "fish" && definition.legacyName) {
+        tx.update(items)
+          .set({ fishingKey: definition.key })
+          .where(
+            and(
+              eq(items.name, definition.legacyName),
+              eq(items.type, "fish"),
+              isNull(items.fishingKey),
+            ),
+          )
+          .run();
       }
       const {
         key: fishingKey,
@@ -295,6 +259,14 @@ function seed() {
         price,
         sellPrice,
       } = definition;
+      const existing = tx
+        .select({ type: items.type })
+        .from(items)
+        .where(eq(items.fishingKey, fishingKey))
+        .get();
+      if (existing && existing.type !== type) {
+        throw new Error(`Conflicting fishing item category for ${fishingKey}.`);
+      }
       const rarity = "rarity" in definition ? definition.rarity : null;
       const stock = {
         name,
@@ -314,7 +286,7 @@ function seed() {
         .onConflictDoUpdate({ target: items.fishingKey, set: stock })
         .run();
     }
-    loadFishingInventoryCatalog(tx);
+    validateProductionFishingCatalog(tx);
 
     const players = tx
       .select({

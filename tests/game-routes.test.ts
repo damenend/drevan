@@ -2860,7 +2860,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
   assert.deepEqual(
     sqlite
       .prepare(
-        "SELECT DISTINCT type, description FROM items WHERE type NOT LIKE 'fishing-%' ORDER BY type, description",
+        "SELECT DISTINCT type, description FROM items WHERE fishing_key IS NULL ORDER BY type, description",
       )
       .all(),
     [
@@ -2878,7 +2878,6 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       },
       { type: "armor", description: "A standard Emporium armor set." },
       { type: "consumable", description: "A standard potion." },
-      { type: "fish", description: "A fish from The Driftwater." },
       { type: "material", description: "A material from The Ruins." },
       {
         type: "utility",
@@ -2949,6 +2948,17 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
   } finally {
     fresh.close();
   }
+
+  const fishStock = await request("/game/store?category=fish", {
+    headers: { cookie },
+  });
+  for (const fish of ["Murkfin", "Glassscale", "Bog Shrimp", "Frost Goby"]) {
+    assert.match(fishStock.html, new RegExp(`data-item-name="${fish}"`));
+  }
+  assert.doesNotMatch(
+    fishStock.html,
+    /data-item-name="(Astral Koi|Bread Ball)"/,
+  );
 
   const stock = (await request("/game/store", { headers: { cookie } })).html;
   assert.deepEqual(

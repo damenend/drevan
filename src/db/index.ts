@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { getGameDatabasePath } from "../config/database";
-import { loadFishingInventoryCatalog } from "../services/fishing-v2-catalog";
+import { validateProductionFishingCatalog } from "../services/fishing-v2-catalog";
 import { fishingSpecies } from "../services/fishing";
 import { RECALL_BEACON } from "../services/ruins-map";
 import { fishingState, inventory, items, users } from "./schema";
@@ -90,10 +90,10 @@ export function verifyGameCatalog() {
     );
   }
   try {
-    loadFishingInventoryCatalog(db);
+    validateProductionFishingCatalog(db);
   } catch (cause) {
     throw new Error(
-      "Fishing equipment and bait catalog is unavailable. Run yarn db:seed against DATABASE_URL.",
+      "Fishing content catalog is unavailable. Run yarn db:seed against DATABASE_URL.",
       { cause },
     );
   }

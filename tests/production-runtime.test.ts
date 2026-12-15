@@ -203,6 +203,25 @@ test("production binds to loopback and preserves an isolated character and sessi
     assert.match(result.stderr, message);
   }
 
+  game
+    .prepare(
+      "UPDATE items SET rarity = 'common' WHERE fishing_key = 'thermal-ray'",
+    )
+    .run();
+  const invalidFishing = spawnSync(process.execPath, appArgs, {
+    cwd: directory,
+    env,
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  assert.equal(invalidFishing.status, 1, invalidFishing.stderr);
+  assert.match(invalidFishing.stderr, /Fishing content catalog is unavailable/);
+  assert.match(
+    invalidFishing.stderr,
+    /Invalid fishing item metadata for thermal-ray/,
+  );
+  refreshCatalog();
+
   async function request(
     route: string,
     {

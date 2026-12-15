@@ -1,6 +1,6 @@
 # Fishing V2
 
-**Status.** Approved direction from the December 13, 2026 design discussions and the F2.0 epic brief. Fishing V2 follows completed character progression and itemization V2. The maintainer approved the F2.0 foundation and the ecological rules below on December 15, 2026, after [PR #54](https://github.com/damenend/drevan/pull/54) merged. The [implementation roadmap](fishing-v2-implementation-roadmap.md) owns delivery and the approval gate. The [candidate catalog](fishing-v2-content-catalog.md) and [balance plan](fishing-v2-balance-plan.md) own proposals and validation. The [gameplay reference](../gameplay/activities.md#the-driftwater) documents the live alpha.
+**Status.** Approved direction from the December 13, 2026 design discussions and the F2.0 epic brief. Fishing V2 follows completed character progression and itemization V2. The maintainer approved the F2.0 foundation and the ecological rules below on December 15, 2026, after [PR #54](https://github.com/damenend/drevan/pull/54) merged. The [implementation roadmap](fishing-v2-implementation-roadmap.md) owns delivery and the approval gate. The [content catalog](fishing-v2-content-catalog.md) owns implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns validation. The [gameplay reference](../gameplay/activities.md#the-driftwater) documents the live alpha.
 
 Unqualified rules below describe approved direction. Examples and proposed defaults require review before they become mechanics. Numerical values remain provisional until supported by simulation and gameplay tests.
 
@@ -18,7 +18,7 @@ Give each location a distinct ecological and thematic identity and a population 
 
 Players should generally be free to visit available locations without level or achievement requirements. Gear capabilities can determine which inhabitants a player can reach or attract once there. Keep familiar locations relevant over time. A shallow freshwater habitat could contain valuable or exceptionally rare creatures found nowhere in deeper water.
 
-**Initial scope.** Open Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Include approximately 15–20 ordinary creatures, including Murkfin, Glassscale, and Astral Koi, five hostile aquatic creatures, and the peaceful Aether Whale special encounter. The [candidate catalog](fishing-v2-content-catalog.md) records the maintainer’s 15-creature starting roster, habitat assignments, and environmental identities. Nexari Bay is outside the initial playable scope. Environmental hazards can inform lore and eligibility, and direct environmental damage is deferred.
+**Initial scope.** Open Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Include approximately 15–20 ordinary creatures, including Murkfin, Glassscale, and Astral Koi, five hostile aquatic creatures, and the peaceful Aether Whale special encounter. The [content catalog](fishing-v2-content-catalog.md) records the maintainer’s 15-creature starting roster, habitat assignments, and environmental identities. Nexari Bay is outside the initial playable scope. Environmental hazards can inform lore and eligibility, and direct environmental damage is deferred.
 
 ## Catch eligibility and probability
 
@@ -33,7 +33,7 @@ Resolve a cast in two stages.
 1. **Roll for a bite.** The chance that an eligible creature bites may depend on the base catch chance, bait, equipment modifiers, and local abundance.
 2. **Select a creature on a bite.** Filter by eligibility, then use normalized weighted selection. Each eligible creature's share is its adjusted weight divided by the sum of eligible weights. The weights may reflect the location, rarity, the existing Luck aptitude, rod and hook affinities, and the selected bait.
 
-Specialization should improve the desired outcome's relative odds while preserving other eligible outcomes wherever possible. Exact formulas, probability bounds, weights, and how modifiers combine remain open.
+Specialization should improve the desired outcome's relative odds while preserving other eligible outcomes wherever possible. The ecological rules below define the formula and modifier order. F2.4 records provisional weights and numerical safety limits.
 
 ## Abundance and daily replenishment
 
@@ -44,13 +44,13 @@ Replace the hard daily cast allowance with gradual depletion and retire **Cast n
 - Abundance alone never reduces an otherwise eligible catch's chance to zero. Players can keep casting indefinitely and change locations freely.
 - Every location fully replenishes at the existing midnight Central reset (`America/Chicago`). Simulate abundance for the location as a whole.
 
-Communicate abundance with qualitative states. Abundant, Healthy, Diminished, Scarce, and Depleted are illustrative labels. Thresholds, the depletion curve, the minimum catch chance, and any abundance effect from hostile encounters remain open. Earlier illustrative catch counts establish no thresholds.
+Communicate abundance with qualitative states. Abundant, Healthy, Diminished, Scarce, and Depleted are illustrative labels. The ecological rules below define the depletion curve. F2.4 supplies habitat-specific floors. Presentation thresholds and any abundance effect from hostile encounters remain open. Earlier illustrative catch counts establish no thresholds.
 
 ## Rods and hooks
 
 The initial catalog includes four rods and three hooks. Players own permanent, interchangeable rods and hooks. Each has a dedicated fishing slot separate from conventional combat equipment. There is no durability, rod breakage, hook consumption, repair cost, or maintenance.
 
-Gear should support different goals. A more expensive or rarer setup can serve one goal well while a cheaper one suits another. Possible effects include overall catch chance, rarity or creature affinity, bait preservation, environmental capabilities, hostile encounter affinity, and aquatic combat modifiers. Environmental capabilities can make otherwise unreachable creatures eligible. Lightweight tags give equipment and bait a way to target groups of creatures. Undead, mechanical, arcane, abyssal, and predatory are illustrative tags. The [initial gear lineup](fishing-v2-content-catalog.md#equipment-and-bait) records the intended roles. Requirements, tag vocabulary, modifier values, and stacking rules remain open.
+Gear should support different goals. A more expensive or rarer setup can serve one goal well while a cheaper one suits another. Possible effects include overall catch chance, rarity or creature affinity, bait preservation, environmental capabilities, hostile encounter affinity, and aquatic combat modifiers. Environmental capabilities can make otherwise unreachable creatures eligible. Lightweight tags give equipment and bait a way to target groups of creatures. Undead, mechanical, arcane, abyssal, and predatory are illustrative tags. The [initial gear lineup](fishing-v2-content-catalog.md#equipment-and-bait) records the intended roles. The implementation roadmap records the stacking rules, and the catalog records the provisional eligibility, tags, and values.
 
 ### Aquatic combat modifiers
 
@@ -66,7 +66,7 @@ Bait can influence bite chance, creature affinity, rarity, hostile encounter pro
 
 Bait eligibility and effects are properties of individual items. Dedicated bait and eligible aquatic creatures share the same modifier model. Players can sell, keep, or use eligible catches directly as bait without processing or crafting. Creatures that make suitable bait give ordinary catches another use and can connect fishing in one environment to fishing in another.
 
-Start with a selective, static Curious Emporium catalog and inexpensive, accessible starter bait. The primary starter path is buying the Simple Fishing Rod and Iron Hook for 15 gold through Curious Emporium. Restricted recovery supplies only missing starter pieces when a character cannot afford the missing set. Both starter pieces have no buyback because purchased and recovered units share an inventory stack. Dedicated bait also has no buyback. Merchants may stock appropriate ordinary fish and useful bait creatures, while exceptionally rare creatures may stay catch-only for discovery or economic reasons. A meaningful retail markup gives self-sufficient anglers an economic advantage and lets wealthier players pay for convenience. A self-caught bait fish still costs the sale gold the player forgoes by using it. Avoid profitable purchase-and-resale loops. Exact stock, prices, and economic targets remain open.
+Start with a selective, static Curious Emporium catalog and inexpensive, accessible starter bait. The primary starter path is buying the Simple Fishing Rod and Iron Hook for 15 gold through Curious Emporium. Restricted recovery supplies only missing starter pieces when a character cannot afford the missing set. Both starter pieces have no buyback because purchased and recovered units share an inventory stack. Dedicated bait also has no buyback. Merchants may stock appropriate ordinary fish and useful bait creatures, while exceptionally rare creatures may stay catch-only for discovery or economic reasons. A meaningful retail markup gives self-sufficient anglers an economic advantage and lets wealthier players pay for convenience. A self-caught bait fish still costs the sale gold the player forgoes by using it. Avoid profitable purchase-and-resale loops. The F2.4 catalog records provisional stock and prices. F2.8 evaluates economic targets.
 
 ## Hostile aquatic encounters
 
@@ -80,7 +80,7 @@ F2.5 will decide whether players may change their fishing loadout before engagem
 
 ### Peaceful special encounter
 
-Aether Whale is a peaceful Spectral Sea encounter requiring potent magical attraction. The sighting provides firsthand Journal discovery and has character XP as an intended reward. It resolves outside the combat system. The qualifying setup, other eligibility conditions, frequency, XP amount, and repeat reward policy remain open.
+Aether Whale is a peaceful Spectral Sea encounter requiring potent magical attraction. The sighting provides firsthand Journal discovery and has character XP as an intended reward. It resolves outside the combat system. F2.4 requires Amplified Lure and supplies a provisional weight. The XP amount and repeat reward policy remain open.
 
 ## Character XP and economic progression
 

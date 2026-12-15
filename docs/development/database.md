@@ -52,8 +52,10 @@ Resolve each conflict with the affected players before rerunning `yarn db:migrat
 
 ## Add an item to the catalog
 
-1. Open [src/db/seed.ts](../../src/db/seed.ts) and add an entry to the appropriate catalog list. The current seed includes potions, weapons, armor, fish, [Ruins materials and equipment](../../src/db/ruins-loot-catalog.ts), and the Recall Beacon. Copy a similar entry to see which fields it uses. The seed assigns one placeholder description per item type.
+1. Open [src/db/seed.ts](../../src/db/seed.ts) and add an entry to the appropriate catalog list. The current seed includes potions, weapons, armor, [Ruins materials and equipment](../../src/db/ruins-loot-catalog.ts), and the Recall Beacon. Copy a similar entry to see which fields it uses. The seed assigns one placeholder description per item type.
 2. Run `yarn db:seed`. It inserts new item names and updates existing items with matching names. For example, changing the price of `Sword +1` updates that row. Changing its name creates a new row and leaves the original in place.
+
+Fishing V2 fish and gear use stable keys and have a separate [catalog refresh procedure](#fishing-v2-catalog-refresh).
 
 An item is a row in the existing table, so adding one only needs the seed script. If the item needs a new database column, apply the migration first and then run the seed.
 
@@ -78,9 +80,15 @@ Migration 0014 introduced discovery persistence. At that revision, seeding refre
 
 V2.6 changes the purchase prices of the level-8 and level-10 numbered pairs and adds class weapons and a loot accessory. Run the catalog seed before starting the updated app so the new Ruins rewards resolve to item rows. There is no new schema migration. The seed updates the numbered rows by name and preserves their IDs, buyback prices, and owned and equipped copies. Back up game and session data before rollout as described in the [update and rollback procedure](deployment-updates.md).
 
+### Fishing V2 catalog refresh
+
+On the integration branch, use a disposable database to apply the tracked migrations and then run `yarn db:seed`. F2.4 adds no schema migration. Its seed uses the existing `fishing_key` column from migration 0024 and loads the full ordinary catch catalog together with gear and dedicated bait.
+
+The seed binds the existing Murkfin, Glassscale, and Astral Koi rows once by historic name and fish category. It then uses their keys to update metadata in place. This preserves numeric IDs, inventory stacks, character progression, and fishing setup and receipts. A conflicting binding aborts the transaction. Production startup on the epic branch requires the refreshed catalog and shipped art assets. F2.9 owns the rollout and rollback rehearsal. [Fishing V2 content catalog](../planning/fishing-v2-content-catalog.md)
+
 ### Fishing V2 equipment and bait
 
-[Migration 0024](../../drizzle/0024_fishing_v2_equipment.sql) adds a unique nullable fishing key to items and permits an incomplete fishing setup. It preserves existing item IDs, inventory and fishing state. On a disposable database for the epic branch, apply the migration before running `yarn db:seed`. Seed refresh binds Murkfin and Glassscale in place and inserts or updates fishing stock by stable key. Compiled startup validates stocked equipment and bait after the existing alpha catalog checks. [F2.3 setup and catalog contracts](../planning/fishing-v2-implementation-roadmap.md#f23-equipment-bait-and-economy)
+[Migration 0024](../../drizzle/0024_fishing_v2_equipment.sql) adds a unique nullable fishing key to items and permits an incomplete fishing setup. It preserves existing item IDs, inventory and fishing state. On a disposable database for the epic branch, apply the migration before running `yarn db:seed`. F2.3 introduced stable-key stock updates and in-place binding for Murkfin and Glassscale. See the current catalog refresh procedure above for the expanded F2.4 behavior. [F2.3 setup and catalog contracts](../planning/fishing-v2-implementation-roadmap.md#f23-equipment-bait-and-economy)
 
 ### Fishing V2 core persistence
 
@@ -183,7 +191,7 @@ Check that the SQL file, snapshot, and journal came from the same change. Restor
 
 ### A new item is missing or has the wrong values
 
-1. Check that you added the entry to the appropriate catalog list in `src/db/seed.ts`. Confirm the exact item name and the fields you edited. The seed matches rows by name, so a renamed item will appear alongside the original.
+1. Check the owning catalog. Ordinary fish come from `src/db/fishing-v2-content.ts` on the integration branch. Most stock starts in `src/db/seed.ts`. Confirm the exact item name and the fields you edited. Most entries match by name. Fishing V2 entries match by key after initial legacy binding.
 2. Run `yarn db:seed` and check for `Database seeded!`. If the error mentions a missing table or column, run the pending migrations first, then rerun the seed. For other errors, read the first error message and check the field it names against a working item.
 3. Check what was saved. Replace `Sword +1` with the item you added or edited.
 
