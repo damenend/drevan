@@ -1,3 +1,4 @@
+import type { FishingCastReceipt } from "../services/fishing-v2-receipt";
 import type { RuinsDiscovery } from "../services/ruins-discoveries";
 import type { RuinsEnemy } from "../services/ruins-map";
 import type {
@@ -9,6 +10,7 @@ import {
   sqliteTable,
   check,
   integer,
+  primaryKey,
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
@@ -142,5 +144,56 @@ export const inventory = sqliteTable(
   },
   (table) => [
     uniqueIndex("inventory_user_item_unique").on(table.userId, table.itemId),
+  ],
+);
+
+export const fishingState = sqliteTable(
+  "fishing_state",
+  {
+    userId: integer("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    habitatId: text("habitat_id").notNull(),
+    rodId: text("rod_id").notNull(),
+    hookId: text("hook_id").notNull(),
+    baitId: text("bait_id"),
+    revision: integer("revision").notNull().default(0),
+    latestReceipt: text("latest_receipt", {
+      mode: "json",
+    }).$type<FishingCastReceipt>(),
+    pendingHostileRevision: integer("pending_hostile_revision"),
+  },
+  (table) => [
+    check(
+      "fishing_state_revision_check",
+      sql`typeof(${table.revision}) = 'integer' and ${table.revision} between 0 and 9007199254740991`,
+    ),
+    check(
+      "fishing_state_receipt_check",
+      sql`${table.latestReceipt} is null or (length(${table.latestReceipt}) <= 2048 and json_valid(${table.latestReceipt}))`,
+    ),
+    check(
+      "fishing_state_pending_hostile_check",
+      sql`${table.pendingHostileRevision} is null or (${table.pendingHostileRevision} = ${table.revision} and json_extract(${table.latestReceipt}, '$.outcome.kind') is 'hostile')`,
+    ),
+  ],
+);
+
+export const fishingAbundance = sqliteTable(
+  "fishing_abundance",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    habitatId: text("habitat_id").notNull(),
+    day: text("day").notNull(),
+    ordinaryCatches: integer("ordinary_catches").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.habitatId] }),
+    check(
+      "fishing_abundance_count_check",
+      sql`typeof(${table.ordinaryCatches}) = 'integer' and ${table.ordinaryCatches} between 0 and 9007199254740991`,
+    ),
   ],
 );

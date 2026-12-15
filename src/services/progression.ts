@@ -31,3 +31,8 @@ export function getProgression(exp: number) {
     nextLevelXp: levelXpCosts[level - 1] ?? null,
   };
 }
+
+/** Credits only what fits in a character's existing safe-integer reward balance. */
+export function capReward(balance: number, reward: number) {
+  return Math.min(reward, Math.max(0, Number.MAX_SAFE_INTEGER - balance));
+}

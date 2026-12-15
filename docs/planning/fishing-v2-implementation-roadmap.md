@@ -1,6 +1,6 @@
 # Fishing V2 implementation roadmap
 
-**Status.** F2.0 is complete. F2.1 is ready for maintainer review. All later milestones are planned. F2.2 requires maintainer acceptance of F2.1. The [design](fishing-v2.md) owns gameplay requirements. The [candidate catalog](fishing-v2-content-catalog.md) owns proposed content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
+**Status.** F2.0 and F2.1 are complete. F2.2 is ready for maintainer review on the integration branch. F2.3 and later milestones are planned. The [design](fishing-v2.md) owns gameplay requirements. The [candidate catalog](fishing-v2-content-catalog.md) owns proposed content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
 
 Milestone dependencies govern acceptance. Preparatory work may overlap after its input contracts are stable. Record the reviewed PR, test commands, evidence, and any approved deviations before closing each milestone.
 
@@ -17,7 +17,7 @@ Milestone dependencies govern acceptance. Preparatory work may overlap after its
 
 ### F2.1. Ecological rules engine
 
-**In progress.** The engine and tests are ready for review against `epic/fishing-v2`. Maintainer acceptance closes the milestone.
+**Complete.** The maintainer accepted [PR #55](https://github.com/damenend/drevan/pull/55), which merged into `epic/fishing-v2` as `12eebcd5151393cc977853942a6b63eefc8f45b0` after its hosted validation passed.
 
 - **Dependencies.** Accepted F2.0 and confirmed eligibility, roll stages, and modifier contracts.
 - **Deliver.** A pure TypeScript cast resolver with injected random draws and fixture definitions. Validate habitat, capability, tag and probability data. Resolve the eligible pool, bite, normalized outcome, and optional bait preservation without database access.
@@ -46,14 +46,57 @@ Each draw must be in `[0, 1)`. Draw for bite when the pool is nonempty, draw for
 - The seeded test checks 50,000 casts each for a fresh pool and a pool with six successful ordinary catches. The fixture's base bite is 0.5, minimum abundance multiplier is 0.25, and half-depletion count is six. Independent expected bite probabilities are 0.5 and 0.3125. The eligible creature weights are 4, 2, 1, and 1. The observed empty, creature, and bait-preservation counts are all within six binomial standard deviations of their expected means. These coefficients are provisional fixtures.
 - `yarn check` passes formatting, lint, type checking, and 164 tests with Node 26.13.1 and Yarn 4.18.1. The Linux-only deployment lock test was skipped on macOS. Legacy fishing, aptitude, and Ruins tests use their original paths.
 
+#### Review follow-ups
+
+- F2.3 and F2.8 verify that strong bite bonuses leave meaningful depletion. A large multiplier can keep the result at the bite cap even at extreme depletion.
+- Before approving content in F2.4, set practical probability limits labelled for the chosen random source. F2.2 uses a 53-bit grid, which still cannot resolve every interval permitted by the provisional ecological bounds.
+- F2.3 reviews whether real equipment requires more than one affinity per item. The engine keeps one creature or tag affinity per source.
+- F2.2 measured 50,000 in-process resolutions of a synthetic 21-creature catalog with four habitats at about 437 ms on local Node 26.13.1, including catalog validation and selection. This single warm-run measurement covers the pure resolver only. Retain validation on each cast until a real bottleneck or a startup validation requirement warrants splitting it.
+
 ### F2.2. Persistence and core casting
 
-- **Dependencies.** Maintainer acceptance of F2.1 and a reviewed full-stack outcome policy.
-- **Deliver.** Additive fishing state and transactional line casting with character XP, constrained inventory grants, personal abundance, Central day rollover, and stale-submission protection. Define the typed outcome and persistent handoff for later encounter and Journal consumers. Use fixture content on the integration branch.
-- **Verify.** Exercise migration with legacy characters and owned fish, zero or extreme abundance, consecutive and concurrent casts, stale tabs, duplicated posts, write rollback, refresh, and midnight in both Central offsets and over New Year. Prove server-side XP and inventory bounds and isolation from Recall.
-- **Accept when.** Valid unbaited casts remain possible after depletion, failed writes leave the action retryable, and each accepted action records its intended effects once.
+**In progress.** Implementation and disposable verification are ready for review against `epic/fishing-v2`. Maintainer acceptance closes this milestone and is required before F2.3.
 
-Before wiring the engine into a write transaction, settle how the Central-day abundance counter and request revision are stored, when an ordinary roll becomes a successful catch for depletion and XP, and what receipt a stale or interrupted request reads. Map trusted fixture identifiers and bait intent to the current inventory inside that transaction. Preserve the typed hostile and peaceful results for their later consumers. Review catalog validation timing for the persistent path, while keeping malformed configuration distinct from a legitimate empty pool.
+- **Dependencies.** Accepted F2.1 and the full-stack release policy specified for F2.2.
+- **Deliver.** [Migration 0023](../../drizzle/0023_fishing_v2_core.sql), the [transactional cast service](../../src/services/fishing-v2-cast.ts), and a [typed receipt](../../src/services/fishing-v2-receipt.ts) for encounter and Journal handoffs. Test-only catalog definitions and explicit setup rows exercise the service without reaching the alpha route.
+- **Verify.** Test fresh and legacy migrations, Central rollover, concurrency, repeated or stale submissions, full stacks, reward bounds, shared gameplay regressions, and rollback at each required write.
+- **Accept when.** The maintainer reviews the committed-state and recovery contracts, tests show that each action saves its intended effects once, and the deployed alpha remains outside the F2.2 path.
+
+#### Implemented persistence contracts
+
+| State               | Ownership and lifecycle                                                                                                                                                                                                                                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fishing_state`     | One setup per character. It holds stable habitat, rod, hook and bait keys, a nonnegative safe-integer action revision, the latest receipt, and an optional pending hostile revision. A missing setup requires provisioning. F2.2 callers seed setups in disposable fixtures.                                                                                         |
+| `fishing_abundance` | One row per character and habitat. It holds the last Central date with a successful ordinary catch and the corresponding count. The composite primary key enforces uniqueness. User deletion cascades to both fishing tables.                                                                                                                                        |
+| Latest cast receipt | One versioned JSON record per character, limited to 2,048 characters. It saves the accepted action's revision, Central day, original setup, bait disposition, and discriminated outcome. Ordinary catches carry the item ID, unit count, actual credited XP and levels gained. Other creature outcomes retain the stable creature key and setup for later consumers. |
+
+The migration creates two empty tables and leaves existing rows and columns intact. It preserves the legacy allowance, all item identities including the three alpha fish, and both game and session continuity assumptions. It infers no previous discoveries from inventory. This milestone needs no production catalog refresh. The existing alpha routes and session payload do not call the service or depend on these tables. [Migration notes](../development/database.md#fishing-v2-core-persistence)
+
+#### Cast transaction and recovery
+
+1. The server supplies the authenticated character ID and trusted catalog bindings. The request carries only an expected revision, Central day and habitat. The service begins an immediate SQLite transaction and reads the current player, setup, pending hostile state and matching abundance. It checks the expedition guard inside the write boundary.
+2. Current gear and bait map to existing item rows and must be owned. An exhausted selected bait returns an explicit status. The engine validates the supplied ecology and selected cast inputs before any mutation. The service derives effective Luck from current aptitudes and eligible conventional gear. A mapped catch item must exist as a fish and its fixture XP must be a nonnegative safe integer. Missing or invalid required definitions fail the transaction.
+3. Apply the bait disposition first so consuming a fish as bait can free room in the corresponding catch stack. On a successful ordinary grant, use the shared inventory and progression rules to credit one item and bounded XP. Level derives from the resulting lifetime XP. There is no direct gold award. A stack already at the shared safe-integer limit after bait use produces a recorded release with a firsthand observation, zero catch XP and no depletion. A grant failure below the stack limit is an error and rolls back.
+4. On an actual ordinary grant, save the count for the current Central day. A missing or older row reads as zero through the shared `America/Chicago` calendar helper. Sample the date once after entering the transaction. A new day writes a fresh count only on its first successful ordinary catch. A count at `Number.MAX_SAFE_INTEGER` saturates while cast resolution continues. Misses, releases, hostile and peaceful outcomes leave the counter alone. The Recall Beacon still uses its own state and the shared date semantics.
+5. Save the receipt and advance the revision in the same transaction as bait, inventory, XP and abundance. An immediate lock serializes competing writes. A failed required write rolls the whole action back. A revision at the safe-integer limit returns an explicit exhausted status.
+
+A submitted day different from the server's current Central day requires refresh, even if it refers to a previously accepted cast. On the current day, a request with the immediately preceding revision replays the latest committed receipt when the receipt matches the current saved revision, day and habitat. Older revisions, mismatched locations and stale forms require refresh. A read after refresh or restart can fetch the latest receipt by authenticated character ID even across the day boundary. Replaying or reading it performs no roll and spends nothing.
+
+The default server random source takes 53 uniform bits from Node's cryptographic random bytes, producing draws in `[0, 1)` at intervals of `2^-53`. Tests inject a clock and deterministic draws. Very small theoretical selection intervals can still fall between available draws. Real content requires the practical bounds review above.
+
+#### Handoffs and release boundary
+
+- **F2.3.** Owns starter access, setup changes, trusted gear and bait bindings, and equipped-copy and sale rules. Setup mutations must invalidate older cast forms by advancing the action revision and respect the pending encounter rules. Fixture catch XP and effects establish no balance targets.
+- **F2.5.** A hostile cast marks its receipt revision pending and saves the encounter's creature key and cast setup without running combat or awarding rewards. New casts cannot overwrite it, including across Central rollover or restart. F2.5 defines authenticated engage and release actions, the reverse expedition guard, and how to clear the pending marker atomically with resolution. Peaceful casts save a distinct observation. Aether Whale eligibility and repeat XP policy stay open.
+- **F2.6.** The receipt provides one cast's firsthand outcome, including releases. It is a bounded recovery record and can be overwritten by later casts. Journal integration must save lasting observations alongside the actions that earn them. Existing ownership and the migration create no discovery history.
+
+The protected schema path and new stored contract belong to the eventual **controlled Fishing V2 application update**. F2.2 remains on the epic branch. It requires no changes to live controls, sessions, or deployment automation. The F2.9 candidate must assess the cumulative diff and rehearse forward migration and rollback. [Integration and activation](#integration-and-activation)
+
+#### Verification
+
+- `yarn node --import tsx --test tests/fishing-v2-cast.test.ts` passed all 26 tests covering fresh and pre-0023 saves, item and player preservation, ordinary and special outcomes, Central rollover, receipt reopen and replay, competing writer connections, and rollback.
+- `yarn db:migrate` applied all migrations and passed on repeat using a disposable game database. The migration fixture upgrades 0022 twice and checks preserved rows and foreign keys.
+- `yarn check` passed formatting, lint, type checking, and 190 tests on Node 26.13.1 and Yarn 4.18.1. The Linux-only deployment lock test was skipped on macOS. After `yarn build`, `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts` passed all four tests. Existing routes, alpha casting, and Recall remain covered by their existing suites.
 
 ### F2.3. Equipment, bait and economy
 
@@ -124,7 +167,7 @@ Keep catalog keys separate from existing item IDs. Map each legacy species to it
 
 Use an immediate SQLite write transaction for a cast. Check authenticated player, expedition state, pending encounter, submitted revision and Central day, current setup and bait inventory inside the transaction. Validate IDs against the reviewed catalog and ownership, and use the shared parser and route-specific bounds for submitted integers. Server state determines every weight, price and award. Serialize competing casts and integrate equipment, bait consumption, sale, and guarded activity transitions with the same current-state checks.
 
-For an accepted cast, commit the revision, bait charge or preservation, result, inventory grant, XP, depletion and any encounter or Journal writes that apply together. A failed required write rolls back everything. The proposed full-stack policy for F2.2 is a resolved release with any applicable bait charge and firsthand sighting, with zero catch count, catch XP, or depletion. Test both a normal full stack and bait consumption that frees space in the same stack. Fail closed when a required catalog row is missing. Keep gold and XP changes within the existing safe-integer limits. Awards should report the amounts actually saved.
+For an accepted cast, commit the revision, bait charge or preservation, result, inventory grant, XP, depletion and any encounter or Journal writes that apply together. A failed required write rolls back everything. The F2.2 full-stack policy is a resolved release with any applicable bait charge and firsthand sighting, with zero catch count, catch XP, or depletion. Test both a normal full stack and bait consumption that frees space in the same stack. Fail closed when a required catalog row is missing. Keep gold and XP changes within the existing safe-integer limits. Awards should report the amounts actually saved.
 
 Require the expected revision and day on a cast and the expected encounter ID and revision on a choice. Duplicate and stale requests return a safe refresh or latest receipt without a second charge or RNG roll. A day rollover refreshes the form rather than spending a new day's bait from an expired page. An interrupted response can be reconciled by GET against persisted state. Use the existing origin and authentication checks and shared error rendering. Retired net submissions return a safe refresh or unavailable response without mutation. Test separate sessions and concurrent requests.
 
