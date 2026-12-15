@@ -1,56 +1,112 @@
-# Fishing V2 candidate content catalog
+# Fishing V2 content catalog
 
-**Status.** Initial catalog foundation supplied by the maintainer during F2.0 review. The names, habitat assignments and broad roles below guide content development. F2.3 implements the approved rod, hook and dedicated bait identities with provisional effects, prices and rarities. Exact creature tags, eligibility conditions, rewards and art assignments remain open. This planning record establishes no additional world canon. F2.3 and F2.4 review equipment, bait, and habitat definitions, and F2.5 reviews encounter profiles and rewards. [Fishing V2 design](fishing-v2.md)
+**Status.** Implemented on the Fishing V2 integration branch and awaiting F2.4 maintainer acceptance. The catalog contains four habitats, 15 ordinary creatures, five hostile encounters, and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha rules](../gameplay/activities.md#the-driftwater)
 
-## Environments
+## Habitats
 
-| Environment       | Initial identity                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| Nexaris Spring    | Accessible, peaceful introductory fishing and bait acquisition                              |
-| Kinetic Reservoir | Industrial runoff and magically enhanced machinery                                          |
-| Desolate Strait   | Dark, icy, dangerous waters containing rare creatures                                       |
-| Spectral Sea      | Magical interference, large commercial game, deep-water creatures, and geothermal phenomena |
+All four habitats have an unbaited starter pool and require no level, achievement, or collection milestone. Nexari Bay remains outside the initial scope. Dedicated habitat art is deferred to the integrated location experience.
 
-Nexari Bay is geographically relevant and outside the initial playable locations. Environmental hazards can inform lore and proposed eligibility requirements. Environmental damage remains deferred. Each playable habitat should support a viable unbaited starter setup.
+| Habitat           | Stable key          | Base bite | Half-depletion catches | Abundance floor |
+| ----------------- | ------------------- | --------- | ---------------------- | --------------- |
+| Nexaris Spring    | `nexaris-spring`    | 35%       | 40                     | 0.2             |
+| Kinetic Reservoir | `kinetic-reservoir` | 30%       | 35                     | 0.2             |
+| Desolate Strait   | `desolate-strait`   | 25%       | 30                     | 0.15            |
+| Spectral Sea      | `spectral-sea`      | 20%       | 25                     | 0.15            |
+
+Abundance is `minimum + (1 - minimum) / (1 + catches / halfDepletionCatches)`. It multiplies bite chance. The engine filters the pool by eligibility, multiplies eligible weights by affinities and applicable Luck, then divides each weight by the eligible total to obtain the conditional selection chance.
+
+### Nexaris Spring
+
+Small fish gather in calm freshwater pools near Nexaris. Rarer creatures occasionally break the surface.
+
+| Creature             | Base weight |
+| -------------------- | ----------- |
+| Murkfin              | 64          |
+| Glassscale           | 24          |
+| Astral Koi           | 5           |
+| Celestial Salamander | 3           |
+| Supreme Flounder     | 0.5         |
+| Emerald Catfish      | 12          |
+
+### Kinetic Reservoir
+
+Industrial runoff and lingering magic sustain both living and mechanical creatures.
+
+| Creature            | Base weight |
+| ------------------- | ----------- |
+| Bog Shrimp          | 60          |
+| Curse Toad          | 22          |
+| Plague Shrimp       | 18          |
+| Servo Carp          | 6           |
+| Decay Spine         | 5           |
+| Grave Steel Serpent | 0.3         |
+
+### Desolate Strait
+
+Beneath the bitterly cold surface, hardy creatures compete for scarce prey.
+
+| Creature      | Base weight |
+| ------------- | ----------- |
+| Bog Shrimp    | 30          |
+| Plague Shrimp | 24          |
+| Decay Spine   | 6           |
+| Frost Goby    | 45          |
+| Shade Claw    | 8           |
+| Ghost Kraken  | 0.25        |
+| Vortex Hydra  | 0.03        |
+
+### Spectral Sea
+
+Unstable magical currents and geothermal vents sustain unusual creatures in the depths.
+
+| Creature          | Base weight |
+| ----------------- | ----------- |
+| Emerald Catfish   | 45          |
+| Frost Goby        | 35          |
+| Shade Claw        | 12          |
+| Plasma Squid      | 4           |
+| Thermal Ray       | 0.6         |
+| Ferrite Leviathan | 0.12        |
+| Illusion Fang     | 0.15        |
+| Vortex Hydra      | 0.03        |
+| Aether Whale      | 2.5         |
 
 ## Ordinary creatures
 
-| Creature             | Initial habitats                   | Direct-use bait candidate |
-| -------------------- | ---------------------------------- | ------------------------- |
-| Murkfin              | Nexaris Spring                     | Yes                       |
-| Glassscale           | Nexaris Spring                     | Yes                       |
-| Astral Koi           | Nexaris Spring                     |                           |
-| Celestial Salamander | Nexaris Spring                     |                           |
-| Supreme Flounder     | Nexaris Spring                     |                           |
-| Emerald Catfish      | Nexaris Spring, Spectral Sea       |                           |
-| Bog Shrimp           | Kinetic Reservoir, Desolate Strait | Yes                       |
-| Curse Toad           | Kinetic Reservoir                  | Excluded as poisonous     |
-| Plague Shrimp        | Kinetic Reservoir, Desolate Strait |                           |
-| Servo Carp           | Kinetic Reservoir                  |                           |
-| Decay Spine          | Kinetic Reservoir, Desolate Strait | Excluded as poisonous     |
-| Frost Goby           | Desolate Strait, Spectral Sea      | Yes                       |
-| Shade Claw           | Desolate Strait, Spectral Sea      |                           |
-| Plasma Squid         | Spectral Sea                       |                           |
-| Thermal Ray          | Spectral Sea                       |                           |
+| Creature             | Stable key             | Rarity    | XP  | Sell | Buy | Tags                                | Requires              |
+| -------------------- | ---------------------- | --------- | --- | ---- | --- | ----------------------------------- | --------------------- |
+| Murkfin              | `murkfin`              | Common    | 2   | 1    | 3   | —                                   | —                     |
+| Glassscale           | `glassscale`           | Uncommon  | 5   | 3    | 8   | —                                   | —                     |
+| Astral Koi           | `astral-koi`           | Rare      | 15  | 10   | —   | `elemental`                         | —                     |
+| Celestial Salamander | `celestial-salamander` | Rare      | 15  | 12   | —   | `freshwater-predator`, `elemental`  | —                     |
+| Supreme Flounder     | `supreme-flounder`     | Epic      | 40  | 35   | —   | `commercial`                        | —                     |
+| Emerald Catfish      | `emerald-catfish`      | Uncommon  | 5   | 5    | —   | `commercial`, `freshwater-predator` | —                     |
+| Bog Shrimp           | `bog-shrimp`           | Common    | 2   | 2    | 5   | —                                   | —                     |
+| Curse Toad           | `curse-toad`           | Uncommon  | 5   | 4    | —   | `poisonous`                         | —                     |
+| Plague Shrimp        | `plague-shrimp`        | Uncommon  | 5   | 5    | —   | `scavenger`                         | —                     |
+| Servo Carp           | `servo-carp`           | Rare      | 15  | 18   | —   | `mechanical`                        | Magnetic Transistor   |
+| Decay Spine          | `decay-spine`          | Rare      | 15  | 15   | —   | `poisonous`                         | Rot Shrimp            |
+| Frost Goby           | `frost-goby`           | Common    | 2   | 3    | 8   | `elemental`                         | —                     |
+| Shade Claw           | `shade-claw`           | Rare      | 15  | 20   | —   | `scavenger`, `cold-water-predator`  | —                     |
+| Plasma Squid         | `plasma-squid`         | Epic      | 40  | 50   | —   | `commercial`, `elemental`           | Reinforced capability |
+| Thermal Ray          | `thermal-ray`          | Legendary | 100 | 125  | —   | `commercial`, `elemental`           | Reinforced capability |
 
-These 15 creatures meet the initial target. Add a creature only when content review identifies a specific ecological or economic gap. The four small bait candidates are provisional. Confirm what attracts their targets, how players acquire them, and their sale value before assigning affinities.
+Fish with a buy price are stocked under **Fish** in Curious Emporium. All other fish are catch-only. A purchase adds inventory to the same stack as a catch and grants no XP, cast history, depletion, or discovery. Ordinary catches grant fixed rarity-based character XP through the shared reward cap. Only Rare, Epic, and Legendary ordinary catches gain direct effective Luck weight. Normalization may lower the final share of outcomes whose weights stay fixed.
 
-Keep the existing item identities and owned quantities for Murkfin, Glassscale, and Astral Koi. Their alpha sale prices are 1, 3, and 10 gold respectively, and the alpha Emporium sells none of them. V2 rarity, XP, prices, and stock remain open. Fish placeholder filenames follow `<rarity>-fish.webp`. Murkfin, Glassscale, and Astral Koi use the common, uncommon, and rare icons respectively as artwork tiers.
+Fish artwork comes from rarity using `/images/<rarity>-fish.webp`. Rarity is also visible as text. Historical Murkfin, Glassscale, and Astral Koi paths still resolve through the item image helper.
 
-## Aquatic encounters
+## Encounters
 
-| Creature            | Kind             | Initial habitats              | Intended role                                |
-| ------------------- | ---------------- | ----------------------------- | -------------------------------------------- |
-| Grave Steel Serpent | Hostile          | Kinetic Reservoir             | Defense-oriented miniboss                    |
-| Ghost Kraken        | Hostile          | Desolate Strait               | Speed-oriented miniboss                      |
-| Ferrite Leviathan   | Hostile          | Spectral Sea                  | Attack-oriented miniboss                     |
-| Illusion Fang       | Hostile          | Spectral Sea                  | Combat profile open                          |
-| Vortex Hydra        | Hostile          | Desolate Strait, Spectral Sea | Combat profile open                          |
-| Aether Whale        | Peaceful special | Spectral Sea                  | Firsthand Journal discovery and character XP |
+| Creature            | Stable key            | Rarity    | Tags                  | Requires              | Intended role           |
+| ------------------- | --------------------- | --------- | --------------------- | --------------------- | ----------------------- |
+| Grave Steel Serpent | `grave-steel-serpent` | Rare      | `mechanical-predator` | —                     | Defense-oriented        |
+| Ghost Kraken        | `ghost-kraken`        | Epic      | `cold-water-predator` | —                     | Speed-oriented          |
+| Ferrite Leviathan   | `ferrite-leviathan`   | Epic      | `mechanical`          | Reinforced capability | Attack-oriented         |
+| Illusion Fang       | `illusion-fang`       | Epic      | `predatory`           | —                     | Combat profile deferred |
+| Vortex Hydra        | `vortex-hydra`        | Legendary | —                     | —                     | Combat profile deferred |
+| Aether Whale        | `aether-whale`        | Legendary | —                     | Amplified Lure        | Peaceful sighting       |
 
-Hostile rarity, frequency, numerical statistics, detailed combat profiles, and reward values remain provisional. Emphasize character XP for victories. F2.5 can consider additional existing reward types within the initial scope.
-
-Aether Whale requires potent magical attraction. The qualifying setup, other eligibility conditions, frequency, XP amount, and repeat reward policy remain open. Resolve the sighting through the peaceful cast path outside the combat system.
+Hostiles use the generic enemy placeholder and the Aether Whale uses the Legendary fish placeholder. These definitions produce cast handoffs with no ordinary item, XP, or abundance reward. Hostile stats, engagement, release, and rewards belong to F2.5. Aether Whale discovery and XP are intended rewards. F2.5 owns XP amount, repeat policy, and the review of its zero direct Luck modifier. F2.6 owns Journal recording.
 
 ## Equipment and bait
 
@@ -71,18 +127,29 @@ Curious Emporium stocks the following items on the integration branch. Prices, r
 
 The Simple Fishing Rod and Iron Hook have no buyback in the implemented recovery policy. The initial suggested buybacks were 5 and 2 gold respectively. F2.3 uses a common item stack for purchased and recovered copies. [Starter acquisition and recovery](fishing-v2-implementation-roadmap.md#starter-acquisition-and-recovery)
 
-| Dedicated bait      | Price | Intended relationship and provisional effect                       |
-| ------------------- | ----: | ------------------------------------------------------------------ |
-| Bread Ball          |     1 | Doubles bite probability before the cap                            |
-| Magnetic Transistor |     4 | Magnetic bait requirement for Servo Carp, exercised with a fixture |
-| Rot Shrimp          |     3 | Rotten bait requirement for Decay Spine, exercised with a fixture  |
-| Elemental Flies     |     5 | Doubles the weights of eligible creatures tagged elemental         |
-| Amplified Lure      |    15 | Potent magical attraction. Aether Whale qualification remains open |
+| Dedicated bait      | Price | Intended relationship and provisional effect               |
+| ------------------- | ----: | ---------------------------------------------------------- |
+| Bread Ball          |     1 | Doubles bite probability before the cap                    |
+| Magnetic Transistor |     4 | Required for Servo Carp                                    |
+| Rot Shrimp          |     3 | Required for Decay Spine                                   |
+| Elemental Flies     |     5 | Doubles the weights of eligible creatures tagged elemental |
+| Amplified Lure      |    15 | Required for Aether Whale                                  |
 
-Dedicated bait stacks and has no merchant buyback. Murkfin, Glassscale, Bog Shrimp and Frost Goby use the same bait model, with provisional 1.5× affinity for freshwater predators, mechanical predators, scavengers and cold-water predators respectively. Murkfin and Glassscale retain their existing inventory IDs and sale values. Bog Shrimp and Frost Goby can be bound in disposable fixtures until F2.4 supplies their catalog entries. Curse Toad and Decay Spine are excluded from direct-use bait. F2.4 owns the complete ecological assignments, fish merchant stock and eventual retail markup.
+Dedicated bait stacks and has no merchant buyback. Direct-use bait is a separate permission on four ordinary fish. Each bait has one affinity and multiplies the weight of eligible matches by 1.5.
 
-## Definition and approval checklist
+| Bait       | Affinity              | Reachable targets                                                                                      |
+| ---------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
+| Murkfin    | `freshwater-predator` | Celestial Salamander and Emerald Catfish in Nexaris Spring                                             |
+| Glassscale | `mechanical-predator` | Grave Steel Serpent in Kinetic Reservoir                                                               |
+| Bog Shrimp | `scavenger`           | Plague Shrimp in Kinetic Reservoir and Desolate Strait, Shade Claw in Desolate Strait and Spectral Sea |
+| Frost Goby | `cold-water-predator` | Shade Claw in Desolate Strait and Spectral Sea, Ghost Kraken in Desolate Strait                        |
 
-Each location needs a permanent key, eligible population and per-species base weights, base bite and abundance profile, and player-facing copy. Each creature needs a permanent key, outcome kind, habitats, rarity, tags, clear requirements, Journal description and image, and verified references to any item or enemy definition. Confirm ordinary XP, price and stock, bait modifiers for eligible catches, and special encounter rewards. Each rod, hook and bait item needs an item mapping, acquisition source, visible effect scope, modifier bounds, price and buyback policy. The [balance plan](fishing-v2-balance-plan.md) owns evaluation of these values. Stable key rules and legacy mapping belong to the [roadmap](fishing-v2-implementation-roadmap.md#engineering-contracts).
+Servo Carp requires Magnetic Transistor. Glassscale affects the serpent's weight. Elemental Flies have eligible targets in three habitats. Reinforced gear opens explicit requirements without a bite or weight bonus. Every requirement on a creature must be met before affinities apply. Poisonous creatures stay outside the bait pool.
 
-Initial content excludes treasure, salvage, old boots, reagents, processing recipes, quest or bounty exclusives, and stock that changes with catches or purchases. Also exclude content dependent on weather, environmental damage, travel, shared populations, automation, professions, or separate fishing progression. See the full [scope boundaries](fishing-v2.md#scope-boundaries).
+## Identity and numerical validation
+
+The seed binds unkeyed legacy fish by exact historic name and fish category. It keeps their numeric IDs, so owned inventory and previously saved item references keep pointing to the same rows. Once keyed, the seed refreshes fish by `fishing_key`. Item, XP, and art data originate in the content definitions, while the separate bait registry controls whether a fish can be selected and consumed in that role. The transaction rolls back on conflicting or unknown bindings. F2.4 uses the column and uniqueness constraint introduced by migration 0024. See [database development](../development/database.md#fishing-v2-catalog-refresh) for the seed requirement.
+
+Startup and seed validation check inventory bindings, content references, asset files, starter populations, reachable targets, useful affinities, and half-depletion bite saturation. For every stocked rod, hook, and bait combination, validation uses zero and engine-capped effective Luck and the safe-integer maximum catch count. Each conditional share is monotone in the shared Luck factor, and bite chance falls as the catch count grows.
+
+A valid bite and each positive conditional share must be at least `1e-12`. Actual selection cutoffs must increase by at least that interval and the last cutoff must reach 1. The random source draws on a 53-bit grid with spacing about `1.11e-16`. The safety margin gives the bite and every eligible interval several thousand possible rolls even after rounding. Validation reports the setup and target on failure without clamping weights or inserting artificial probability. This threshold is for numerical reachability. See the [preliminary balance evidence](fishing-v2-balance-plan.md#f24-preliminary-evidence) for practical discovery rates and costs.

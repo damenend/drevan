@@ -1148,7 +1148,18 @@ try {
       Promise.all(images.map((image) => image.decode())),
     );
   }
+  await scan("fish-stock", "/game/store?category=fish");
+  for (const fish of ["Murkfin", "Glassscale", "Bog Shrimp", "Frost Goby"]) {
+    await page.getByLabel(`Quantity of ${fish}`).waitFor();
+  }
+  assert.equal(await page.getByLabel("Quantity of Astral Koi").count(), 0);
+  assert.equal(await page.locator(".item-rarity--common").count(), 3);
+  assert.equal(
+    await page.locator(".item-rarity--uncommon").innerText(),
+    "Uncommon",
+  );
   await scan("fishing-bait-stock", "/game/store?category=fishing-bait");
+  assert.equal(await page.getByLabel("Quantity of Murkfin").count(), 0);
   await nativePage.goto(base + "/game/store?category=fishing-gear");
   await nativePage.getByLabel("Quantity of Simple Fishing Rod").fill("1");
   await nativePage.getByLabel("Quantity of Barbed Hook").fill("1");

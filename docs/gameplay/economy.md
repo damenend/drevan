@@ -123,3 +123,5 @@ At zero HP, a character must revive through Sanctum or a Revival Potion before h
 ## Fishing V2 integration branch
 
 The F2.3 integration branch adds fishing gear and bait categories to the Quarters and Curious Emporium. The two fishing slots reserve one owned copy each and ordinary bait fish retain their existing sale values. The Emporium stocks starter gear separately from the restricted starter recovery action. The playable alpha fishing route continues to use its [daily allowance](activities.md#the-driftwater). See the [F2.3 contracts and provisional prices](../planning/fishing-v2-implementation-roadmap.md#f23-equipment-bait-and-economy) for the integration behavior.
+
+On the Fishing V2 integration branch, the Emporium **Fish** filter stocks Murkfin, Glassscale, Bog Shrimp, and Frost Goby. These fish share inventory stacks across purchases, catches, sales, and bait use. The **Fishing bait** filter lists dedicated bait. Purchases grant only items. [Catalog, prices, and bait roles](../planning/fishing-v2-content-catalog.md#ordinary-creatures)

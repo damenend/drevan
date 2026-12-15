@@ -2,6 +2,7 @@ import { and, eq, gt, inArray } from "drizzle-orm";
 import { db } from "../db";
 import {
   getFishingGearSlot,
+  getFishingSetupSlot,
   starterHookKey,
   starterRodKey,
 } from "../db/fishing-v2-catalog";
@@ -70,7 +71,7 @@ export function getFishingSetupOptions(
       .filter(
         ({ item, definition }) =>
           (owned.has(item.id) || definition.key === selected) &&
-          (getFishingGearSlot(item.type) ?? "bait") === slot,
+          getFishingSetupSlot(definition) === slot,
       )
       .map(({ item, definition }) => ({
         id: item.id,
@@ -127,7 +128,7 @@ export function setFishingSelection(
         const bound = [...stock.values()].find(
           ({ item }) => item.id === itemId,
         );
-        if (!bound || (getFishingGearSlot(bound.item.type) ?? "bait") !== slot)
+        if (!bound || getFishingSetupSlot(bound.definition) !== slot)
           return "invalid";
         if (getInventoryQuantity(tx, userId, itemId) < 1) return "unowned";
         key = bound.definition.key;

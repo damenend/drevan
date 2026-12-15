@@ -1,5 +1,5 @@
 import type { ItemRarity } from "./schema";
-import { fishingSpecies } from "../services/fishing";
+import { ordinaryFish } from "./fishing-v2-content";
 import type { FishingCastInput } from "../services/fishing-ecology";
 
 export const fishingGearTypes = ["fishing-rod", "fishing-hook"] as const;
@@ -13,7 +13,7 @@ type FishingEffects = FishingCastInput["rod"];
 type Stock = {
   name: string;
   description: string;
-  price: number;
+  price: number | null;
   sellPrice: number | null;
   rarity?: ItemRarity;
   image: string;
@@ -28,23 +28,36 @@ export type FishingItemDefinition = { key: string } & (
       type: typeof fishingBaitType;
       effects: Pick<FishingEffects, "biteMultiplier" | "affinity">;
     })
-  | {
+  | (Stock & {
       type: "fish";
-      required: boolean;
       legacyName?: string;
       effects: Pick<FishingEffects, "affinity">;
-    }
+    })
 );
 
-export function getFishImage(rarity: ItemRarity) {
-  return `/images/${rarity}-fish.webp`;
+function legacyFishImage(key: string) {
+  return ordinaryFish.find(({ id }) => id === key)!.image;
 }
 
 export const alphaFishImages = {
-  murkfin: getFishImage("common"),
-  glassscale: getFishImage("uncommon"),
-  astralKoi: getFishImage("rare"),
-} as const;
+  murkfin: legacyFishImage("murkfin"),
+  glassscale: legacyFishImage("glassscale"),
+  astralKoi: legacyFishImage("astral-koi"),
+};
+
+const directUseFishAffinity = new Map([
+  ["murkfin", "freshwater-predator"],
+  ["glassscale", "mechanical-predator"],
+  ["bog-shrimp", "scavenger"],
+  ["frost-goby", "cold-water-predator"],
+]);
+
+export function isFishingBait(definition: FishingItemDefinition) {
+  return (
+    definition.type === fishingBaitType ||
+    (definition.type === "fish" && directUseFishAffinity.has(definition.key))
+  );
+}
 
 const rodImage = "/images/fishing-rod.webp";
 const hookImage = "/images/fishing-hook.webp";
@@ -180,39 +193,42 @@ export const fishingItems = [
     description: "Bait for creatures drawn to potent magic.",
     effects: {},
   },
-  {
-    key: "murkfin",
-    type: "fish",
-    required: true,
-    legacyName: fishingSpecies.murkfin,
-    effects: {
-      affinity: { kind: "tag", id: "freshwater-predator", multiplier: 1.5 },
+  ...ordinaryFish.map(
+    ({
+      id: key,
+      name,
+      description,
+      rarity,
+      image,
+      price,
+      sellPrice,
+      legacyName,
+    }): FishingItemDefinition => {
+      const tag = directUseFishAffinity.get(key);
+      return {
+        key,
+        name,
+        description,
+        rarity,
+        image,
+        price,
+        sellPrice,
+        legacyName,
+        type: "fish",
+        effects: {
+          affinity: tag ? { kind: "tag", id: tag, multiplier: 1.5 } : undefined,
+        },
+      };
     },
-  },
-  {
-    key: "glassscale",
-    type: "fish",
-    required: true,
-    legacyName: fishingSpecies.glassscale,
-    effects: {
-      affinity: { kind: "tag", id: "mechanical-predator", multiplier: 1.5 },
-    },
-  },
-  {
-    key: "bog-shrimp",
-    type: "fish",
-    required: false,
-    effects: { affinity: { kind: "tag", id: "scavenger", multiplier: 1.5 } },
-  },
-  {
-    key: "frost-goby",
-    type: "fish",
-    required: false,
-    effects: {
-      affinity: { kind: "tag", id: "cold-water-predator", multiplier: 1.5 },
-    },
-  },
+  ),
 ] as const satisfies readonly FishingItemDefinition[];
+
+export function getFishingSetupSlot(definition: FishingItemDefinition) {
+  return (
+    getFishingGearSlot(definition.type) ??
+    (isFishingBait(definition) ? "bait" : null)
+  );
+}
 
 export function getFishingGearSlot(type: string) {
   if (type === "fishing-rod") return "rod";

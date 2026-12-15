@@ -1,6 +1,6 @@
 # Fishing V2 implementation roadmap
 
-**Status.** F2.0–F2.2 are complete. F2.3 is ready for maintainer review on the integration branch. F2.4 and later milestones are planned. The [design](fishing-v2.md) owns gameplay requirements. The [candidate catalog](fishing-v2-content-catalog.md) owns proposed content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
+**Status.** F2.0–F2.2 are complete. F2.3 is ready for maintainer review on the integration branch. F2.4 and later milestones are planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
 
 Milestone dependencies govern acceptance. Preparatory work may overlap after its input contracts are stable. Record the reviewed PR, test commands, evidence, and any approved deviations before closing each milestone.
 
@@ -104,7 +104,7 @@ F2.3 validates available catalog bindings and F2.4 completes ecological relation
 
 ### F2.3. Equipment, bait and economy
 
-**In progress.** The maintainer authorized the item identities, acquisition and economy rules. This implementation uses provisional numbers and awaits maintainer acceptance before F2.4.
+**Accepted.** The maintainer accepted F2.3 through PR #57, merged at `3e03dcb35e8f82011709d15b6678d4b6b1070092`. Equipment effects and prices remain provisional.
 
 - **Dependencies.** Accepted F2.2, the approved equipment and bait identities, and the approved starter purchase and recovery strategy.
 - **Deliver.** [Fishing stock](../../src/db/fishing-v2-catalog.ts), [catalog bindings](../../src/services/fishing-v2-catalog.ts), character setup selection, starter recovery, and reserved-copy support in inventory and Emporium. The existing alpha cast route remains in service.
@@ -145,6 +145,15 @@ The retention hook costs 20 gold more. Bait savings alone recover that differenc
 The [equipment and bait tests](../../tests/fishing-v2-equipment.test.ts) check fresh and upgraded seeding, stocked and reserved copies, recovery and checkout rollback, separate writer connections, fixture probability math, and trusted catalog casts. `yarn check` passed 206 tests on Node 26.13.1 and Yarn 4.18.1. The Linux-only deployment lock test was skipped on macOS. `yarn build` and all four compiled production-runtime tests passed. `yarn test:a11y` passed 91 checks, including native forms, focus, stock filters and reserved gear. Migration and seed commands passed twice against a disposable fresh file, and the upgrade fixture preserved the pre-0024 save. This schema and catalog transition uses the eventual [controlled release procedure](#integration-and-activation). F2.3 requires no live deployment or automation changes.
 
 ### F2.4. Habitats and content catalog
+
+**Implemented and awaiting maintainer acceptance.** The [catalog](fishing-v2-content-catalog.md) records the four habitats and 21 creatures, and the [balance plan](fishing-v2-balance-plan.md#f24-preliminary-evidence) records the reproducible odds, costs, and simulations.
+
+F2.3 review dispositions
+
+- Explicit rod and hook unequip remains assigned to F2.7.
+- F2.4 assigns rarity metadata to all fish, including the three legacy catches.
+- F2.4 separates ordinary catch identity from direct-use bait permissions.
+- Production startup requires the complete seeded catalog. F2.9 owns the controlled release and rollback rehearsal.
 
 - **Dependencies.** F2.1–F2.3 interfaces and reviewed identities and habitat relationships.
 - **Deliver.** Four initial habitats, the ordinary creatures and legacy mappings, the approved rod, hook and bait counts, and validated outcome definitions for five hostiles and the peaceful special. Provide provisional rarity, rewards, affinities, descriptions, art and stock data. Encounter execution follows in F2.5.
