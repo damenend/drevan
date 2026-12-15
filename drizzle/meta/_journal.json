@@ -169,6 +169,13 @@
       "when": 1797349289860,
       "tag": "0023_fishing_v2_core",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797352746987,
+      "tag": "0024_fishing_v2_equipment",
+      "breakpoints": true
     }
   ]
 }

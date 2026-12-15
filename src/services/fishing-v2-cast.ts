@@ -133,7 +133,9 @@ export function castFishingV2(
   database: GameDatabase,
   authenticatedUserId: number,
   request: FishingCastRequest,
-  catalog: FishingCastCatalog,
+  catalogSource:
+    | FishingCastCatalog
+    | ((database: Pick<GameDatabase, "select">) => FishingCastCatalog),
   {
     now = () => new Date(),
     random = fishingRandom,
@@ -180,6 +182,10 @@ export function castFishingV2(
         return { status: "revision-exhausted" };
 
       const { habitatId, rodId, hookId, baitId } = state;
+      if (habitatId === null || rodId === null || hookId === null)
+        return { status: "setup-missing" };
+      const catalog =
+        typeof catalogSource === "function" ? catalogSource(tx) : catalogSource;
       const rod = catalog.rods.get(rodId);
       const hook = catalog.hooks.get(hookId);
       if (!rod || !hook) throw new Error("Missing fishing gear definition.");

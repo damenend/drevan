@@ -1133,6 +1133,47 @@ try {
     .click();
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
 
+  applicationDatabase.exec("UPDATE users SET gold = 100 WHERE id = 1");
+  await scan("fishing-gear-stock", "/game/store?category=fishing-gear");
+  await scan("fishing-bait-stock", "/game/store?category=fishing-bait");
+  await nativePage.goto(base + "/game/store?category=fishing-gear");
+  await nativePage.getByLabel("Quantity of Simple Fishing Rod").fill("1");
+  await nativePage.getByLabel("Quantity of Barbed Hook").fill("1");
+  await nativePage
+    .getByRole("button", { name: "Purchase", exact: true })
+    .click();
+  await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
+  await nativePage.goto(base + "/game#fishing-setup");
+  await nativePage
+    .getByLabel("Rod", { exact: true })
+    .selectOption({ label: "Simple Fishing Rod" });
+  await nativePage
+    .getByRole("button", { name: "Set rod", exact: true })
+    .click();
+  await nativePage.getByText("Fishing setup saved.", { exact: true }).waitFor();
+  await nativePage
+    .getByLabel("Hook", { exact: true })
+    .selectOption({ label: "Barbed Hook" });
+  await nativePage
+    .getByRole("button", { name: "Set hook", exact: true })
+    .click();
+  await nativePage.getByText("Fishing setup saved.", { exact: true }).waitFor();
+  await scan(
+    "fishing-setup-owned",
+    "/game?fishingSetup=selected#fishing-setup-result",
+  );
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "fishing-setup-result",
+  );
+  await scan(
+    "reserved-fishing-gear",
+    "/game/store?view=sell&category=fishing-gear",
+  );
+  await page
+    .getByRole("link", { name: "Change fishing setup in The Quarters" })
+    .waitFor();
+
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();
   await nativePage.locator("[data-player-tile]").waitFor();

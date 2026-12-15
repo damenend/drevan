@@ -1,6 +1,6 @@
 # Fishing V2 candidate content catalog
 
-**Status.** Initial catalog foundation supplied by the maintainer during F2.0 review. The names, habitat assignments and broad roles below guide content development. Exact affinities, tags, eligibility conditions, statistics, prices, stock, acquisition, and art assignments remain provisional. This planning record establishes no additional world canon. F2.3 and F2.4 review equipment, bait, and habitat definitions, and F2.5 reviews encounter profiles and rewards. [Fishing V2 design](fishing-v2.md)
+**Status.** Initial catalog foundation supplied by the maintainer during F2.0 review. The names, habitat assignments and broad roles below guide content development. F2.3 implements the approved rod, hook and dedicated bait identities with provisional effects, prices and rarities. Exact creature tags, eligibility conditions, rewards and art assignments remain open. This planning record establishes no additional world canon. F2.3 and F2.4 review equipment, bait, and habitat definitions, and F2.5 reviews encounter profiles and rewards. [Fishing V2 design](fishing-v2.md)
 
 ## Environments
 
@@ -54,30 +54,32 @@ Aether Whale requires potent magical attraction. The qualifying setup, other eli
 
 ## Equipment and bait
 
-| Rod                | Intended role                                        |
-| ------------------ | ---------------------------------------------------- |
-| Simple Fishing Rod | General-purpose starter rod                          |
-| Merchant's Rod     | Commercial fishing                                   |
-| Axe Rod            | Aquatic combat                                       |
-| Reinforced Rod     | Physical capability for demanding fishing conditions |
+Curious Emporium stocks the following items on the integration branch. Prices, rarities and numerical effects are provisional. The slots are separate from conventional equipment. All gear is permanent and has no level or class requirement.
 
-| Hook           | Intended role                |
-| -------------- | ---------------------------- |
-| Iron Hook      | General-purpose starter hook |
-| Barbed Hook    | Catch efficiency             |
-| Retention Hook | Bait preservation            |
+| Rod                | Rarity   | Price | Buyback | Role and provisional effect                                           |
+| ------------------ | -------- | ----: | ------: | --------------------------------------------------------------------- |
+| Simple Fishing Rod | Common   |    10 |       — | General-purpose starter gear                                          |
+| Merchant's Rod     | Uncommon |    75 |      37 | Multiplies commercial creature weights by 1.5                         |
+| Axe Rod            | Uncommon |   100 |      50 | Stores +3 Attack Power for aquatic combat. F2.5 owns its application  |
+| Reinforced Rod     | Uncommon |   125 |      62 | Supplies the reinforced capability for explicit creature requirements |
 
-| Dedicated bait      | Intended relationship                                               |
-| ------------------- | ------------------------------------------------------------------- |
-| Bread Ball          | Introductory bait candidate                                         |
-| Magnetic Transistor | Magnetic attraction for Servo Carp                                  |
-| Rot Shrimp          | Rotten bait attraction for Decay Spine                              |
-| Elemental Flies     | Elemental bait concept                                              |
-| Amplified Lure      | Provisional fifth bait with potential for potent magical attraction |
+| Hook           | Rarity   | Price | Buyback | Role and provisional effect                             |
+| -------------- | -------- | ----: | ------: | ------------------------------------------------------- |
+| Iron Hook      | Common   |     5 |       — | General-purpose starter gear                            |
+| Barbed Hook    | Uncommon |    40 |      20 | Multiplies bite probability by 1.25 before the bite cap |
+| Retention Hook | Uncommon |    60 |      30 | 25% chance to preserve bait                             |
 
-The Servo Carp and Decay Spine bait relationships guide F2.3–F2.4. The milestones decide whether each relationship changes eligibility or adjusts weight. The exact source of attraction for Aether Whale also remains open. Fish and dedicated bait share a modifier model.
+The Simple Fishing Rod and Iron Hook have no buyback in the implemented recovery policy. The initial suggested buybacks were 5 and 2 gold respectively. F2.3 uses a common item stack for purchased and recovered copies. [Starter acquisition and recovery](fishing-v2-implementation-roadmap.md#starter-acquisition-and-recovery)
 
-The maintainer favors inexpensive, immediately available starter gear at Curious Emporium. F2.3 will evaluate ways to prevent permanent fishing lockout. An automatic, nonsellable starter pair remains an alternative proposal. Exact prices, stock assignments, and item acquisition relationships remain provisional.
+| Dedicated bait      | Price | Intended relationship and provisional effect                       |
+| ------------------- | ----: | ------------------------------------------------------------------ |
+| Bread Ball          |     1 | Doubles bite probability before the cap                            |
+| Magnetic Transistor |     4 | Magnetic bait requirement for Servo Carp, exercised with a fixture |
+| Rot Shrimp          |     3 | Rotten bait requirement for Decay Spine, exercised with a fixture  |
+| Elemental Flies     |     5 | Doubles the weights of eligible creatures tagged elemental         |
+| Amplified Lure      |    15 | Potent magical attraction. Aether Whale qualification remains open |
+
+Dedicated bait stacks and has no merchant buyback. Murkfin, Glassscale, Bog Shrimp and Frost Goby use the same bait model, with provisional 1.5× affinity for freshwater predators, mechanical predators, scavengers and cold-water predators respectively. Murkfin and Glassscale retain their existing inventory IDs and sale values. Bog Shrimp and Frost Goby can be bound in disposable fixtures until F2.4 supplies their catalog entries. Curse Toad and Decay Spine are excluded from direct-use bait. F2.4 owns the complete ecological assignments, fish merchant stock and eventual retail markup.
 
 ## Definition and approval checklist
 

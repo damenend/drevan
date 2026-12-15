@@ -34,6 +34,8 @@ const purchaseCategories = {
   armor: inventoryCategories.armor,
   accessory: inventoryCategories.accessory,
   consumables: inventoryCategories.consumables,
+  "fishing-gear": inventoryCategories["fishing-gear"],
+  "fishing-bait": inventoryCategories["fishing-bait"],
 };
 
 const purchaseErrors = {

@@ -56,7 +56,7 @@ Gear should support different goals. A more expensive or rarer setup can serve o
 
 Rods and hooks may supplement conventional combat gear with modifiers active exclusively during aquatic combat. Dominion, The Ruins, PvP, and unrelated fights receive no benefit from fishing equipment. Describe that scope clearly on each item so players can compare gear and optimize ordinary combat builds independently.
 
-The Axe Rod is intended for aquatic combat. An Attack Power bonus is one proposed effect. Exact effects and values remain open.
+The Axe Rod carries a provisional +3 Attack Power modifier scoped to aquatic combat. F2.5 will connect it to the shared battle engine. The [equipment and bait catalog](fishing-v2-content-catalog.md#equipment-and-bait) records provisional values and the remaining ecological decisions.
 
 ## Bait and merchant availability
 
@@ -66,7 +66,7 @@ Bait can influence bite chance, creature affinity, rarity, hostile encounter pro
 
 Bait eligibility and effects are properties of individual items. Dedicated bait and eligible aquatic creatures share the same modifier model. Players can sell, keep, or use eligible catches directly as bait without processing or crafting. Creatures that make suitable bait give ordinary catches another use and can connect fishing in one environment to fishing in another.
 
-Start with a selective, static Curious Emporium catalog and inexpensive, accessible starter bait. The maintainer favors inexpensive starter gear available immediately through the Emporium. F2.3 will evaluate permanent lockout safeguards, including an automatic, nonsellable starter pair as an alternative. Merchants may stock appropriate ordinary fish and useful bait creatures, while exceptionally rare creatures may stay catch-only for discovery or economic reasons. A meaningful retail markup gives self-sufficient anglers an economic advantage and lets wealthier players pay for convenience. A self-caught bait fish still costs the sale gold the player forgoes by using it. Avoid profitable purchase-and-resale loops. Exact stock, prices, and economic targets remain open.
+Start with a selective, static Curious Emporium catalog and inexpensive, accessible starter bait. The primary starter path is buying the Simple Fishing Rod and Iron Hook for 15 gold through Curious Emporium. Restricted recovery supplies only missing starter pieces when a character cannot afford the missing set. Both starter pieces have no buyback because purchased and recovered units share an inventory stack. Dedicated bait also has no buyback. Merchants may stock appropriate ordinary fish and useful bait creatures, while exceptionally rare creatures may stay catch-only for discovery or economic reasons. A meaningful retail markup gives self-sufficient anglers an economic advantage and lets wealthier players pay for convenience. A self-caught bait fish still costs the sale gold the player forgoes by using it. Avoid profitable purchase-and-resale loops. Exact stock, prices, and economic targets remain open.
 
 ## Hostile aquatic encounters
 

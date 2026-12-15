@@ -1,5 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "./index";
+import { fishingItems } from "./fishing-v2-catalog";
+import { loadFishingInventoryCatalog } from "../services/fishing-v2-catalog";
 import {
   equipmentPlayerFields,
   getEquipmentColumn,
@@ -265,6 +267,46 @@ function seed() {
         },
       })
       .run();
+
+    for (const definition of fishingItems) {
+      if (definition.type === "fish") {
+        if ("legacyName" in definition) {
+          tx.update(items)
+            .set({ fishingKey: definition.key })
+            .where(eq(items.name, definition.legacyName))
+            .run();
+        }
+        continue;
+      }
+      const {
+        key: fishingKey,
+        name,
+        type,
+        description,
+        image,
+        price,
+        sellPrice,
+      } = definition;
+      const rarity = "rarity" in definition ? definition.rarity : null;
+      const stock = {
+        name,
+        type,
+        description,
+        image,
+        price,
+        sellPrice,
+        rarity,
+        effect: null,
+        effectValue: null,
+        level: null,
+        requiredClass: null,
+      };
+      tx.insert(items)
+        .values({ ...stock, fishingKey })
+        .onConflictDoUpdate({ target: items.fishingKey, set: stock })
+        .run();
+    }
+    loadFishingInventoryCatalog(tx);
 
     const players = tx
       .select({

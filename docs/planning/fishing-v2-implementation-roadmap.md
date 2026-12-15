@@ -1,6 +1,6 @@
 # Fishing V2 implementation roadmap
 
-**Status.** F2.0 and F2.1 are complete. F2.2 is ready for maintainer review on the integration branch. F2.3 and later milestones are planned. The [design](fishing-v2.md) owns gameplay requirements. The [candidate catalog](fishing-v2-content-catalog.md) owns proposed content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
+**Status.** F2.0–F2.2 are complete. F2.3 is ready for maintainer review on the integration branch. F2.4 and later milestones are planned. The [design](fishing-v2.md) owns gameplay requirements. The [candidate catalog](fishing-v2-content-catalog.md) owns proposed content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
 
 Milestone dependencies govern acceptance. Preparatory work may overlap after its input contracts are stable. Record the reviewed PR, test commands, evidence, and any approved deviations before closing each milestone.
 
@@ -55,7 +55,7 @@ Each draw must be in `[0, 1)`. Draw for bite when the pool is nonempty, draw for
 
 ### F2.2. Persistence and core casting
 
-**In progress.** Implementation and disposable verification are ready for review against `epic/fishing-v2`. Maintainer acceptance closes this milestone and is required before F2.3.
+**Complete.** The maintainer accepted [PR #56](https://github.com/damenend/drevan/pull/56), which merged into `epic/fishing-v2` as `f01240148d0671af4763868417454037525139fc`.
 
 - **Dependencies.** Accepted F2.1 and the full-stack release policy specified for F2.2.
 - **Deliver.** [Migration 0023](../../drizzle/0023_fishing_v2_core.sql), the [transactional cast service](../../src/services/fishing-v2-cast.ts), and a [typed receipt](../../src/services/fishing-v2-receipt.ts) for encounter and Journal handoffs. Test-only catalog definitions and explicit setup rows exercise the service without reaching the alpha route.
@@ -98,12 +98,51 @@ The protected schema path and new stored contract belong to the eventual **contr
 - `yarn db:migrate` applied all migrations and passed on repeat using a disposable game database. The migration fixture upgrades 0022 twice and checks preserved rows and foreign keys.
 - `yarn check` passed formatting, lint, type checking, and 190 tests on Node 26.13.1 and Yarn 4.18.1. The Linux-only deployment lock test was skipped on macOS. After `yarn build`, `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts` passed all four tests. Existing routes, alpha casting, and Recall remain covered by their existing suites.
 
+#### Review dispositions
+
+F2.3 validates available catalog bindings and F2.4 completes ecological relationship validation. F2.5 owns runtime validation of saved receipts and resolution of pending encounter identity, setup revision coupling, and pre-engagement equipment switching. The measured cost of repeated ecological validation was accepted. Revisit it when profiling identifies a bottleneck. F2.3 and F2.8 verify that bite modifiers preserve meaningful depletion. F2.4 establishes practical probability limits for the 53-bit random source.
+
 ### F2.3. Equipment, bait and economy
 
-- **Dependencies.** F2.1 modifier contract and F2.2 cast transaction. Review immediately available, inexpensive Emporium starter gear, safeguards against permanent lockout, and stock and buyback policy.
-- **Deliver.** Support the two fishing slots, selected bait and purpose-specific item effects. Connect Quarters, inventory and Emporium ownership and spare-copy rules. Seed starter and representative specialty entries through existing catalog workflows. Final initial content is delivered in F2.4.
-- **Verify.** Cover starter access for new and existing players with low gold and for players who dispose of starter gear, equip without ownership, blocked sale of equipped copies, sale of spare copies, bait versus sell races, no automatic unbaited fallback after depletion, bait preservation, empty casts, startup catalog validation, refreshed seed IDs, and retail versus resale prices.
-- **Accept when.** Starter gear is reachable for fresh and existing players, every cast uses the current owned setup, and fishing equipment leaves conventional combat stats unchanged.
+**In progress.** The maintainer authorized the item identities, acquisition and economy rules. This implementation uses provisional numbers and awaits maintainer acceptance before F2.4.
+
+- **Dependencies.** Accepted F2.2, the approved equipment and bait identities, and the approved starter purchase and recovery strategy.
+- **Deliver.** [Fishing stock](../../src/db/fishing-v2-catalog.ts), [catalog bindings](../../src/services/fishing-v2-catalog.ts), character setup selection, starter recovery, and reserved-copy support in inventory and Emporium. The existing alpha cast route remains in service.
+- **Verify.** Cover catalog initialization, invalid definitions, ownership and revisions, merchant and recovery transactions, concurrent requests, fixture casting, and native and accessible item controls.
+- **Accept when.** The maintainer reviews catalog and recovery contracts, disposable tests demonstrate atomicity and no resale loop, and the release keeps the new cast service isolated.
+
+#### Catalog and setup contracts
+
+[Migration 0024](../../drizzle/0024_fishing_v2_equipment.sql) adds a unique nullable fishing key to the existing item table. It permits empty location and gear slots so players can select owned equipment before F2.4 supplies a habitat. Existing cast receipts, revisions and pending markers survive the migration. Seeding matches new stock on its fishing key and attaches bait keys to the existing Murkfin and Glassscale rows. Stocks reserve numeric item IDs for inventory ownership and stable keys for setup and ecology. Item names and art remain presentation fields.
+
+Catalog initialization and compiled startup check the full stock, including unselected items. The checks cover required keys and categories, effect bounds, combat-only scope, starter and bait buyback restrictions, stock prices and rarity, and absent level or class restrictions. Reward bindings cover every supplied ordinary creature once and require existing fish items and bounded XP. A creature used directly as bait shares its ordinary reward stack. F2.4 supplies the remaining ordinary creatures and approves all tag and eligibility relationships. F2.5 consumes the Axe Rod's aquatic-only modifier. Conventional combat continues to read weapon, armor and accessory slots.
+
+The Quarters provides native rod, hook and bait selections. Each form submits a revision and item ID. The immediate transaction rechecks ownership, inventory type, pending encounters and expedition membership. A valid no-op leaves the revision untouched, and a stale form requires refresh. A meaningful selection advances the cast revision. A pending hostile locks setup changes temporarily. F2.5 owns the final policy. An exhausted selected bait remains selected and cannot be cast until the player chooses available bait or explicitly goes unbaited.
+
+The Quarters, Emporium preview and checkout use the shared equipped-copy availability check. Rods and hooks reserve one owned copy. Eligible spares remain sellable, and the shared consumption helper also protects the equipped copy. Bait is a preference and reserves no inventory, so selling a selected bait fish can exhaust it. F2.7 owns the complete Driftwater interface.
+
+#### Starter acquisition and recovery
+
+The starter pair costs a provisional total of 15 gold at Curious Emporium. Recovery checks the character's usable rod and hook ownership and the current price of missing pieces inside an immediate transaction. A character who can afford the missing set buys it normally. Otherwise recovery grants only the missing basic pieces. It leaves gold and setup untouched. A second request sees the existing equipment and grants nothing.
+
+Purchased and recovered starter pieces use the same stack. Both starter items have no buyback, including spare copies, so unused recovery cannot generate repeatable gold. This is the simpler alternative to tracking each copy's provenance. Revisit this trade-off with the maintainer if a new acquisition policy requires it. Dedicated bait has no buyback. Specialist fishing equipment can be sold below its retail price, and ordinary bait fish use their normal sale prices.
+
+#### Fixture balance
+
+In the fixture, base bite probability is 0.5, the depletion floor is 0.25, and the abundance multiplier reaches 0.625 after six ordinary catches. Bread Ball with Barbed Hook yields a fresh capped bite probability of 1, then 0.78125 after six catches and 0.546875 after eighteen. The catalog binding rejects a habitat where the strongest configured combination still caps bite probability at the curve's half-depletion point. F2.4 should use this check when authoring habitats. F2.8 should inspect the length of the early saturation plateau and tune rates across representative play sessions.
+
+| Bait and hook                     | Fresh bite | Bite at six catches | Expected bait gold per cast |
+| --------------------------------- | ---------: | ------------------: | --------------------------: |
+| Bread Ball and Barbed Hook        |          1 |             0.78125 |                           1 |
+| Bread Ball and Retention Hook     |          1 |               0.625 |                        0.75 |
+| Amplified Lure and Barbed Hook    |      0.625 |            0.390625 |                          15 |
+| Amplified Lure and Retention Hook |        0.5 |              0.3125 |                       11.25 |
+
+The retention hook costs 20 gold more. Bait savings alone recover that difference after 80 Bread Ball casts or six Amplified Lure casts, rounded up. The comparison excludes extra catches from Barbed Hook and assumes the fixture bait prices and repeated baited casts. Amplified Lure's exceptional encounter value is still open. Keep one affinity per item until real content demonstrates a need for more.
+
+#### Verification and release boundary
+
+The [equipment and bait tests](../../tests/fishing-v2-equipment.test.ts) check fresh and upgraded seeding, stocked and reserved copies, recovery and checkout rollback, separate writer connections, fixture probability math, and trusted catalog casts. `yarn check` passed 206 tests on Node 26.13.1 and Yarn 4.18.1. The Linux-only deployment lock test was skipped on macOS. `yarn build` and all four compiled production-runtime tests passed. `yarn test:a11y` passed 91 checks, including native forms, focus, stock filters and reserved gear. Migration and seed commands passed twice against a disposable fresh file, and the upgrade fixture preserved the pre-0024 save. This schema and catalog transition uses the eventual [controlled release procedure](#integration-and-activation). F2.3 requires no live deployment or automation changes.
 
 ### F2.4. Habitats and content catalog
 
@@ -161,7 +200,7 @@ The protected schema path and new stored contract belong to the eventual **contr
 | Pending encounter and latest result | Persist a single pending encounter per player with stable identity, revision, source location and cast setup, and a bounded latest action receipt. Use SQLite game state for recovery. A session report or fragment is display data.                                                                                                                                                                                                           |
 | Journal                             | One discovery row per player and creature, with first-seen and bounded lifetime totals. A separate aggregate records observed configurations by creature, location, rod, hook and bait, using an explicit unbaited key. Deduplicate at that grain, retain first and last observation if needed, and paginate. Keep an observed habitat for a sighting even if no item was granted.                                                             |
 
-Keep catalog keys separate from existing item IDs. Map each legacy species to its existing named item row in a checked migration or seed reconciliation. Retain the foreign-key identity and counts of owned stacks. Follow the existing per-player, per-item stack constraint and item grant limit. Fishing equipment slots refer to owned items. One equipped copy is unavailable for sale and other copies follow explicitly approved buyback rules. The maintainer favors inexpensive starter gear available immediately at Curious Emporium. F2.3 will verify initial access and recovery after sale or at low gold so a player cannot permanently lose access to casting. Idempotent grants of a nonsellable starter pair for new and existing characters remain an alternative proposal.
+Keep catalog keys separate from existing item IDs. Map each legacy species to its existing named item row in a checked migration or seed reconciliation. Retain the foreign-key identity and counts of owned stacks. Follow the existing per-player, per-item stack constraint and item grant limit. Fishing equipment slots refer to owned items. One equipped copy is unavailable for sale and other copies follow explicitly approved buyback rules. The [starter recovery contract](#starter-acquisition-and-recovery) defines access after sale or at low gold.
 
 ### Actions and stale requests
 

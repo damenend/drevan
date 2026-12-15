@@ -142,6 +142,7 @@ after(async () => {
 beforeEach(() => {
   sqlite.exec(`
     DELETE FROM inventory;
+    DELETE FROM fishing_state;
     UPDATE users SET gold = 100, hp = 25, character_class = 'unaligned',
       exp = 0, aptitude_luck = 0, aptitude_dexterity = 0, aptitude_endurance = 0, aptitude_revision = 0, equipped_weapon_id = NULL, equipped_armor_id = NULL, equipped_accessory_id = NULL,
       fishing_casts_used = 0, fishing_cast_date = NULL,
@@ -193,7 +194,7 @@ async function followAction(response: Awaited<ReturnType<typeof post>>) {
   assert.equal(response.status, 303);
   const location = response.headers.get("location");
   assert.ok(location);
-  assert.ok(location.startsWith("/game/"));
+  assert.match(location, /^\/game(?:[/?#]|$)/);
   return request(location, { headers: { cookie } });
 }
 
@@ -2858,7 +2859,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
   assert.deepEqual(
     sqlite
       .prepare(
-        "SELECT DISTINCT type, description FROM items ORDER BY type, description",
+        "SELECT DISTINCT type, description FROM items WHERE type NOT LIKE 'fishing-%' ORDER BY type, description",
       )
       .all(),
     [
@@ -4504,4 +4505,42 @@ test("aptitude migration keeps 0021 saves intact and repeat runs preserve invest
   } finally {
     legacy.close();
   }
+});
+
+test("starter recovery and setup forms require sign-in and preserve the expedition guard", async () => {
+  seedCatalog();
+  sqlite.exec("UPDATE users SET gold = 0");
+  const guest = await post("/game/fishing-setup/recover", {}, "");
+  assert.equal(guest.headers.get("location"), "/");
+
+  sqlite.exec("UPDATE users SET ruins_tile = 1");
+  const blocked = await post("/game/fishing-setup/recover");
+  assert.match(blocked.headers.get("location") ?? "", /\/game\/ruins/);
+  assert.deepEqual(ownedItems(), []);
+  sqlite.exec("UPDATE users SET ruins_tile = NULL");
+
+  const recovery = await followAction(
+    await post("/game/fishing-setup/recover"),
+  );
+  assert.match(recovery.html, /The missing starter gear is in your inventory/);
+  const rodId = sqlite
+    .prepare("SELECT id FROM items WHERE fishing_key = 'simple-fishing-rod'")
+    .pluck()
+    .get();
+  const selected = await followAction(
+    await post("/game/fishing-setup", {
+      slot: "rod",
+      itemId: rodId,
+      revision: 0,
+    }),
+  );
+  assert.match(selected.html, /Fishing setup saved/);
+  assert.deepEqual(
+    sqlite.prepare("SELECT rod_id, revision FROM fishing_state").get(),
+    {
+      rod_id: "simple-fishing-rod",
+      revision: 1,
+    },
+  );
+  assert.equal(player().gold, 0);
 });
