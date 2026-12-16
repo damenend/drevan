@@ -42,11 +42,15 @@ function redirectToInventory(
   }
 
   const query = readItemCollectionQuery(req.query);
-  const search = itemCollectionSearch(
-    query,
-    message ? { message, from: section } : undefined,
-  );
-  const target = message ? "inventory-result" : "inventory-heading";
+  const search = itemCollectionSearch(query, {
+    view: section,
+    ...(message ? { message, from: section } : {}),
+  });
+  const target = message
+    ? "inventory-result"
+    : section === "equipment"
+      ? "equipped"
+      : "inventory-heading";
   return res.redirect(`/game${search.replaceAll("+", "%20")}#${target}`);
 }
 

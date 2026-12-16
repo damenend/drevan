@@ -231,7 +231,7 @@ function sellItems(
     recoveryLink:
       result === "equipped"
         ? {
-            href: "/game#equipped",
+            href: "/game?view=equipment#equipped",
             label: "Unequip in The Quarters",
           }
         : undefined,

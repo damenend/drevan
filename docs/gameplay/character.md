@@ -1,6 +1,6 @@
 # Character and progression
 
-The Quarters shows a player's character, equipment, HP, lifetime XP, and combat stats. The Registry derives player levels from that same lifetime XP.
+The Quarters has four views. Overview shows combat stats, progression, available Aptitude Points and class guidance. Aptitudes is where you review and confirm investments. Equipment shows your equipped gear and fishing tackle, and Inventory holds supplies and spare gear. Every view shows your name, portrait, class, level, HP, gold and XP progress. The Registry derives player levels from the same lifetime XP.
 
 ## Signup and starting state
 

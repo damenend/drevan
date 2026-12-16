@@ -897,11 +897,11 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   assert.equal((sellSection.match(/type="submit"/g) ?? []).length, 3);
   assert.match(sellSection, /id="sell-total"/);
 
-  const home = await request("/game", { headers: { cookie } });
-  const [, equipmentAndInventory] = home.html.split('<section id="equipped"');
-  const [equipment, bag] = equipmentAndInventory.split(
-    '<section aria-labelledby="inventory-heading"',
-  );
+  const equipment = (
+    await request("/game?view=equipment", { headers: { cookie } })
+  ).html;
+  const bag = (await request("/game?view=inventory", { headers: { cookie } }))
+    .html;
   assert.match(equipment, /Unequip Sword \+1/);
   const swordRow = bag
     .split('<li class="item-list__entry">')
@@ -957,7 +957,7 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   assert.equal(equippedSale.status, 409);
   assert.ok(
     equippedSale.html.includes(
-      '<a href="/game#equipped">Unequip in The Quarters</a>',
+      '<a href="/game?view=equipment#equipped">Unequip in The Quarters</a>',
     ),
   );
   const afterSale = await request("/game/store?view=sell", {
@@ -1034,6 +1034,39 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
     /data-result-focus(?:="")?>You have nothing available to sell here/,
   );
   assert.doesNotMatch(empty.html, /action="\/game\/store\/sell-all"/);
+});
+
+test("The Quarters section URLs keep shared status and expose only the selected panel", async () => {
+  const get = (path: string) => request(path, { headers: { cookie } });
+  const views = [
+    ["/game", "Overview", "character-heading"],
+    ["/game?view=aptitudes", "Aptitudes", "aptitudes"],
+    ["/game?view=equipment", "Equipment", "equipped-heading"],
+    ["/game?view=inventory", "Inventory", "inventory-heading"],
+  ] as const;
+  for (const [url, label, heading] of views) {
+    const { status, html } = await get(url);
+    assert.equal(status, 200);
+    assert.match(html, /id="quarters-hp"/);
+    assert.match(html, new RegExp(`aria-current="page">${label}</a>`));
+    assert.match(html, new RegExp(`<h2[^>]*id="${heading}"`));
+    for (const [, otherLabel, otherHeading] of views) {
+      if (otherLabel !== label)
+        assert.doesNotMatch(html, new RegExp(`<h2[^>]*id="${otherHeading}"`));
+    }
+  }
+  const { html } = await get("/game");
+  assert.match(html, /id="equipped" href="\/game\?view=equipment"/);
+  assert.match(html, /id="inventory-heading" href="\/game\?view=inventory"/);
+  assert.match(html, /id="aptitudes" href="\/game\?view=aptitudes"/);
+  assert.match(
+    (await get("/game?category=consumables")).html,
+    /aria-current="page">Inventory/,
+  );
+  assert.match(
+    (await get("/game?view=unknown")).html,
+    /aria-current="page">Overview/,
+  );
 });
 
 test("The Quarters filters materials and Emporium sells them at the direct catalog price", async (t) => {
@@ -1172,12 +1205,13 @@ test("a failed or skipped inventory grant rolls back the Emporium gold deduction
 });
 
 test("The Quarters filters available items and retains the category after actions", async () => {
-  const view = (query = "") =>
+  const view = (query = "?view=inventory") =>
     request(`/game${query}`, { headers: { cookie } });
   const empty = await view();
   assert.match(empty.html, /Your inventory is empty/);
-  assert.match(empty.html, /No weapon equipped/);
-  assert.match(empty.html, /No armor equipped/);
+  const equipment = await view("?view=equipment");
+  assert.match(equipment.html, /No weapon equipped/);
+  assert.match(equipment.html, /No armor equipped/);
   assert.match(empty.html, /id="quarters-hp" min="0" max="25" value="25"/);
 
   sqlite.exec(`
@@ -1192,7 +1226,7 @@ test("The Quarters filters available items and retains the category after action
     all.html,
     /value="3" class="resource-meter__track resource-meter__track--critical"/,
   );
-  assert.match(all.html, /<dt>Lifetime XP<\/dt>\s*<dd>60<\/dd>/);
+  assert.match((await view("?view=overview")).html, /Lifetime XP: 60/);
 
   const fish = await view("?category=fish");
   assert.match(fish.html, /aria-current="page">Fish/);
@@ -1230,7 +1264,7 @@ test("The Quarters filters available items and retains the category after action
   const equipLocation = equip.headers.get("location") ?? "";
   assert.match(equipLocation, /category=equipment/);
   const equipped = await request(equipLocation, { headers: { cookie } });
-  assert.match(equipped.html, /\+1 Attack Power/);
+  assert.match(equipped.html, /Item equipped/);
   assert.match(equipped.html, /No items match these filters/);
   const unequip = await post("/game/inventory/unequip?category=equipment", {
     itemId: 2,
@@ -1238,7 +1272,11 @@ test("The Quarters filters available items and retains the category after action
   const unequipLocation = unequip.headers.get("location") ?? "";
   assert.match(unequipLocation, /category=equipment/);
   const unequipped = await request(unequipLocation, { headers: { cookie } });
-  assert.match(unequipped.html, /aria-label="Equip Sword \+1"/);
+  assert.match(unequipped.html, /Item unequipped/);
+  assert.match(
+    (await view("?category=equipment")).html,
+    /aria-label="Equip Sword \+1"/,
+  );
 });
 
 test("equipment requires the catalog level on the server", async () => {
@@ -2868,7 +2906,9 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
   for (const itemId of [sword, armor]) {
     await post("/game/inventory/equip", { itemId });
   }
-  const quarters = (await request("/game", { headers: { cookie } })).html;
+  const quarters = (
+    await request("/game?view=equipment", { headers: { cookie } })
+  ).html;
   assert.match(quarters, /Sword \+15/);
   assert.match(quarters, /Armor \+15/);
   const { getEffectiveStats } = await import("../src/services/equipment.js");
@@ -3811,11 +3851,12 @@ function savedAptitudes() {
 }
 
 function aptitudeLocation(result: string) {
-  return `/game?aptitude=${result}#aptitude-result`;
+  return `/game?view=aptitudes&aptitude=${result}#aptitude-result`;
 }
 
 test("The Quarters previews, commits once across sessions, and resets an aptitude build", async () => {
-  const quarters = () => request("/game", { headers: { cookie } });
+  const quarters = () =>
+    request("/game?view=aptitudes", { headers: { cookie } });
   assert.match((await quarters()).html, /Aptitudes unlock at level 2/);
   assert.doesNotMatch((await quarters()).html, /Points to add to Luck/);
   assert.equal(
@@ -3837,6 +3878,17 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
     (await quarters()).html,
     /<strong>4<\/strong> Aptitude Points available/,
   );
+  const rejectedReview = await post(aptitudeReview, aptitudeChange(0, 3, 0, 2));
+  assert.equal(rejectedReview.status, 422);
+  assert.match(rejectedReview.html, /You do not have enough Aptitude Points/);
+  assert.match(rejectedReview.html, /name="luck"[^>]*value="3"/);
+  assert.match(rejectedReview.html, /name="endurance"[^>]*value="2"/);
+  assert.deepEqual(savedAptitudes(), {
+    luck: 0,
+    dexterity: 0,
+    endurance: 0,
+    revision: 0,
+  });
   const allocation = aptitudeChange(0, 1, 0, 2);
   const review = await post(
     aptitudeReview,
@@ -3884,7 +3936,11 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
     revision: 1,
   });
   assert.match(
-    (await request("/game", { headers: { cookie: otherSession } })).html,
+    (
+      await request("/game?view=aptitudes", {
+        headers: { cookie: otherSession },
+      })
+    ).html,
     /<strong>1<\/strong> Aptitude Point available/,
   );
 
@@ -3969,7 +4025,7 @@ test("allocation rejects malformed, stale, overspent, and over-cap points", asyn
     aptitudeLocation("overspend"),
   );
   assert.match(
-    (await request("/game", { headers: { cookie } })).html,
+    (await request("/game?view=aptitudes", { headers: { cookie } })).html,
     /Rank cap reached/,
   );
 
@@ -4021,14 +4077,17 @@ test("expeditions block changes but carry a newly earned point back to The Quart
       );
     }
   }
-  assert.equal((await request("/game", { headers: { cookie } })).status, 303);
+  assert.equal(
+    (await request("/game?view=aptitudes", { headers: { cookie } })).status,
+    303,
+  );
   await explore("move", 9);
   assert.ok(ruinsState().exp >= 60);
   for (const tile of [2, 1, 0]) await explore("move", tile);
   await explore("exit");
   assert.equal(ruinsState().ruins_tile, null);
   assert.match(
-    (await request("/game", { headers: { cookie } })).html,
+    (await request("/game?view=aptitudes", { headers: { cookie } })).html,
     /one point each level/i,
   );
   assert.equal(
@@ -4128,7 +4187,7 @@ test("potion capacity follows current Endurance and gear across decision screens
 
   await post(aptitudeApply, aptitudeChange(0, 0, 0, 9));
   assert.match(
-    await view(surfaces[0]),
+    await view("/game?view=aptitudes"),
     /12 HP per Lesser Potion \(10 base \+ 2 from Endurance\)/,
   );
   for (const route of surfaces) {
@@ -4182,7 +4241,7 @@ test("eligible equipment contributes temporary aptitude ranks and capped direct 
   }
   await post(aptitudeApply, aptitudeChange(0, 1, 1, 1));
   const quarters = async () =>
-    (await request("/game", { headers: { cookie } })).html;
+    (await request("/game?view=aptitudes", { headers: { cookie } })).html;
   assert.match(await quarters(), /\+2 from gear/);
   assert.match(await quarters(), /25% critical-hit chance/);
   assert.match(await quarters(), /13 HP per Lesser Potion/);
@@ -4514,6 +4573,12 @@ test("habitats and tackle save independently and stale or invalid configurations
     ).html,
     /Fishing setup saved/,
   );
+  const equipment = await request("/game?view=equipment", {
+    headers: { cookie },
+  });
+  assert.match(equipment.html, /<dt>Rod<\/dt><dd>Merchant&#x27;s Rod<\/dd>/);
+  assert.match(equipment.html, /<dt>Hook<\/dt><dd>Iron Hook<\/dd>/);
+  assert.doesNotMatch(equipment.html, /<select name="rod"/);
   const before = fishingState();
   assert.match(
     (

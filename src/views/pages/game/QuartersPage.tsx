@@ -1,5 +1,4 @@
 import { AptitudePanel, type AptitudePanelProps } from "./Aptitudes";
-import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
 import {
@@ -86,10 +85,21 @@ function StatTotal({ total, base }: { total: number; base: number }) {
   );
 }
 
+const quartersSections = {
+  overview: "Overview",
+  aptitudes: "Aptitudes",
+  equipment: "Equipment",
+  inventory: "Inventory",
+} as const;
+
+export type QuartersSection = keyof typeof quartersSections;
+
 export function QuartersPage({
   user,
+  section,
   aptitude,
   equipment,
+  tackle,
   inventory,
   inventoryEmpty,
   effectiveStats,
@@ -98,12 +108,14 @@ export function QuartersPage({
   message,
   messageSection,
 }: {
+  section: QuartersSection;
   user: Pick<
     AuthenticatedPlayer,
     "name" | "avatarModel" | "characterClass" | "hp" | "maxHp" | "gold" | "exp"
   >;
   aptitude: AptitudePanelProps;
   equipment: { slot: string; item?: CatalogItem }[];
+  tackle: { slot: string; name?: string }[];
   inventory: ItemCollection<InventoryItem>;
   inventoryEmpty: boolean;
   effectiveStats: ReturnType<typeof getEffectiveStats>;
@@ -115,13 +127,12 @@ export function QuartersPage({
   message?: string;
   messageSection?: "inventory" | "equipment";
 }) {
-  const statsBlockClass = "character-stats";
   const maxHpBonus = user.maxHp - baseStats.maxHp;
   const hpBreakdownId =
     maxHpBonus !== 0 ? "quarters-max-hp-breakdown" : undefined;
   const actionQuery = itemCollectionSearch(inventory.query);
   const inventoryHref = (query: typeof inventory.query) =>
-    `/game${itemCollectionSearch(query)}#inventory-heading`;
+    `/game${itemCollectionSearch(query, { view: "inventory" })}#inventory-heading`;
   const feedback = message && (
     <p
       id={messageSection ? "inventory-result" : undefined}
@@ -135,242 +146,285 @@ export function QuartersPage({
     <section className="quarters">
       <h1>The Quarters</h1>
 
-      <div className="quarters-intro">
-        <LocationImage
-          src="/images/home.webp"
-          width={1672}
-          height={941}
-          flush
-          compact
-          alt="A stone-and-timber cottage with lit windows and machinery outside."
-          caption="A place of your own in Nexaris."
-        />
-        <div>
-          <p className="quarters-welcome">
-            Welcome back, {formatPlayerName(user.name)}.
-          </p>
-          <p>Check your HP, equip gear, and use supplies before heading out.</p>
+      <div className="quarters-summary">
+        <div className="quarters-identity">
+          <PlayerAvatar player={user} inline />
+          <div>
+            <p className="quarters-name">{formatPlayerName(user.name)}</p>
+            <p className="text-muted">
+              Level {formatNumber(progression.level)} ·{" "}
+              {formatCharacterClass(user.characterClass)}
+            </p>
+          </div>
+        </div>
+
+        <div className="quarters-resources">
+          <div>
+            <HealthMeter
+              id="quarters-hp"
+              hp={user.hp}
+              maxHp={user.maxHp}
+              descriptionId={hpBreakdownId}
+            />
+            {hpBreakdownId && (
+              <span
+                id={hpBreakdownId}
+                className="character-stat-breakdown quarters-hp-breakdown"
+              >
+                Max HP:{" "}
+                <StatBreakdown base={baseStats.maxHp} bonus={maxHpBonus} />
+              </span>
+            )}
+          </div>
+          <dl className="quarters-balances">
+            <div>
+              <dt>Gold</dt>
+              <dd className="currency">{formatNumber(user.gold)}</dd>
+            </div>
+            <div>
+              <dt>
+                {progression.nextLevelXp === null
+                  ? "Lifetime XP"
+                  : "XP toward next level"}
+              </dt>
+              <dd>
+                {progression.nextLevelXp === null
+                  ? formatNumber(user.exp)
+                  : `${formatNumber(progression.currentLevelXp)} / ${formatNumber(progression.nextLevelXp)}`}
+              </dd>
+            </div>
+          </dl>
         </div>
       </div>
 
+      <nav
+        className="link-nav link-nav--activities"
+        aria-label="Quarters sections"
+      >
+        {Object.entries(quartersSections).map(([view, label]) => (
+          <a
+            key={view}
+            href={view === "overview" ? "/game" : `/game?view=${view}`}
+            aria-current={section === view ? "page" : undefined}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+
       {!messageSection && feedback}
 
-      <section aria-labelledby="character-heading">
-        <h2 id="character-heading" tabIndex={-1}>
-          Character overview
-        </h2>
-        <div className="quarters-overview">
-          <div className="quarters-identity">
-            <PlayerAvatar player={user} inline />
-            <div>
-              <p className="quarters-name">{formatPlayerName(user.name)}</p>
-              <p className="text-muted">
-                Level {formatNumber(progression.level)} ·{" "}
-                {formatCharacterClass(user.characterClass)}
-              </p>
-              {user.characterClass === "unaligned" && (
-                <p className="support-text">
-                  {progression.level < CLASS_SELECTION_LEVEL ? (
-                    <>
-                      Class selection opens at level{" "}
-                      {formatNumber(CLASS_SELECTION_LEVEL)}.
-                    </>
-                  ) : (
-                    <a href="/game/conclave">Choose a class at The Conclave</a>
-                  )}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="quarters-details">
-            <div>
-              <HealthMeter
-                id="quarters-hp"
-                hp={user.hp}
-                maxHp={user.maxHp}
-                descriptionId={hpBreakdownId}
-              />
-              {hpBreakdownId && (
-                <span
-                  id={hpBreakdownId}
-                  className="character-stat-breakdown quarters-hp-breakdown"
-                >
-                  Max HP:{" "}
-                  <StatBreakdown base={baseStats.maxHp} bonus={maxHpBonus} />
-                </span>
-              )}
-            </div>
-
-            <dl
-              className={cx(statsBlockClass, `${statsBlockClass}--compact`, {
-                [`${statsBlockClass}--three`]: progression.nextLevelXp !== null,
-              })}
-            >
-              <div className="character-stat">
-                <dt>Gold</dt>
-                <dd className="currency">{formatNumber(user.gold)}</dd>
-              </div>
-              <div className="character-stat">
-                <dt>Lifetime XP</dt>
-                <dd>{formatNumber(user.exp)}</dd>
-              </div>
-              {progression.nextLevelXp !== null && (
-                <div className="character-stat">
-                  <dt>XP toward next level</dt>
-                  <dd>
-                    {formatNumber(progression.currentLevelXp)} /{" "}
-                    {formatNumber(progression.nextLevelXp)}
-                  </dd>
-                </div>
-              )}
-            </dl>
-
-            <section aria-labelledby="combat-stats-heading">
-              <h3 className="section-heading" id="combat-stats-heading">
-                Combat stats
-              </h3>
-              <dl className="character-stats character-stats--compact character-stats--three">
-                <div className="character-stat">
-                  <dt>Attack Power</dt>
-                  <dd>
-                    <StatTotal
-                      total={effectiveStats.attackPower}
-                      base={baseStats.attackPower}
-                    />
-                  </dd>
-                </div>
-
-                <div className="character-stat">
-                  <dt>Speed</dt>
-                  <dd>{formatNumber(effectiveStats.speed)}</dd>
-                </div>
-
-                <div className="character-stat">
-                  <dt>Defense</dt>
-                  <dd>
-                    <StatTotal
-                      total={effectiveStats.defense}
-                      base={baseStats.defense}
-                    />
-                  </dd>
-                </div>
-              </dl>
-              <p className="support-text support-text--spaced">
-                Speed affects who attacks first and how often they attack.
-                Defense reduces damage taken.
-              </p>
-            </section>
-          </div>
-        </div>
-      </section>
-
-      <AptitudePanel {...aptitude} />
-
-      <section id="equipped" tabIndex={-1} aria-labelledby="equipped-heading">
-        <h2 id="equipped-heading">Equipment</h2>
-        {messageSection === "equipment" && feedback}
-        <div className="quarters-equipment">
-          {equipment.map(({ slot, item }) => (
-            <section
-              key={slot}
-              className="panel panel--outlined equipment-slot"
-              aria-labelledby={`slot-${slot}`}
-            >
-              <h3 className="section-heading" id={`slot-${slot}`}>
-                {formatPlayerName(slot)}
-              </h3>
-              {item ? (
-                <>
-                  <ItemFigure
-                    item={item}
-                    compact
-                    requirements={getEquipmentRequirements(
-                      item,
-                      progression.level,
-                      user.characterClass,
-                    )}
-                  />
-                  <form
-                    action={`/game/inventory/unequip${actionQuery}`}
-                    method="POST"
-                  >
-                    <input type="hidden" name="itemId" value={item.id} />
-                    <button
-                      type="submit"
-                      className="button--secondary"
-                      aria-label={`Unequip ${item.name}`}
-                    >
-                      Unequip
-                    </button>
-                  </form>
-                </>
+      {section === "overview" && (
+        <section aria-labelledby="character-heading">
+          <h2 id="character-heading">Character overview</h2>
+          {progression.nextLevelXp !== null && (
+            <p>Lifetime XP: {formatNumber(user.exp)}</p>
+          )}
+          {user.characterClass === "unaligned" && (
+            <p>
+              {progression.level < CLASS_SELECTION_LEVEL ? (
+                `Class selection opens at level ${formatNumber(CLASS_SELECTION_LEVEL)}.`
               ) : (
-                <p className="support-text support-text--spaced">
-                  No {slot} equipped.
-                </p>
+                <a href="/game/conclave">Choose a class at The Conclave</a>
               )}
-            </section>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="inventory-heading">
-        <h2 id="inventory-heading" tabIndex={-1}>
-          Inventory
-        </h2>
-        {messageSection === "inventory" && feedback}
-        <ItemCollectionControls
-          collection={inventory}
-          label="Inventory"
-          categories={inventoryCategories}
-          href={inventoryHref}
-          eligibilityFilter
-        />
-        <ItemCollectionEmpty
-          collection={inventory}
-          href={inventoryHref}
-          emptyMessage={
-            inventoryEmpty
-              ? "Your inventory is empty."
-              : "All your items are equipped."
-          }
-        />
-        {inventory.total > 0 && (
-          <ItemList headingId="inventory-heading">
-            {inventory.rows.map((item) => (
-              <ItemListEntry
-                key={item.id}
-                item={item}
-                requirements={item.requirements}
-              >
-                {item.equippedSlot ? (
-                  <span>
-                    Owned: {formatNumber(item.quantity)} · Spare:{" "}
-                    {formatNumber(item.available)} · One copy equipped
-                  </span>
-                ) : (
-                  <span>Quantity: {formatNumber(item.available)}</span>
-                )}
-                {item.type === "material" &&
-                  item.sellPrice !== null &&
-                  item.sellPrice > 0 && (
-                    <span className="text-muted">
-                      Sells for {formatNumber(item.sellPrice)} gold each
-                    </span>
-                  )}
-                {item.action && (
-                  <InventoryAction
-                    item={item}
-                    action={item.action}
-                    actionQuery={actionQuery}
+            </p>
+          )}
+          <ul className="quarters-shortcuts">
+            <li>
+              <a id="aptitudes" href="/game?view=aptitudes">
+                Aptitudes
+              </a>{" "}
+              · <strong>{formatNumber(aptitude.available)}</strong>{" "}
+              {aptitude.available === 1
+                ? "Aptitude Point available"
+                : "Aptitude Points available"}
+            </li>
+            <li>
+              <a id="equipped" href="/game?view=equipment">
+                Manage equipment
+              </a>
+            </li>
+            <li>
+              <a id="inventory-heading" href="/game?view=inventory">
+                Open inventory
+              </a>
+            </li>
+          </ul>
+          <section aria-labelledby="combat-stats-heading">
+            <h3 className="section-heading" id="combat-stats-heading">
+              Combat stats
+            </h3>
+            <dl className="character-stats character-stats--compact character-stats--three">
+              <div className="character-stat">
+                <dt>Attack Power</dt>
+                <dd>
+                  <StatTotal
+                    total={effectiveStats.attackPower}
+                    base={baseStats.attackPower}
                   />
+                </dd>
+              </div>
+
+              <div className="character-stat">
+                <dt>Speed</dt>
+                <dd>{formatNumber(effectiveStats.speed)}</dd>
+              </div>
+
+              <div className="character-stat">
+                <dt>Defense</dt>
+                <dd>
+                  <StatTotal
+                    total={effectiveStats.defense}
+                    base={baseStats.defense}
+                  />
+                </dd>
+              </div>
+            </dl>
+            <p className="support-text support-text--spaced">
+              Speed affects who attacks first and how often they attack. Defense
+              reduces damage taken.
+            </p>
+          </section>
+          <LocationImage
+            src="/images/home.webp"
+            width={1672}
+            height={941}
+            compact
+            alt="A stone-and-timber cottage with lit windows and machinery outside."
+            caption="A place of your own in Nexaris."
+          />
+        </section>
+      )}
+
+      {section === "aptitudes" && <AptitudePanel {...aptitude} />}
+
+      {section === "equipment" && (
+        <section id="equipped" tabIndex={-1} aria-labelledby="equipped-heading">
+          <h2 id="equipped-heading">Equipment</h2>
+          {messageSection === "equipment" && feedback}
+          <div className="quarters-equipment">
+            {equipment.map(({ slot, item }) => (
+              <section
+                key={slot}
+                className="panel panel--outlined equipment-slot"
+                aria-labelledby={`slot-${slot}`}
+              >
+                <h3 className="section-heading" id={`slot-${slot}`}>
+                  {formatPlayerName(slot)}
+                </h3>
+                {item ? (
+                  <>
+                    <ItemFigure
+                      item={item}
+                      compact
+                      requirements={getEquipmentRequirements(
+                        item,
+                        progression.level,
+                        user.characterClass,
+                      )}
+                    />
+                    <form
+                      action={`/game/inventory/unequip${actionQuery}`}
+                      method="POST"
+                    >
+                      <input type="hidden" name="itemId" value={item.id} />
+                      <button
+                        type="submit"
+                        className="button--secondary"
+                        aria-label={`Unequip ${item.name}`}
+                      >
+                        Unequip
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <p className="support-text support-text--spaced">
+                    No {slot} equipped.
+                  </p>
                 )}
-              </ItemListEntry>
+              </section>
             ))}
-          </ItemList>
-        )}
-      </section>
+          </div>
+          <h3>Fishing tackle</h3>
+          <dl className="quarters-balances">
+            {tackle.map(({ slot, name }) => (
+              <div key={slot}>
+                <dt>{slot}</dt>
+                <dd>{name ?? "Unequipped"}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            <a href="/game/fishing#fishing-setup">
+              Manage tackle at The Driftwater
+            </a>
+          </p>
+        </section>
+      )}
+
+      {section === "inventory" && (
+        <section aria-labelledby="inventory-heading">
+          <h2 id="inventory-heading" tabIndex={-1}>
+            Inventory
+          </h2>
+          {messageSection === "inventory" && feedback}
+          <ItemCollectionControls
+            collection={inventory}
+            label="Inventory"
+            categories={inventoryCategories}
+            href={inventoryHref}
+            eligibilityFilter
+          />
+          <ItemCollectionEmpty
+            collection={inventory}
+            href={inventoryHref}
+            emptyMessage={
+              inventoryEmpty
+                ? "Your inventory is empty."
+                : "All your items are equipped."
+            }
+          />
+          {inventoryEmpty && (
+            <p>
+              <a href="/game/store">Browse supplies at Curious Emporium</a>
+            </p>
+          )}
+          {inventory.total > 0 && (
+            <ItemList headingId="inventory-heading">
+              {inventory.rows.map((item) => (
+                <ItemListEntry
+                  key={item.id}
+                  item={item}
+                  requirements={item.requirements}
+                >
+                  {item.equippedSlot ? (
+                    <span>
+                      Owned: {formatNumber(item.quantity)} · Spare:{" "}
+                      {formatNumber(item.available)} · One copy equipped
+                    </span>
+                  ) : (
+                    <span>Quantity: {formatNumber(item.available)}</span>
+                  )}
+                  {item.type === "material" &&
+                    item.sellPrice !== null &&
+                    item.sellPrice > 0 && (
+                      <span className="text-muted">
+                        Sells for {formatNumber(item.sellPrice)} gold each
+                      </span>
+                    )}
+                  {item.action && (
+                    <InventoryAction
+                      item={item}
+                      action={item.action}
+                      actionQuery={actionQuery}
+                    />
+                  )}
+                </ItemListEntry>
+              ))}
+            </ItemList>
+          )}
+        </section>
+      )}
     </section>
   );
 }
