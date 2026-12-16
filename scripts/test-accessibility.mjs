@@ -32,7 +32,6 @@ try {
   process.env.SESSION_SECRET = "disposable-accessibility-test";
   process.env.DATABASE_URL = path.join(directory, "data/game.sqlite");
   process.env.SESSION_DB_PATH = "";
-  process.env.ENABLE_DEV_ADMIN = "false";
   const database = new Database("data/game.sqlite");
   try {
     migrate(drizzle(database), {
@@ -109,7 +108,25 @@ try {
     }
   }
 
+  async function chooseCategory(scope, label) {
+    const selector = scope.getByRole("combobox", { name: "Category" });
+    if (await selector.isVisible()) {
+      assert.equal(await scope.getByRole("link").count(), 0);
+      await selector.selectOption({ label });
+      const apply = scope.getByRole("button", { name: "Apply category" });
+      await apply.press("Enter");
+      assert.equal(await selector.locator("option:checked").innerText(), label);
+    } else {
+      const link = scope.getByRole("link", { name: label, exact: true });
+      await link.press("Enter");
+      assert.equal(await link.getAttribute("aria-current"), "page");
+    }
+  }
+
   await scan("login", "/");
+  await page
+    .getByText("The old world is gone. The unknown awaits.", { exact: true })
+    .waitFor();
   await page.keyboard.press("Tab");
   assert.equal(
     await page.locator(":focus").innerText(),
@@ -199,13 +216,85 @@ try {
   })) {
     await scan(name, route);
   }
-  await page.goto(base + "/game#aptitudes");
+  await page.goto(base + "/game/nexaris");
+  const siteNavigation = page.getByRole("navigation", {
+    name: "Main navigation",
+  });
+  const destinations = page.getByRole("navigation", {
+    name: "Nexaris destinations",
+  });
+  assert.equal(await page.locator(".site-tagline").count(), 0);
+  assert.equal(
+    await siteNavigation
+      .getByRole("link", { name: "Nexaris" })
+      .getAttribute("aria-current"),
+    "page",
+  );
+  assert.deepEqual(
+    await destinations.getByRole("heading", { level: 2 }).allTextContents(),
+    ["Adventure & training", "Character & supplies", "World & community"],
+  );
+  assert.equal(await destinations.getByRole("list").count(), 3);
+  assert.equal(await destinations.getByRole("link").count(), 9);
+  await destinations.getByRole("link", { name: "Dominion" }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/game/arena");
+  await page.goBack();
+  assert.equal(await destinations.getByRole("link").count(), 9);
+
+  const nativeQuarters = await browser.newContext({
+    storageState: await context.storageState(),
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 568 },
+  });
+  try {
+    const nativePage = await nativeQuarters.newPage();
+    await nativePage.goto(base + "/game#equipped");
+    await nativePage.getByRole("link", { name: "Manage equipment" }).click();
+    const sections = nativePage.getByRole("navigation", {
+      name: "Quarters sections",
+    });
+    assert.equal(
+      await sections
+        .getByRole("link", { name: "Equipment" })
+        .getAttribute("aria-current"),
+      "page",
+    );
+    await sections.getByRole("link", { name: "Inventory" }).click();
+    await nativePage.goBack();
+    await nativePage.waitForURL("**/game?view=equipment");
+    await nativePage.goForward();
+    await nativePage.waitForURL("**/game?view=inventory");
+    await nativePage.getByRole("button", { name: "Use Lesser Potion" }).click();
+    await nativePage.waitForURL(/view=inventory.*#inventory-result/);
+    assert.equal(
+      await sections
+        .getByRole("link", { name: "Inventory" })
+        .getAttribute("aria-current"),
+      "page",
+    );
+  } finally {
+    await nativeQuarters.close();
+  }
+  await page.goto(base + "/game/reliquary");
+  const chapters = page.getByRole("navigation", { name: "Reliquary sections" });
+  const absolute = chapters.getByRole("link", { name: "The Absolute" });
+  await absolute.press("Enter");
+  await page.waitForURL("**/game/reliquary#absolute-heading");
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "absolute-heading",
+  );
+  await page.goto(base + "/game?view=aptitudes#aptitudes");
   const aptitudes = page.getByRole("region", { name: "Aptitudes" });
   await aptitudes.getByText(/Aptitudes unlock at level 2/).waitFor();
   assert.equal(await aptitudes.getByRole("spinbutton").count(), 0);
 
   applicationDatabase.exec("UPDATE users SET exp = 60 WHERE id = 1");
-  await scan("aptitudes-unlocked", "/game?fixture=aptitudes#aptitudes");
+  await scan(
+    "aptitudes-unlocked",
+    "/game?view=aptitudes&fixture=aptitudes#aptitudes",
+  );
   const reviewAllocation = aptitudes.getByRole("button", {
     name: "Review allocation",
   });
@@ -278,8 +367,6 @@ try {
   await page.emulateMedia({ forcedColors: "none" });
   applicationDatabase.exec("UPDATE users SET exp = 0 WHERE id = 1");
 
-  await scan("admin-denied", "/game/admin", 403);
-  assert.equal(await page.locator(":focus").innerText(), "403 · Access denied");
   await scan("profile-missing", "/game/users/999", 404);
   assert.equal(
     await page.locator(":focus").innerText(),
@@ -297,7 +384,7 @@ try {
   await page.getByLabel("Quantity of Armor +15", { exact: true }).waitFor();
   await page.setViewportSize({ width: 320, height: 768 });
 
-  await page.goto(base + "/game");
+  await page.goto(base + "/game?view=inventory");
   assert.equal(
     await page.getByRole("button", { name: "Use Lesser Potion" }).count(),
     1,
@@ -350,10 +437,10 @@ try {
   await swordQuantity.fill("1");
 
   // Server-rendered navigation, reload and browser history all recover the same draft.
-  await page
-    .getByRole("navigation", { name: "Purchase categories" })
-    .getByRole("link", { name: "Equipment", exact: true })
-    .click();
+  await chooseCategory(
+    page.getByRole("navigation", { name: "Purchase categories" }),
+    "Equipment",
+  );
   await page
     .getByRole("navigation", { name: "Purchase pages" })
     .getByRole("link", { name: "Next" })
@@ -427,10 +514,10 @@ try {
     .prepare("UPDATE users SET gold = ? WHERE id = 1")
     .run(beforePurchase);
   await page.reload();
-  await page
-    .getByRole("navigation", { name: "Purchase categories" })
-    .getByRole("link", { name: "Weapons", exact: true })
-    .click();
+  await chooseCategory(
+    page.getByRole("navigation", { name: "Purchase categories" }),
+    "Weapons",
+  );
   await page.waitForLoadState();
   assert.equal(await potionQuantity.count(), 0);
   assert.equal(await page.locator("#total-gold").innerText(), "25");
@@ -474,24 +561,28 @@ try {
   const purchaseFilters = page.getByRole("navigation", {
     name: "Purchase categories",
   });
-  const weaponsFilter = purchaseFilters.getByRole("link", {
-    name: "Weapons",
-    exact: true,
-  });
-  await weaponsFilter.focus();
-  await page.keyboard.press("Enter");
+  await chooseCategory(purchaseFilters, "Weapons");
   await page.waitForURL("**/game/store?category=weapon#buy-heading");
-  assert.equal(await weaponsFilter.getAttribute("aria-current"), "page");
   assert.equal(await page.getByLabel("Quantity of Lesser Potion").count(), 0);
   await page.getByLabel("Quantity of Sword +1", { exact: true }).waitFor();
   await scan("purchase-weapons");
 
-  await page.goto(base + "/game");
-  await page.getByRole("link", { name: "Equipment", exact: true }).click();
+  await page.goto(base + "/game?view=inventory");
+  await chooseCategory(
+    page.getByRole("navigation", { name: "Inventory categories" }),
+    "Equipment",
+  );
   await page.getByRole("button", { name: "Equip Sword +1" }).click();
+  await page.getByText("Item equipped.", { exact: true }).waitFor();
+  await page
+    .getByRole("navigation", { name: "Quarters sections" })
+    .getByRole("link", { name: "Equipment", exact: true })
+    .click();
   await page.getByRole("button", { name: "Unequip Sword +1" }).waitFor();
   await scan("equipped");
   await page.getByRole("button", { name: "Unequip Sword +1" }).click();
+  await page.getByText("Item unequipped.", { exact: true }).waitFor();
+  await page.goto(base + "/game?view=inventory");
   await page.getByRole("button", { name: "Equip Sword +1" }).waitFor();
   await page.goto(base + "/game/store?view=sell");
   const sell = page.getByRole("button", { name: "Sell", exact: true });
@@ -537,7 +628,7 @@ try {
 
   // Stage a wounded level-four player.
   applicationDatabase.exec("UPDATE users SET hp = 1, exp = 480");
-  await scan("critical-health", "/game");
+  await scan("critical-health", "/game?view=inventory");
   assert.match(
     await page.locator("#quarters-hp-value").innerText(),
     /Critical/,
@@ -778,6 +869,7 @@ try {
   await driftwaterScreenshot("hostile-320");
   await page.getByRole("link", { name: "Sanctum", exact: true }).last().click();
   await page.goBack();
+  assert.equal(await page.locator("#driftwater-hp").count(), 1);
   await page.getByRole("button", { name: "Release", exact: true }).focus();
   await page.keyboard.press("Enter");
   await page.getByText("The creature was released unharmed.").waitFor();
@@ -1056,7 +1148,8 @@ try {
     await page.locator('button[name="destination"][value="9"]').click();
     await page.locator('[data-position="9"]').waitFor();
     await page
-      .getByText(/Loot: Lesser Potion ×1, Metal Scraps ×1 \(Common\)/)
+      .getByRole("list", { name: "Loot:" })
+      .getByText(/Metal Scraps ×1/)
       .waitFor();
   } finally {
     Math.random = originalRandom;
@@ -1065,7 +1158,8 @@ try {
     );
   }
   await page
-    .getByText(/Sword \+2 ×1 \(Common\), Armor \+2 ×1 \(Common\)/)
+    .getByRole("list", { name: "Loot:" })
+    .getByText(/Sword \+2 ×1 \(Common\)/)
     .waitFor();
   await scan("victory-loot");
   assert.equal(await enemyPortrait.count(), 1);
@@ -1156,23 +1250,19 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "Return to Nexaris" }).click();
   assert.match(page.url(), /\/game\/nexaris\??$/);
-  await page.goto(base + "/game");
+  await page.goto(base + "/game?view=inventory");
+  const inventoryCategories = page.getByRole("navigation", {
+    name: "Inventory categories",
+  });
   for (const [filter, gear] of [
     ["Weapons", "Sword +2"],
     ["Armor", "Armor +2"],
   ]) {
-    const link = page.getByRole("link", { name: filter, exact: true });
-    await link.click();
-    assert.equal(await link.getAttribute("aria-current"), "page");
+    await chooseCategory(inventoryCategories, filter);
     await page.getByRole("button", { name: `Equip ${gear}` }).waitFor();
     await scan(`inventory-${filter.toLowerCase()}`);
   }
-  const materialsLink = page.getByRole("link", {
-    name: "Materials",
-    exact: true,
-  });
-  await materialsLink.click();
-  assert.equal(await materialsLink.getAttribute("aria-current"), "page");
+  await chooseCategory(inventoryCategories, "Materials");
   const material = page
     .getByRole("list", { name: "Inventory" })
     .getByRole("listitem")
@@ -1279,6 +1369,13 @@ try {
     .waitFor();
   assert.equal(state().revision, nativeBefore + 1);
 
+  await nativePage.setViewportSize({ width: 390, height: 844 });
+  await nativePage.goto(base + "/game/store?eligible=1");
+  await chooseCategory(
+    nativePage.getByRole("navigation", { name: "Purchase categories" }),
+    "Consumables",
+  );
+  assert.equal(new URL(nativePage.url()).searchParams.get("eligible"), "1");
   await nativePage.goto(base + "/game/store?category=consumables");
   await nativePage.getByLabel("Quantity of Lesser Potion").fill("1");
   await nativePage
@@ -1335,6 +1432,7 @@ try {
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
   await nativePage.goto(fishingUrl);
   await nativePage.locator("#fishing-setup > summary").click();
+  await nativePage.getByText("Compare bait options", { exact: true }).click();
   assert.match(
     await nativePage.locator("#driftwater-bait-effects").innerText(),
     /Increases hostile attraction and raises the creature’s Attack Power/,
@@ -1497,6 +1595,8 @@ try {
   await page.emulateMedia({ forcedColors: "none" });
   await page.getByRole("button", { name: "Equip Wayfarer Band" }).focus();
   await page.keyboard.press("Enter");
+  await page.getByText("Item equipped.", { exact: true }).waitFor();
+  await page.goto(base + "/game?view=equipment");
   const accessory = page.getByRole("region", {
     name: "Accessory",
     exact: true,
@@ -1541,7 +1641,7 @@ try {
   } finally {
     Math.random = originalRandom;
   }
-  await page.goto(base + "/game");
+  await page.goto(base + "/game?view=equipment");
   assert.equal(await hpBreakdown.innerText(), "Max HP: 100 + 5");
   assert.equal(await quartersHp.getAttribute("max"), "105");
   assert.equal(await quartersHp.getAttribute("value"), "97");
@@ -1576,7 +1676,7 @@ try {
   `);
   for (const width of [320, 375, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    await scan(`inventory-reflow-${width}`, "/game");
+    await scan(`inventory-reflow-${width}`, "/game?view=inventory");
     const inventory = page.getByRole("list", { name: "Inventory" });
     const longEntry = inventory.getByRole("listitem").filter({
       has: page.getByText(longName, { exact: true }),
@@ -1676,14 +1776,10 @@ try {
     name: "Quantity of Unmarked Relic to sell",
   });
   const saleFilters = page.getByRole("navigation", { name: "Sale categories" });
-  await saleFilters
-    .getByRole("link", { name: "Accessories", exact: true })
-    .click();
+  await chooseCategory(saleFilters, "Accessories");
   await page.waitForLoadState();
   await wardenSale.fill("1");
-  await saleFilters
-    .getByRole("link", { name: "Materials", exact: true })
-    .click();
+  await chooseCategory(saleFilters, "Materials");
   await page.waitForLoadState();
   assert.equal(await wardenSale.count(), 0);
   await relicSale.fill("2");
@@ -1747,9 +1843,20 @@ try {
   await page.getByText("Waterside rumors", { exact: true }).click();
   await page.getByText(/a handful of stars scatter/).waitFor();
 
+  const habitatRegions = page.locator(".fishing-journal__habitats > section");
   assert.equal(
-    await page.getByText("Undiscovered species", { exact: true }).count(),
-    31,
+    await habitatRegions.locator(":scope > details[open]").count(),
+    0,
+  );
+  const spring = page.getByRole("region", { name: "Nexaris Spring" });
+  await spring.locator(":scope > details > summary").focus();
+  await page.keyboard.press("Enter");
+  await spring.getByText(/Show rarity hints/).click();
+  assert.ok(
+    await spring
+      .locator(".fishing-journal__hints-list .item-rarity")
+      .first()
+      .isVisible(),
   );
   assert.doesNotMatch(
     await documentResponse.text(),
@@ -1771,7 +1878,7 @@ try {
   assert.match(
     await page
       .getByRole("region", { name: "Nexaris Spring" })
-      .locator(".fishing-journal__unknown + .item-group__details .item-rarity")
+      .locator(".fishing-journal__hints-list .item-rarity")
       .allTextContents()
       .then((rarities) => rarities.join(", ")),
     /^Common, Uncommon, Rare/,
@@ -1794,16 +1901,23 @@ try {
   await page.setViewportSize({ width: 320, height: 768 });
   await scan("journal-partial-mobile");
   await page
+    .locator("summary")
+    .filter({ hasText: /^Filter species$/ })
+    .click();
+  await page
     .getByLabel("Classification", { exact: true })
     .selectOption("ordinary");
   await page.getByRole("button", { name: "Apply filters" }).focus();
   await page.keyboard.press("Enter");
   await page.waitForURL(/classification=ordinary/);
   await scan("journal-classification-filter");
+  assert.equal(await page.locator(".fishing-journal__hints").count(), 0);
+  await page.getByText("Filters: Ordinary.", { exact: false }).waitFor();
   assert.equal(
-    await page.getByText("Undiscovered species", { exact: true }).count(),
-    0,
+    await spring.locator(":scope > details").getAttribute("open"),
+    "",
   );
+  await page.getByRole("link", { name: "Clear filters" }).waitFor();
   await page.getByRole("link", { name: "Murkfin", exact: true }).focus();
   await page.keyboard.press("Enter");
   await page.waitForURL("**/fishing-journal/murkfin");
@@ -1860,15 +1974,17 @@ try {
       );
     }
   }
+  await scan("journal-empty-filter", journalPath + "?discovery=undiscovered");
+  await page
+    .getByText("No species match Undiscovered.", { exact: false })
+    .waitFor();
+  await page.getByRole("link", { name: "Clear filters" }).click();
   await scan("journal-full-mobile", journalPath);
   assert.equal(
     await page.locator("#journal-overall-value").innerText(),
     "24 of 24 (100%)",
   );
-  assert.equal(
-    await page.getByText("Undiscovered species", { exact: true }).count(),
-    0,
-  );
+  assert.equal(await page.locator(".fishing-journal__hints").count(), 0);
 
   if (process.env.DREVAN_F28A_BROWSER_OUTPUT) {
     const { runFishingBaselineJourney } =

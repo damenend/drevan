@@ -10,23 +10,47 @@ export function ItemCategoryNav({
   categories,
   query,
   href,
+  action,
+  view,
 }: {
   label: string;
   categories: ItemCategories;
   query: ItemCollectionQuery;
   href: ItemCollectionLink;
+  action: string;
+  view?: "buy" | "sell" | "inventory";
 }) {
+  const choices = Object.entries(categories);
   return (
-    <nav className="link-nav link-nav--filters" aria-label={label}>
-      {Object.entries(categories).map(([key, text]) => (
-        <a
-          key={key}
-          href={href({ ...query, category: key as ItemCategory, page: 1 })}
-          aria-current={query.category === key ? "page" : undefined}
-        >
-          {text}
-        </a>
-      ))}
+    <nav aria-label={label} className="item-category-nav">
+      <div className="link-nav link-nav--filters item-category-nav__links">
+        {choices.map(([key, text]) => (
+          <a
+            key={key}
+            href={href({ ...query, category: key as ItemCategory, page: 1 })}
+            aria-current={query.category === key ? "page" : undefined}
+          >
+            {text}
+          </a>
+        ))}
+      </div>
+      <form action={action} method="get" className="item-category-nav__form">
+        {view && <input type="hidden" name="view" value={view} />}
+        {query.eligible && <input type="hidden" name="eligible" value="1" />}
+        <label>
+          Category
+          <select name="category" defaultValue={query.category}>
+            {choices.map(([key, text]) => (
+              <option key={key} value={key}>
+                {text}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className="button--secondary">
+          Apply category
+        </button>
+      </form>
     </nav>
   );
 }

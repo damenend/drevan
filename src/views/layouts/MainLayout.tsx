@@ -4,19 +4,13 @@ import type { AuthenticatedPlayer } from "../../middleware/auth";
 type NavigationContext = {
   player?: Pick<AuthenticatedPlayer, "ruinsTile"> | null;
   currentPath?: string;
-  adminEnabled: boolean;
   registering?: boolean;
 };
 
 export type PageScript =
   "/js/ruins-map.js" | "/js/store.js" | "/js/signup.js" | "/js/driftwater.js";
 
-function Navigation({
-  player,
-  currentPath,
-  adminEnabled,
-  registering,
-}: NavigationContext) {
+function Navigation({ player, currentPath, registering }: NavigationContext) {
   const current = (path: string) => (path === currentPath ? "page" : undefined);
   return (
     <nav className="link-nav link-nav--site" aria-label="Main navigation">
@@ -34,11 +28,6 @@ function Navigation({
               <a href="/game/nexaris" aria-current={current("/game/nexaris")}>
                 Nexaris
               </a>
-              {adminEnabled && (
-                <a href="/game/admin" aria-current={current("/game/admin")}>
-                  Admin
-                </a>
-              )}
             </>
           )}
           <form action="/logout" method="POST">
@@ -97,12 +86,20 @@ export function MainLayout({
         <a className="skip-link" href="#main-content">
           Skip to main content
         </a>
-        <header className="site-header">
+        <header
+          className={
+            context.player
+              ? "site-header site-header--authenticated"
+              : "site-header"
+          }
+        >
           <div className="container">
             <p className="site-wordmark">Drevan</p>
-            <p className="site-tagline">
-              The old world is gone. The unknown awaits.
-            </p>
+            {!context.player && (
+              <p className="site-tagline">
+                The old world is gone. The unknown awaits.
+              </p>
+            )}
             <Navigation {...context} />
           </div>
         </header>

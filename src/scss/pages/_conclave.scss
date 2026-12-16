@@ -19,6 +19,7 @@
   &__heading {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: vars.$space-2;
 
     font-family: vars.$font-display;

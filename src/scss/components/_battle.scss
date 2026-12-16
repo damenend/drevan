@@ -67,3 +67,8 @@
     color: vars.$color-primary;
   }
 }
+
+.battle-loot {
+  margin-block: vars.$space-1 0;
+  padding-inline-start: vars.$space-5;
+}

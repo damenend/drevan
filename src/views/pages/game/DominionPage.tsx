@@ -89,17 +89,6 @@ export function DominionPage({
   return (
     <section className="dominion">
       <h1>Dominion</h1>
-      <LocationImage
-        src="/images/dominion.webp"
-        width={1774}
-        height={887}
-        alt="Red banners hang above a stone arena lit by a blue crystal."
-        caption="The training grounds at Dominion."
-      />
-      <p>
-        Steel and sorcery share the floor at Dominion. Try your strength against
-        a training dummy. A win pays in gold and XP.
-      </p>
       <CombatReadiness
         player={player}
         progression={progression}
@@ -152,19 +141,32 @@ export function DominionPage({
             playerName={player.name}
             enemyName={`Level ${formatNumber(level)} Training Dummy`}
             focusSummary
-          />
-          {battle.gainedLevel !== null && (
-            <p>You reached level {formatNumber(battle.gainedLevel)}.</p>
-          )}
-          {!!battle.aptitudePointsEarned && (
-            <p>
-              You earned {formatNumber(battle.aptitudePointsEarned)} Aptitude{" "}
-              {battle.aptitudePointsEarned === 1 ? "Point" : "Points"}.{" "}
-              <a href="/game#aptitudes">Review Aptitudes</a>.
-            </p>
-          )}
+          >
+            {battle.gainedLevel !== null && (
+              <p>You reached level {formatNumber(battle.gainedLevel)}.</p>
+            )}
+            {!!battle.aptitudePointsEarned && (
+              <p>
+                You earned {formatNumber(battle.aptitudePointsEarned)} Aptitude{" "}
+                {battle.aptitudePointsEarned === 1 ? "Point" : "Points"}.{" "}
+                <a href="/game?view=aptitudes#aptitudes">Review Aptitudes</a>.
+              </p>
+            )}
+          </BattleLog>
         </section>
       )}
+      <LocationImage
+        src="/images/dominion.webp"
+        width={1774}
+        height={887}
+        alt="Red banners hang above a stone arena lit by a blue crystal."
+        caption="The training grounds at Dominion."
+        compact
+      />
+      <p>
+        Steel and sorcery share the floor at Dominion. Try your strength against
+        a training dummy. A win pays in gold and XP.
+      </p>
     </section>
   );
 }

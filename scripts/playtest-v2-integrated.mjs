@@ -27,7 +27,6 @@ try {
     DATABASE_URL: path.join(directory, "game.sqlite"),
     SESSION_DB_PATH: "",
     DOTENV_CONFIG_PATH: path.join(directory, ".env"),
-    ENABLE_DEV_ADMIN: "false",
   });
   const setup = new Database(process.env.DATABASE_URL);
   try {

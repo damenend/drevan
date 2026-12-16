@@ -70,16 +70,6 @@ export function ConclavePage({
   return (
     <section aria-labelledby="conclave-heading">
       <h1 id="conclave-heading">The Conclave</h1>
-      <LocationImage
-        src="/images/conclave.webp"
-        width={1672}
-        height={941}
-        alt=""
-        caption="Three stone figures stand beneath a suspended blue crystal."
-      />
-      <p>
-        The Conclave keeps three combat disciplines beneath its vaulted hall.
-      </p>
       <p>Current level: {formatNumber(level)}</p>
       {message && (
         <p tabIndex={-1} data-result-focus="">
@@ -88,8 +78,8 @@ export function ConclavePage({
       )}
       {level < CLASS_SELECTION_LEVEL ? (
         <p>
-          Class selection opens at level {formatNumber(CLASS_SELECTION_LEVEL)}.
-          Return after earning more XP.
+          Class selection opens at level {formatNumber(CLASS_SELECTION_LEVEL)}.{" "}
+          <a href="/game">Review your progression in The Quarters.</a>
         </p>
       ) : (
         <>
@@ -131,6 +121,17 @@ export function ConclavePage({
           </form>
         </>
       )}
+      <LocationImage
+        src="/images/conclave.webp"
+        width={1672}
+        height={941}
+        alt=""
+        compact
+        caption="Three stone figures stand beneath a suspended blue crystal."
+      />
+      <p>
+        The Conclave keeps three combat disciplines beneath its vaulted hall.
+      </p>
     </section>
   );
 }

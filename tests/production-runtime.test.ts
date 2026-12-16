@@ -385,11 +385,11 @@ test("production binds to loopback and preserves an isolated character and sessi
     assert.ok(page.html.includes(`<title>${title} | Drevan</title>`));
     assert.doesNotMatch(page.html, /\/game\/admin/);
   }
-  assert.equal((await request("/game/admin", { cookie })).status, 403);
+  assert.equal((await request("/game/admin", { cookie })).status, 404);
   assert.equal(
     (await request("/game/admin", { cookie, body: { stats: { gold: 0 } } }))
       .status,
-    403,
+    404,
   );
   assert.equal(
     (
@@ -457,7 +457,7 @@ test("production binds to loopback and preserves an isolated character and sessi
         },
       })
     ).headers.get("location"),
-    "/game?aptitude=allocated#aptitude-result",
+    "/game?view=aptitudes&aptitude=allocated#aptitude-result",
   );
   await request("/game/training", { cookie, body: { level: 1 } });
   assert.equal(

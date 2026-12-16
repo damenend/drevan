@@ -56,6 +56,7 @@ before(async () => {
   process.env.SESSION_SECRET = "drevan-route-test-secret";
   process.env.DATABASE_URL = path.join(testDirectory, "data/game.sqlite");
   process.env.SESSION_DB_PATH = "";
+  // A stale local opt-in must leave the retired route unavailable.
   process.env.ENABLE_DEV_ADMIN = "true";
 
   sqlite = new Database("data/game.sqlite");
@@ -243,12 +244,6 @@ function ownedItems() {
 test("game routes require sign-in and sign-in replaces the session", async () => {
   const guest = await request("/game/users");
   assert.equal(guest.headers.get("location"), "/");
-  assert.equal(
-    (await post("/game/admin", { stats: { gold: 0 } }, "")).headers.get(
-      "location",
-    ),
-    "/",
-  );
   const duplicate = await post(
     "/signup",
     {
@@ -407,7 +402,7 @@ test("Nexaris links to each location using its display name", async () => {
   assert.equal(nexaris.html.match(/<!doctype html>/gi)?.length, 1);
   assert.equal(nexaris.html.match(/<main\b/g)?.length, 1);
   assert.match(nexaris.html, /href="\/game\/nexaris" aria-current="page"/);
-  assert.match(nexaris.html, /<a href="\/game\/admin">Admin<\/a>/);
+  assert.doesNotMatch(nexaris.html, /href="\/game\/admin"/);
   assert.match(nexaris.html, /&lt;b&gt;Expedition feedback&lt;\/b&gt;/);
   assert.ok(!nexaris.html.includes(message));
 
@@ -529,32 +524,53 @@ test("The Conclave opens at level 3 and permits free class changes outside exped
   }
 });
 
-test("Admin XP changes preserve or clamp current HP without reviving", async () => {
-  assert.match(
-    (await request("/game/admin", { headers: { cookie } })).html,
-    /Lifetime XP/,
-  );
-  for (const exp of ["", -1, "9007199254740992"]) {
-    assert.equal(
-      (await post("/game/admin", { stats: { exp, gold: 1 } })).headers.get(
-        "location",
-      ),
-      "/game/admin?message=err",
-    );
-    assert.equal(player().gold, 100);
+test("the retired Admin route uses the game guards and leaves character state intact", async () => {
+  const route = "/game/admin";
+  const stats = { exp: 210, gold: 1 };
+  const baseline = { ...player(), exp: ruinsState().exp };
+  const guest = await request(route);
+  assert.equal(guest.headers.get("location"), "/");
+  assert.equal((await post(route, { stats }, "")).headers.get("location"), "/");
+
+  const unknown = await request("/game/unknown-location", {
+    headers: { cookie },
+  });
+  for (const response of [
+    await request(route, { headers: { cookie } }),
+    await post(route, { stats }),
+  ]) {
+    assert.equal(response.status, 404);
+    assert.equal(response.html, unknown.html);
   }
-  await post("/game/admin", { stats: { exp: 210 } });
-  assert.equal(player().hp, 25);
-  assert.match(
-    (await request("/game", { headers: { cookie } })).html,
-    /max="31" value="25"/,
+  assert.equal(
+    (await request(route, { method: "POST", headers: { cookie } })).status,
+    403,
   );
-  sqlite.exec("UPDATE users SET hp = 31");
-  await post("/game/admin", { stats: { exp: 0 } });
-  assert.equal(player().hp, 25);
-  sqlite.exec("UPDATE users SET hp = 0");
-  await post("/game/admin", { stats: { exp: 210 } });
-  assert.equal(player().hp, 0);
+  assert.deepEqual({ ...player(), exp: ruinsState().exp }, baseline);
+});
+
+test("equipment reconciliation clamps HP to the prospective level and preserves defeat", async () => {
+  const { reconcileEquipment } = await import("../src/services/equipment.js");
+  const database = drizzle(sqlite);
+  const loadout = {
+    id: 1,
+    characterClass: "unaligned",
+    equippedWeaponId: null,
+    equippedArmorId: null,
+    equippedAccessoryId: null,
+  } as const;
+  assert.deepEqual(
+    reconcileEquipment({ ...loadout, exp: 210, hp: 25 }, database),
+    { hp: 25 },
+  );
+  assert.deepEqual(
+    reconcileEquipment({ ...loadout, exp: 0, hp: 31 }, database),
+    { hp: 25 },
+  );
+  assert.deepEqual(
+    reconcileEquipment({ ...loadout, exp: 210, hp: 0 }, database),
+    { hp: 0 },
+  );
 });
 
 test("profiles and encounters follow the current class after changes", async (t) => {
@@ -878,14 +894,14 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   assert.doesNotMatch(sellSection, /id="purchase-form"/);
   assert.match(sellSection, /Murkfin/);
   assert.match(sellSection, /id="sell-2"[^>]*max="1"[^>]*data-price="50"/);
-  assert.equal((sellSection.match(/type="submit"/g) ?? []).length, 3);
+  assert.equal((sellSection.match(/type="submit"/g) ?? []).length, 4);
   assert.match(sellSection, /id="sell-total"/);
 
-  const home = await request("/game", { headers: { cookie } });
-  const [, equipmentAndInventory] = home.html.split('<section id="equipped"');
-  const [equipment, bag] = equipmentAndInventory.split(
-    '<section aria-labelledby="inventory-heading"',
-  );
+  const equipment = (
+    await request("/game?view=equipment", { headers: { cookie } })
+  ).html;
+  const bag = (await request("/game?view=inventory", { headers: { cookie } }))
+    .html;
   assert.match(equipment, /Unequip Sword \+1/);
   const swordRow = bag
     .split('<li class="item-list__entry">')
@@ -941,7 +957,7 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   assert.equal(equippedSale.status, 409);
   assert.ok(
     equippedSale.html.includes(
-      '<a href="/game#equipped">Unequip in The Quarters</a>',
+      '<a href="/game?view=equipment#equipped">Unequip in The Quarters</a>',
     ),
   );
   const afterSale = await request("/game/store?view=sell", {
@@ -1018,6 +1034,39 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
     /data-result-focus(?:="")?>You have nothing available to sell here/,
   );
   assert.doesNotMatch(empty.html, /action="\/game\/store\/sell-all"/);
+});
+
+test("The Quarters section URLs keep shared status and expose only the selected panel", async () => {
+  const get = (path: string) => request(path, { headers: { cookie } });
+  const views = [
+    ["/game", "Overview", "character-heading"],
+    ["/game?view=aptitudes", "Aptitudes", "aptitudes"],
+    ["/game?view=equipment", "Equipment", "equipped-heading"],
+    ["/game?view=inventory", "Inventory", "inventory-heading"],
+  ] as const;
+  for (const [url, label, heading] of views) {
+    const { status, html } = await get(url);
+    assert.equal(status, 200);
+    assert.match(html, /id="quarters-hp"/);
+    assert.match(html, new RegExp(`aria-current="page">${label}</a>`));
+    assert.match(html, new RegExp(`<h2[^>]*id="${heading}"`));
+    for (const [, otherLabel, otherHeading] of views) {
+      if (otherLabel !== label)
+        assert.doesNotMatch(html, new RegExp(`<h2[^>]*id="${otherHeading}"`));
+    }
+  }
+  const { html } = await get("/game");
+  assert.match(html, /id="equipped" href="\/game\?view=equipment"/);
+  assert.match(html, /id="inventory-heading" href="\/game\?view=inventory"/);
+  assert.match(html, /id="aptitudes" href="\/game\?view=aptitudes"/);
+  assert.match(
+    (await get("/game?category=consumables")).html,
+    /aria-current="page">Inventory/,
+  );
+  assert.match(
+    (await get("/game?view=unknown")).html,
+    /aria-current="page">Overview/,
+  );
 });
 
 test("The Quarters filters materials and Emporium sells them at the direct catalog price", async (t) => {
@@ -1156,12 +1205,13 @@ test("a failed or skipped inventory grant rolls back the Emporium gold deduction
 });
 
 test("The Quarters filters available items and retains the category after actions", async () => {
-  const view = (query = "") =>
+  const view = (query = "?view=inventory") =>
     request(`/game${query}`, { headers: { cookie } });
   const empty = await view();
   assert.match(empty.html, /Your inventory is empty/);
-  assert.match(empty.html, /No weapon equipped/);
-  assert.match(empty.html, /No armor equipped/);
+  const equipment = await view("?view=equipment");
+  assert.match(equipment.html, /No weapon equipped/);
+  assert.match(equipment.html, /No armor equipped/);
   assert.match(empty.html, /id="quarters-hp" min="0" max="25" value="25"/);
 
   sqlite.exec(`
@@ -1176,7 +1226,7 @@ test("The Quarters filters available items and retains the category after action
     all.html,
     /value="3" class="resource-meter__track resource-meter__track--critical"/,
   );
-  assert.match(all.html, /<dt>Lifetime XP<\/dt>\s*<dd>60<\/dd>/);
+  assert.match((await view("?view=overview")).html, /Lifetime XP: 60/);
 
   const fish = await view("?category=fish");
   assert.match(fish.html, /aria-current="page">Fish/);
@@ -1214,7 +1264,7 @@ test("The Quarters filters available items and retains the category after action
   const equipLocation = equip.headers.get("location") ?? "";
   assert.match(equipLocation, /category=equipment/);
   const equipped = await request(equipLocation, { headers: { cookie } });
-  assert.match(equipped.html, /\+1 Attack Power/);
+  assert.match(equipped.html, /Item equipped/);
   assert.match(equipped.html, /No items match these filters/);
   const unequip = await post("/game/inventory/unequip?category=equipment", {
     itemId: 2,
@@ -1222,7 +1272,11 @@ test("The Quarters filters available items and retains the category after action
   const unequipLocation = unequip.headers.get("location") ?? "";
   assert.match(unequipLocation, /category=equipment/);
   const unequipped = await request(unequipLocation, { headers: { cookie } });
-  assert.match(unequipped.html, /aria-label="Equip Sword \+1"/);
+  assert.match(unequipped.html, /Item unequipped/);
+  assert.match(
+    (await view("?category=equipment")).html,
+    /aria-label="Equip Sword \+1"/,
+  );
 });
 
 test("equipment requires the catalog level on the server", async () => {
@@ -1268,6 +1322,23 @@ test("equipment requires the catalog level on the server", async () => {
     itemId: woodenAxe.id,
   });
   assert.equal(player().equipped_weapon_id, woodenAxe.id);
+
+  const { reconcileEquipment } = await import("../src/services/equipment.js");
+  assert.deepEqual(
+    reconcileEquipment(
+      {
+        id: 1,
+        exp: 0,
+        hp: 28,
+        characterClass: "unaligned",
+        equippedWeaponId: woodenAxe.id,
+        equippedArmorId: null,
+        equippedAccessoryId: null,
+      },
+      drizzle(sqlite),
+    ),
+    { equippedWeaponId: null, hp: 25 },
+  );
 });
 
 test("consumption, gear and Sanctum use current player state", async () => {
@@ -1292,7 +1363,9 @@ test("consumption, gear and Sanctum use current player state", async () => {
     fishing_casts_used: 0,
   });
 
-  await post("/game/admin", { stats: { gold: 100 } });
+  sqlite
+    .prepare("UPDATE users SET gold = 100 WHERE email = ?")
+    .run(account.email);
   await post("/game/store", { items: { "item-2": 1 } });
   await post("/game/inventory/equip", { itemId: 2 });
   sqlite.exec(`
@@ -1429,6 +1502,34 @@ test("at zero HP, potions and healing are blocked until Sanctum revival", async 
   );
   assert.equal(player().hp, 25);
   assert.equal(player().gold, 66);
+});
+
+test("Sanctum quotes the available recovery and retains only the Driftwater return context", async () => {
+  sqlite.exec("UPDATE users SET hp = 20, gold = 9");
+  const view = await request("/game/hospital?from=driftwater", {
+    headers: { cookie },
+  });
+  assert.match(view.html, /id="sanctum-hp" min="0" max="25" value="20"/);
+  assert.match(view.html, /<dt>Healing cost<\/dt><dd>5 gold<\/dd>/);
+  assert.match(view.html, /<dt>Gold after healing<\/dt><dd>4<\/dd>/);
+  assert.match(view.html, /Return to The Driftwater/);
+  assert.equal(player().gold, 9);
+  const healed = await post("/game/hospital/heal?from=driftwater");
+  assert.equal(
+    healed.headers.get("location"),
+    "/game/hospital?healed=5&from=driftwater",
+  );
+  assert.equal(player().gold, 4);
+  assert.equal(player().hp, 25);
+
+  sqlite.exec("UPDATE users SET hp = 10");
+  const insufficient = await request("/game/hospital", { headers: { cookie } });
+  assert.match(insufficient.html, /You do not have enough gold to heal/);
+  assert.doesNotMatch(insufficient.html, /Gold after healing|>Heal<\/button>/);
+  const failed = await post("/game/hospital/heal?from=https://example.test");
+  assert.equal(failed.headers.get("location"), "/game/hospital?err=heal");
+  assert.equal(player().hp, 10);
+  assert.equal(player().gold, 4);
 });
 
 test("Sanctum emergency revival takes only the gold a defeated player has", async () => {
@@ -2171,9 +2272,9 @@ test("a Scavenger victory stacks and reports multiple drops once even if replaye
   assert.match(report, /Reward: 25 gold, 30 XP/);
   assert.match(
     report,
-    /Loot: Lesser Potion ×1, Metal Scraps ×1, Frayed Circuitry ×1/,
+    /aria-labelledby="battle-loot-label"><li>Lesser Potion ×1<\/li><li>Metal Scraps ×1<\/li><li>Frayed Circuitry ×1<\/li>/,
   );
-  assert.match(report, /Sword \+2 ×1, Armor \+2 ×1/);
+  assert.match(report, /<li>Sword \+2 ×1<\/li><li>Armor \+2 ×1<\/li>/);
   assert.doesNotMatch((await viewRuins()).html, /Lesser Potion ×/);
 
   assert.match(
@@ -2473,7 +2574,6 @@ test("rendered pages expose a primary heading, main landmark, and skip target", 
       "/game/users/1",
       "/game/fishing",
       "/game/ruins",
-      "/game/admin",
       "/game/users/9999999",
     ].map((route) => [route, cookie]),
   ]) {
@@ -2834,7 +2934,9 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
   for (const itemId of [sword, armor]) {
     await post("/game/inventory/equip", { itemId });
   }
-  const quarters = (await request("/game", { headers: { cookie } })).html;
+  const quarters = (
+    await request("/game?view=equipment", { headers: { cookie } })
+  ).html;
   assert.match(quarters, /Sword \+15/);
   assert.match(quarters, /Armor \+15/);
   const { getEffectiveStats } = await import("../src/services/equipment.js");
@@ -2960,33 +3062,30 @@ test("signup rejects invalid addresses and duplicate normalized emails without g
 
 test("game forms require same-origin submissions before changing state", async () => {
   const baseline = player();
+  const baselineItems = ownedItems();
+  const route = "/game/store";
+  const body = new URLSearchParams({ "items[item-1]": "1" });
   for (const origin of [undefined, "null", "http://other.example.test"]) {
-    const result = await request("/game/admin", {
+    const result = await request(route, {
       method: "POST",
       headers: {
         cookie,
-        "content-type": "application/json",
         ...(origin === undefined ? {} : { origin }),
       },
-      body: JSON.stringify({ stats: { gold: 999 } }),
+      body,
     });
     assert.equal(result.status, 403);
   }
   assert.deepEqual(player(), baseline);
-  const sameOrigin = await request("/game/admin", {
+  assert.deepEqual(ownedItems(), baselineItems);
+  const sameOrigin = await request(route, {
     method: "POST",
-    headers: {
-      cookie,
-      referer: baseUrl + "/game/admin",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ stats: { gold: 101 } }),
+    headers: { cookie, referer: baseUrl + route },
+    body,
   });
-  assert.equal(
-    sameOrigin.headers.get("location"),
-    "/game/admin?message=success",
-  );
-  assert.equal(player().gold, 101);
+  assert.equal(sameOrigin.headers.get("location"), "/game/store?purchased=1");
+  assert.equal(player().gold, baseline.gold - 5);
+  assert.deepEqual(ownedItems(), [{ item_id: 1, quantity: 1 }]);
 });
 
 test("concurrent purchases can only spend the same gold once", async () => {
@@ -3780,11 +3879,12 @@ function savedAptitudes() {
 }
 
 function aptitudeLocation(result: string) {
-  return `/game?aptitude=${result}#aptitude-result`;
+  return `/game?view=aptitudes&aptitude=${result}#aptitude-result`;
 }
 
 test("The Quarters previews, commits once across sessions, and resets an aptitude build", async () => {
-  const quarters = () => request("/game", { headers: { cookie } });
+  const quarters = () =>
+    request("/game?view=aptitudes", { headers: { cookie } });
   assert.match((await quarters()).html, /Aptitudes unlock at level 2/);
   assert.doesNotMatch((await quarters()).html, /Points to add to Luck/);
   assert.equal(
@@ -3799,11 +3899,24 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   );
 
   // A multi-level XP change yields the whole entitlement without an award row.
-  await post("/game/admin", { stats: { exp: 900 } });
+  sqlite
+    .prepare("UPDATE users SET exp = ? WHERE email = ?")
+    .run(900, account.email);
   assert.match(
     (await quarters()).html,
     /<strong>4<\/strong> Aptitude Points available/,
   );
+  const rejectedReview = await post(aptitudeReview, aptitudeChange(0, 3, 0, 2));
+  assert.equal(rejectedReview.status, 422);
+  assert.match(rejectedReview.html, /You do not have enough Aptitude Points/);
+  assert.match(rejectedReview.html, /name="luck"[^>]*value="3"/);
+  assert.match(rejectedReview.html, /name="endurance"[^>]*value="2"/);
+  assert.deepEqual(savedAptitudes(), {
+    luck: 0,
+    dexterity: 0,
+    endurance: 0,
+    revision: 0,
+  });
   const allocation = aptitudeChange(0, 1, 0, 2);
   const review = await post(
     aptitudeReview,
@@ -3851,7 +3964,11 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
     revision: 1,
   });
   assert.match(
-    (await request("/game", { headers: { cookie: otherSession } })).html,
+    (
+      await request("/game?view=aptitudes", {
+        headers: { cookie: otherSession },
+      })
+    ).html,
     /<strong>1<\/strong> Aptitude Point available/,
   );
 
@@ -3884,7 +4001,9 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   assert.equal(player().gold, 100);
 
   // Rank 25 with Precision displays the entire critical-hit chance.
-  await post("/game/admin", { stats: { exp: 97_500 } });
+  sqlite
+    .prepare("UPDATE users SET exp = ? WHERE email = ?")
+    .run(97_500, account.email);
   await post(aptitudeApply, aptitudeChange(2, 0, 25));
   assert.match(
     (await quarters()).html,
@@ -3934,11 +4053,34 @@ test("allocation rejects malformed, stale, overspent, and over-cap points", asyn
     aptitudeLocation("overspend"),
   );
   assert.match(
-    (await request("/game", { headers: { cookie } })).html,
+    (await request("/game?view=aptitudes", { headers: { cookie } })).html,
     /Rank cap reached/,
   );
 
-  await post("/game/admin", { stats: { exp: 60 } });
+  const { reconcileAptitudes } = await import("../src/services/aptitudes.js");
+  const overinvested = {
+    exp: 5_148_000,
+    luck: 40,
+    dexterity: 40,
+    endurance: 19,
+    aptitudeRevision: 1,
+    ruinsTile: null,
+  };
+  assert.deepEqual(reconcileAptitudes(overinvested, overinvested.exp), {});
+  assert.deepEqual(reconcileAptitudes(overinvested, 60), {
+    luck: 0,
+    dexterity: 0,
+    endurance: 0,
+    aptitudeRevision: 2,
+  });
+  // Represent a reconciled save and verify that the earlier form stays stale.
+  sqlite
+    .prepare(
+      `UPDATE users SET exp = 60, aptitude_luck = 0,
+    aptitude_dexterity = 0, aptitude_endurance = 0, aptitude_revision = 2
+    WHERE email = ?`,
+    )
+    .run(account.email);
   assert.deepEqual(savedAptitudes(), {
     luck: 0,
     dexterity: 0,
@@ -3963,14 +4105,17 @@ test("expeditions block changes but carry a newly earned point back to The Quart
       );
     }
   }
-  assert.equal((await request("/game", { headers: { cookie } })).status, 303);
+  assert.equal(
+    (await request("/game?view=aptitudes", { headers: { cookie } })).status,
+    303,
+  );
   await explore("move", 9);
   assert.ok(ruinsState().exp >= 60);
   for (const tile of [2, 1, 0]) await explore("move", tile);
   await explore("exit");
   assert.equal(ruinsState().ruins_tile, null);
   assert.match(
-    (await request("/game", { headers: { cookie } })).html,
+    (await request("/game?view=aptitudes", { headers: { cookie } })).html,
     /one point each level/i,
   );
   assert.equal(
@@ -4070,7 +4215,7 @@ test("potion capacity follows current Endurance and gear across decision screens
 
   await post(aptitudeApply, aptitudeChange(0, 0, 0, 9));
   assert.match(
-    await view(surfaces[0]),
+    await view("/game?view=aptitudes"),
     /12 HP per Lesser Potion \(10 base \+ 2 from Endurance\)/,
   );
   for (const route of surfaces) {
@@ -4124,7 +4269,7 @@ test("eligible equipment contributes temporary aptitude ranks and capped direct 
   }
   await post(aptitudeApply, aptitudeChange(0, 1, 1, 1));
   const quarters = async () =>
-    (await request("/game", { headers: { cookie } })).html;
+    (await request("/game?view=aptitudes", { headers: { cookie } })).html;
   assert.match(await quarters(), /\+2 from gear/);
   assert.match(await quarters(), /25% critical-hit chance/);
   assert.match(await quarters(), /13 HP per Lesser Potion/);
@@ -4415,7 +4560,7 @@ test("native and enhanced casts share one durable result and reject obsolete req
   ]) {
     assert.match(html, /Caught Murkfin/);
     assert.match(html, /New Journal Discovery/);
-    assert.match(html, /Fishing Journal — 1 of 24 discovered/);
+    assert.match(html, /Fishing Journal<\/a> · 1 of 24 species discovered/);
   }
   assert.equal(
     sqlite
@@ -4456,6 +4601,12 @@ test("habitats and tackle save independently and stale or invalid configurations
     ).html,
     /Fishing setup saved/,
   );
+  const equipment = await request("/game?view=equipment", {
+    headers: { cookie },
+  });
+  assert.match(equipment.html, /<dt>Rod<\/dt><dd>Merchant&#x27;s Rod<\/dd>/);
+  assert.match(equipment.html, /<dt>Hook<\/dt><dd>Iron Hook<\/dd>/);
+  assert.doesNotMatch(equipment.html, /<select name="rod"/);
   const before = fishingState();
   assert.match(
     (

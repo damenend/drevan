@@ -2,8 +2,21 @@ import { LocationImage } from "../../components/LocationImage";
 
 export function ReliquaryPage() {
   return (
-    <section aria-labelledby="reliquary-heading">
+    <section className="reliquary" aria-labelledby="reliquary-heading">
       <h1 id="reliquary-heading">The Reliquary</h1>
+
+      <p>
+        The Reliquary keeps what survives of Drevan’s histories. Read the
+        accounts side by side and the gaps begin to show.
+      </p>
+
+      <nav
+        className="link-nav link-nav--activities"
+        aria-label="Reliquary sections"
+      >
+        <a href="#drevan-heading">The world of Drevan</a>
+        <a href="#absolute-heading">The Absolute</a>
+      </nav>
 
       <LocationImage
         src="/images/the-reliquary-v2.webp"
@@ -13,13 +26,10 @@ export function ReliquaryPage() {
         caption="A place for what survives of the written record."
       />
 
-      <p>
-        The Reliquary keeps what survives of Drevan’s histories. Read the
-        accounts side by side and the gaps begin to show.
-      </p>
-
       <article aria-labelledby="drevan-heading">
-        <h2 id="drevan-heading">The world of Drevan</h2>
+        <h2 id="drevan-heading" tabIndex={-1}>
+          The world of Drevan
+        </h2>
         <p>
           Before the fall, Drevan’s civilizations learned to work magic and
           machinery together. Great engines drew on energies their descendants
@@ -48,7 +58,9 @@ export function ReliquaryPage() {
       </article>
 
       <article aria-labelledby="absolute-heading">
-        <h2 id="absolute-heading">The Absolute</h2>
+        <h2 id="absolute-heading" tabIndex={-1}>
+          The Absolute
+        </h2>
         <p>
           <em>The Last Truth</em>
         </p>

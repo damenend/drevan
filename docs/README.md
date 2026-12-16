@@ -23,6 +23,8 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Plan and playtest
 
+- [Design refinement roadmap](planning/design-refinement-roadmap.md) tracks the approved UX changes and review gates.
+
 - [Gameplay philosophy](planning/gameplay-philosophy.md) records the durable design principles and direction for major activities.
 - [Character progression and itemization V2](planning/character-progression-and-itemization-v2.md) records the approved conceptual direction, mechanics under consideration, and design rationale.
 - [Fishing V2](planning/fishing-v2.md) records approved direction, foundational rules, and open decisions. Follow the [implementation roadmap](planning/fishing-v2-implementation-roadmap.md) for milestone gates, the [content catalog](planning/fishing-v2-content-catalog.md) for implemented provisional content, and the [balance plan](planning/fishing-v2-balance-plan.md) for evaluation.
@@ -33,6 +35,9 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. The [deployment automation plan](planning/deployment-automation.md) records Gate 5, the supervised application-code deployment, and routine automation approval.
 
 ## Read decisions and historical evidence
+
+- [December 16 design refinement closeout](audits/2026-12-16-design-refinement-closeout.md) records the implemented changes, comparisons and outstanding verification.
+- [December 16 design audit](audits/2026-12-16-design-audit.md) records the screenshot baseline and findings.
 
 - [December 15 Fishing V2 baseline audit](audits/2026-12-15-f20-fishing-baseline.md) records the implemented alpha behavior, its consumers, and verification at the start of F2.0.
 - [ADR 0001](development/decisions/0001-typed-server-rendering.md) explains the move to React-rendered HTML. The [migration checklist](development/rendering-migration.md) records the completed conversion and its verification.

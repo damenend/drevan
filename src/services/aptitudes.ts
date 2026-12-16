@@ -113,7 +113,7 @@ export function saveAptitudeChange(userId: number, change: AptitudeChange) {
   );
 }
 
-/** Dev-only XP edits can invalidate a build; clear it under the same write lock. */
+/** Returns a rank reset and new revision when prospective XP cannot support the build. */
 export function reconcileAptitudes(player: AptitudePlayer, exp: number) {
   if (spent(player) > getProgression(exp).level - 1) {
     return {
