@@ -108,6 +108,21 @@ try {
     }
   }
 
+  async function chooseCategory(scope, label) {
+    const selector = scope.getByRole("combobox", { name: "Category" });
+    if (await selector.isVisible()) {
+      assert.equal(await scope.getByRole("link").count(), 0);
+      await selector.selectOption({ label });
+      const apply = scope.getByRole("button", { name: "Apply category" });
+      await apply.press("Enter");
+      assert.equal(await selector.locator("option:checked").innerText(), label);
+    } else {
+      const link = scope.getByRole("link", { name: label, exact: true });
+      await link.press("Enter");
+      assert.equal(await link.getAttribute("aria-current"), "page");
+    }
+  }
+
   await scan("login", "/");
   await page
     .getByText("The old world is gone. The unknown awaits.", { exact: true })
@@ -413,10 +428,10 @@ try {
   await swordQuantity.fill("1");
 
   // Server-rendered navigation, reload and browser history all recover the same draft.
-  await page
-    .getByRole("navigation", { name: "Purchase categories" })
-    .getByRole("link", { name: "Equipment", exact: true })
-    .click();
+  await chooseCategory(
+    page.getByRole("navigation", { name: "Purchase categories" }),
+    "Equipment",
+  );
   await page
     .getByRole("navigation", { name: "Purchase pages" })
     .getByRole("link", { name: "Next" })
@@ -490,10 +505,10 @@ try {
     .prepare("UPDATE users SET gold = ? WHERE id = 1")
     .run(beforePurchase);
   await page.reload();
-  await page
-    .getByRole("navigation", { name: "Purchase categories" })
-    .getByRole("link", { name: "Weapons", exact: true })
-    .click();
+  await chooseCategory(
+    page.getByRole("navigation", { name: "Purchase categories" }),
+    "Weapons",
+  );
   await page.waitForLoadState();
   assert.equal(await potionQuantity.count(), 0);
   assert.equal(await page.locator("#total-gold").innerText(), "25");
@@ -537,19 +552,17 @@ try {
   const purchaseFilters = page.getByRole("navigation", {
     name: "Purchase categories",
   });
-  const weaponsFilter = purchaseFilters.getByRole("link", {
-    name: "Weapons",
-    exact: true,
-  });
-  await weaponsFilter.focus();
-  await page.keyboard.press("Enter");
+  await chooseCategory(purchaseFilters, "Weapons");
   await page.waitForURL("**/game/store?category=weapon#buy-heading");
-  assert.equal(await weaponsFilter.getAttribute("aria-current"), "page");
   assert.equal(await page.getByLabel("Quantity of Lesser Potion").count(), 0);
   await page.getByLabel("Quantity of Sword +1", { exact: true }).waitFor();
   await scan("purchase-weapons");
 
-  await page.goto(base + "/game?view=inventory&category=equipment");
+  await page.goto(base + "/game?view=inventory");
+  await chooseCategory(
+    page.getByRole("navigation", { name: "Inventory categories" }),
+    "Equipment",
+  );
   await page.getByRole("button", { name: "Equip Sword +1" }).click();
   await page.getByText("Item equipped.", { exact: true }).waitFor();
   await page
@@ -1227,22 +1240,18 @@ try {
   await page.getByRole("button", { name: "Return to Nexaris" }).click();
   assert.match(page.url(), /\/game\/nexaris\??$/);
   await page.goto(base + "/game?view=inventory");
+  const inventoryCategories = page.getByRole("navigation", {
+    name: "Inventory categories",
+  });
   for (const [filter, gear] of [
     ["Weapons", "Sword +2"],
     ["Armor", "Armor +2"],
   ]) {
-    const link = page.getByRole("link", { name: filter, exact: true });
-    await link.click();
-    assert.equal(await link.getAttribute("aria-current"), "page");
+    await chooseCategory(inventoryCategories, filter);
     await page.getByRole("button", { name: `Equip ${gear}` }).waitFor();
     await scan(`inventory-${filter.toLowerCase()}`);
   }
-  const materialsLink = page.getByRole("link", {
-    name: "Materials",
-    exact: true,
-  });
-  await materialsLink.click();
-  assert.equal(await materialsLink.getAttribute("aria-current"), "page");
+  await chooseCategory(inventoryCategories, "Materials");
   const material = page
     .getByRole("list", { name: "Inventory" })
     .getByRole("listitem")
@@ -1349,6 +1358,13 @@ try {
     .waitFor();
   assert.equal(state().revision, nativeBefore + 1);
 
+  await nativePage.setViewportSize({ width: 390, height: 844 });
+  await nativePage.goto(base + "/game/store?eligible=1");
+  await chooseCategory(
+    nativePage.getByRole("navigation", { name: "Purchase categories" }),
+    "Consumables",
+  );
+  assert.equal(new URL(nativePage.url()).searchParams.get("eligible"), "1");
   await nativePage.goto(base + "/game/store?category=consumables");
   await nativePage.getByLabel("Quantity of Lesser Potion").fill("1");
   await nativePage
@@ -1749,14 +1765,10 @@ try {
     name: "Quantity of Unmarked Relic to sell",
   });
   const saleFilters = page.getByRole("navigation", { name: "Sale categories" });
-  await saleFilters
-    .getByRole("link", { name: "Accessories", exact: true })
-    .click();
+  await chooseCategory(saleFilters, "Accessories");
   await page.waitForLoadState();
   await wardenSale.fill("1");
-  await saleFilters
-    .getByRole("link", { name: "Materials", exact: true })
-    .click();
+  await chooseCategory(saleFilters, "Materials");
   await page.waitForLoadState();
   assert.equal(await wardenSale.count(), 0);
   await relicSale.fill("2");

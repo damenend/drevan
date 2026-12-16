@@ -365,6 +365,33 @@ input[type=submit]:hover:not(:disabled) {
     text-decoration: underline;
   }
 }
+.item-category-nav__links {
+  display: none;
+}
+.item-category-nav__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+.item-category-nav__form label {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+.item-category-nav__form select {
+  display: block;
+  inline-size: 100%;
+}
+@media (width >= 44rem) {
+  .item-category-nav__links {
+    display: flex;
+  }
+  .item-category-nav__form {
+    display: none;
+  }
+}
+
 .panel {
   padding: 1rem;
   background: #242424;
@@ -845,6 +872,29 @@ img {
   margin-inline-start: 0.5rem;
 }
 
+.emporium {
+  max-inline-size: 64rem;
+}
+.emporium .item-list__context {
+  gap: 0.25rem 0.75rem;
+}
+
+.emporium-introduction {
+  max-inline-size: 30rem;
+}
+
+@media (width < 44rem) {
+  .emporium .item-list__context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .emporium .item-list__quantity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
 .resource-meter__label {
   display: flex;
   flex-wrap: wrap;

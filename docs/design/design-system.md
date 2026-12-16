@@ -103,6 +103,10 @@ Show equipment modifiers alongside the stats they affect. Use muted text for the
 
 Use a named unordered list for collections in The Quarters and Curious Emporium. Each entry groups one item and its optional properties, with a subtle separator between entries. Use semantic tables for data players read by column, such as the combat ledger and Registry directory.
 
+Category navigation uses a native GET select and Apply category button below `44rem`, with a link row at wider widths. The narrower control retains the active workflow and eligibility filter. A category change starts on the first page, and each category, filter and pagination state can still be linked directly. Keep only the visible variant in the keyboard and accessibility trees.
+
+Curious Emporium leads with the Buy and Sell views, current gold, collection controls and selected-item actions. Keep prices, available copies and quantity inputs together within each item entry. A purchase review repeats available gold alongside the selected transaction. The location art and introduction follow the collection, and both workflows retain the fixed cart's short-viewport fallback. Each page holds up to 15 entries.
+
 Show the thumbnail and name first, followed by visible rarity, muted description, formatted effects, and equipment requirements. Skip missing values and leave the name visible when the catalog has no usable image. Use compact item figures for equipment slots, Ruins supplies, and expedition summaries. A compact figure can show an effect when its data is available. Historical summaries render the fields already saved with the expedition. Equipment keeps its weapon, armor, and accessory slots, effects, and Unequip controls.
 
 Group level and class requirements under Requirements and evaluate each independently using the equipment service. Use a check or cross with the shared positive or error color, and include equivalent text for assistive technology. Keep the symbols and visible rarity labels readable in forced colors with system text color. Eligibility controls Equip. Merchants can trade in ineligible gear.
