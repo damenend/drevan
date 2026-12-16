@@ -3,8 +3,13 @@
 const result = document.querySelector<HTMLElement>("[data-result-focus]");
 if (result && document.activeElement === document.body) result.focus();
 
-export function observeScrollableTables(root: ParentNode) {
-  const tables = root.querySelectorAll<HTMLElement>("[data-scroll-label]");
+let tableObserver: ResizeObserver | undefined;
+
+/** Re-registers the current wrappers after a server-rendered fragment changes. */
+export function refreshScrollableTables() {
+  tableObserver?.disconnect();
+  tableObserver = undefined;
+  const tables = document.querySelectorAll<HTMLElement>("[data-scroll-label]");
   if (tables.length === 0) return;
   /** Gives each overflowing table wrapper a named region and a Tab stop. */
   function updateScrollStops() {
@@ -23,13 +28,12 @@ export function observeScrollableTables(root: ParentNode) {
   }
 
   updateScrollStops();
-  const observer = new ResizeObserver(updateScrollStops);
+  tableObserver = new ResizeObserver(updateScrollStops);
   for (const wrapper of tables) {
-    observer.observe(wrapper);
+    tableObserver.observe(wrapper);
     const table = wrapper.querySelector("table");
-    if (table) observer.observe(table);
+    if (table) tableObserver.observe(table);
   }
-  return () => observer.disconnect();
 }
 
-observeScrollableTables(document);
+refreshScrollableTables();

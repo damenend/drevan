@@ -1,4 +1,4 @@
-import { observeScrollableTables } from "./page-accessibility.js";
+import { refreshScrollableTables } from "./page-accessibility.js";
 
 const page = document.querySelector<HTMLElement>("#driftwater-page");
 const status = document.querySelector<HTMLElement>("#driftwater-status");
@@ -8,7 +8,6 @@ const mediaType = "text/vnd.drevan.driftwater+html";
 
 if (page && status && recovery && recoveryLink) {
   let busy = false;
-  let stopObservingTables: (() => void) | undefined;
 
   page.addEventListener("change", (event) => {
     const select = event.target;
@@ -89,8 +88,7 @@ if (page && status && recovery && recoveryLink) {
 
       const retainedFocus = current.contains(document.activeElement);
       current.replaceWith(next);
-      stopObservingTables?.();
-      stopObservingTables = observeScrollableTables(next);
+      refreshScrollableTables();
       const cast = next.querySelector<HTMLButtonElement>(
         "#driftwater-cast:not([disabled])",
       );

@@ -1,0 +1,32 @@
+{
+  "baselineRevision": "e4f46fdbde23b6c252a8faf8548ac0d308f28ff2",
+  "platform": "darwin-arm64",
+  "node": "26.13.1",
+  "yarn": "4.18.1",
+  "matchingSeededOutputs": {
+    "analyze-fishing-v2.ts": {
+      "stdoutSha256": "b595baa35db5dab0b3fd459c1503fd20d8dcfb576cb2d285ba8da19c966415cd",
+      "stderrSha256": "2a08917d634983b5f1dc6810a41f0d385fd0320e8fb0c31b28befc5b29a5a35a"
+    },
+    "analyze-aquatic-encounters.ts": {
+      "stdoutSha256": "ea244cd472a1059bc20454a20e1dc3e168868dc3202ffbf9f194b05ee9389b75",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "playtest-f28a-fishing.ts": {
+      "stdoutSha256": "bf55c885bf01a3dc13d011fc7c0901a35b0436c8e0238ac086f9363298eeb4e4",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "playtest-v2-dominion.ts": {
+      "stdoutSha256": "c9212ca8fb11a1e63c7001e3bca9e7e7718ae55cb30b563b4eb41fea60f4aa49",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "playtest-ruins.ts": {
+      "stdoutSha256": "147bb84e55596da66763b8ee00c973d1fb23f92a12d1c6a636381ff0fb3f7781",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "playtest-v28-balance.ts": {
+      "stdoutSha256": "14639ca0d551014085fcc034bf6d70fefd789451e03bba96d82c9505047d5cea",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

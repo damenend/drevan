@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Router, type Request, type Response } from "express";
 import { getSessionSecret } from "../../config/runtime";
@@ -26,50 +26,16 @@ import { Driftwater, FishingPage } from "../../views/pages/game/FishingPage";
 import { renderPage } from "../../views/render";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 
+import {
+  driftwaterPath,
+  driftwaterRedirect,
+  fishingFormMismatch,
+  fishingFormScope,
+  readFishingFeedback,
+} from "./fishing-actions";
+
 const router = Router();
-const path = "/game/fishing";
 const fragmentType = "text/vnd.drevan.driftwater+html";
-
-export const fishingFeedback = {
-  selected: "Fishing setup saved.",
-  "habitat-changed": "Habitat changed.",
-  unchanged: "That setup is already active.",
-  invalid:
-    "That fishing request is unavailable. Review your setup and try again.",
-  unowned: "You need an available copy of each selected piece of tackle.",
-  "session-changed":
-    "You signed in again. Review the current fishing state before trying again.",
-  stale: "Your fishing state changed. Review it before trying again.",
-  refresh:
-    "The date, habitat, or setup changed. Review your fishing state before casting.",
-  "in-expedition": "Leave The Ruins to fish.",
-  "hostile-pending":
-    "Resolve the pending encounter before casting or changing your setup.",
-  "already-owned": "You already own a fishing rod and hook.",
-  affordable: "You can purchase the starter gear you need at Curious Emporium.",
-  recovered:
-    "The missing starter gear is in your inventory. Select it in Fishing setup.",
-  "setup-missing": "Select a rod and hook before casting.",
-  "gear-unowned": "You need an available copy of your selected rod and hook.",
-  "bait-exhausted":
-    "The selected bait is exhausted. Choose another bait, replenish it, or fish unbaited.",
-  "revision-exhausted": "Your fishing setup cannot accept further changes.",
-  "zero-hp": "Recover HP before engaging. You can still release the creature.",
-} as const;
-
-/** The scope follows the session's rotation without exposing its cookie value. */
-export function fishingFormScope(req: Request) {
-  return createHash("sha256")
-    .update("fishing-form:")
-    .update(req.sessionID)
-    .digest("hex");
-}
-
-export function fishingFormMismatch(req: Request) {
-  const scope = req.body?.fishingScope;
-  if (typeof scope !== "string") return "invalid";
-  if (scope !== fishingFormScope(req)) return "session-changed";
-}
 
 type CastState = NonNullable<ReturnType<typeof getFishingCastState>>;
 
@@ -120,22 +86,6 @@ function matchesResult(req: Request, token: unknown, state: CastState) {
   );
 }
 
-export function driftwaterRedirect(
-  res: Response,
-  status: string,
-  result?: string,
-) {
-  const query = new URLSearchParams({ feedback: status });
-  if (result) query.set("result", result);
-  return res.redirect(303, `${path}?${query}#driftwater-feedback`);
-}
-
-function feedback(value: unknown) {
-  return typeof value === "string" && Object.hasOwn(fishingFeedback, value)
-    ? fishingFeedback[value as keyof typeof fishingFeedback]
-    : undefined;
-}
-
 function driftwaterProps(
   req: Request,
   player: AuthenticatedPlayer,
@@ -172,8 +122,10 @@ function driftwaterProps(
     state,
     formScope: fishingFormScope(req),
     result,
-    recoveryHref: recoveryResult ? `${path}?result=${recoveryResult}` : path,
-    message: feedback(status),
+    recoveryHref: recoveryResult
+      ? `${driftwaterPath}?result=${recoveryResult}`
+      : driftwaterPath,
+    message: readFishingFeedback(status),
   };
 }
 

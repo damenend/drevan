@@ -1105,6 +1105,20 @@ try {
     await battleLedger.getByRole("columnheader").allTextContents(),
     ["#Action number", "Attacker", "Target", "Damage", "Modifiers"],
   );
+  // Force local overflow even when this short battle fits at 320 CSS pixels.
+  const ledgerWrapper = page.locator('[data-scroll-label="Combat actions"]');
+  await ledgerWrapper.evaluate((wrapper) => {
+    wrapper.style.inlineSize = "160px";
+  });
+  const scrollableLedger = page.getByRole("region", { name: "Combat actions" });
+  await scrollableLedger.waitFor();
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await scrollableLedger.evaluate(
+      (region) => document.activeElement === region,
+    ),
+    true,
+  );
   assert.match(
     await battleDisclosure.innerText(),
     /^Battle log · [12] actions?$/,
@@ -1116,6 +1130,10 @@ try {
     1,
   );
   await page.setViewportSize({ width: 1280, height: 800 });
+  await ledgerWrapper.evaluate((wrapper) => {
+    wrapper.style.removeProperty("inline-size");
+  });
+  await scrollableLedger.waitFor({ state: "hidden" });
   await scan("training-result-wide");
   await page.setViewportSize({ width: 320, height: 768 });
 

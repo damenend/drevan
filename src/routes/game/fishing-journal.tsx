@@ -19,10 +19,10 @@ import {
 } from "../../services/fishing-v2-setup";
 import {
   driftwaterRedirect,
-  fishingFeedback,
   fishingFormMismatch,
   fishingFormScope,
-} from "./fishing";
+  readFishingFeedback,
+} from "./fishing-actions";
 import { renderPage } from "../../views/render";
 
 const router = Router();
@@ -68,11 +68,6 @@ router.get("/:creatureId", (req, res) => {
   const entry = getFishingJournalEntry(db, player.id, req.params.creatureId);
   if (!entry) return renderError(res, 404);
   const setup = getFishingSetupOptions(player.id, player.gold);
-  const code = req.query.setup;
-  const message =
-    typeof code === "string" && Object.hasOwn(fishingFeedback, code)
-      ? fishingFeedback[code as keyof typeof fishingFeedback]
-      : undefined;
   return renderPage(res, {
     title: `${entry.name} | Fishing Journal`,
     content: (
@@ -80,7 +75,7 @@ router.get("/:creatureId", (req, res) => {
         entry={entry}
         setup={setup}
         formScope={fishingFormScope(req)}
-        message={message}
+        message={readFishingFeedback(req.query.setup)}
       />
     ),
   });
