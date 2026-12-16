@@ -1,6 +1,11 @@
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { Router } from "express";
-import { healPlayer, REVIVAL_FEE, revivePlayer } from "../../services/sanctum";
+import {
+  getHealingCost,
+  getRevivalCost,
+  healPlayer,
+  revivePlayer,
+} from "../../services/sanctum";
 import { formatNumber } from "../../utils/format-number";
 import { SanctumPage } from "../../views/pages/game/SanctumPage";
 import { renderPage } from "../../views/render";
@@ -8,6 +13,12 @@ import { renderPage } from "../../views/render";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 
 const router = Router();
+
+function sanctumLocation(from: unknown, feedback: Record<string, string> = {}) {
+  const query = new URLSearchParams(feedback);
+  if (from === "driftwater") query.set("from", from);
+  return `/game/hospital${query.size ? `?${query}` : ""}`;
+}
 
 // Hospital page
 router.get("/", (req, res) => {
@@ -33,25 +44,32 @@ router.get("/", (req, res) => {
       <SanctumPage
         player={player}
         message={message}
-        cost={Math.max(0, player.maxHp - player.hp)}
-        revivalCost={Math.min(player.gold, REVIVAL_FEE)}
+        cost={getHealingCost(player.hp, player.maxHp)}
+        revivalCost={getRevivalCost(player.gold)}
+        fromDriftwater={req.query.from === "driftwater"}
       />
     ),
   });
 });
 
 // Heal player
-router.post(["/", "/heal"], (_req, res) => {
+router.post(["/", "/heal"], (req, res) => {
   const healed = healPlayer(getAuthenticatedPlayer(res).id);
-  if (healed === null) return res.redirect("/game/hospital?err=heal");
-  if (healed === 0) return res.redirect("/game/hospital");
-  return res.redirect(`/game/hospital?healed=${healed}`);
+  if (healed === null)
+    return res.redirect(sanctumLocation(req.query.from, { err: "heal" }));
+  if (healed === 0) return res.redirect(sanctumLocation(req.query.from));
+  return res.redirect(
+    sanctumLocation(req.query.from, { healed: String(healed) }),
+  );
 });
 
-router.post("/revive", (_req, res) => {
+router.post("/revive", (req, res) => {
   const result = revivePlayer(getAuthenticatedPlayer(res).id);
-  if (!result) return res.redirect("/game/hospital?err=revive");
-  return res.redirect(`/game/hospital?revived=${result.cost}`);
+  if (!result)
+    return res.redirect(sanctumLocation(req.query.from, { err: "revive" }));
+  return res.redirect(
+    sanctumLocation(req.query.from, { revived: String(result.cost) }),
+  );
 });
 
 export default router;

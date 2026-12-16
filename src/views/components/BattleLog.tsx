@@ -1,5 +1,5 @@
 import type { ItemRarity } from "../../db/schema";
-import { Fragment } from "react";
+import type { ReactNode } from "react";
 import { ItemRarityLabel } from "./ItemFigure";
 import cx from "classnames";
 import { formatBattleModifiers } from "../../presentation/battle";
@@ -16,6 +16,7 @@ type BattleLogProps = {
   loot?: { name: string; quantity: number; rarity?: ItemRarity }[];
   headingLevel?: 2 | 3;
   focusSummary?: boolean;
+  children?: ReactNode;
 };
 
 function BattleSummary({
@@ -26,6 +27,7 @@ function BattleSummary({
   loot,
   headingLevel = 3,
   focusSummary,
+  children,
 }: BattleLogProps & { entry: Extract<BattleLogEntry, { type: "outcome" }> }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
@@ -64,21 +66,22 @@ function BattleSummary({
               {formatNumber(report.xpEarned)} XP
             </p>
             {loot && loot.length > 0 && (
-              <p>
-                Loot:{" "}
-                {loot.map(({ name, quantity, rarity }, index) => (
-                  <Fragment key={name}>
-                    {index > 0 && ", "}
-                    {name} ×{formatNumber(quantity)}
-                    {rarity && (
-                      <>
-                        {" "}
-                        (<ItemRarityLabel rarity={rarity} />)
-                      </>
-                    )}
-                  </Fragment>
-                ))}
-              </p>
+              <>
+                <p id="battle-loot-label">Loot:</p>
+                <ul className="battle-loot" aria-labelledby="battle-loot-label">
+                  {loot.map(({ name, quantity, rarity }) => (
+                    <li key={name}>
+                      {name} ×{formatNumber(quantity)}
+                      {rarity && (
+                        <>
+                          {" "}
+                          (<ItemRarityLabel rarity={rarity} />)
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </>
         )}
@@ -96,6 +99,7 @@ function BattleSummary({
             reward.
           </p>
         )}
+        {children}
       </div>
     </div>
   );

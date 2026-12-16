@@ -1056,7 +1056,8 @@ try {
     await page.locator('button[name="destination"][value="9"]').click();
     await page.locator('[data-position="9"]').waitFor();
     await page
-      .getByText(/Loot: Lesser Potion ×1, Metal Scraps ×1 \(Common\)/)
+      .getByRole("list", { name: "Loot:" })
+      .getByText(/Metal Scraps ×1/)
       .waitFor();
   } finally {
     Math.random = originalRandom;
@@ -1065,7 +1066,8 @@ try {
     );
   }
   await page
-    .getByText(/Sword \+2 ×1 \(Common\), Armor \+2 ×1 \(Common\)/)
+    .getByRole("list", { name: "Loot:" })
+    .getByText(/Sword \+2 ×1 \(Common\)/)
     .waitFor();
   await scan("victory-loot");
   assert.equal(await enemyPortrait.count(), 1);

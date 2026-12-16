@@ -6,6 +6,15 @@ import { equipmentPlayerFields, getEffectiveStats } from "./equipment";
 /** Provisional flat fee. Players with less gold surrender only their balance. */
 export const REVIVAL_FEE = 10;
 
+/** The quote and transaction use the same per-HP fee and capped revival cost. */
+export function getHealingCost(hp: number, maxHp: number) {
+  return Math.max(0, maxHp - hp);
+}
+
+export function getRevivalCost(gold: number) {
+  return Math.min(gold, REVIVAL_FEE);
+}
+
 /**
  * Revives a defeated player at 1 HP and charges at most their current gold.
  * The immediate transaction prevents concurrent submissions from charging twice.
@@ -20,7 +29,7 @@ export function revivePlayer(userId: number) {
         .get();
       if (!player || player.hp !== 0) return null;
 
-      const cost = Math.min(player.gold, REVIVAL_FEE);
+      const cost = getRevivalCost(player.gold);
       const revived = tx
         .update(users)
         .set({ hp: 1, gold: sql`${users.gold} - ${cost}` })
@@ -46,7 +55,7 @@ export function healPlayer(userId: number) {
       if (!player || player.hp <= 0) return null;
 
       const { maxHp } = getEffectiveStats(player, tx);
-      const healed = Math.max(0, maxHp - player.hp);
+      const healed = getHealingCost(player.hp, maxHp);
       if (healed === 0) return 0;
       if (player.gold < healed) return null;
 
