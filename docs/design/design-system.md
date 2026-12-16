@@ -77,7 +77,11 @@ Ruins encounter portraits use the square `3 × 3rem` item icon size. The default
 
 Nexaris is the directory for signed-in gameplay destinations. The main navigation outside an expedition shows The Quarters, Nexaris, and Log out. Admin appears only when the local playtest tool is enabled. Inside The Ruins it shows The Ruins and Log out. Keep destination links on the directory and place gameplay actions on their location pages.
 
-A typical location page uses a heading, an illustration and caption, brief setting text, and the location’s primary controls. A repeatable activity can prioritize the map, form, or result over the artwork. Keep the most likely next action near any status or recovery message.
+The authenticated shell keeps the wordmark and primary links in one compact flex layout that wraps on small screens. The tagline stays on the public shell. Log out uses a subdued treatment and retains the native POST form. The active game location keeps the current-page marker.
+
+Use a **standard introduction** for directories, reading destinations and first-entry locations. Pair the page heading with brief setting text and a captioned location figure. Nexaris places the destination lists before its illustration on narrow screens, with the artwork beside the lists on wide screens. Directory group headings and links keep the same order at every width.
+
+Use a **compact introduction** for frequently repeated activities. Keep the title and immediate status near the first decision. Where the setting needs a cue, use the compact location figure and a short caption or description. Artwork and secondary setting text can follow the primary activity when their earlier placement would push controls out of view. [Location figure](../../src/views/components/LocationImage.tsx)
 
 On the Fishing V2 integration branch, The Driftwater pairs location and habitat controls with the fishing panel on wide screens. Narrow screens use a compact habitat illustration and keep the tackle summary, selected bait quantity, cast action, and latest result together in the reading order. A native meter gives personal abundance a qualitative label, and a native disclosure holds the full setup form. Ordinary catches and encounters reuse the shared item figure. Peaceful sightings give their illustration more space. [Driftwater page](../../src/views/pages/game/FishingPage.tsx) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
 

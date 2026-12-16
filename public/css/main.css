@@ -136,6 +136,35 @@ main {
     color: CanvasText;
   }
 }
+.site-header--authenticated {
+  border-block-end: 1px solid rgb(26.1176470588%, 26.1176470588%, 26.1176470588%);
+}
+.site-header--authenticated > .container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+  padding-block: 0.25rem;
+}
+.site-header--authenticated .site-wordmark {
+  font-size: 1.75rem;
+}
+.site-header--authenticated .link-nav--site {
+  flex: 1 1 auto;
+  gap: 0 0.75rem;
+  padding-block: 0;
+  border: 0;
+}
+.site-header--authenticated .link-nav--site form {
+  margin-inline-start: auto;
+}
+.site-header--authenticated .link-nav--site button {
+  color: #999999;
+}
+.site-header--authenticated .link-nav--site button:hover {
+  color: #e5e5e5;
+}
+
 .activity-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1067,6 +1096,49 @@ img {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     grid-template-rows: auto 1fr;
     column-gap: 2.5rem;
+  }
+}
+.nexaris-introduction {
+  max-inline-size: 62ch;
+}
+
+.nexaris-directory,
+.nexaris-destinations {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.nexaris-destinations h2 {
+  margin-block: 0 0.5rem;
+}
+.nexaris-destinations ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nexaris-destinations li + li {
+  margin-block-start: 0.5rem;
+}
+.nexaris-destinations a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  font-weight: 600;
+}
+.nexaris-destinations p {
+  margin: 0;
+  color: #999999;
+}
+
+@media (width >= 44rem) {
+  .nexaris-destinations {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width >= 60rem) {
+  .nexaris-directory {
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
   }
 }
 .quarters {
