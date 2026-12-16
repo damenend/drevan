@@ -75,7 +75,7 @@ Ruins encounter portraits use the square `3 × 3rem` item icon size. The default
 
 ### Location pages and navigation
 
-Nexaris is the directory for signed-in gameplay destinations. The main navigation outside an expedition shows The Quarters, Nexaris, and Log out. Admin appears only when the local playtest tool is enabled. Inside The Ruins it shows The Ruins and Log out. Keep destination links on the directory and place gameplay actions on their location pages.
+Nexaris is the directory for signed-in gameplay destinations. The main navigation outside an expedition shows The Quarters, Nexaris, and Log out. Inside The Ruins it shows The Ruins and Log out. Keep destination links on the directory and place gameplay actions on their location pages.
 
 A typical location page uses a heading, an illustration and caption, brief setting text, and the location’s primary controls. A repeatable activity can prioritize the map, form, or result over the artwork. Keep the most likely next action near any status or recovery message.
 

@@ -73,7 +73,7 @@ On December 13, 2026 (Central time), the maintainer closed the extended solo pla
 
 The extended playtest starts after the selected candidate passes Gates 1–3. Spend about a week casually playing a single fresh character on the private deployment. Keep the same save across desktop and phone sessions. Start with the normal resources and choose activities, gear, supplies, and Aptitude Point allocations as they interest you. Try resetting aptitudes and changing class when it fits your play. Record session length, activity mix, and level reached without setting quotas or target levels.
 
-**Functional verification** asks whether rules, transactions, saved state, and recovery work. Run the required candidate checks before beginning. For a specific question about a high-level build or an edge case, set it up locally using [development Admin](../gameplay/character.md#admin-playtest-controls) or a disposable fixture. Production Admin stays disabled. Compare the same opponent before and after a single change such as equipping a weapon, switching class, or moving points between Fortitude and Speed. Record the conditions and outcome of each attempt.
+**Functional verification** asks whether rules, transactions, saved state, and recovery work. Run the required candidate checks before beginning. For a specific question about a high-level build or an edge case, set it up locally using a disposable fixture. Compare the same opponent before and after a single change such as equipping a weapon, switching class, or moving points between Fortitude and Speed. Record the conditions and outcome of each attempt.
 
 **Gameplay experience** asks how the systems feel together over repeated sessions. Play toward whatever objective interests you, and briefly record what motivated you to take the next action or come back later.
 
@@ -134,7 +134,7 @@ Review the playtest findings alongside the maintainer’s parallel creative expl
 
 ## Manual gameplay experience
 
-Play a fresh character without Admin changes when evaluating progression or enjoyment. Use the [local Admin playtest controls](../gameplay/character.md#admin-playtest-controls) to set up isolated rule checks. During a session, ask:
+Play a fresh character when evaluating progression or enjoyment. For isolated rule checks, use a [disposable database fixture](../development/testing.md). Use these questions during a session:
 
 - Does the player have a meaningful objective?
 - Does productive play advance that objective?
@@ -198,7 +198,7 @@ For a starter gear smoke check, equip both pieces on a fresh character after see
 ## Timed Dominion session
 
 Start with a fresh account and play for 10 minutes
-without Admin changes. Record character level, XP toward the next level,
+through ordinary gameplay. Record character level, XP toward the next level,
 stat choices, dummy levels, wins, defeats, gear purchases, and gold after
 healing. Note when a harder dummy feels worth trying and when repeating the
 same fight starts to feel slow. Use those observations to identify where new
@@ -255,7 +255,7 @@ Record any material finding with the action, outcome, and impact. Link the sessi
 Apply these checks to the systems available in the build under review. Future activities, equipment options, and modes are examples of what to evaluate if they are introduced.
 
 - **Early progression.** Use fresh characters with normal starter supplies. Track when players try a new activity, spend points, and change target difficulty. When an earlier class milestone is available in a candidate build, test whether it is understandable and creates useful build choices before considering XP curve changes.
-- **Long-term progression.** Continue one primary manual-playtest character toward level 100. At regular level milestones, record lifetime XP, time played, activity mix, attributes, gear, supplies, gold, deaths, and which opponents still offer meaningful decisions. Keep the save between releases so pacing and accumulated inventory are experienced instead of reconstructed through Admin.
+- **Long-term progression.** Continue one primary manual-playtest character toward level 100. At regular level milestones, record lifetime XP, time played, activity mix, attributes, gear, supplies, gold, deaths, and which opponents still offer meaningful decisions. Keep the save between releases to experience pacing and accumulated inventory over time.
 - **Ruins expeditions.** Track enemy difficulty, survival, retreat and defeat rates, and net gold after Sanctum healing. Record how often the Scavenger drop supplies usable healing. Measure how quickly materials and equipment accumulate, and record proceeds from sellback separately from encounter gold.
 - **Economy.** Compare short, realistic sessions across training, fishing, contracts, exploration, equipment and material sales, and salvage. Account for Sanctum healing, gear purchases, and future crafting costs. Compare recipe costs with reagent sale values and gathering time. Keep rare ingredients tied primarily to gameplay if shops eventually stock basics.
 - **Starter economy playtest.** Run separate 10-minute fishing and training sessions with fresh characters and the same starting gear. Record actions completed, gold earned, Sanctum costs, starter potions used, and gold kept after healing. Note how long it takes to earn 20 additional gold, the price of one starter gear piece. Characters start with 125 gold, three Lesser Potions, and one Revival Potion, so track earned gold separately. If a session ends before the player earns 20 gold, record their progress and ask whether either activity felt required to afford upgrades. Use a separate Ruins session to measure the value of equipment and material sales.
