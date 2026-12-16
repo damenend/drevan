@@ -9,6 +9,8 @@ Build and evaluate player-facing flows against WCAG 2.2 Level AA. Use the [desig
 - Keep DOM order aligned with reading and keyboard order. Check Tab, Shift+Tab, Enter, and Space. Provide visible focus that stays in view. Distinguish states with text, symbols, underlines, or native indicators alongside color.
 - Provide meaningful text alternatives for informative images and empty alt text for decorative images or when adjacent text provides the equivalent. Use captions for added context.
 
+Nexaris uses a named destination navigation landmark with group headings and native lists. Keep its visual column order aligned with Tab order and keep each link understandable without its description. Check that narrow reflow preserves the separate main navigation landmark and native logout control.
+
 ## Forms, feedback, tables, and meters
 
 Explain errors in words near the affected control and preserve safe input where the existing flow supports it. Give a recovery action when one exists. Mark a concise server-rendered result with `tabindex="-1"` and `data-result-focus`. The [shared page script](../../src/client/page-accessibility.ts) focuses that result. Use a polite status region for relevant in-page updates, such as live cart validation. Verify repeated updates with a screen reader.

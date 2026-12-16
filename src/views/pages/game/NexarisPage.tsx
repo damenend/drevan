@@ -2,20 +2,54 @@ import { CLASS_SELECTION_LEVEL } from "../../../services/progression";
 import { formatNumber } from "../../../utils/format-number";
 import { LocationImage } from "../../components/LocationImage";
 
+const destinationGroups = [
+  {
+    label: "Adventure & training",
+    destinations: [
+      ["/game/arena", "Dominion", "Train against practice dummies."],
+      ["/game/fishing", "The Driftwater", "Fish the waters beyond Nexaris."],
+      [
+        "/game/ruins",
+        "The Ruins",
+        "Search buried chambers for supplies and gold.",
+      ],
+    ],
+  },
+  {
+    label: "Character & supplies",
+    destinations: [
+      ["/game", "The Quarters", "Review your character and manage your gear."],
+      [
+        "/game/store",
+        "Curious Emporium",
+        "Buy supplies and sell gear, fish, or materials.",
+      ],
+      ["/game/hospital", "Sanctum", "Pay gold to heal or revive."],
+      [
+        "/game/conclave",
+        "The Conclave",
+        `Choose or change your class starting at level ${formatNumber(CLASS_SELECTION_LEVEL)}.`,
+      ],
+    ],
+  },
+  {
+    label: "World & community",
+    destinations: [
+      ["/game/users", "The Registry", "Find players and view their profiles."],
+      [
+        "/game/reliquary",
+        "The Reliquary",
+        "Read surviving accounts of the old world.",
+      ],
+    ],
+  },
+];
+
 export function NexarisPage({ message }: { message?: string }) {
   return (
     <section aria-labelledby="nexaris-heading">
       <h1 id="nexaris-heading">Nexaris</h1>
-
-      <LocationImage
-        src="/images/nexaris-v2.webp"
-        width={1672}
-        height={941}
-        alt=""
-        caption="Nexaris, a refuge among the remnants of the old world."
-      />
-
-      <p>
+      <p className="nexaris-introduction">
         Nexaris grew around the remains of the old world. Machinery of uncertain
         purpose stands beside homes and market stalls, and there is room here
         for anyone trying to make a living.
@@ -27,77 +61,30 @@ export function NexarisPage({ message }: { message?: string }) {
         </p>
       )}
 
-      <div
-        className="table-responsive"
-        data-scroll-label="Nexaris destinations"
-      >
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col">Destination</th>
-              <th scope="col">At this location</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">
-                <a href="/game">The Quarters</a>
-              </th>
-              <td>Review your character and manage your gear.</td>
-            </tr>
-            <tr>
-              <th scope="row">
-                <a href="/game/arena">Dominion</a>
-              </th>
-              <td>Train against practice dummies in the arena.</td>
-            </tr>
-            <tr>
-              <th scope="row">
-                <a href="/game/store">Curious Emporium</a>
-              </th>
-              <td>Buy supplies and sell spare gear, fish, or materials.</td>
-            </tr>
-            <tr>
-              <th scope="row">
-                <a href="/game/hospital">Sanctum</a>
-              </th>
-              <td>Pay gold to restore HP.</td>
-            </tr>
-            <tr>
-              <th scope="row">
-                <a href="/game/users">The Registry</a>
-              </th>
-              <td>Find players and view their profiles.</td>
-            </tr>
-            <tr>
-              <th scope="row">
-                <a href="/game/reliquary">The Reliquary</a>
-              </th>
-              <td>Read surviving accounts of the old world.</td>
-            </tr>
-            <tr>
-              <th scope="row">
-                <a href="/game/fishing">The Driftwater</a>
-              </th>
-              <td>Cast a line in the glowing waters beyond Nexaris.</td>
-            </tr>
-            <tr>
-              <th scope="row">
-                <a href="/game/ruins">The Ruins</a>
-              </th>
-              <td>Search buried chambers for supplies and gold.</td>
-            </tr>
-            <tr>
-              <th scope="row">
-                <a href="/game/conclave">The Conclave</a>
-              </th>
-              <td>
-                Choose or change your class starting at level{" "}
-                {formatNumber(CLASS_SELECTION_LEVEL)}.
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div className="nexaris-directory">
+        <nav className="nexaris-destinations" aria-label="Nexaris destinations">
+          {destinationGroups.map(({ label, destinations }) => (
+            <div key={label}>
+              <h2>{label}</h2>
+              <ul>
+                {destinations.map(([href, name, description]) => (
+                  <li key={href}>
+                    <a href={href}>{name}</a>
+                    <p>{description}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <LocationImage
+          src="/images/nexaris-v2.webp"
+          width={1672}
+          height={941}
+          alt=""
+          caption="Nexaris, a refuge among the remnants of the old world."
+          flush
+        />
       </div>
     </section>
   );

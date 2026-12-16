@@ -109,6 +109,9 @@ try {
   }
 
   await scan("login", "/");
+  await page
+    .getByText("The old world is gone. The unknown awaits.", { exact: true })
+    .waitFor();
   await page.keyboard.press("Tab");
   assert.equal(
     await page.locator(":focus").innerText(),
@@ -198,6 +201,32 @@ try {
   })) {
     await scan(name, route);
   }
+  await page.goto(base + "/game/nexaris");
+  const siteNavigation = page.getByRole("navigation", {
+    name: "Main navigation",
+  });
+  const destinations = page.getByRole("navigation", {
+    name: "Nexaris destinations",
+  });
+  assert.equal(await page.locator(".site-tagline").count(), 0);
+  assert.equal(
+    await siteNavigation
+      .getByRole("link", { name: "Nexaris" })
+      .getAttribute("aria-current"),
+    "page",
+  );
+  assert.deepEqual(
+    await destinations.getByRole("heading", { level: 2 }).allTextContents(),
+    ["Adventure & training", "Character & supplies", "World & community"],
+  );
+  assert.equal(await destinations.getByRole("list").count(), 3);
+  assert.equal(await destinations.getByRole("link").count(), 9);
+  await destinations.getByRole("link", { name: "Dominion" }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/game/arena");
+  await page.goBack();
+  assert.equal(await destinations.getByRole("link").count(), 9);
+
   await page.goto(base + "/game#aptitudes");
   const aptitudes = page.getByRole("region", { name: "Aptitudes" });
   await aptitudes.getByText(/Aptitudes unlock at level 2/).waitFor();

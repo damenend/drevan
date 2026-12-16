@@ -86,12 +86,20 @@ export function MainLayout({
         <a className="skip-link" href="#main-content">
           Skip to main content
         </a>
-        <header className="site-header">
+        <header
+          className={
+            context.player
+              ? "site-header site-header--authenticated"
+              : "site-header"
+          }
+        >
           <div className="container">
             <p className="site-wordmark">Drevan</p>
-            <p className="site-tagline">
-              The old world is gone. The unknown awaits.
-            </p>
+            {!context.player && (
+              <p className="site-tagline">
+                The old world is gone. The unknown awaits.
+              </p>
+            )}
             <Navigation {...context} />
           </div>
         </header>
