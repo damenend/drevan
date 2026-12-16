@@ -20,7 +20,7 @@ Preserve dark surfaces, semantic colors, muted gold actions, Rajdhani headings a
 
 ## Progress
 
-DA.0 established the matching revision, archived captures and local baseline. DA.1 retires Admin and replaces its test setup with scoped SQLite fixtures. The integration branch receives each milestone after maintainer review. DA.2–DA.8 are queued.
+DA.0 established the matching revision, archived captures and local baseline. DA.1–DA.7 have focused review branches. DA.8 combines them in a separate candidate for verification. The integration branch receives each milestone after maintainer review. See the [closeout findings and verification](../audits/2026-12-16-design-refinement-closeout.md).
 
 ## Review and verification
 
