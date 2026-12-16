@@ -1,6 +1,6 @@
 # Fishing V2
 
-**Status.** Approved direction from the December 13, 2026 design discussions and the F2.0 epic brief. Fishing V2 follows completed character progression and itemization V2. The maintainer approved the F2.0 foundation and the ecological rules below on December 15, 2026, after [PR #54](https://github.com/damenend/drevan/pull/54) merged. The [implementation roadmap](fishing-v2-implementation-roadmap.md) owns delivery and the approval gate. The [content catalog](fishing-v2-content-catalog.md) owns implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns validation. The [gameplay reference](../gameplay/activities.md#the-driftwater) documents the live alpha.
+**Status.** Approved direction from the December 13, 2026 design discussions and the F2.0 epic brief. Fishing V2 follows completed character progression and itemization V2. The maintainer approved the F2.0 foundation and the ecological rules below on December 15, 2026, after [PR #54](https://github.com/damenend/drevan/pull/54) merged. The [implementation roadmap](fishing-v2-implementation-roadmap.md) owns delivery and the approval gate. The [content catalog](fishing-v2-content-catalog.md) owns implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns validation. The [gameplay reference](../gameplay/activities.md#the-driftwater) documents the integrated gameplay and links to the deployed alpha baseline.
 
 Unqualified rules below describe approved direction. Examples and proposed defaults require review before they become mechanics. Numerical values remain provisional until supported by simulation and gameplay tests.
 
@@ -112,7 +112,7 @@ Future directions include player annotations, attempt and failure analytics, app
 
 The Driftwater should make it easy to choose a location, see its abundance, review and change the equipped rod and hook, and see the selected bait and its remaining quantity. Keep casting easy to reach and show clear catch and reward feedback, hostile encounter choices, and access to the Journal. Avoid unnecessary navigation and repeated equipment management. Follow existing patterns for inventory and equipment ownership.
 
-Preserve responsive layout, keyboard access, and understandable feedback. Review the line-cast enhancement and native form fallback during implementation planning. Detailed interface designs follow the initial content and mechanical contracts. [Accessibility conventions](../design/accessibility.md) · [ADR 0002](../development/decisions/0002-driftwater-line-casts.md)
+Preserve responsive layout, keyboard access, and understandable feedback. Review the line-cast enhancement and native form fallback during implementation planning. F2.7 uses a compact tackle disclosure, native habitat selector, qualitative abundance meter, and saved results. The four habitats and Aether Whale use dedicated illustrations. Hostile encounters use shared artwork. [Accessibility conventions](../design/accessibility.md) · [ADR 0002](../development/decisions/0002-driftwater-line-casts.md)
 
 ## Scope boundaries
 

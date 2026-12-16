@@ -1348,39 +1348,58 @@ img {
   }
 }
 .activity-layout--driftwater {
-  row-gap: 1.5rem;
+  gap: 1rem;
+}
+
+.driftwater-location {
+  max-inline-size: 30rem;
+}
+.driftwater-location img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 7rem;
+  object-fit: cover;
 }
 
 @media (width >= 44rem) {
   .activity-layout--driftwater {
-    grid-template-columns: minmax(0, 30rem) minmax(0, 28rem);
+    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
   }
-  .driftwater-location {
-    grid-column: 1;
-    grid-row: 1;
+  .driftwater-location img {
+    max-block-size: none;
   }
 }
-.driftwater-location {
-  max-inline-size: 30rem;
+.driftwater-main {
+  min-inline-size: 0;
 }
 
-.driftwater-exhausted {
-  margin: 0.5rem 0 0;
+.driftwater-location form,
+.driftwater-tackle,
+.driftwater-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
 }
 
+.driftwater-tackle {
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.driftwater-location select,
+.driftwater-tackle select {
+  max-inline-size: 100%;
+}
+
+.driftwater-tackle-summary,
 .driftwater-result {
-  min-height: 8.5rem;
-  margin-top: 1rem;
-}
-.driftwater-result h3 {
-  margin-bottom: 0.5rem;
-}
-.driftwater-result p {
-  margin-bottom: 0;
+  margin-block-start: 0.75rem;
 }
 
-.driftwater-availability {
-  margin-block-end: 0.75rem;
+.driftwater-effects {
+  margin-block: 0.5rem;
 }
 
 .dominion-training,

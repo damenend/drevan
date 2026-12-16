@@ -303,6 +303,18 @@ function affinityFactor(creature: CreatureDefinition, affinity?: Affinity) {
   return matches ? affinity.multiplier : 1;
 }
 
+/** Computes the local depletion factor used by cast odds. */
+export function getAbundanceMultiplier(
+  habitat: HabitatDefinition,
+  catches: number,
+) {
+  const { minimumMultiplier, halfDepletionCatches } = habitat.abundance;
+  return (
+    minimumMultiplier +
+    (1 - minimumMultiplier) / (1 + catches / halfDepletionCatches)
+  );
+}
+
 /** Evaluates the same distribution used by the resolver, without drawing randomness. */
 export function getFishingCastProbabilities(
   ecology: FishingEcology,
@@ -310,11 +322,10 @@ export function getFishingCastProbabilities(
 ) {
   const { habitat, bait, creatures } = validateCast(ecology, input);
   const eligible = getEligiblePopulation(habitat, creatures, input);
-  const { minimumMultiplier, halfDepletionCatches } = habitat.abundance;
-  const abundanceMultiplier =
-    minimumMultiplier +
-    (1 - minimumMultiplier) /
-      (1 + input.ordinaryCatches / halfDepletionCatches);
+  const abundanceMultiplier = getAbundanceMultiplier(
+    habitat,
+    input.ordinaryCatches,
+  );
   const biteProbability =
     eligible.length === 0
       ? 0

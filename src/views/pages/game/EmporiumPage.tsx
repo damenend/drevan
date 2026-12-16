@@ -290,8 +290,8 @@ export function EmporiumPage({
                   )}
                   {"available" in item && item.available === 0 ? (
                     item.equippedSlot?.startsWith("fishing-") ? (
-                      <a href="/game#fishing-setup">
-                        Change fishing setup in The Quarters
+                      <a href="/game/fishing#fishing-setup">
+                        Change fishing setup at The Driftwater
                       </a>
                     ) : (
                       <a href="/game#equipped">Unequip in The Quarters</a>

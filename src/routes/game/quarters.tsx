@@ -34,8 +34,6 @@ import { parseFormInteger } from "../../utils/parse-form-integer";
 import type { AptitudePanelProps } from "../../views/pages/game/Aptitudes";
 import { QuartersPage } from "../../views/pages/game/QuartersPage";
 import { renderPage } from "../../views/render";
-import { getFishingSetupOptions } from "../../services/fishing-v2-setup";
-import { fishingSetupFeedback } from "./fishing-setup";
 
 function getInventoryAction(item: {
   type: string;
@@ -139,8 +137,6 @@ function showQuarters(
   const gear = getEquippedAptitudeBonuses(player);
   const effects = getAptitudeEffects(player, gear);
   const fishingEquipment = getFishingEquipmentSelection(db, player.id);
-  const fishingSetup = getFishingSetupOptions(player.id, player.gold);
-  const fishingMessage = req.query.fishingSetup;
   const playerInventory = getPlayerInventory(player.id).map((item) => ({
     ...item,
     ...getStackAvailability(player, item, fishingEquipment),
@@ -180,15 +176,6 @@ function showQuarters(
       <QuartersPage
         user={player}
         aptitude={aptitude}
-        fishingSetup={fishingSetup}
-        fishingMessage={
-          typeof fishingMessage === "string" &&
-          Object.hasOwn(fishingSetupFeedback, fishingMessage)
-            ? fishingSetupFeedback[
-                fishingMessage as keyof typeof fishingSetupFeedback
-              ]
-            : undefined
-        }
         equipment={Object.keys(equipmentSlots).map((slot) => ({
           slot,
           item: equipped.find((item) => item.equippedSlot === slot),

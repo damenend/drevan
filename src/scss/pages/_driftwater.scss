@@ -1,44 +1,59 @@
 @use "../abstracts/vars";
 
 .activity-layout--driftwater {
-  row-gap: vars.$space-6;
-}
-
-@media (width >= vars.$breakpoint-columns) {
-  .activity-layout--driftwater {
-    grid-template-columns: minmax(0, vars.$location-image-max) minmax(
-        0,
-        vars.$activity-narrow-column
-      );
-  }
-
-  .driftwater-location {
-    grid-column: 1;
-    grid-row: 1;
-  }
+  gap: vars.$space-4;
 }
 
 .driftwater-location {
   max-inline-size: vars.$location-image-max;
+
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: 7rem;
+    object-fit: cover;
+  }
 }
 
-.driftwater-exhausted {
-  margin: vars.$space-2 0 0;
+@media (width >= vars.$breakpoint-columns) {
+  .activity-layout--driftwater {
+    grid-template-columns: minmax(0, vars.$location-image-max) minmax(0, 1fr);
+  }
+
+  .driftwater-location img {
+    max-block-size: none;
+  }
 }
 
+.driftwater-main {
+  min-inline-size: 0;
+}
+
+.driftwater-location form,
+.driftwater-tackle,
+.driftwater-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: vars.$space-2;
+}
+
+.driftwater-tackle {
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.driftwater-location select,
+.driftwater-tackle select {
+  max-inline-size: 100%;
+}
+
+.driftwater-tackle-summary,
 .driftwater-result {
-  min-height: 8.5rem;
-  margin-top: vars.$space-4;
-
-  h3 {
-    margin-bottom: vars.$space-2;
-  }
-
-  p {
-    margin-bottom: 0;
-  }
+  margin-block-start: vars.$space-3;
 }
 
-.driftwater-availability {
-  margin-block-end: vars.$space-3;
+.driftwater-effects {
+  margin-block: vars.$space-2;
 }

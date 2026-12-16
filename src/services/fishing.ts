@@ -1,3 +1,4 @@
+// Legacy alpha formulas retained for historical balance tools and fixtures.
 import { getKoiChance } from "./aptitude-effects";
 import { getGameDate } from "../utils/game-date";
 

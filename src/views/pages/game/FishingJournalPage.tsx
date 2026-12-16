@@ -1,3 +1,5 @@
+import { FishingFormFields } from "./FishingFormFields";
+import type { getFishingSetupOptions } from "../../../services/fishing-v2-setup";
 import { itemRarityLabels } from "../../../presentation/items";
 import {
   journalClassifications,
@@ -6,8 +8,10 @@ import {
   type JournalFilters,
 } from "../../../services/fishing-journal";
 import { formatNumber } from "../../../utils/format-number";
-import { ItemFigure, ItemRarityLabel } from "../../components/ItemFigure";
+import { ItemRarityLabel } from "../../components/ItemFigure";
 import { ResourceMeter } from "../../components/ResourceMeter";
+
+import { FishingCreatureFigure } from "./FishingCreatureFigure";
 
 export const fishingJournalPath = "/game/fishing-journal";
 
@@ -44,6 +48,9 @@ export function FishingJournalPage({
   return (
     <section className="fishing-journal">
       <h1>Fishing Journal</h1>
+      <p>
+        <a href="/game/fishing">Back to The Driftwater</a>
+      </p>
       <section className="panel" aria-label="Collection progress">
         <DiscoveryMeter
           id="journal-overall"
@@ -122,6 +129,16 @@ export function FishingJournalPage({
           <button type="submit">Apply filters</button>
         </fieldset>
       </form>
+      {journal.rumors.length > 0 && (
+        <details className="panel">
+          <summary>Waterside rumors</summary>
+          <ul>
+            {journal.rumors.map((rumor) => (
+              <li key={rumor}>{rumor}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       <h2 id="journal-habitats" tabIndex={-1}>
         Habitats
       </h2>
@@ -202,8 +219,14 @@ const observationLabels = {
 
 export function FishingJournalEntryPage({
   entry,
+  setup,
+  formScope,
+  message,
 }: {
   entry: NonNullable<ReturnType<typeof getFishingJournalEntry>>;
+  setup: ReturnType<typeof getFishingSetupOptions>;
+  formScope: string;
+  message?: string;
 }) {
   const countLabel = observationLabels[entry.kind];
   return (
@@ -213,7 +236,7 @@ export function FishingJournalEntryPage({
       </p>
       <h1>{entry.name}</h1>
       <div className="panel">
-        <ItemFigure item={entry} />
+        <FishingCreatureFigure item={entry} />
         <p>{journalClassifications[entry.kind]}</p>
         <dl className="data-list">
           <JournalStat
@@ -256,6 +279,18 @@ export function FishingJournalEntryPage({
       )}
       <section>
         <h2>Known successful configurations</h2>
+        {message && (
+          <p id="journal-setup-result" data-result-focus="" tabIndex={-1}>
+            {message}
+          </p>
+        )}
+        {entry.knowledgePending && (
+          <p>Further observations may reveal more ecological knowledge.</p>
+        )}
+        <p>
+          These configurations worked on past casts. Other setups may work
+          better.
+        </p>
         {entry.kind === "hostile" && (
           <p>
             These records describe the fishing tackle used to attract the
@@ -264,23 +299,59 @@ export function FishingJournalEntryPage({
         )}
         <ul className="fishing-journal__entries" role="list">
           {entry.configurations.map(
-            ({ habitat, rod, hook, bait, count, victories }, index) => (
-              <li className="panel panel--bordered" key={index}>
-                <h3>{habitat}</h3>
-                <dl className="data-list">
-                  <dt>Rod</dt>
-                  <dd>{rod}</dd>
-                  <dt>Hook</dt>
-                  <dd>{hook}</dd>
-                  <dt>Bait</dt>
-                  <dd>{bait}</dd>
-                  <JournalStat label={countLabel} value={count} />
-                  {entry.kind === "hostile" && (
-                    <JournalStat label="Victories" value={victories} />
+            ({ habitat, rod, hook, bait, count, victories, keys }, index) => {
+              const owned = (
+                options: NonNullable<typeof setup>["rods"] | undefined,
+                key: string,
+              ) =>
+                options?.some(
+                  (option) => option.key === key && option.quantity > 0,
+                );
+              const unavailable = setup?.locked
+                ? "Resolve your pending encounter before applying this setup."
+                : !owned(setup?.rods, keys.rod) ||
+                    !owned(setup?.hooks, keys.hook)
+                  ? "You need the recorded rod and hook to use this setup."
+                  : keys.bait !== null && !owned(setup?.baits, keys.bait)
+                    ? "The recorded bait is unavailable or exhausted."
+                    : null;
+              return (
+                <li className="panel panel--bordered" key={index}>
+                  <h3>{habitat}</h3>
+                  <dl className="data-list">
+                    <dt>Rod</dt>
+                    <dd>{rod}</dd>
+                    <dt>Hook</dt>
+                    <dd>{hook}</dd>
+                    <dt>Bait</dt>
+                    <dd>{bait}</dd>
+                    <JournalStat label={countLabel} value={count} />
+                    {entry.kind === "hostile" && (
+                      <JournalStat label="Victories" value={victories} />
+                    )}
+                  </dl>
+                  {unavailable ? (
+                    <p>{unavailable}</p>
+                  ) : (
+                    <form
+                      action={`${fishingJournalPath}/${entry.id}/setup`}
+                      method="post"
+                    >
+                      <FishingFormFields
+                        scope={formScope}
+                        revision={setup?.revision ?? 0}
+                      />
+                      <input
+                        type="hidden"
+                        name="configuration"
+                        value={JSON.stringify(keys)}
+                      />
+                      <button>Use this setup</button>
+                    </form>
                   )}
-                </dl>
-              </li>
-            ),
+                </li>
+              );
+            },
           )}
         </ul>
       </section>

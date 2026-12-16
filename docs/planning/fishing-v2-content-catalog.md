@@ -1,10 +1,10 @@
 # Fishing V2 content catalog
 
-**Status.** F2.4 and F2.5 are accepted. The F2.6 Journal content awaits maintainer acceptance. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha rules](../gameplay/activities.md#the-driftwater)
+**Status.** F2.4, F2.5, and F2.6 are accepted. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior)
 
 ## Habitats
 
-All four habitats have an unbaited starter pool and require no level, achievement, or collection milestone. Nexari Bay remains outside the initial scope. Dedicated habitat art is deferred to the integrated location experience.
+All four habitats have an unbaited starter pool and require no level, achievement, or collection milestone. Nexari Bay remains outside the initial scope. Each habitat has a dedicated landscape. The shared Driftwater illustration is the fallback for habitats without dedicated art.
 
 | Habitat           | Stable key          | Base bite | Half-depletion catches | Abundance floor |
 | ----------------- | ------------------- | --------- | ---------------------- | --------------- |
@@ -113,7 +113,7 @@ Fish artwork comes from rarity using `/images/<rarity>-fish.webp`. Rarity is als
 
 Grave Steel Serpent is organic and protected by metallic armor. Ferrite Leviathan is mechanical and requires Reinforced capability. Vortex Hydra is blamed for the loss of sailors and fishers. Hostiles use the generic enemy placeholder. Their ordinary base weights remain independent of player level and Luck. Ember Scraps targets Cinder Minnow and Atomic Crab. Abyssal Chum targets the serpent, leviathan and hydra.
 
-**Aether Whale** (`aether-whale`) is a Legendary peaceful encounter in Spectral Sea. It requires Amplified Lure and has a fresh optimized mean target of 75–150 casts. It uses the Legendary fish placeholder. The first lifetime sighting grants 500 XP, capped by the existing XP balance limit. Repeats grant 100 XP under the same cap. A sighting grants zero gold and items and leaves abundance unchanged.
+**Aether Whale** (`aether-whale`) is a Legendary peaceful encounter in Spectral Sea. It requires Amplified Lure and has a fresh optimized mean target of 75–150 casts. Its dedicated illustration appears in the sighting and discovered Journal entry. The first lifetime sighting grants 500 XP, capped by the existing XP balance limit. Repeats grant 100 XP under the same cap. A sighting grants zero gold and items and leaves abundance unchanged.
 
 ### Signature equipment
 
@@ -180,7 +180,7 @@ A valid bite and each positive conditional share must be at least `1e-12`. Actua
 
 ## Fishing Journal content
 
-Every creature has authored ecological notes and targeting clues. These use the shipped traits, requirements and affinities. For example, repeated Shade Claw observations unlock notes on scavenging and later suggest Bog Shrimp or Frost Goby. A first Legendary observation can reveal both notes and clues immediately. Ferrite Leviathan notes describe its armored mechanical hull, and its later clue suggests reinforced gear and Abyssal Chum. Clues are qualitative and independent of the player’s recorded configurations. The Journal never identifies an unobserved habitat for a species.
+Every creature has authored ecological notes and targeting clues. These use the shipped traits, requirements and affinities. For example, repeated Shade Claw observations unlock notes on scavenging and later suggest Bog Shrimp or Frost Goby. A first Legendary observation can reveal both notes and clues immediately. Ferrite Leviathan notes describe its armored mechanical hull, and its later clue suggests reinforced gear and Abyssal Chum. Clues are qualitative and independent of the player’s recorded configurations. The Journal never identifies an unobserved habitat for a species. General rumors appear in the collection overview while their corresponding species remain unknown to the character.
 
 | Rarity    | Identification | Ecological notes | Targeting clues | First ordinary catch bonus |
 | --------- | -------------: | ---------------: | --------------: | -------------------------: |

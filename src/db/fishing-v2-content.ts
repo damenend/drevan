@@ -53,6 +53,9 @@ function encounter(
   description: string,
   tags: Creature["tags"] = [],
   requirements: Creature["requirements"] = [],
+  image = kind === "hostile"
+    ? "/images/enemy-placeholder.webp"
+    : getFishImage(rarity),
 ): Creature & Content & { kind: "hostile" | "peaceful" } {
   return {
     id,
@@ -62,12 +65,16 @@ function encounter(
     description,
     tags: kind === "hostile" ? [...tags, "hostile"] : tags,
     requirements,
-    image:
-      kind === "hostile"
-        ? "/images/enemy-placeholder.webp"
-        : getFishImage(rarity),
+    image,
   };
 }
+
+export const aetherWhaleArtwork = {
+  src: "/images/aether-whale.webp",
+  width: 1672,
+  height: 941,
+  alt: "A whale streaked with blue and violet light swims above a rocky seabed.",
+} as const;
 
 const reinforced = [{ kind: "capability", id: "reinforced" }] as const;
 
@@ -271,6 +278,7 @@ export const fishingCreatures = [
     "A living whale glows with natural magic absorbed over a lifetime of feeding.",
     [],
     [{ kind: "bait", id: "amplified-lure" }],
+    aetherWhaleArtwork.src,
   ),
 ];
 
@@ -296,7 +304,7 @@ function habitat(
   };
 }
 
-// Habitat artwork is deferred until the Driftwater integration.
+export const defaultFishingHabitat = "nexaris-spring";
 export const fishingHabitats = [
   habitat(
     "nexaris-spring",

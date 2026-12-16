@@ -116,3 +116,11 @@ export const fishingJournalNotes: Readonly<Record<string, JournalNotes>> = {
     targeting: "Amplified Lure can bring it close enough to observe.",
   },
 };
+
+// These clues appear in the collection overview while their species is unknown.
+export const fishingRumors = {
+  "astral-koi":
+    "A fisher once saw a handful of stars scatter beneath the surface.",
+  "aether-whale":
+    "Fishers tell of a slow-moving glow broad enough to light the underside of a skiff.",
+} as const;

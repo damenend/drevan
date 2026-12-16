@@ -6,7 +6,7 @@ The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction.
 
 ## Development sequence
 
-1. Develop [Fishing V2](#2a-expand-driftwater-progression) as a separate epic. The maintainer accepted F2.2. F2.3 is in review on the integration branch. Follow the [Fishing V2 implementation roadmap](fishing-v2-implementation-roadmap.md) for dependencies and acceptance criteria.
+1. Develop [Fishing V2](#2a-expand-driftwater-progression) as a separate epic. The maintainer accepted milestones through F2.6. F2.7 awaits acceptance on the integration branch. Follow the [Fishing V2 implementation roadmap](fishing-v2-implementation-roadmap.md) for dependencies and acceptance criteria.
 2. Deepen The Ruins (20a and 20), broaden equipment choices, explore crafting and processing, and create meaningful economic progression as new activities and sinks become available.
 3. Use further private playtests to refine these systems. Bring The Registry into Dominion and add foundational asynchronous PvP (11) after near-term solo progression work and follow-up playtesting.
 4. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
@@ -54,7 +54,7 @@ These milestones preserve delivered implementation and audit history.
 ### 2. Add basic fishing (Small)
 
 - **Status.** Complete.
-- The Driftwater supports line and net casting, catch reports, and inventory rewards under the [implemented daily allowance](../gameplay/activities.md#the-driftwater). Further progression is planned in [2a](#2a-expand-driftwater-progression).
+- The Driftwater supports line and net casting, catch reports, and inventory rewards under the [historical alpha allowance](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior). Further progression is planned in [2a](#2a-expand-driftwater-progression).
 
 ### 3. Establish equipment and fish buyback (Medium)
 
@@ -132,7 +132,7 @@ These milestones preserve delivered implementation and audit history.
 
 ### 2a. Expand Driftwater progression
 
-**Status.** Active. F2.0–F2.2 are complete. F2.3 is in maintainer review. The design record owns the initial scope and approved ecological decisions. [Fishing V2 design](fishing-v2.md) · [Milestones and approval gate](fishing-v2-implementation-roadmap.md) · [Candidate content](fishing-v2-content-catalog.md) · [Balance plan](fishing-v2-balance-plan.md)
+**Status.** Active. F2.0–F2.6 are complete. F2.7 is implemented on the integration branch and awaits maintainer acceptance. The design record owns the initial scope and approved ecological decisions. [Fishing V2 design](fishing-v2.md) · [Milestones and approval gate](fishing-v2-implementation-roadmap.md) · [Candidate content](fishing-v2-content-catalog.md) · [Balance plan](fishing-v2-balance-plan.md)
 
 ### 20a. Explore the next playable Ruins floor
 

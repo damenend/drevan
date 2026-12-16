@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type { db } from "../db";
+import { defaultFishingHabitat } from "../db/fishing-v2-content";
 import { fishingAbundance, fishingState, items, users } from "../db/schema";
 import { getGameDate } from "../utils/game-date";
 import { parseFormInteger } from "../utils/parse-form-integer";
@@ -192,7 +193,8 @@ export function castFishingV2(
         }
         return { status: "refresh", reason: "revision" };
       }
-      if (request.habitatId !== state.habitatId)
+      const habitatId = state.habitatId ?? defaultFishingHabitat;
+      if (request.habitatId !== habitatId)
         return { status: "refresh", reason: "location" };
       if (player.ruinsTile !== null) return { status: "in-expedition" };
       if (state.pendingHostileRevision !== null)
@@ -200,9 +202,8 @@ export function castFishingV2(
       if (state.revision === Number.MAX_SAFE_INTEGER)
         return { status: "revision-exhausted" };
 
-      const { habitatId, rodId, hookId, baitId } = state;
-      if (habitatId === null || rodId === null || hookId === null)
-        return { status: "setup-missing" };
+      const { rodId, hookId, baitId } = state;
+      if (rodId === null || hookId === null) return { status: "setup-missing" };
       const catalog =
         typeof catalogSource === "function" ? catalogSource(tx) : catalogSource;
       const rod = catalog.rods.get(rodId);

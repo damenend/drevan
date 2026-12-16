@@ -1599,18 +1599,29 @@ test("cast and Ruins entry serialize", async (t) => {
   assert.equal(player(game).ruinsTile, null);
 });
 
-test("a pending encounter blocks alpha casting, Dominion training and Ruins entry", async (t) => {
+test("a pending encounter blocks V2 casting, Dominion training and Ruins entry", async (t) => {
   const game = fixture(t);
   productionSetup(game, "nexaris-spring");
   castTarget(game, "cinder-minnow", 0);
-  const [{ castFishingLine }, { trainAgainstDummy }, { actInRuins }] =
-    await Promise.all([
-      import("../src/services/fishing-cast.js"),
-      import("../src/services/training.js"),
-      import("../src/services/ruins.js"),
-    ]);
+  const [{ trainAgainstDummy }, { actInRuins }] = await Promise.all([
+    import("../src/services/training.js"),
+    import("../src/services/ruins.js"),
+  ]);
   const playerBefore = player(game);
-  assert.ok(castFishingLine(1, "net", game.db)?.pending);
+  assert.equal(
+    cast.castFishingV2(
+      game.db,
+      1,
+      {
+        habitatId: "nexaris-spring",
+        expectedRevision: 1,
+        day: date,
+      },
+      catalog.loadProductionFishingCatalog,
+      { now: () => new Date(`${date}T18:00:00Z`) },
+    ).status,
+    "hostile-pending",
+  );
   assert.equal(trainAgainstDummy(1, 1, game.db), null);
   assert.deepEqual(actInRuins(1, 0, { kind: "enter" }, game.db), {
     message: "Resolve your fishing encounter before entering The Ruins.",

@@ -217,10 +217,27 @@ export function getPendingAquaticEncounter(database: Reader, userId: number) {
     maxHp: enemy.hp,
     message:
       enemyAttackMultiplier > 1
-        ? "The scent has driven this creature into a frenzy."
+        ? "Hunter’s Scent has driven this creature into a frenzy, increasing its Attack Power."
         : "A hostile creature is pulling on your line.",
     actions: ["engage", "release"] as const,
   };
+}
+
+/** Reads the persisted outcome for the latest hostile cast. */
+export function getAquaticResolution(
+  database: Reader,
+  userId: number,
+  revision: number,
+) {
+  const row = database
+    .select({
+      status: history.status,
+      reward: history.reward,
+    })
+    .from(history)
+    .where(observationFilter(userId, revision))
+    .get();
+  return row?.status === "pending" ? null : row;
 }
 
 export function savePeacefulObservation(

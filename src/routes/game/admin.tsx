@@ -4,11 +4,6 @@ import { Router } from "express";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { users } from "../../db/schema";
-import {
-  DAILY_CAST_LIMIT,
-  getDailyCastsUsed,
-  getFishingDate,
-} from "../../services/fishing";
 import { AdminPage } from "../../views/pages/game/AdminPage";
 import { renderPage } from "../../views/render";
 
@@ -32,7 +27,6 @@ router.use((_req, res, next) => {
 const statLabels = {
   exp: "Lifetime XP",
   gold: "Gold",
-  fishing_casts_used: "Fishing casts used today",
 } as const;
 type EditableStat = keyof typeof statLabels;
 const editableStats = Object.keys(statLabels) as EditableStat[];
@@ -41,11 +35,6 @@ const editableStats = Object.keys(statLabels) as EditableStat[];
 router.get("/", (req, res) => {
   const message = req.query.message;
   const player = getAuthenticatedPlayer(res);
-  const castsUsed = getDailyCastsUsed(
-    player.fishingCastsUsed,
-    player.fishingCastDate,
-  );
-
   return renderPage(res, {
     title: "Admin",
     content: (
@@ -54,8 +43,7 @@ router.get("/", (req, res) => {
         rows={editableStats.map((key) => ({
           key,
           label: statLabels[key],
-          value: key === "fishing_casts_used" ? castsUsed : player[key],
-          max: key === "fishing_casts_used" ? DAILY_CAST_LIMIT : undefined,
+          value: player[key],
         }))}
         attackPower={player.effectiveStats.attackPower}
         message={
@@ -85,10 +73,7 @@ router.post("/", (req, res) => {
     if (!Object.hasOwn(requestedChanges, stat)) continue;
 
     const parsedValue = parseFormInteger(requestedChanges[stat]);
-    if (
-      parsedValue === null ||
-      (stat === "fishing_casts_used" && parsedValue > DAILY_CAST_LIMIT)
-    ) {
+    if (parsedValue === null) {
       return res.redirect("/game/admin?message=err");
     }
 
@@ -122,10 +107,6 @@ router.post("/", (req, res) => {
             ...reconcileEquipment({ ...player, exp: updates.exp }, tx),
             ...reconcileAptitudes(player, updates.exp),
           }),
-          fishing_cast_date:
-            updates.fishing_casts_used === undefined
-              ? undefined
-              : getFishingDate(),
         })
         .where(eq(users.id, id))
         .run();

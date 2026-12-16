@@ -288,7 +288,7 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
     "src/views/pages/game/QuartersPage.tsx",
     "src/routes/game/training.ts",
     "src/services/training.ts",
-    "src/services/fishing-cast.ts",
+    "src/services/fishing-v2-cast.ts",
     "src/client/driftwater.ts",
     "src/presentation/characters.ts",
     "src/utils/format-number.ts",
