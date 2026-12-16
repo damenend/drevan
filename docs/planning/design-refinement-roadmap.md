@@ -20,7 +20,11 @@ Preserve dark surfaces, semantic colors, muted gold actions, Rajdhani headings a
 
 ## Progress
 
-DA.0 established the matching revision, archived captures and local baseline. DA.1–DA.7 have focused review branches. DA.8 combines them in a separate candidate for verification. The integration branch receives each milestone after maintainer review. See the [closeout findings and verification](../audits/2026-12-16-design-refinement-closeout.md).
+**Accepted for integration.** The maintainer completed design review and accepted DA.0–DA.8 as a combined candidate. Integrate the candidate in a single maintainer merge of [PR #71](https://github.com/damenend/drevan/pull/71) into `epic/fishing-v2`. It contains the overlap resolutions and verification for the combined changes.
+
+PRs #64 through #70 are the historical milestone reviews. Once GitHub confirms that PR #71 merged into `epic/fishing-v2`, close any of those PRs that remain open as superseded by PR #71. Retain their review records.
+
+The six non-blocking design observations and outstanding manual accessibility checks are recorded in the [closeout audit](../audits/2026-12-16-design-refinement-closeout.md). They remain follow-up work after design acceptance.
 
 ## Review and verification
 

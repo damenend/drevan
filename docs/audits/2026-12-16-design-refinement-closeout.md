@@ -1,6 +1,12 @@
 # December 16 design refinement closeout
 
-**Integrated review candidate.** The feature reviews target `epic/fishing-v2`. The comparison starts at `07d7c063759da852579a48a7d19a925340e2fc15` and captures the combined application at `8a42fdfba115d2abb9fa7908f1a83248bec5c039`. The candidate combines the feature changes in a separate worktree, retains both sets of browser assertions where changes overlap, and regenerates the stylesheet and map from the combined Sass. The integration branch and alpha environment remain on their existing revisions.
+**Accepted for integration.** The maintainer completed design review and accepted DA.0–DA.8 for integration through [PR #71](https://github.com/damenend/drevan/pull/71). The accepted candidate was prepared against `epic/fishing-v2` at `07d7c063759da852579a48a7d19a925340e2fc15`. The combined application was captured at `8a42fdfba115d2abb9fa7908f1a83248bec5c039`.
+
+## Integration decision
+
+The maintainer will merge PR #71 into `epic/fishing-v2` as the integrated implementation. The candidate already resolves overlaps in Quarters navigation and commerce categories, recovery links, and browser coverage. Its stylesheet and map were regenerated from the combined Sass, and the integrated UI was verified as a unit.
+
+PRs #64 through #70 remain the historical reviews of the individual milestones. After GitHub confirms the maintainer merge of PR #71 into `epic/fishing-v2`, close any of those pull requests that remain open as superseded by PR #71 and retain their review records.
 
 ## Findings and dispositions
 
@@ -17,9 +23,18 @@
 
 All heights above are full document heights in CSS pixels at 390 × 844. They describe the recorded fixture states. The order and availability of the first relevant action also matter when comparing task efficiency.
 
+## Non-blocking follow-up observations
+
+- Review desktop widths for simple status and recovery panels. Check whether a narrower reading measure makes values and actions easier to scan.
+- Evaluate continuous HP visibility during ordinary fishing, including casts without a pending encounter.
+- Review the atmospheric presence of location artwork where task-first layouts place imagery below the main controls.
+- Revisit public profile portrait sizing at desktop and narrow widths.
+- Review Journal disclosure grid spacing when neighboring habitat panels have different open states.
+- Verify the sticky Emporium transaction bar on physical devices in portrait and landscape, including focus visibility and interaction with the on-screen keyboard.
+
 ## Evidence and verification
 
-The original 424 captures and manifest remain under `/private/tmp/drevan-design-audit`. The updated archive under `/private/tmp/drevan-da8-evidence` has a `comparison.html` index, a checksum manifest and 516 Chromium PNGs. The index pairs 27 states across 1440 × 900, 768 × 1024, 390 × 844 and 320 × 568. The integrated archive includes both viewport and full-page primary images at each size. The original tablet and narrow mobile archive supplies full-page images only. The same fictional character fixtures, font assets, device scale and seeded catalog make the before-and-after comparisons repeatable locally.
+The original 424 captures and manifest remain under `/private/tmp/drevan-design-audit`. The updated archive under `/private/tmp/drevan-da8-evidence` has a `comparison.html` index, a checksum manifest and 516 Chromium PNGs. The index pairs 27 states across 1440 × 900, 768 × 1024, 390 × 844 and 320 × 568. The integrated archive includes both viewport and full-page primary images at each size. The original tablet and narrow mobile archive supplies full-page images only. The capture runs use fictional characters, comparable font assets and device scale, and a seeded catalog. Some image pairs differ in character progression or current HP. The original captures and manifests are preserved, and these pairs support visual review of layout, hierarchy and action placement. Document heights describe the captured states and can reflect fixture differences as well as layout changes. Use the separate controlled tests and reproducible browser journeys to verify gameplay behavior.
 
 `yarn check` passed 228 tests with one compiled-only group skipped. `yarn build` and `yarn sass:build` succeeded. The separate compiled production test passed all four cases, including the previous-build save and session round trip. `yarn test:a11y` passed 103 scans and browser interaction checks, plus the opt-in F2.8a browser journey. Verification used migrated disposable databases and the locked Node and package versions.
 
