@@ -11,12 +11,16 @@ export function ItemCollectionControls({
   label,
   categories,
   href,
+  categoryAction,
+  categoryView,
   eligibilityFilter = false,
 }: {
   collection: ItemCollectionPage;
   label: string;
   categories: ItemCategories;
   href: ItemCollectionLink;
+  categoryAction: string;
+  categoryView?: "buy" | "sell" | "inventory";
   eligibilityFilter?: boolean;
 }) {
   const { query, total, start, end, pages } = collection;
@@ -27,6 +31,8 @@ export function ItemCollectionControls({
         categories={categories}
         query={query}
         href={href}
+        action={categoryAction}
+        view={categoryView}
       />
       {eligibilityFilter && (
         <p className="link-nav link-nav--filters">

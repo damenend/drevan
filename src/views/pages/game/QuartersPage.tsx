@@ -323,6 +323,8 @@ export function QuartersPage({
         <ItemCollectionControls
           collection={inventory}
           label="Inventory"
+          categoryAction="/game#inventory-heading"
+          categoryView="inventory"
           categories={inventoryCategories}
           href={inventoryHref}
           eligibilityFilter

@@ -878,7 +878,7 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   assert.doesNotMatch(sellSection, /id="purchase-form"/);
   assert.match(sellSection, /Murkfin/);
   assert.match(sellSection, /id="sell-2"[^>]*max="1"[^>]*data-price="50"/);
-  assert.equal((sellSection.match(/type="submit"/g) ?? []).length, 3);
+  assert.equal((sellSection.match(/type="submit"/g) ?? []).length, 4);
   assert.match(sellSection, /id="sell-total"/);
 
   const home = await request("/game", { headers: { cookie } });
