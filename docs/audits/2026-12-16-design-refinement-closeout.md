@@ -23,6 +23,8 @@ The original 424 captures and manifest remain under `/private/tmp/drevan-design-
 
 `yarn check` passed 228 tests with one compiled-only group skipped. `yarn build` and `yarn sass:build` succeeded. The separate compiled production test passed all four cases, including the previous-build save and session round trip. `yarn test:a11y` passed 103 scans and browser interaction checks, plus the opt-in F2.8a browser journey. Verification used migrated disposable databases and the locked Node and package versions.
 
+Firefox 159 passed a JavaScript-disabled smoke check at 320 and 640 CSS pixels for the Nexaris directory, Quarters Inventory category form and history, and Journal filter and reset. The evidence directory includes the width measurements from Firefox.
+
 Chromium coverage includes JavaScript-disabled forms, direct links, browser history, filtering and pagination, invalid and stale submissions, empty states, expedition restrictions, keyboard focus and disclosure, forced colors, text enlargement, and portrait and landscape reflow. Automated axe scans and Playwright interactions cover part of WCAG 2.2 AA. Screen-reader verification, physical touch, native popup behavior, and manual zoom remain outstanding.
 
 The deployment classifier still treats startup, configuration, game-router and test harness changes as protected. The combined change has no schema migration, saved-format transition, balance update, live session database writes or alpha rollout.
