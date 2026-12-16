@@ -1,4 +1,11 @@
-import type { FishingCastReceipt } from "../services/fishing-v2-receipt";
+import type {
+  AquaticCommitment,
+  AquaticReward,
+} from "../services/fishing-v2-encounters";
+import type {
+  FishingSetup,
+  StoredFishingCastReceipt,
+} from "../services/fishing-v2-receipt";
 import type { RuinsDiscovery } from "../services/ruins-discoveries";
 import type { RuinsEnemy } from "../services/ruins-map";
 import type {
@@ -10,6 +17,7 @@ import {
   sqliteTable,
   check,
   integer,
+  index,
   primaryKey,
   text,
   uniqueIndex,
@@ -161,7 +169,7 @@ export const fishingState = sqliteTable(
     revision: integer("revision").notNull().default(0),
     latestReceipt: text("latest_receipt", {
       mode: "json",
-    }).$type<FishingCastReceipt>(),
+    }).$type<StoredFishingCastReceipt>(),
     pendingHostileRevision: integer("pending_hostile_revision"),
   },
   (table) => [
@@ -195,6 +203,47 @@ export const fishingAbundance = sqliteTable(
     check(
       "fishing_abundance_count_check",
       sql`typeof(${table.ordinaryCatches}) = 'integer' and ${table.ordinaryCatches} between 0 and 9007199254740991`,
+    ),
+  ],
+);
+
+export const fishingObservations = sqliteTable(
+  "fishing_observations",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull(),
+    creatureId: text("creature_id").notNull(),
+    habitatId: text("habitat_id").notNull(),
+    status: text("status", {
+      enum: ["pending", "released", "win", "loss", "draw", "sighted"],
+    }).notNull(),
+    createdAt: text("created_at"),
+    resolvedAt: text("resolved_at"),
+    setup: text("setup", { mode: "json" }).$type<FishingSetup>().notNull(),
+    encounter: text("encounter", { mode: "json" }).$type<AquaticCommitment>(),
+    reward: text("reward", { mode: "json" }).$type<AquaticReward>(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.revision] }),
+    index("fishing_observation_species_status").on(
+      table.userId,
+      table.creatureId,
+      table.status,
+    ),
+    uniqueIndex("fishing_observation_pending_user")
+      .on(table.userId)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      "fishing_observation_revision_check",
+      sql`typeof(${table.revision}) = 'integer' and ${table.revision} between 1 and 9007199254740991`,
+    ),
+    check(
+      "fishing_observation_status_check",
+      sql`(${table.status} = 'pending' and ${table.encounter} is not null and ${table.resolvedAt} is null and ${table.reward} is null)
+        or (${table.status} in ('released','win','loss','draw') and ${table.encounter} is not null and ${table.resolvedAt} is not null and ${table.reward} is not null)
+        or (${table.status} = 'sighted' and ${table.encounter} is null and ${table.resolvedAt} is not null and ${table.reward} is not null)`,
     ),
   ],
 );

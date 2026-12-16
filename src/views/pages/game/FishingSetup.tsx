@@ -49,9 +49,10 @@ export function FishingSetup({
                       Select a {slot}
                     </option>
                   )}
-                  {choices.map(({ id, name, quantity }) => (
+                  {choices.map(({ id, name, quantity, description }) => (
                     <option key={id} value={id}>
                       {name}
+                      {description ? ` — ${description}` : ""}
                       {slot === "bait"
                         ? ` (${formatNumber(quantity)} available)`
                         : ""}

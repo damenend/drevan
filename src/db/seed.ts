@@ -1,7 +1,12 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "./index";
 import { fishingItems } from "./fishing-v2-catalog";
-import { validateProductionFishingCatalog } from "../services/fishing-v2-catalog";
+import { aquaticSignatures } from "./fishing-v2-encounters";
+import { backfillPendingAquaticEncounters } from "../services/fishing-v2-encounters";
+import {
+  loadProductionFishingCatalog,
+  validateProductionFishingCatalog,
+} from "../services/fishing-v2-catalog";
 import {
   equipmentPlayerFields,
   getEquipmentColumn,
@@ -286,7 +291,25 @@ function seed() {
         .onConflictDoUpdate({ target: items.fishingKey, set: stock })
         .run();
     }
+    for (const {
+      key: fishingKey,
+      chance: _chance,
+      creatureId: _creatureId,
+      ...definition
+    } of aquaticSignatures) {
+      const stock = {
+        ...definition,
+        price: null,
+        sellPrice: null,
+        requiredClass: null,
+      };
+      tx.insert(items)
+        .values({ ...stock, fishingKey })
+        .onConflictDoUpdate({ target: items.fishingKey, set: stock })
+        .run();
+    }
     validateProductionFishingCatalog(tx);
+    backfillPendingAquaticEncounters(tx, loadProductionFishingCatalog(tx));
 
     const players = tx
       .select({

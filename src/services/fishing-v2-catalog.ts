@@ -13,6 +13,12 @@ import {
   starterRodKey,
   type FishingItemDefinition,
 } from "../db/fishing-v2-catalog";
+import {
+  aetherWhaleXp,
+  aquaticProfiles,
+  aquaticSignatures,
+} from "../db/fishing-v2-encounters";
+import type { AquaticProfile, PeacefulProfile } from "./fishing-v2-encounters";
 import { items } from "../db/schema";
 import {
   fishingCatchXp,
@@ -21,7 +27,7 @@ import {
   getFishImage,
   ordinaryFish,
 } from "../db/fishing-v2-content";
-import type { FishingCastCatalog } from "./fishing-v2-cast";
+import type { FishingCastCatalog, FishingGear } from "./fishing-v2-cast";
 import {
   getFishingCastProbabilities,
   type FishingCastInput,
@@ -48,6 +54,11 @@ function validEffects(definition: FishingItemDefinition) {
   } = effects;
   return (
     validMult(biteMultiplier) &&
+    (!("enemyAttackMultiplier" in definition) ||
+      (definition.type === fishingBaitType &&
+        Number.isFinite(definition.enemyAttackMultiplier) &&
+        definition.enemyAttackMultiplier! > 1 &&
+        definition.enemyAttackMultiplier! <= 2)) &&
     (affinity === undefined ||
       (affinity !== null &&
         affinity.kind === "tag" &&
@@ -93,8 +104,12 @@ export function loadFishingInventoryCatalog(
       ),
     )
     .all();
+  const signatureKeys = new Set<string>(
+    aquaticSignatures.map(({ key }) => key),
+  );
   const byKey = new Map<string, CatalogRow>();
   for (const item of rows) {
+    if (item.fishingKey && signatureKeys.has(item.fishingKey)) continue;
     if (!item.fishingKey || byKey.has(item.fishingKey)) {
       throw new Error("Missing or duplicate fishing item key.");
     }
@@ -178,23 +193,27 @@ function bindCatalog(
   ecology: Omit<FishingEcology, "baits">,
   catches: FishingCastCatalog["catches"],
 ): FishingCastCatalog {
-  const rods = new Map<
-    string,
-    { itemId: number; effects: FishingCastInput["rod"] }
-  >();
-  const hooks = new Map<
-    string,
-    { itemId: number; effects: FishingCastInput["hook"] }
-  >();
+  const rods = new Map<string, FishingGear>();
+  const hooks = new Map(rods);
   const baitItems = new Map<string, number>();
+  const enemyAttackMultipliers = new Map<string, number>();
   const baits: FishingEcology["baits"][number][] = [];
   for (const [key, { item, definition }] of stock) {
-    const gear = { itemId: item.id, effects: definition.effects };
+    const gear = {
+      itemId: item.id,
+      effects: definition.effects,
+      combat: "combat" in definition ? definition.combat : undefined,
+    };
     if (definition.type === "fishing-rod") rods.set(key, gear);
     else if (definition.type === "fishing-hook") hooks.set(key, gear);
     else if (isFishingBait(definition)) {
       baitItems.set(key, item.id);
       baits.push({ id: key, ...definition.effects });
+      if (
+        "enemyAttackMultiplier" in definition &&
+        definition.enemyAttackMultiplier !== undefined
+      )
+        enemyAttackMultipliers.set(key, definition.enemyAttackMultiplier);
     }
   }
 
@@ -258,7 +277,14 @@ function bindCatalog(
     }
   }
 
-  return { ecology: { ...ecology, baits }, rods, hooks, baitItems, catches };
+  return {
+    ecology: { ...ecology, baits },
+    rods,
+    hooks,
+    baitItems,
+    catches,
+    enemyAttackMultipliers,
+  };
 }
 
 /** Loads production cast definitions for the transaction's current inventory catalog. */
@@ -270,7 +296,7 @@ export function loadProductionFishingCatalog(database: CatalogDatabase) {
       { itemId: stock.get(id)!.item.id, xp: fishingCatchXp[rarity] },
     ]),
   );
-  return bindCatalog(
+  const catalog = bindCatalog(
     database,
     stock,
     {
@@ -280,6 +306,34 @@ export function loadProductionFishingCatalog(database: CatalogDatabase) {
     },
     catches,
   );
+  const hostiles = new Map<string, AquaticProfile>();
+  const peaceful = new Map<string, PeacefulProfile>();
+  for (const {
+    id,
+    kind,
+    name,
+    image,
+    description,
+    rarity,
+  } of fishingCreatures) {
+    const content = { name, image, description, rarity };
+    if (kind === "hostile") {
+      const profile = aquaticProfiles[id as keyof typeof aquaticProfiles];
+      if (!profile) throw new Error(`Missing aquatic profile for ${id}.`);
+      const signature = aquaticSignatures.find(
+        ({ creatureId }) => creatureId === id,
+      );
+      hostiles.set(id, {
+        ...content,
+        ...profile,
+        enemy: { ...profile.enemy, name },
+        drop: signature && { key: signature.key, chance: signature.chance },
+      });
+    } else if (kind === "peaceful" && id === "aether-whale") {
+      peaceful.set(id, { ...content, ...aetherWhaleXp });
+    }
+  }
+  return { ...catalog, hostiles, peaceful };
 }
 
 const minimumProbability = 1e-12;
@@ -321,10 +375,71 @@ export function validateProductionFishingCatalog(database: CatalogDatabase) {
   if (
     ecology.habitats.length !== 4 ||
     catches.size !== 15 ||
-    ecology.creatures.filter(({ kind }) => kind === "hostile").length !== 5 ||
+    ecology.creatures.filter(({ kind }) => kind === "hostile").length !== 8 ||
     ecology.creatures.filter(({ kind }) => kind === "peaceful").length !== 1
   )
     throw new Error("Incorrect initial fishing catalog counts.");
+
+  if (
+    catalog.hostiles.size !== Object.keys(aquaticProfiles).length ||
+    catalog.peaceful.size !== 1
+  )
+    throw new Error("Invalid aquatic profile counts.");
+  for (const [id, { level, enemy, xp, gold, firstWinXp }] of catalog.hostiles) {
+    if (
+      ![
+        level,
+        enemy.hp,
+        enemy.attackPower,
+        enemy.speed,
+        xp,
+        gold,
+        firstWinXp,
+      ].every(
+        (value) => Number.isSafeInteger(value) && value > 0 && value <= 10_000,
+      ) ||
+      !Number.isSafeInteger(enemy.defense) ||
+      enemy.defense < 0 ||
+      enemy.defense > 100 ||
+      !Number.isFinite(enemy.criticalChanceBonus) ||
+      (enemy.criticalChanceBonus ?? 0) < 0 ||
+      (enemy.criticalChanceBonus ?? 0) > 0.2
+    )
+      throw new Error(`Invalid combat profile for ${id}.`);
+  }
+  const signatureStock = database
+    .select()
+    .from(items)
+    .where(
+      inArray(
+        items.fishingKey,
+        aquaticSignatures.map(({ key }) => key),
+      ),
+    )
+    .all();
+  if (
+    signatureStock.length !== aquaticSignatures.length ||
+    new Set(aquaticSignatures.map(({ creatureId }) => creatureId)).size !==
+      aquaticSignatures.length
+  )
+    throw new Error("Incomplete aquatic signature equipment.");
+  for (const { key, chance, creatureId, ...definition } of aquaticSignatures) {
+    const item = signatureStock.find(({ fishingKey }) => fishingKey === key);
+    if (
+      !item ||
+      !ecologicalKey.test(key) ||
+      !catalog.hostiles.has(creatureId) ||
+      !(chance > 0 && chance < 1) ||
+      item.price !== null ||
+      item.sellPrice !== null ||
+      item.requiredClass !== null ||
+      Object.entries(definition).some(
+        ([field, expected]) => item[field as keyof CatalogRow] !== expected,
+      )
+    )
+      throw new Error(`Invalid aquatic signature equipment for ${key}.`);
+    verifyImage(definition.image);
+  }
 
   const stockedFish = ordinaryFish
     .filter(({ price }) => price !== null)

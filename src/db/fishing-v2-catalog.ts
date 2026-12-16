@@ -27,6 +27,7 @@ export type FishingItemDefinition = { key: string } & (
   | (Stock & {
       type: typeof fishingBaitType;
       effects: Pick<FishingEffects, "biteMultiplier" | "affinity">;
+      enemyAttackMultiplier?: number;
     })
   | (Stock & {
       type: "fish";
@@ -187,11 +188,65 @@ export const fishingItems = [
     key: "amplified-lure",
     name: "Amplified Lure",
     type: "fishing-bait",
-    price: 15,
+    price: 5,
     sellPrice: null,
     image: baitImage,
     description: "Bait for creatures drawn to potent magic.",
     effects: {},
+  },
+  {
+    key: "stalker-rod",
+    name: "Stalker Rod",
+    type: "fishing-rod",
+    rarity: "common",
+    price: 20,
+    sellPrice: 10,
+    image: rodImage,
+    description: "Hostile creatures have 3× selection weight.",
+    effects: { affinity: { kind: "tag", id: "hostile", multiplier: 3 } },
+  },
+  {
+    key: "grapnel-hook",
+    name: "Grapnel Hook",
+    type: "fishing-hook",
+    rarity: "common",
+    price: 15,
+    sellPrice: 7,
+    image: hookImage,
+    description: "Hostile creatures have 3× selection weight.",
+    effects: { affinity: { kind: "tag", id: "hostile", multiplier: 3 } },
+  },
+  {
+    key: "hunters-scent",
+    name: "Hunter's Scent",
+    type: "fishing-bait",
+    price: 3,
+    sellPrice: null,
+    image: baitImage,
+    description:
+      "Hostile creatures have 9× selection weight and 20% more Attack Power, rounded up.",
+    effects: { affinity: { kind: "tag", id: "hostile", multiplier: 9 } },
+    enemyAttackMultiplier: 1.2,
+  },
+  {
+    key: "ember-scraps",
+    name: "Ember Scraps",
+    type: "fishing-bait",
+    price: 2,
+    sellPrice: null,
+    image: baitImage,
+    description: "Cinder Minnow and Atomic Crab have 14× selection weight.",
+    effects: { affinity: { kind: "tag", id: "shore-hunter", multiplier: 14 } },
+  },
+  {
+    key: "abyssal-chum",
+    name: "Abyssal Chum",
+    type: "fishing-bait",
+    price: 6,
+    sellPrice: null,
+    image: baitImage,
+    description: "Deep-water predators have 12× selection weight.",
+    effects: { affinity: { kind: "tag", id: "deep-water", multiplier: 12 } },
   },
   ...ordinaryFish.map(
     ({

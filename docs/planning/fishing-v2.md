@@ -18,7 +18,7 @@ Give each location a distinct ecological and thematic identity and a population 
 
 Players should generally be free to visit available locations without level or achievement requirements. Gear capabilities can determine which inhabitants a player can reach or attract once there. Keep familiar locations relevant over time. A shallow freshwater habitat could contain valuable or exceptionally rare creatures found nowhere in deeper water.
 
-**Initial scope.** Open Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Include approximately 15–20 ordinary creatures, including Murkfin, Glassscale, and Astral Koi, five hostile aquatic creatures, and the peaceful Aether Whale special encounter. The [content catalog](fishing-v2-content-catalog.md) records the maintainer’s 15-creature starting roster, habitat assignments, and environmental identities. Nexari Bay is outside the initial playable scope. Environmental hazards can inform lore and eligibility, and direct environmental damage is deferred.
+**Initial scope.** Open Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Include approximately 15–20 ordinary creatures, including Murkfin, Glassscale, and Astral Koi, eight hostile aquatic creatures, and the peaceful Aether Whale special encounter. The [content catalog](fishing-v2-content-catalog.md) records the maintainer’s 15-creature starting roster, habitat assignments, and environmental identities. Nexari Bay is outside the initial playable scope. Environmental hazards can inform lore and eligibility, and direct environmental damage is deferred.
 
 ## Catch eligibility and probability
 
@@ -56,11 +56,11 @@ Gear should support different goals. A more expensive or rarer setup can serve o
 
 Rods and hooks may supplement conventional combat gear with modifiers active exclusively during aquatic combat. Dominion, The Ruins, PvP, and unrelated fights receive no benefit from fishing equipment. Describe that scope clearly on each item so players can compare gear and optimize ordinary combat builds independently.
 
-The Axe Rod carries a provisional +3 Attack Power modifier scoped to aquatic combat. F2.5 will connect it to the shared battle engine. The [equipment and bait catalog](fishing-v2-content-catalog.md#equipment-and-bait) records provisional values and the remaining ecological decisions.
+The Axe Rod carries a provisional +3 Attack Power modifier scoped to aquatic combat. F2.5 applies it through the shared battle engine using the committed rod. The [equipment and bait catalog](fishing-v2-content-catalog.md#equipment-and-bait) records provisional values and the remaining ecological decisions.
 
 ## Bait and merchant availability
 
-Bait is optional and stackable. Plan for four to five dedicated bait varieties and approximately three to five ordinary creatures usable directly as bait. A valid baited cast consumes one unit of the selected item directly from inventory by default, including on an unsuccessful cast. Equipment may provide a chance to preserve it. Players can fish unbaited indefinitely at substantially lower efficiency. Once selected bait runs out, the player must explicitly choose different bait or opt to fish unbaited. The cast should never silently switch strategies.
+Bait is optional and stackable. Start with eight dedicated bait varieties, including three for hunting and approximately three to five ordinary creatures usable directly as bait. A valid baited cast consumes one unit of the selected item directly from inventory by default, including on an unsuccessful cast. Equipment may provide a chance to preserve it. Players can fish unbaited indefinitely at substantially lower efficiency. Once selected bait runs out, the player must explicitly choose different bait or opt to fish unbaited. The cast should never silently switch strategies.
 
 Bait can influence bite chance, creature affinity, rarity, hostile encounter probability, or eligibility for exceptional catches. Price alone should tell players little about which bait suits their goal.
 
@@ -74,13 +74,17 @@ Hostile aquatic creatures are a possible fishing outcome. Use creatures that fit
 
 Give the player meaningful information about the creature before offering a choice to engage or release it. Releasing it before engagement deals no combat damage and refunds no consumed bait. The encounter itself records a Journal discovery. A victory is a separate record.
 
-Persist the pending encounter and its engage-or-release choice across navigation, refresh, logout and restart. Those actions cannot reroll it. Use the existing combat engine and reward model with contextual aquatic equipment modifiers. Emphasize character XP for victories. F2.5 may consider additional existing rewards such as gold, equipment, or consumables. Specialized crafting reagents remain deferred.
+Persist the pending encounter and its engage-or-release choice across navigation, refresh, logout and restart. Those actions cannot reroll it. Use the existing combat engine and reward model with contextual aquatic equipment modifiers. Victories grant character XP and gold. Each species has a one-time first-victory XP bonus, and five hostiles can drop signature equipment. Hunter’s Scent increases hostile weights and opponent Attack Power independently. The roll keeps eligibility, bite, and weighted selection in that order. Specialized crafting reagents remain deferred.
 
 F2.5 will decide whether players may change their fishing loadout before engagement. Allowing changes gives players room to prepare after seeing the threat, while using the cast setup for combat preserves a trade-off between gear that attracts a hostile creature and gear that helps defeat it. Detailed combat profiles, encounter odds, post-engagement exit behavior, reward values, and abundance effects remain open.
 
+The encounter records discovery as soon as it commits. The character may shop, heal, or change conventional gear before engagement. The original fishing setup stays committed until release or combat concludes. Release grants no rewards, applies no damage, and spends no additional bait. Engagement uses current conventional gear and HP. Hostile encounters and victories leave abundance unchanged.
+
+Commercial fishing, hunting and observation are emergent playstyles. Future work may explore multi-phase bosses with tactical actions between phases, more aquatic modifiers, hunting-oriented aptitudes, creature-specific crafting reagents, more peaceful encounters and signature gear, environmental observation and field research, a broader field guide, and dedicated encounter art.
+
 ### Peaceful special encounter
 
-Aether Whale is a peaceful Spectral Sea encounter requiring potent magical attraction. The sighting provides firsthand Journal discovery and has character XP as an intended reward. It resolves outside the combat system. F2.4 requires Amplified Lure and supplies a provisional weight. The XP amount and repeat reward policy remain open.
+Aether Whale is a peaceful Spectral Sea encounter requiring potent magical attraction. The sighting provides firsthand Journal discovery and has character XP as an intended reward. It resolves outside the combat system. Amplified Lure is required. The first lifetime sighting grants up to 500 XP and repeats grant up to 100 XP. Each sighting resolves with the cast and saves its observation and credited XP together. It grants zero gold and items and leaves abundance unchanged. The Aether Whale is a physical creature that developed extraordinary magical properties through long exposure to and consumption of natural magic.
 
 ## Character XP and economic progression
 

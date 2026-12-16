@@ -1,6 +1,6 @@
 # Fishing V2 implementation roadmap
 
-**Status.** F2.0–F2.2 are complete. F2.3 is ready for maintainer review on the integration branch. F2.4 and later milestones are planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
+**Status.** F2.0–F2.4 are complete. F2.5 is implemented on the integration branch’s feature branch and awaits maintainer acceptance. F2.6 and later milestones are planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
 
 Milestone dependencies govern acceptance. Preparatory work may overlap after its input contracts are stable. Record the reviewed PR, test commands, evidence, and any approved deviations before closing each milestone.
 
@@ -87,7 +87,7 @@ The default server random source takes 53 uniform bits from Node's cryptographic
 #### Handoffs and release boundary
 
 - **F2.3.** Owns starter access, setup changes, trusted gear and bait bindings, and equipped-copy and sale rules. Setup mutations must invalidate older cast forms by advancing the action revision and respect the pending encounter rules. Fixture catch XP and effects establish no balance targets.
-- **F2.5.** A hostile cast marks its receipt revision pending and saves the encounter's creature key and cast setup without running combat or awarding rewards. New casts cannot overwrite it, including across Central rollover or restart. F2.5 defines authenticated engage and release actions, the reverse expedition guard, and how to clear the pending marker atomically with resolution. Peaceful casts save a distinct observation. Aether Whale eligibility and repeat XP policy stay open.
+- **F2.5.** The cast commits a durable hostile discovery and a pending revision together. Engage or release resolves the indexed observation in the same write that clears the pending revision. Peaceful sightings and their XP commit in the originating cast. New peaceful receipts include presentation data, actual XP and first-sighting status. Earlier peaceful receipts replay in their original shape and award nothing. The latest receipt remains a short-term replay surface.
 - **F2.6.** The receipt provides one cast's firsthand outcome, including releases. It is a bounded recovery record and can be overwritten by later casts. Journal integration must save lasting observations alongside the actions that earn them. Existing ownership and the migration create no discovery history.
 
 The protected schema path and new stored contract belong to the eventual **controlled Fishing V2 application update**. F2.2 remains on the epic branch. It requires no changes to live controls, sessions, or deployment automation. The F2.9 candidate must assess the cumulative diff and rehearse forward migration and rollback. [Integration and activation](#integration-and-activation)
@@ -146,7 +146,7 @@ The [equipment and bait tests](../../tests/fishing-v2-equipment.test.ts) check f
 
 ### F2.4. Habitats and content catalog
 
-**Implemented and awaiting maintainer acceptance.** The [catalog](fishing-v2-content-catalog.md) records the four habitats and 21 creatures, and the [balance plan](fishing-v2-balance-plan.md#f24-preliminary-evidence) records the reproducible odds, costs, and simulations.
+**Accepted.** The maintainer accepted F2.4 in PR #58, merged at `171db9106ed612c41d7963159c6fcef4c4ac6afd`. The [F2.4 balance evidence](fishing-v2-balance-plan.md#f24-preliminary-evidence) records the original 21-creature baseline.
 
 F2.3 review dispositions
 
@@ -161,6 +161,10 @@ F2.3 review dispositions
 - **Accept when.** Ordinary casts work across all four habitats in disposable fixtures. Hostile and peaceful special definitions pass catalog and eligibility checks before F2.5 implements their interactions.
 
 ### F2.5. Aquatic encounters
+
+**Implemented and awaiting maintainer acceptance.** The [catalog](fishing-v2-content-catalog.md#encounters) contains eight fixed hostile profiles, hunting gear, and signature drops. The [balance evidence](fishing-v2-balance-plan.md#f25-preliminary-evidence) covers the first simulation pass. The encounter actions and player-safe presentation contract are available through the isolated services. F2.7 owns the Driftwater integration.
+
+Migration 0025 adds one observation row per character and source cast revision. A pending record includes the fixed opponent, bait and gear effects, and committed item IDs. The terminal row keeps the battle report, credited rewards, and outcome. F2.6 can query the same rows for firsthand discoveries, victories, peaceful sightings, and cast configurations. Startup requires the schema and refreshed seed. The seed reconstructs F2.4 pending records from their original receipts using the first F2.5 combat profiles. Those receipts had no creation timestamp. Ordinary species records and first-catch XP belong to F2.6.
 
 - **Dependencies.** F2.2 encounter handoff, F2.3 scoped modifier support, F2.4 encounter definitions, and reviewed entry, pre-engagement loadout, exit and reward policies.
 - **Deliver.** Persist the pending encounter, show its choice, and resolve release or shared-engine combat. Record durable resolution and capture observations for F2.6. Resolve Aether Whale as a peaceful sighting with Journal discovery and character XP under the reviewed eligibility and repeat reward rules.
@@ -221,9 +225,9 @@ Require the expected revision and day on a cast and the expected encounter ID an
 
 ### Encounters and observations
 
-Proposed V2 transition: **cast → pending → released, won, defeated, or drawn**. Engage resolves the shared simulator and terminal transition in one transaction, so a persisted mid-battle state is unnecessary for automatic combat. Pending survives navigation, refresh, logout, midnight and restart without a reroll. Release grants no combat rewards, applies no HP change and refunds no bait. Before engagement, show expected risk and confirm current HP and eligible loadout in the transaction. Record cast setup for observations. Reject conflicting encounter or expedition starts in both directions. F2.5 will decide whether fishing loadout changes are allowed before engagement and whether combat reads the cast setup or the current owned setup. Flexible preparation lets players respond to an unexpected threat. Using the cast setup for combat limits the ability to use one setup for targeting and then switch to stronger combat gear without that trade-off. Also review whether healing and conventional equipment changes remain available and how to communicate refreshed stats. Preserve the expedition guard and recheck conflicts at the write boundary.
+The implemented transition moves from cast to pending, then to released, won, defeated, or drawn. A single immediate transaction resolves the automatic fight and its rewards. A pending encounter survives navigation, logout, midnight and restart. The setup is locked while the encounter is pending. Its rod and hook keep the existing one-copy reservations. Conventional gear, shopping and healing remain available. Dominion and Ruins entry check for a pending encounter inside their write transactions.
 
-Apply rod and hook effects only to the aquatic combat inputs of the existing player battle resolver. Keep natural stat growth, conventional equipment, class passives, Dexterity and post-battle HP rules shared. Emphasize XP for hostile victories, with additional existing rewards subject to F2.5 review. Save the terminal report, HP, the rewards that apply, and the victory observation together. Confirm draw and defeat recovery and approved full-stack loot behavior before activation. Proposed default leaves abundance unchanged for hostile and peaceful encounters.
+Engagement reads current HP and conventional equipment and uses the aquatic effects committed at cast time. Release is available at zero HP and consumes the encounter without a bait refund or rewards. A full signature stack skips that item grant. Hostile and peaceful results leave abundance unchanged.
 
 Record the firsthand discovery as part of the originating cast, including a hostile encounter before the player chooses and a peaceful sighting when shown. Save any Aether Whale XP granted under the reviewed repeat policy with the cast, so a retry cannot award it again. Increment ordinary catches only for earned items and hostile victories only for committed wins. Associate successful configurations with the source cast using the setup that produced the outcome. Treat a bait fish as the bait item on that cast. Use reviewed disclosure rules for clues and requirements and preserve observations independently of ownership. Purchase, transfer, consumption and sale produce no fishing history.
 

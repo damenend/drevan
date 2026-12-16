@@ -19,3 +19,24 @@ export function getNaturalStats(exp: number) {
 export function clampCurrentHp(hp: number, maxHp: number) {
   return Math.max(0, Math.min(hp, maxHp));
 }
+
+type BattleStats = Pick<
+  ReturnType<typeof getNaturalStats>,
+  "attackPower" | "defense" | "speed"
+>;
+export type BattleModifiers = Partial<BattleStats>;
+
+/** Applies contextual modifiers to the inputs of one fight. */
+export function applyBattleModifiers(
+  stats: BattleStats,
+  modifiers?: BattleModifiers,
+): BattleStats {
+  return {
+    attackPower: Math.min(
+      MAX_ATTACK_POWER,
+      stats.attackPower + (modifiers?.attackPower ?? 0),
+    ),
+    defense: stats.defense + (modifiers?.defense ?? 0),
+    speed: stats.speed + (modifiers?.speed ?? 0),
+  };
+}

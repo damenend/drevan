@@ -1,3 +1,4 @@
+import { hasPendingAquaticEncounter } from "./fishing-v2-encounters";
 import { aptitudeRankFields } from "./aptitudes";
 import type { ItemRarity } from "../db/schema";
 import { and, eq, gt, or } from "drizzle-orm";
@@ -324,8 +325,9 @@ export function actInRuins(
   userId: number,
   revision: number,
   action: RuinsAction,
+  database = db,
 ): ActionResult {
-  return db.transaction(
+  return database.transaction(
     (tx) => {
       const playerFilter = eq(users.id, userId);
       const player = tx
@@ -337,6 +339,16 @@ export function actInRuins(
         return {
           message:
             "Your expedition has moved on. Choose an action from the current map.",
+        };
+      }
+
+      if (
+        action.kind === "enter" &&
+        player.ruinsTile === null &&
+        hasPendingAquaticEncounter(tx, userId)
+      ) {
+        return {
+          message: "Resolve your fishing encounter before entering The Ruins.",
         };
       }
 

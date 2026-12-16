@@ -2824,7 +2824,7 @@ test("equipment renaming preserves IDs and owned copies when tier names overlap"
     assert.equal(
       legacy
         .prepare(
-          "SELECT count(*) FROM items WHERE type IN ('weapon', 'armor') AND required_class IS NULL",
+          "SELECT count(*) FROM items WHERE type IN ('weapon', 'armor') AND required_class IS NULL AND fishing_key IS NULL",
         )
         .pluck()
         .get(),
@@ -2908,7 +2908,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
 
   const addedGearSql = `
     SELECT name, type, level, effect, effect_value, price, sell_price, image
-    FROM items WHERE level > 10 ORDER BY level, type DESC
+    FROM items WHERE level > 10 AND fishing_key IS NULL ORDER BY level, type DESC
   `;
   const expectedGear = Array.from({ length: 9 }, (_, index) => {
     const tier = index + 1;
