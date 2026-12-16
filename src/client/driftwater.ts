@@ -9,6 +9,21 @@ if (page && status && recovery) {
   let busy = false;
   let stopObservingTables: (() => void) | undefined;
 
+  page.addEventListener("change", (event) => {
+    const select = event.target;
+    if (
+      !(select instanceof HTMLSelectElement) ||
+      !select.hasAttribute("data-tackle-select")
+    )
+      return;
+    const help = document.getElementById(
+      select.getAttribute("aria-describedby") ?? "",
+    );
+    if (help)
+      help.textContent =
+        select.selectedOptions[0]?.dataset.effect || "See effects below.";
+  });
+
   page.addEventListener("submit", async (event) => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
@@ -56,6 +71,13 @@ if (page && status && recovery) {
       const result = next?.querySelector<HTMLElement>("[data-announcement]");
       if (!next || !heading || !result)
         throw new Error("Missing Driftwater state");
+
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("feedback")) {
+        url.searchParams.delete("feedback");
+        if (url.hash === "#driftwater-feedback") url.hash = "";
+        window.history.replaceState(window.history.state, "", url);
+      }
 
       const retainedFocus = current.contains(document.activeElement);
       current.replaceWith(next);

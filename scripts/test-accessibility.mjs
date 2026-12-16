@@ -788,11 +788,61 @@ try {
   assert.equal(await page.getByRole("button", { name: "Engage" }).count(), 0);
   assert.ok(await castLine.isDisabled());
   await scan("driftwater-exhausted-bait");
-  await page.getByRole("button", { name: "Switch to unbaited" }).click();
+  assert.match(
+    await page.locator(":focus").getAttribute("aria-describedby"),
+    /driftwater-exhausted/,
+  );
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").innerText(), "Switch to unbaited");
+  await page.keyboard.press("Enter");
   await castLine.waitFor();
   assert.ok(await castLine.isEnabled());
 
-  stockTackle("amplified-lure");
+  stockTackle("hunters-scent", "bread-ball", "amplified-lure");
+  applicationDatabase.exec(
+    "UPDATE fishing_state SET bait_id = 'bread-ball' WHERE user_id = 1",
+  );
+  await page.reload();
+  await page.locator("#fishing-setup > summary").click();
+  const baitSelect = page.getByLabel("Bait", { exact: true });
+  await baitSelect.selectOption({ label: "Hunter's Scent" });
+  assert.match(
+    await page.locator("#driftwater-bait-effect").innerText(),
+    /raises the creature’s Attack Power/,
+  );
+  assert.equal(
+    await baitSelect.getAttribute("aria-describedby"),
+    "driftwater-bait-effect",
+  );
+  await baitSelect.selectOption({ label: "Bread Ball" });
+  assert.equal(
+    await page.locator("#driftwater-bait-effect").innerText(),
+    "Improves the chance of a bite.",
+  );
+  await fishWithDraws([0.99, 0.99], async () => {
+    await castLine.focus();
+    await page.keyboard.press("Enter");
+    await page
+      .getByRole("heading", { name: "Nothing bit this time." })
+      .waitFor();
+  });
+  assert.equal(new URL(page.url()).searchParams.has("feedback"), false);
+  assert.match(
+    await page.locator(":focus").getAttribute("aria-describedby"),
+    /driftwater-exhausted/,
+  );
+  assert.match(
+    await page.locator("#driftwater-exhausted").innerText(),
+    /out of Bread Ball/,
+  );
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").innerText(), "Switch to unbaited");
+  await page.reload();
+  assert.equal(
+    await page.getByText("Fishing setup saved.", { exact: true }).count(),
+    0,
+  );
+
   applicationDatabase.exec(
     "UPDATE fishing_state SET habitat_id = 'spectral-sea', bait_id = 'amplified-lure' WHERE user_id = 1",
   );
@@ -1268,7 +1318,7 @@ try {
     .click();
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
   await nativePage.goto(fishingUrl);
-  await nativePage.locator("#fishing-setup summary").click();
+  await nativePage.locator("#fishing-setup > summary").click();
   await nativePage
     .getByLabel("Rod", { exact: true })
     .selectOption({ label: "Simple Fishing Rod" });
@@ -1284,7 +1334,7 @@ try {
     .click();
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
   await nativePage.goto(fishingUrl);
-  await nativePage.locator("#fishing-setup summary").click();
+  await nativePage.locator("#fishing-setup > summary").click();
   assert.match(
     await nativePage.locator("#driftwater-bait-effects").innerText(),
     /Increases hostile attraction and raises the creature’s Attack Power/,

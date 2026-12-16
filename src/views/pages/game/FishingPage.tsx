@@ -1,3 +1,4 @@
+import { FishingFormFields } from "./FishingFormFields";
 import { fishingCreatures } from "../../../db/fishing-v2-content";
 import type { getDriftwater } from "../../../presentation/driftwater";
 import type { FishingDiscovery } from "../../../services/fishing-discovery";
@@ -11,11 +12,12 @@ import { fishingJournalPath } from "./FishingJournalPage";
 
 const path = "/game/fishing";
 type State = ReturnType<typeof getDriftwater>;
-type DriftwaterProps = { state: State; message?: string; focus?: boolean };
-
-function Revision({ value }: { value: number }) {
-  return <input type="hidden" name="revision" value={value} />;
-}
+type DriftwaterProps = {
+  state: State;
+  formScope: string;
+  message?: string;
+  focus?: boolean;
+};
 
 function Discovery({
   discovery,
@@ -64,7 +66,7 @@ function resultTitle({ pending, receipt, resolution }: State) {
   return name;
 }
 
-function CastResult({ state, message, focus }: DriftwaterProps) {
+function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
   const { receipt, pending, resolution, drop, player, journalEntry } = state;
   const resultHabitat = state.habitats.find(
     ({ id }) => id === receipt?.setup.habitatId,
@@ -76,6 +78,15 @@ function CastResult({ state, message, focus }: DriftwaterProps) {
       : undefined;
   const discovery =
     outcome && "discovery" in outcome ? outcome.discovery : undefined;
+  const exhaustedBait =
+    !pending && state.bait?.quantity === 0 ? state.bait : null;
+  const descriptionIds = [
+    message && "driftwater-message",
+    pending && "driftwater-warning",
+    exhaustedBait && "driftwater-exhausted",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const rewards = resolution?.reward;
   const title = resultTitle(state);
   const extraAnnouncement = [
@@ -101,17 +112,28 @@ function CastResult({ state, message, focus }: DriftwaterProps) {
         id="driftwater-feedback"
         tabIndex={-1}
         data-result-focus={focus ? "" : undefined}
-        aria-describedby={
-          message
-            ? "driftwater-message"
-            : pending
-              ? "driftwater-warning"
-              : undefined
-        }
+        aria-describedby={descriptionIds || undefined}
       >
         {title}
       </h2>
       {message && <p id="driftwater-message">{message}</p>}
+      {exhaustedBait && (
+        <>
+          <p id="driftwater-exhausted">
+            You’re out of {exhaustedBait.name}. Switch to unbaited fishing,
+            change bait in Fishing setup, or restock.
+          </p>
+          <div className="driftwater-actions">
+            <form action={`${path}/unbait`} method="post">
+              <FishingFormFields scope={formScope} revision={state.revision} />
+              <button className="button--secondary">Switch to unbaited</button>
+            </form>
+            <a href="/game/store?category=fishing-bait">
+              Buy bait at Curious Emporium
+            </a>
+          </div>
+        </>
+      )}
       {resultHabitat && resultHabitat.id !== state.habitat.id && (
         <p>Last cast at {resultHabitat.name}</p>
       )}
@@ -128,7 +150,7 @@ function CastResult({ state, message, focus }: DriftwaterProps) {
             action={`${path}/encounter`}
             data-driftwater-action=""
           >
-            <Revision value={pending.revision} />
+            <FishingFormFields scope={formScope} revision={pending.revision} />
             <div className="driftwater-actions">
               <button name="decision" value="engage" disabled={player.hp <= 0}>
                 Engage
@@ -240,7 +262,10 @@ const tackleSlots = [
   ["Bait", "bait", "baits", "Unbaited"],
 ] as const;
 
-function Tackle({ state }: { state: State }) {
+function Tackle({
+  state,
+  formScope,
+}: Pick<DriftwaterProps, "state" | "formScope">) {
   const { setup, rod, hook, bait, revision, pending } = state;
   const description = [
     rod?.name ?? "No rod",
@@ -271,49 +296,65 @@ function Tackle({ state }: { state: State }) {
       <details id="fishing-setup">
         <summary>Fishing setup</summary>
         <form action={`${path}/setup`} method="post">
-          <Revision value={revision} />
+          <FishingFormFields scope={formScope} revision={revision} />
           <fieldset className="driftwater-tackle">
             <legend>Tackle and bait</legend>
-            {tackleSlots.map(([label, slot, options, empty]) => (
-              <div key={slot}>
-                <label htmlFor={`driftwater-${slot}`}>{label}</label>
-                <select
-                  id={`driftwater-${slot}`}
-                  name={slot}
-                  defaultValue={state[slot]?.id ?? 0}
-                  aria-describedby={
-                    setup[options].length
-                      ? `driftwater-${slot}-effects`
-                      : undefined
-                  }
-                >
-                  <option value={0}>{empty}</option>
-                  {setup[options].map((option) => (
-                    <option key={option.key} value={option.id}>
-                      {option.name}
-                      {option.quantity === 0 ? " (unavailable)" : ""}
-                    </option>
-                  ))}
-                </select>
-                {setup[options].length > 0 && (
-                  <ul
-                    className="driftwater-effects"
-                    id={`driftwater-${slot}-effects`}
+            {tackleSlots.map(([label, slot, options, empty]) => {
+              const available = setup[options].map((option) => ({
+                ...option,
+                effect: effectText[option.key] ?? option.description ?? "",
+              }));
+              const selectedEffect = available.find(
+                (option) => option.selected,
+              )?.effect;
+              return (
+                <div key={slot}>
+                  <label htmlFor={`driftwater-${slot}`}>{label}</label>
+                  <select
+                    id={`driftwater-${slot}`}
+                    name={slot}
+                    defaultValue={state[slot]?.id ?? 0}
+                    aria-describedby={`driftwater-${slot}-effect`}
+                    data-tackle-select=""
                   >
-                    {setup[options].map((option) => {
-                      const help = effectText[option.key] ?? option.description;
-                      return (
-                        help && (
-                          <li key={option.key}>
-                            <strong>{option.name}</strong> · {help}
+                    <option value={0} data-effect={empty}>
+                      {empty}
+                    </option>
+                    {available.map((option) => (
+                      <option
+                        key={option.key}
+                        value={option.id}
+                        data-effect={option.effect}
+                      >
+                        {option.name}
+                        {option.quantity === 0 ? " (unavailable)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="form-note" id={`driftwater-${slot}-effect`}>
+                    {selectedEffect
+                      ? `Saved ${label.toLowerCase()} effect: ${selectedEffect}`
+                      : available.length > 0
+                        ? "See effects below."
+                        : empty}
+                  </p>
+                  {available.some(({ effect }) => effect) && (
+                    <ul
+                      className="driftwater-effects"
+                      id={`driftwater-${slot}-effects`}
+                    >
+                      {available
+                        .filter(({ effect }) => effect)
+                        .map(({ key, name, effect }) => (
+                          <li key={key}>
+                            <strong>{name}</strong> · {effect}
                           </li>
-                        )
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            ))}
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
             <button className="button--secondary">Save setup</button>
           </fieldset>
         </form>
@@ -323,7 +364,12 @@ function Tackle({ state }: { state: State }) {
   );
 }
 
-export function Driftwater({ state, message, focus }: DriftwaterProps) {
+export function Driftwater({
+  state,
+  formScope,
+  message,
+  focus,
+}: DriftwaterProps) {
   const {
     habitat,
     habitats,
@@ -331,7 +377,6 @@ export function Driftwater({ state, message, focus }: DriftwaterProps) {
     setup,
     rod,
     hook,
-    bait,
     pending,
     player,
     revision,
@@ -351,7 +396,7 @@ export function Driftwater({ state, message, focus }: DriftwaterProps) {
         <h2 id="driftwater-habitat">{habitat.name}</h2>
         <p>{habitat.description}</p>
         <form method="post" action={`${path}/habitat`}>
-          <Revision value={revision} />
+          <FishingFormFields scope={formScope} revision={revision} />
           <label htmlFor="driftwater-location">Habitat</label>
           <select
             id="driftwater-location"
@@ -385,7 +430,7 @@ export function Driftwater({ state, message, focus }: DriftwaterProps) {
             Abundance replenishes daily at midnight Central Time. Very scarce
             waters remain fishable.
           </p>
-          <Tackle state={state} />
+          <Tackle state={state} formScope={formScope} />
           {!pending && (
             <>
               {(!rod?.quantity || !hook?.quantity) && (
@@ -399,33 +444,16 @@ export function Driftwater({ state, message, focus }: DriftwaterProps) {
               )}
               {setup?.recoveryAvailable && (
                 <form action={`${path}/recover`} method="post">
+                  <FishingFormFields scope={formScope} />
                   <button className="button--secondary">
                     Recover starter tackle
                   </button>
                 </form>
               )}
-              {bait?.quantity === 0 && (
-                <>
-                  <p>
-                    You’re out of {bait.name}. Select another bait in Fishing
-                    setup or restock at{" "}
-                    <a href="/game/store?category=fishing-bait">
-                      Curious Emporium
-                    </a>
-                    .
-                  </p>
-                  <form action={`${path}/unbait`} method="post">
-                    <Revision value={revision} />
-                    <button className="button--secondary">
-                      Switch to unbaited
-                    </button>
-                  </form>
-                </>
-              )}
               <form method="post" action={path} data-driftwater-action="">
                 <input type="hidden" name="habitat" value={habitat.id} />
                 <input type="hidden" name="day" value={day} />
-                <Revision value={revision} />
+                <FishingFormFields scope={formScope} revision={revision} />
                 <button id="driftwater-cast" disabled={!canCast}>
                   Cast line
                 </button>
@@ -433,7 +461,12 @@ export function Driftwater({ state, message, focus }: DriftwaterProps) {
             </>
           )}
         </div>
-        <CastResult state={state} message={message} focus={focus} />
+        <CastResult
+          state={state}
+          formScope={formScope}
+          message={message}
+          focus={focus}
+        />
         <p>
           <a href={fishingJournalPath}>
             Fishing Journal — {number(progress.discovered)} of{" "}

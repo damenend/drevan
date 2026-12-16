@@ -26,13 +26,13 @@ Chromium captured these pages using the actual cast and encounter services with 
 - [Pending hostile encounter at 320 px](hostile-320.png)
 - [Peaceful sighting at 320 px](peaceful-320.png)
 
-These screenshots show the original review build with shared habitat and encounter artwork. The current branch uses dedicated habitat and Aether Whale illustrations.
+The screenshots show the dedicated habitat and Aether Whale illustrations. Hostile encounters use the shared enemy artwork.
 
 ## Verification
 
-- `yarn check` passed formatting, lint, types, and 223 tests. macOS skipped the Linux-only installed deployment-lock test. The fishing tests exercise fresh and upgraded saves, repeat seed, duplicate submissions across connections, rollback, full stacks, first discoveries, ecological knowledge, and terminal encounter rewards. The route tests also exercise retired forms, stale setup requests, atomic changes, unequip, and firsthand Journal configuration application.
+- `yarn check` passed formatting, lint, types, and 225 tests. macOS skipped the Linux-only installed deployment-lock test. The fishing tests exercise fresh and upgraded saves, repeat seed, duplicate submissions across connections, rollback, full stacks, first discoveries, ecological knowledge, and terminal encounter rewards. The route tests also exercise retired forms, stale setup requests, session changes, the exact abundance threshold, atomic changes, unequip, and firsthand Journal configuration application.
 - `yarn build` passed, including the tracked Sass and source map build. The compiled production suite passed all four tests. It restored a queued hostile encounter and the selected habitat after switching builds and restarting, then verified its persisted release and the SQLite integrity checks.
-- `yarn test:a11y` passed 103 Chromium and axe scans plus interaction checks. Driftwater coverage includes 320 px, 390 px portrait, 844 × 390 px landscape, and desktop. Keyboard actions, focus, status text, system-color controls, disabled states, JavaScript-disabled forms, back navigation, expired sessions, and interrupted responses were exercised by automation.
+- `yarn test:a11y` passed 103 Chromium and axe scans plus interaction checks. Driftwater coverage includes 320 px, 390 px portrait, 844 × 390 px landscape, and desktop. Keyboard actions, focus, status text, system-color controls, disabled states, exhausted bait focus and recovery, concise tackle descriptions, JavaScript-disabled forms, back navigation, expired sessions, and interrupted responses were exercised by automation.
 - Native screen-reader output, physical touch devices, and hands-on keyboard testing remain unverified. The saved screenshots and automated checks cover Chromium's rendering and browser interactions.
 
 F2.8 owns timed playtests and tuning. It inherits the F2.5 combat and encounter findings and the F2.6 discovery pacing questions. F2.9 owns compatibility against the deployed alpha, its rollback rehearsal, and the controlled activation review. [Balance plan](../../planning/fishing-v2-balance-plan.md) · [Release gates](../../planning/fishing-v2-implementation-roadmap.md#f29-release-candidate-and-deployment)

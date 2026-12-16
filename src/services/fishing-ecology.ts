@@ -303,7 +303,7 @@ function affinityFactor(creature: CreatureDefinition, affinity?: Affinity) {
   return matches ? affinity.multiplier : 1;
 }
 
-/** Computes the local depletion factor shared by cast odds and the abundance meter. */
+/** Computes the local depletion factor used by cast odds. */
 export function getAbundanceMultiplier(
   habitat: HabitatDefinition,
   catches: number,

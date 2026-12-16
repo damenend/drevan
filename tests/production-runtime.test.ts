@@ -537,9 +537,15 @@ test("production binds to loopback and preserves an isolated character and sessi
         assert.equal((await request("/game", { cookie })).status, 200);
         assert.deepEqual(fishingState.get(row.id), before);
 
+        const castForm = await request("/game/fishing", { cookie });
+        const fishingScope = castForm.html.match(
+          /name="fishingScope" value="([a-f0-9]{64})"/,
+        )?.[1];
+        assert.ok(fishingScope);
         const cast = await request("/game/fishing", {
           cookie,
           body: {
+            fishingScope,
             habitat: "kinetic-reservoir",
             revision: 2,
             day: getGameDate(),
@@ -572,7 +578,7 @@ test("production binds to loopback and preserves an isolated character and sessi
         assert.deepEqual(fishingState.get(row.id), after);
         const release = await request("/game/fishing/encounter", {
           cookie,
-          body: { revision: 3, decision: "release" },
+          body: { revision: 3, decision: "release", fishingScope },
         });
         assert.equal(release.status, 303);
         const terminal = await request("/game/fishing", { cookie });

@@ -1,3 +1,4 @@
+import { FishingFormFields } from "./FishingFormFields";
 import type { getFishingSetupOptions } from "../../../services/fishing-v2-setup";
 import { itemRarityLabels } from "../../../presentation/items";
 import {
@@ -219,10 +220,12 @@ const observationLabels = {
 export function FishingJournalEntryPage({
   entry,
   setup,
+  formScope,
   message,
 }: {
   entry: NonNullable<ReturnType<typeof getFishingJournalEntry>>;
   setup: ReturnType<typeof getFishingSetupOptions>;
+  formScope: string;
   message?: string;
 }) {
   const countLabel = observationLabels[entry.kind];
@@ -334,10 +337,9 @@ export function FishingJournalEntryPage({
                       action={`${fishingJournalPath}/${entry.id}/setup`}
                       method="post"
                     >
-                      <input
-                        type="hidden"
-                        name="revision"
-                        value={setup?.revision ?? 0}
+                      <FishingFormFields
+                        scope={formScope}
+                        revision={setup?.revision ?? 0}
                       />
                       <input
                         type="hidden"

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Router, type Request, type Response } from "express";
 import { db } from "../../db";
@@ -26,6 +27,8 @@ export const fishingFeedback = {
   invalid:
     "That fishing request is unavailable. Review your setup and try again.",
   unowned: "You need an available copy of each selected piece of tackle.",
+  "session-changed":
+    "You signed in again. Review the current fishing state before trying again.",
   stale: "Your fishing state changed. Review it before trying again.",
   refresh:
     "The date, habitat, or setup changed. Review your fishing state before casting.",
@@ -43,6 +46,20 @@ export const fishingFeedback = {
   "revision-exhausted": "Your fishing setup cannot accept further changes.",
   "zero-hp": "Recover HP before engaging. You can still release the creature.",
 } as const;
+
+/** The scope follows the session's rotation without exposing its cookie value. */
+export function fishingFormScope(req: Request) {
+  return createHash("sha256")
+    .update("fishing-form:")
+    .update(req.sessionID)
+    .digest("hex");
+}
+
+export function fishingFormMismatch(req: Request) {
+  const scope = req.body?.fishingScope;
+  if (typeof scope !== "string") return "invalid";
+  if (scope !== fishingFormScope(req)) return "session-changed";
+}
 
 export function driftwaterRedirect(res: Response, status: string) {
   return res.redirect(
@@ -67,7 +84,11 @@ function actionResponse(req: Request, res: Response, status: string) {
     .type(fragmentType)
     .send(
       renderToStaticMarkup(
-        <Driftwater state={getDriftwater(player)} message={feedback(status)} />,
+        <Driftwater
+          state={getDriftwater(player)}
+          formScope={fishingFormScope(req)}
+          message={feedback(status)}
+        />,
       ),
     );
 }
@@ -84,11 +105,21 @@ router.get("/", (req, res) =>
     content: (
       <FishingPage
         state={getDriftwater(getAuthenticatedPlayer(res))}
+        formScope={fishingFormScope(req)}
         message={feedback(req.query.feedback)}
         focus={req.query.feedback !== undefined}
       />
     ),
   }),
+);
+
+router.post(
+  ["/", "/encounter", "/habitat", "/setup", "/unbait", "/recover"],
+  (req, res, next) => {
+    const mismatch = fishingFormMismatch(req);
+    if (mismatch) return actionResponse(req, res, mismatch);
+    next();
+  },
 );
 
 router.post("/", (req, res) => {

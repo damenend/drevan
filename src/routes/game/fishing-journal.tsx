@@ -17,7 +17,12 @@ import {
   changeFishingSetup,
   getFishingSetupOptions,
 } from "../../services/fishing-v2-setup";
-import { driftwaterRedirect, fishingFeedback } from "./fishing";
+import {
+  driftwaterRedirect,
+  fishingFeedback,
+  fishingFormMismatch,
+  fishingFormScope,
+} from "./fishing";
 import { renderPage } from "../../views/render";
 
 const router = Router();
@@ -71,7 +76,12 @@ router.get("/:creatureId", (req, res) => {
   return renderPage(res, {
     title: `${entry.name} | Fishing Journal`,
     content: (
-      <FishingJournalEntryPage entry={entry} setup={setup} message={message} />
+      <FishingJournalEntryPage
+        entry={entry}
+        setup={setup}
+        formScope={fishingFormScope(req)}
+        message={message}
+      />
     ),
   });
 });
@@ -81,14 +91,16 @@ router.post("/:creatureId/setup", (req, res) => {
   const creatureId = req.params.creatureId;
   const { configuration, revision } = req.body ?? {};
   if (!getFishingJournalEntry(db, id, creatureId)) return renderError(res, 404);
-  const status = changeFishingSetup(id, revision, (tx) => {
-    const entry = getFishingJournalEntry(tx, id, creatureId);
-    return (
-      entry?.configurations.find(
-        ({ keys }) => JSON.stringify(keys) === configuration,
-      )?.keys ?? null
-    );
-  });
+  const status =
+    fishingFormMismatch(req) ??
+    changeFishingSetup(id, revision, (tx) => {
+      const entry = getFishingJournalEntry(tx, id, creatureId);
+      return (
+        entry?.configurations.find(
+          ({ keys }) => JSON.stringify(keys) === configuration,
+        )?.keys ?? null
+      );
+    });
   if (status === "selected" || status === "unchanged")
     return driftwaterRedirect(res, status);
   return res.redirect(

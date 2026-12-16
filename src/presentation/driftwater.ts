@@ -8,7 +8,6 @@ import {
 import { aquaticSignatures } from "../db/fishing-v2-encounters";
 import type { AuthenticatedPlayer } from "../middleware/auth";
 import { getFishingJournal } from "../services/fishing-journal";
-import { getAbundanceMultiplier } from "../services/fishing-ecology";
 import { getFishingCastState } from "../services/fishing-v2-cast";
 import {
   getAquaticResolution,
@@ -77,13 +76,12 @@ export function getDriftwater(player: AuthenticatedPlayer) {
       id,
       name,
       description,
-      abundance: { minimumMultiplier },
+      abundance: { halfDepletionCatches },
     } = habitat;
-    const multiplier = getAbundanceMultiplier(habitat, counts.get(id) ?? 0);
-    const fraction = Math.max(
-      0,
-      Math.min(1, (multiplier - minimumMultiplier) / (1 - minimumMultiplier)),
-    );
+    // The normalized depletion curve simplifies to h / (h + catches).
+    // Using it directly preserves exact threshold values such as 30 / 200.
+    const fraction =
+      halfDepletionCatches / (halfDepletionCatches + (counts.get(id) ?? 0));
     return {
       id,
       name,
