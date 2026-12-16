@@ -117,11 +117,27 @@ export async function runFishingBaselineJourney({
     await page.goto(driftwater);
     await setup("Unbaited", true);
     const murkfin = outcomeDraw("nexaris-spring", "murkfin", null);
-    for (let i = 0; i < 3; i++)
-      await cast([0, murkfin], "Caught Murkfin", "enhanced catch");
+    await cast([0, murkfin], "Caught Murkfin", "enhanced catch");
+    await page
+      .getByRole("link", { name: "Fishing Journal", exact: true })
+      .click();
+    await page.getByRole("link", { name: "Back to The Driftwater" }).click();
+    await heading("Ready to fish").waitFor();
+
+    await cast([0, murkfin], "Caught Murkfin", "enhanced catch");
+    await page.goto(base + "/game/store");
+    await page.getByRole("link", { name: "Nexaris", exact: true }).click();
+    await page
+      .getByRole("link", { name: "The Driftwater", exact: true })
+      .click();
+    await heading("Ready to fish").waitFor();
+
+    await cast([0, murkfin], "Caught Murkfin", "enhanced catch");
     assert.equal(quantity("murkfin"), 3);
-    await habitat("kinetic-reservoir", "Kinetic Reservoir");
     await setup("Murkfin");
+    await heading("Caught Murkfin").waitFor();
+    await habitat("kinetic-reservoir", "Kinetic Reservoir");
+    await heading("Ready to fish").waitFor();
     await cast([0.99, 0.99], "Nothing bit this time.", "self-caught bait miss");
     assert.equal(quantity("murkfin"), 2);
     await time("sell catch", async () => {

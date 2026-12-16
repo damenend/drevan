@@ -1,6 +1,10 @@
 @use "../abstracts/vars";
 
 .fishing-journal {
+  > .disclosure {
+    margin-block: vars.$space-2;
+  }
+
   &__habitats,
   &__filters {
     display: grid;

@@ -310,6 +310,70 @@ input[type=submit]:hover:not(:disabled) {
   overflow-wrap: anywhere;
 }
 
+.disclosure {
+  min-inline-size: 0;
+}
+.disclosure > summary {
+  position: relative;
+  display: block;
+  list-style: none;
+  min-block-size: 24px;
+  padding: 0.5rem 0.75rem;
+  padding-inline-end: 2rem;
+  border: 1px solid #999999;
+  border-radius: 3px;
+  background: #242424;
+  color: #b58b4c;
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure > summary::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0.75rem;
+  inline-size: 0.55em;
+  block-size: 0.55em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+}
+.disclosure > summary:hover {
+  border-color: currentColor;
+  text-decoration: underline;
+}
+.disclosure > summary:focus-visible {
+  outline: 2px solid #e5e5e5;
+  outline-offset: 2px;
+}
+.disclosure[open] > summary {
+  border-color: currentColor;
+  margin-block-end: 0.5rem;
+}
+.disclosure[open] > summary::after {
+  transform: translateY(-30%) rotate(225deg);
+}
+.disclosure--compact > summary {
+  padding-block: 0.25rem;
+  font-size: 0.875rem;
+}
+@media (forced-colors: active) {
+  .disclosure > summary {
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+  .disclosure > summary:focus-visible {
+    outline-color: Highlight;
+  }
+  .disclosure[open] > summary {
+    border-color: Highlight;
+  }
+}
+
 .link-nav {
   display: flex;
   flex-wrap: wrap;
@@ -507,13 +571,6 @@ input[type=submit]:hover:not(:disabled) {
 
 .battle-details {
   margin-bottom: 1rem;
-}
-.battle-details summary {
-  cursor: pointer;
-  color: #b58b4c;
-}
-.battle-details[open] summary {
-  margin-bottom: 0.75rem;
 }
 
 .battle-log .battle-log__number,
@@ -1552,6 +1609,10 @@ img {
   padding-inline-start: 1.25rem;
 }
 
+.driftwater-result--neutral > p:last-child {
+  margin-block-end: 0;
+}
+
 .dominion-training,
 .dominion-result {
   margin-block-start: 1.5rem;
@@ -1639,6 +1700,9 @@ img {
   color: #999999;
 }
 
+.fishing-journal > .disclosure {
+  margin-block: 0.5rem;
+}
 .fishing-journal__habitats, .fishing-journal__filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));

@@ -30,15 +30,6 @@
 
 .battle-details {
   margin-bottom: vars.$space-4;
-
-  summary {
-    cursor: pointer;
-    color: vars.$color-primary;
-  }
-
-  &[open] summary {
-    margin-bottom: vars.$space-3;
-  }
 }
 
 .battle-log {

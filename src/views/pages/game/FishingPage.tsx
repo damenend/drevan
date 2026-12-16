@@ -16,6 +16,8 @@ type State = ReturnType<typeof getDriftwater>;
 type DriftwaterProps = {
   state: State;
   formScope: string;
+  result?: string;
+  recoveryHref: string;
   message?: string;
   focus?: boolean;
 };
@@ -67,11 +69,14 @@ function resultTitle({ pending, receipt, resolution }: State) {
   return name;
 }
 
-function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
+function CastResult({
+  state,
+  formScope,
+  result,
+  message,
+  focus,
+}: DriftwaterProps) {
   const { receipt, pending, resolution, drop, player, journalEntry } = state;
-  const resultHabitat = state.habitats.find(
-    ({ id }) => id === receipt?.setup.habitatId,
-  );
   const outcome = receipt?.outcome;
   const creature =
     outcome && "creatureId" in outcome
@@ -102,7 +107,11 @@ function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
     .join(" ");
   return (
     <section
-      className="panel panel--bordered driftwater-result"
+      className={
+        !pending && !outcome
+          ? "panel panel--bordered panel--compact driftwater-result driftwater-result--neutral"
+          : "panel panel--bordered driftwater-result"
+      }
       aria-labelledby="driftwater-feedback"
       data-announcement={
         message ??
@@ -127,6 +136,7 @@ function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
           <div className="driftwater-actions">
             <form action={`${path}/unbait`} method="post">
               <FishingFormFields scope={formScope} revision={state.revision} />
+              {result && <input type="hidden" name="result" value={result} />}
               <button className="button--secondary">Switch to unbaited</button>
             </form>
             <a href="/game/store?category=fishing-bait">
@@ -135,8 +145,11 @@ function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
           </div>
         </>
       )}
-      {resultHabitat && resultHabitat.id !== state.habitat.id && (
-        <p>Last cast at {resultHabitat.name}</p>
+      {!pending && player.hp <= 0 && (
+        <p>
+          <a href="/game/hospital?from=driftwater">Recover at Sanctum</a> before
+          engaging hostile creatures.
+        </p>
       )}
       {pending && (
         <>
@@ -201,14 +214,7 @@ function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
                       : `${drop.name} could not be added because your inventory stack is full.`}
                   </p>
                 )}
-                {resolution?.status === "loss" && (
-                  <p>
-                    No XP or gold awarded.{" "}
-                    <a href="/game/hospital?from=driftwater">
-                      Recover at Sanctum
-                    </a>
-                  </p>
-                )}
+                {resolution?.status === "loss" && <p>No XP or gold awarded.</p>}
               </BattleLog>
             </>
           )}
@@ -257,7 +263,19 @@ function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
           <Discovery discovery={discovery} creatureId={journalEntry} />
         </>
       )}
-      {!outcome && !pending && <p>Choose your tackle and cast when ready.</p>}
+      {!outcome && !pending && <p>Cast your line at {state.habitat.name}.</p>}
+      {!pending && outcome && outcome.kind !== "empty" && (
+        <form
+          method="post"
+          action={`${path}/dismiss`}
+          data-driftwater-action=""
+        >
+          <FishingFormFields scope={formScope} />
+          <button className="button--secondary" type="submit">
+            Dismiss result
+          </button>
+        </form>
+      )}
     </section>
   );
 }
@@ -271,7 +289,8 @@ const tackleSlots = [
 function Tackle({
   state,
   formScope,
-}: Pick<DriftwaterProps, "state" | "formScope">) {
+  result,
+}: Pick<DriftwaterProps, "state" | "formScope" | "result">) {
   const { setup, revision, pending } = state;
   if (!setup || pending) return null;
   // Qualitative descriptions for effects whose catalog text gives exact roll modifiers.
@@ -293,10 +312,11 @@ function Tackle({
       "Increases hostile attraction and raises the creature’s Attack Power.",
   };
   return (
-    <details id="fishing-setup">
+    <details id="fishing-setup" className="disclosure">
       <summary>Fishing setup</summary>
       <form action={`${path}/setup`} method="post">
         <FishingFormFields scope={formScope} revision={revision} />
+        {result && <input type="hidden" name="result" value={result} />}
         <fieldset className="driftwater-tackle">
           <legend>Tackle and bait</legend>
           {tackleSlots.map(([label, slot, options, empty]) => {
@@ -339,7 +359,7 @@ function Tackle({
                       : empty}
                 </p>
                 {available.length > 0 && (
-                  <details>
+                  <details className="disclosure disclosure--compact">
                     <summary>Compare {label.toLowerCase()} options</summary>
                     <ul
                       className="driftwater-effects"
@@ -371,6 +391,8 @@ function Tackle({
 export function Driftwater({
   state,
   formScope,
+  result,
+  recoveryHref,
   message,
   focus,
 }: DriftwaterProps) {
@@ -388,10 +410,12 @@ export function Driftwater({
     progress,
     canCast,
   } = state;
-  const result = (
+  const resultPanel = (
     <CastResult
       state={state}
       formScope={formScope}
+      result={result}
+      recoveryHref={recoveryHref}
       message={message}
       focus={focus}
     />
@@ -400,6 +424,8 @@ export function Driftwater({
     <div
       className="activity-layout activity-layout--driftwater"
       data-driftwater=""
+      data-result-context={result}
+      data-recovery-href={recoveryHref}
     >
       <div className="driftwater-overview">
         <p>
@@ -413,7 +439,7 @@ export function Driftwater({
         </p>
       </div>
       <div className="driftwater-main">
-        {pending && result}
+        {pending && resultPanel}
         <div className="panel">
           <h2 id="driftwater-habitat">{habitat.name}</h2>
           <form
@@ -422,6 +448,7 @@ export function Driftwater({
             action={`${path}/habitat`}
           >
             <FishingFormFields scope={formScope} revision={revision} />
+            {result && <input type="hidden" name="result" value={result} />}
             <label htmlFor="driftwater-location">Habitat</label>
             <select
               id="driftwater-location"
@@ -471,6 +498,9 @@ export function Driftwater({
               {setup?.recoveryAvailable && (
                 <form action={`${path}/recover`} method="post">
                   <FishingFormFields scope={formScope} />
+                  {result && (
+                    <input type="hidden" name="result" value={result} />
+                  )}
                   <button className="button--secondary">
                     Recover starter tackle
                   </button>
@@ -487,8 +517,8 @@ export function Driftwater({
             </>
           )}
         </div>
-        <Tackle state={state} formScope={formScope} />
-        {!pending && result}
+        <Tackle state={state} formScope={formScope} result={result} />
+        {!pending && resultPanel}
       </div>
       <figure className="driftwater-location">
         <img {...habitat.artwork} alt="" decoding="async" />

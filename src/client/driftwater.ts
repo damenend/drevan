@@ -3,9 +3,10 @@ import { observeScrollableTables } from "./page-accessibility.js";
 const page = document.querySelector<HTMLElement>("#driftwater-page");
 const status = document.querySelector<HTMLElement>("#driftwater-status");
 const recovery = document.querySelector<HTMLElement>("#driftwater-recovery");
+const recoveryLink = recovery?.querySelector("a");
 const mediaType = "text/vnd.drevan.driftwater+html";
 
-if (page && status && recovery) {
+if (page && status && recovery && recoveryLink) {
   let busy = false;
   let stopObservingTables: (() => void) | undefined;
 
@@ -33,7 +34,7 @@ if (page && status && recovery) {
       return;
     }
     if (!form.hasAttribute("data-driftwater-action")) return;
-    const current = page.querySelector("[data-driftwater]");
+    const current = page.querySelector<HTMLElement>("[data-driftwater]");
     if (!current) return;
 
     event.preventDefault();
@@ -49,8 +50,12 @@ if (page && status && recovery) {
     for (const button of siblings) button.disabled = true;
     submitter?.setAttribute("aria-disabled", "true");
     current.setAttribute("aria-busy", "true");
-    status.textContent =
-      submitter?.id === "driftwater-cast" ? "Casting…" : "Resolving encounter…";
+    const dismissing = new URL(form.action).pathname.endsWith("/dismiss");
+    status.textContent = dismissing
+      ? "Dismissing result…"
+      : submitter?.id === "driftwater-cast"
+        ? "Casting…"
+        : "Resolving encounter…";
 
     try {
       const response = await fetch(form.action, {
@@ -67,18 +72,20 @@ if (page && status && recovery) {
       }
       const template = document.createElement("template");
       template.innerHTML = await response.text();
-      const next = template.content.querySelector("[data-driftwater]");
+      const next =
+        template.content.querySelector<HTMLElement>("[data-driftwater]");
       const heading = next?.querySelector<HTMLElement>("#driftwater-feedback");
       const result = next?.querySelector<HTMLElement>("[data-announcement]");
       if (!next || !heading || !result)
         throw new Error("Missing Driftwater state");
 
       const url = new URL(window.location.href);
-      if (url.searchParams.has("feedback")) {
-        url.searchParams.delete("feedback");
-        if (url.hash === "#driftwater-feedback") url.hash = "";
-        window.history.replaceState(window.history.state, "", url);
-      }
+      url.searchParams.delete("feedback");
+      url.searchParams.delete("result");
+      if (next.dataset.resultContext)
+        url.searchParams.set("result", next.dataset.resultContext);
+      if (url.hash === "#driftwater-feedback") url.hash = "";
+      window.history.replaceState(window.history.state, "", url);
 
       const retainedFocus = current.contains(document.activeElement);
       current.replaceWith(next);
@@ -92,14 +99,19 @@ if (page && status && recovery) {
         status.textContent = result.dataset.announcement ?? "";
       } else {
         status.textContent = "";
-        if (retainedFocus || document.activeElement === document.body)
-          heading.focus();
+        if (retainedFocus || document.activeElement === document.body) {
+          heading.focus({ preventScroll: dismissing });
+          if (dismissing) heading.scrollIntoView({ block: "nearest" });
+        }
       }
       busy = false;
     } catch {
       status.textContent = "";
       current.removeAttribute("aria-busy");
       if (submitter instanceof HTMLButtonElement) submitter.disabled = true;
+      recoveryLink.href = dismissing
+        ? "/game/fishing"
+        : (current.dataset.recoveryHref ?? "/game/fishing");
       recovery.hidden = false;
       recovery.focus();
     }

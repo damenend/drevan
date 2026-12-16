@@ -581,7 +581,9 @@ test("production binds to loopback and preserves an isolated character and sessi
           body: { revision: 3, decision: "release", fishingScope },
         });
         assert.equal(release.status, 303);
-        const terminal = await request("/game/fishing", { cookie });
+        const terminalPath = release.headers.get("location");
+        assert.ok(terminalPath);
+        const terminal = await request(terminalPath, { cookie });
         assert.match(terminal.html, /The creature was released unharmed/);
         assert.doesNotMatch(terminal.html, /value="engage"/);
         assert.deepEqual(readPlayer.get(player.email), characterBefore);

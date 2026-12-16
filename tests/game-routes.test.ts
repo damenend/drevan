@@ -2145,7 +2145,7 @@ test("entering an occupied Ruins tile fights and clears the enemy once", async (
   assert.doesNotMatch(report, /Loot:/);
   assert.match(
     report,
-    /Surroundings[\s\S]*Reward: 35 gold, 30 XP[\s\S]*<details class="battle-details">/,
+    /Surroundings[\s\S]*Reward: 35 gold, 30 XP[\s\S]*<details class="disclosure battle-details">/,
   );
   assert.match(report, /max="28" value="21"/);
   const next = (await viewRuins()).html;
@@ -4507,6 +4507,7 @@ function mockFishingDraws(t: TestContext, ...draws: number[]) {
     mock.mock.restore();
     syncBuiltinESMExports();
   });
+  return draws;
 }
 
 test("native and enhanced casts share one durable result and reject obsolete requests", async (t) => {
@@ -4580,6 +4581,102 @@ test("native and enhanced casts share one durable result and reject obsolete req
     3,
   );
   assert.equal(player().fishing_casts_used, 0);
+});
+
+test("completed fishing results stay with the immediate view and never rewrite the receipt", async (t) => {
+  const [rod, spareRod, hook, bait] = stockFishing(
+    "simple-fishing-rod",
+    "merchants-rod",
+    "iron-hook",
+    "bread-ball",
+  );
+  await postFishing(`${driftwater}/setup`, { rod, hook, bait: 0, revision: 0 });
+  const anotherSession = sessionCookie(await post("/login", account, ""));
+  const draws = mockFishingDraws(t, 0, 0.999);
+  const cast = await postFishing(driftwater, castForm(1));
+  const location = cast.headers.get("location")!;
+  const token = (url: string) =>
+    new URL(url, baseUrl).searchParams.get("result");
+  assert.match(token(location) ?? "", /^[a-f0-9]{64}$/);
+  const afterCast = fishingState();
+  const ask = (route: string, session = cookie) =>
+    request(route, { headers: { cookie: session } });
+  assert.match((await ask(location)).html, /Caught Murkfin/);
+  assert.match((await ask(location)).html, /Caught Murkfin/);
+  assert.deepEqual(fishingState(), afterCast);
+  for (const neutral of [
+    await ask(driftwater),
+    await ask(`${driftwater}?result=${"a".repeat(64)}`),
+    await ask(location, anotherSession),
+  ]) {
+    assert.match(neutral.html, /Ready to fish/);
+    assert.doesNotMatch(neutral.html, /Caught Murkfin/);
+  }
+  const invalidHabitat = await followAction(
+    await postFishing(`${driftwater}/habitat`, {
+      habitat: "invalid",
+      revision: 2,
+      result: token(location),
+    }),
+  );
+  assert.match(invalidHabitat.html, /Caught Murkfin/);
+  assert.match(invalidHabitat.html, /fishing request is unavailable/);
+  assert.deepEqual(fishingState(), afterCast);
+
+  let immediate = location;
+  for (const [revision, selectedBait] of [
+    [2, 0],
+    [3, bait],
+  ]) {
+    const setup = await postFishing(`${driftwater}/setup`, {
+      rod: spareRod,
+      hook,
+      bait: selectedBait,
+      revision,
+      result: token(immediate),
+    });
+    assert.match((await followAction(setup)).html, /Caught Murkfin/);
+    assert.match((await ask(immediate)).html, /Ready to fish/);
+    immediate = setup.headers.get("location")!;
+  }
+  for (const [revision, habitat] of [
+    [4, "spectral-sea"],
+    [5, spring],
+  ] as const) {
+    const changed = await postFishing(`${driftwater}/habitat`, {
+      habitat,
+      revision,
+      result: token(immediate),
+    });
+    const page = await followAction(changed);
+    assert.match(page.html, /Ready to fish/);
+    assert.match(page.html, /Habitat changed/);
+    assert.doesNotMatch(page.html, /Caught Murkfin|Last cast at/);
+    assert.equal(token(changed.headers.get("location")!), null);
+  }
+  assert.match((await ask(immediate)).html, /Ready to fish/);
+
+  draws.push(0, 0.999, 0.99);
+  const catchWithBait = await followAction(
+    await postFishing(driftwater, castForm(6)),
+  );
+  assert.match(catchWithBait.html, /Caught Murkfin/);
+  assert.match(catchWithBait.html, /out of Bread Ball/);
+  const beforeDismiss = [fishingState(), player(), ownedItems()];
+  const dismissed = await followAction(
+    await postFishing(`${driftwater}/dismiss`),
+  );
+  assert.match(dismissed.html, /Ready to fish/);
+  assert.match(dismissed.html, /out of Bread Ball/);
+  assert.doesNotMatch(dismissed.html, /Caught Murkfin|Dismiss result/);
+  assert.deepEqual([fishingState(), player(), ownedItems()], beforeDismiss);
+  assert.equal(
+    sqlite
+      .prepare("SELECT sum(catch_count) FROM fishing_catch_observations")
+      .pluck()
+      .get(),
+    2,
+  );
 });
 
 test("habitats and tackle save independently and stale or invalid configurations roll back", async () => {
@@ -4776,6 +4873,13 @@ test("hostile actions render terminal release, victory, defeat and draw without 
       ).html,
       /Resolve the pending encounter/,
     );
+    const beforeDismissal = fishingState();
+    const stillPending = await followAction(
+      await postFishing(`${driftwater}/dismiss`),
+    );
+    assert.match(stillPending.html, /Hostile encounter: Grave Steel Serpent/);
+    assert.doesNotMatch(stillPending.html, /Dismiss result/);
+    assert.deepEqual(fishingState(), beforeDismissal);
     if (hp === 0) {
       const blocked = await followAction(
         await postFishing(`${driftwater}/encounter`, {
@@ -4785,6 +4889,16 @@ test("hostile actions render terminal release, victory, defeat and draw without 
       );
       assert.match(blocked.html, /Recover HP before engaging/);
       assert.match(blocked.html, /value="engage" disabled/);
+      const recovery = await post("/game/hospital/revive");
+      assert.match(recovery.headers.get("location") ?? "", /revived=/);
+      const returned = await request(driftwater, { headers: { cookie } });
+      assert.match(returned.html, /Hostile encounter: Grave Steel Serpent/);
+      assert.match(returned.html, /id="driftwater-hp"[^>]*value="1"/);
+      assert.match(
+        returned.html,
+        /<button value="engage" name="decision">Engage/,
+      );
+      assert.deepEqual(fishingState(), beforeDismissal);
     }
     if (title === "Draw against") {
       combatRoll.mock.mockImplementation(() => 0.99);
@@ -4814,6 +4928,21 @@ test("hostile actions render terminal release, victory, defeat and draw without 
     assert.match(replay.html, new RegExp(`${title} Grave Steel Serpent`));
     assert.deepEqual(fishingState(), saved);
     assert.deepEqual(player(), endPlayer);
+    const observations = sqlite
+      .prepare("SELECT * FROM fishing_observations")
+      .all();
+    const dismissal = await enhancedFishing(
+      `${driftwater}/dismiss`,
+      new URLSearchParams(),
+    );
+    assert.match(dismissal.html, /Ready to fish/);
+    assert.doesNotMatch(dismissal.html, /Grave Steel Serpent|Battle summary/);
+    assert.deepEqual(fishingState(), saved);
+    assert.deepEqual(player(), endPlayer);
+    assert.deepEqual(
+      sqlite.prepare("SELECT * FROM fishing_observations").all(),
+      observations,
+    );
   }
   assert.equal(
     sqlite.prepare("SELECT count(*) FROM fishing_observations").pluck().get(),
@@ -4942,6 +5071,7 @@ test("fishing forms from a previous sign-in cannot act on the next character", a
     [`${driftwater}/setup`, { rod: 0, hook, bait }],
     [`${driftwater}/unbait`, {}],
     [`${driftwater}/recover`, {}],
+    [`${driftwater}/dismiss`, {}],
     [`${driftwater}/encounter`, { decision: "release" }],
     [
       "/game/fishing-journal/murkfin/setup",

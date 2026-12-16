@@ -3,6 +3,14 @@ import { statSync } from "node:fs";
 import path from "node:path";
 import { getGameDatabasePath } from "./database";
 
+export function getSessionSecret(env = process.env) {
+  const secret = env.SESSION_SECRET?.trim();
+  if (env.NODE_ENV === "production" && !secret) {
+    throw new Error("Set SESSION_SECRET to a nonempty secret for production.");
+  }
+  return secret || "drevan-local-development";
+}
+
 export function getRuntimeConfig(env = process.env) {
   const mode = env.NODE_ENV ?? "development";
   if (!["development", "test", "production"].includes(mode)) {
@@ -20,10 +28,7 @@ export function getRuntimeConfig(env = process.env) {
     throw new Error("PORT must be a whole number from 1 to 65535.");
   }
 
-  const configuredSecret = env.SESSION_SECRET?.trim();
-  if (production && !configuredSecret) {
-    throw new Error("Set SESSION_SECRET to a nonempty secret for production.");
-  }
+  const sessionSecret = getSessionSecret(env);
 
   const gameFile = getGameDatabasePath(env);
   const sessionFile = env.SESSION_DB_PATH?.trim();
@@ -57,6 +62,6 @@ export function getRuntimeConfig(env = process.env) {
     port,
     production,
     sessionPath,
-    sessionSecret: configuredSecret || "drevan-local-development",
+    sessionSecret,
   };
 }

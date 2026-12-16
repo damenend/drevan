@@ -89,6 +89,12 @@ The Driftwater leads with Journal progress, character level, XP and gold. The ac
 
 In the Fishing Journal, habitat disclosures summarize discoveries before listing species. Open groups with matches when a filter is active and give filters and empty results clear reset links. Keep unidentified entries behind an optional rarity-hint disclosure and use only the public fields from the collection model. Use a narrower reading measure on species detail pages. [Fishing Journal](../../src/views/pages/game/FishingJournalPage.tsx)
 
+### Progressive disclosure
+
+Use native `details` with a labeled `summary` and the shared `.disclosure` class for optional information. The full-width summary uses a bordered surface and a decorative trailing chevron in the same visual family as native select controls. The open border and flipped chevron indicate expansion. Hover underlines the text, and keyboard focus uses the shared outline. The summary wraps beside the chevron at narrow widths.
+
+Use `.disclosure--compact` for an optional comparison inside a larger disclosure or for brief secondary information such as Ruins map markers. Reserve nested disclosures for information with a clear purpose of its own, and keep the immediate action visible outside them. Include meaningful counts or state in the visible summary text. Native controls provide the expanded state and keyboard behavior. [Disclosure styles](../../src/scss/components/_disclosure.scss)
+
 ### Reading and directory locations
 
 Cap long-form text such as Reliquary accounts at a readable line length. Use ordinary links to focus named chapter headings when a page contains separate long accounts. Preserve the full setting text and meaningful artwork. The Registry keeps names and levels in a semantic table, followed by its location figure. Profiles keep the portrait alongside public identity details. Keep native choice-card controls first at The Conclave and place the setting figure after the choices.
