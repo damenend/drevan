@@ -1,6 +1,6 @@
 # Fishing V2 implementation roadmap
 
-**Status.** F2.0–F2.6 are complete. F2.7 is implemented and awaits maintainer acceptance. F2.8 and F2.9 are planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
+**Status.** F2.0–F2.6 are complete. F2.7 merged in PR #62, and the maintainer authorized F2.8a after informal gameplay testing. F2.9 is planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
 
 Milestone dependencies govern acceptance. Preparatory work may overlap after its input contracts are stable. Record the reviewed PR, test commands, evidence, and any approved deviations before closing each milestone.
 
@@ -184,7 +184,7 @@ Migration 0025 adds one observation row per character and source cast revision. 
 
 ### F2.7. Integrated Driftwater experience
 
-**Implemented and awaiting maintainer acceptance.** The signed-in Driftwater page uses the existing V2 cast and encounter transactions. The [gameplay reference](../gameplay/activities.md#the-driftwater) describes habitat selection, qualitative abundance, tackle changes, bait exhaustion, encounter recovery, and Journal configuration application. The [integration audit](../audits/f2-7-driftwater/README.md) records baseline consumer dispositions, screenshots, and verification.
+**Merged in [PR #62](https://github.com/damenend/drevan/pull/62).** Native screen-reader, physical touch and hands-on keyboard verification remain outstanding. The signed-in Driftwater page uses the existing V2 cast and encounter transactions. The [gameplay reference](../gameplay/activities.md#the-driftwater) describes habitat selection, qualitative abundance, tackle changes, bait exhaustion, encounter recovery, and Journal configuration application. The [integration audit](../audits/f2-7-driftwater/README.md) records baseline consumer dispositions, screenshots, and verification.
 
 The four habitats and Aether Whale have dedicated illustrations. Hostile encounters use the shared enemy artwork. F2.8 owns integrated playtesting and numerical tuning, including outstanding F2.5 and F2.6 findings. F2.9 owns release migration, rollback rehearsal, and controlled rollout authorization.
 
@@ -194,6 +194,13 @@ The four habitats and Aether Whale have dedicated illustrations. Hostile encount
 - **Accept when.** The main loop, recovery and optional encounters work with and without JavaScript. The previous net form cannot spend bait or grant V2 rewards. All baseline consumers have a disposition.
 
 ### F2.8. Balance and integrated verification
+
+| Stage | Scope                                                                                                                                       |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| F2.8a | Measurement protocol, automated simulations and baseline audit. [Baseline evidence](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md) |
+| F2.8b | Reviewed, evidence-driven balance adjustments after maintainer approval.                                                                    |
+| F2.8c | Maintainer gameplay testing and qualitative feedback, including timed activity comparisons and outstanding manual accessibility checks.     |
+| F2.8d | Final refinement, regression verification and acceptance.                                                                                   |
 
 - **Dependencies.** F2.7, representative conventionally equipped combat baselines, and an approved measurement protocol.
 - **Deliver.** Seeded comparisons, analytical checks, timed playtests, an evidence record, and reviewed tuning for XP, gold, Luck, gear, bait, encounters and depletion.

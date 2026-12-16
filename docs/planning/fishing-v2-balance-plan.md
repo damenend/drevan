@@ -177,6 +177,8 @@ Fresh optimized repeat Whale sightings add about 0.91 XP per cast. With ordinary
 
 ### F2.8 follow-through
 
+The [F2.8a baseline audit](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md) records measurements on the merged Driftwater catalog. Review its candidate list before authorizing F2.8b changes.
+
 - Measure prepared aquatic win rates in timed play. The F2.5 simulations approached 100% standard wins and changed aptitude and equipment together. Vary each independently in F2.8.
 - Repeat early hunting trials with the combat gear affordable from starter gold after tackle, bait and recovery.
 - Measure common hostile interruptions in ordinary commercial sessions and test how often profitable legendary Hunter’s Scent setups remain sustainable across depletion and replenishment.
