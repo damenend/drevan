@@ -26,6 +26,15 @@ PRs #64 through #70 are the historical milestone reviews. Once GitHub confirms t
 
 The six non-blocking design observations and outstanding manual accessibility checks are recorded in the [closeout audit](../audits/2026-12-16-design-refinement-closeout.md). They remain follow-up work after design acceptance.
 
+## DA.9 — Post-playtest UX refinements
+
+**Implemented for review.** DA.9 starts from integrated revision `102bd897aced251e5cd3c60dc9a131b1c92288c7` on `epic/fishing-v2`.
+
+- **DA.9a — Shared disclosure affordance.** Give native summaries a recognizable full-width surface, open state and focus treatment, with a compact variant for nested help. Verify keyboard, forced colors, reflow, and operation with JavaScript disabled.
+- **DA.9b — Driftwater result presentation lifecycle.** Show completed outcomes in their immediate action context and preserve saved receipts, rewards, and pending encounters. Verify navigation, habitat and tackle changes, dismissal, refresh, interrupted responses, and gameplay state integrity.
+
+Review the [post-playtest findings and verification](../audits/2026-12-16-design-refinement-closeout.md#da9-post-playtest-findings) before acceptance.
+
 ## Review and verification
 
 Use focused feature branches and pull requests targeting `epic/fishing-v2`. Maintain deployment classification and leave changes for maintainer review. Use disposable saves and sessions. Any unexpected persistence or deployment-contract change requires approval. Do not deploy or merge into `main`.

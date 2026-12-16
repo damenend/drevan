@@ -69,7 +69,7 @@ export function RuinsMap({
         Use Tab to choose a move. Press Enter or Space to move.
       </p>
       {visibleMarkers.length > 0 && (
-        <details className="ruins-map-legend">
+        <details className="disclosure disclosure--compact ruins-map-legend">
           <summary>Map markers</summary>
           <ul>
             {visibleMarkers.map((marker) => (

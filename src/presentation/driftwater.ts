@@ -59,7 +59,12 @@ export function presentAbundance(fraction: number) {
   return { fraction, label: abundanceLabels[level] };
 }
 
-export function getDriftwater(player: AuthenticatedPlayer) {
+type CastState = NonNullable<ReturnType<typeof getFishingCastState>>;
+
+export function getDriftwater(
+  player: AuthenticatedPlayer,
+  showResult: (state: CastState) => boolean,
+) {
   const day = getGameDate();
   const state = getFishingCastState(db, player.id);
   const counts = new Map(
@@ -98,7 +103,8 @@ export function getDriftwater(player: AuthenticatedPlayer) {
   const hook = setup?.hooks.find((item) => item.selected);
   const bait = setup?.baits.find((item) => item.selected);
   const pending = getPendingAquaticEncounter(db, player.id);
-  const receipt = state?.latestReceipt;
+  const receipt =
+    state && (pending || showResult(state)) ? state.latestReceipt : null;
   const resolution =
     receipt?.outcome.kind === "hostile" && !pending
       ? getAquaticResolution(db, player.id, receipt.revision)

@@ -692,6 +692,65 @@ try {
   }
 
   await page.goto(fishingUrl);
+  const setupDisclosure = page.locator("#fishing-setup");
+  const setupSummary = setupDisclosure.locator(":scope > summary");
+  const rod = page.getByLabel("Rod", { exact: true });
+  const compareRod = setupDisclosure.getByText("Compare rod options", {
+    exact: true,
+  });
+  assert.equal(await rod.isVisible(), false);
+  await setupSummary.focus();
+  const closedChevron = await setupSummary.evaluate(
+    (summary) => getComputedStyle(summary, "::after").transform,
+  );
+  await page.keyboard.press("Enter");
+  assert.equal(await setupDisclosure.getAttribute("open"), "");
+  assert.notEqual(
+    await setupSummary.evaluate(
+      (summary) => getComputedStyle(summary, "::after").transform,
+    ),
+    closedChevron,
+  );
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "driftwater-rod",
+  );
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.locator(":focus").innerText(), "Fishing setup");
+  await compareRod.focus();
+  await page.keyboard.press("Space");
+  assert.equal(await compareRod.locator("..").getAttribute("open"), "");
+  assert.ok(
+    await setupSummary.evaluate(
+      (el) => el.getBoundingClientRect().height >= 24,
+    ),
+  );
+  assert.ok(
+    await compareRod.evaluate((el) => el.getBoundingClientRect().height >= 24),
+  );
+  await page.emulateMedia({ forcedColors: "active" });
+  assert.equal(
+    await compareRod.evaluate((el) => getComputedStyle(el).outlineStyle),
+    "solid",
+  );
+  assert.equal(
+    await compareRod.evaluate(
+      (el) => getComputedStyle(el, "::after").borderRightStyle,
+    ),
+    "solid",
+  );
+  await page.emulateMedia({ forcedColors: "none" });
+  const enlargedDisclosure = await page.addStyleTag({
+    content: "html { font-size: 200%; }",
+  });
+  await scan("driftwater-nested-disclosure-enlarged");
+  await enlargedDisclosure.evaluate((style) => style.remove());
+  await setupSummary.focus();
+  await page.keyboard.press("Space");
+  assert.equal(await setupDisclosure.getAttribute("open"), null);
+  assert.equal(await rod.isVisible(), false);
+
   let releaseCast;
   const heldCast = new Promise((resolve) => {
     releaseCast = resolve;
@@ -724,7 +783,7 @@ try {
   }
   assert.equal(lineRequests, 1);
   assert.equal(state().revision, 1);
-  assert.equal(page.url(), fishingUrl);
+  assert.match(page.url(), /\?result=[a-f0-9]{64}$/);
   assert.equal(
     await page.locator(":focus").getAttribute("id"),
     "driftwater-cast",
@@ -884,6 +943,20 @@ try {
     await page.locator(":focus").getAttribute("aria-describedby"),
     /driftwater-exhausted/,
   );
+  const afterRelease = state();
+  await page.getByRole("button", { name: "Dismiss result" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Ready to fish" }).waitFor();
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "driftwater-feedback",
+  );
+  assert.equal(new URL(page.url()).searchParams.has("result"), false);
+  assert.equal(
+    await page.getByText("The creature was released unharmed.").count(),
+    0,
+  );
+  assert.deepEqual(state(), afterRelease);
   await page.keyboard.press("Tab");
   assert.equal(await page.locator(":focus").innerText(), "Switch to unbaited");
   await page.keyboard.press("Enter");
@@ -1368,6 +1441,26 @@ try {
     .getByRole("heading", { name: "Nothing bit this time." })
     .waitFor();
   assert.equal(state().revision, nativeBefore + 1);
+
+  const nativeDisclosure = nativePage.locator("#fishing-setup");
+  const nativeSummary = nativeDisclosure.locator(":scope > summary");
+  await nativeSummary.focus();
+  await nativePage.keyboard.press("Enter");
+  assert.equal(await nativeDisclosure.getAttribute("open"), "");
+  await nativePage.keyboard.press("Space");
+  assert.equal(await nativeDisclosure.getAttribute("open"), null);
+  const nativeHabitat = nativePage.getByLabel("Habitat", { exact: true });
+  await nativeHabitat.selectOption("nexaris-spring");
+  await nativePage.getByRole("button", { name: "Change habitat" }).click();
+  await nativePage.getByRole("heading", { name: "Nexaris Spring" }).waitFor();
+  await fishWithDraws([0, 0.99], async () => {
+    await nativePage.getByRole("button", { name: "Cast line" }).click();
+    await nativePage.getByRole("heading", { name: "Caught Murkfin" }).waitFor();
+  });
+  const nativeAfter = state();
+  await nativePage.getByRole("button", { name: "Dismiss result" }).click();
+  await nativePage.getByRole("heading", { name: "Ready to fish" }).waitFor();
+  assert.deepEqual(state(), nativeAfter);
 
   await nativePage.setViewportSize({ width: 390, height: 844 });
   await nativePage.goto(base + "/game/store?eligible=1");

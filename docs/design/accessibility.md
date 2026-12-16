@@ -11,6 +11,8 @@ Build and evaluate player-facing flows against WCAG 2.2 Level AA. Use the [desig
 
 Nexaris uses a named destination navigation landmark with group headings and native lists. Keep its visual column order aligned with Tab order and keep each link understandable without its description. Check that narrow reflow preserves the separate main navigation landmark and native logout control.
 
+Use the shared native disclosure styles. Test Enter and Space activation, Tab and Shift+Tab order, focus visibility, decorative chevrons, forced colors, and enlarged summary text. Closed disclosures keep their descendants out of the keyboard order. For nested help, keep names specific to the corresponding control.
+
 ## Forms, feedback, tables, and meters
 
 Explain errors in words near the affected control and preserve safe input where the existing flow supports it. Give a recovery action when one exists. Mark a concise server-rendered result with `tabindex="-1"` and `data-result-focus`. The [shared page script](../../src/client/page-accessibility.ts) focuses that result. Use a polite status region for relevant in-page updates, such as live cart validation. Verify repeated updates with a screen reader.
@@ -23,7 +25,7 @@ For paged item collections, label workflow, category, and page navigation distin
 
 Use the [native resource meter](../../src/views/components/ResourceMeter.tsx) for bounded values. Supply a visible label and exact count, and use native value and maximum attributes. Show low HP with a Critical label alongside the changed fill.
 
-The Driftwater uses a qualitative native abundance meter with a text label and a reset description. An in-place ordinary cast keeps keyboard focus on **Cast line** and announces a short result in a polite status region. When a hostile decision replaces the cast button, or an encounter action removes the focused button, move focus to the result heading and let that heading announce the change. Exhausted bait is described from the focused result heading, with the switch to unbaited fishing next in the Tab order. Tackle selectors use short effect descriptions and native disclosures for comparison lists. Put the pending player HP meter just before the encounter actions. The Journal keeps the count in the habitat summary and expands habitats with matching results after a filter submission. After a network failure, focus the recovery message with its refresh link. [Driftwater module](../../src/client/driftwater.ts)
+The Driftwater uses a qualitative native abundance meter with a text label and a reset description. An in-place ordinary cast keeps keyboard focus on **Cast line** and announces a short result in a polite status region. When a hostile decision replaces the cast button or encounter resolution or dismissal removes the focused button, move focus to the result heading and let that heading announce the change. Exhausted bait is described from the focused result heading, with the switch to unbaited fishing next in the Tab order. Tackle selectors use short effect descriptions and native disclosures for comparison lists. Put the pending player HP meter just before the encounter actions. The Journal keeps the count in the habitat summary and expands habitats with matching results after a filter submission. After a network failure, focus the recovery message with its refresh link. [Driftwater module](../../src/client/driftwater.ts)
 
 ## Maps and combat reports
 

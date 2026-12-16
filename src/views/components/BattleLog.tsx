@@ -112,7 +112,7 @@ function CombatLedger({
 }) {
   const actorBlockClass = "battle-actor";
   return (
-    <details className="battle-details">
+    <details className="disclosure battle-details">
       <summary>
         Battle log · {formatNumber(attacks.length)}{" "}
         {attacks.length === 1 ? "action" : "actions"}

@@ -43,3 +43,12 @@ Firefox 159 passed a JavaScript-disabled smoke check at 320 and 640 CSS pixels f
 Chromium coverage includes JavaScript-disabled forms, direct links, browser history, filtering and pagination, invalid and stale submissions, empty states, expedition restrictions, keyboard focus and disclosure, forced colors, text enlargement, and portrait and landscape reflow. Automated axe scans and Playwright interactions cover part of WCAG 2.2 AA. Screen-reader verification, physical touch, native popup behavior, and manual zoom remain outstanding.
 
 The deployment classifier still treats startup, configuration, game-router and test harness changes as protected. The combined change has no schema migration, saved-format transition, balance update, live session database writes or alpha rollout.
+
+## DA.9 post-playtest findings
+
+**Implemented for review.** The maintainer reported that native disclosure markers were easy to miss and that old fishing outcomes read like feedback for the current habitat. The follow-up starts at `102bd897aced251e5cd3c60dc9a131b1c92288c7` on `epic/fishing-v2`.
+
+- **Disclosure discoverability.** A shared bordered summary with a trailing chevron makes closed and open disclosures easier to distinguish. A compact variant serves nested tackle comparisons, rarity hints, and map markers. Native keyboard behavior remains available with JavaScript disabled.
+- **Driftwater result lifecycle.** Action URLs and fragments carry a signed presentation value that matches the latest saved receipt and current revision. Ordinary entry, successful habitat changes, and dismissal show the neutral result. Tackle edits in the same context retain the outcome. Pending encounters, exhausted bait, and current recovery requirements remain visible independently. The persisted receipt and reward transactions are unchanged. [Presentation contract](../development/decisions/0002-driftwater-line-casts.md)
+
+Comparison evidence is stored outside Git under `/private/tmp/drevan-da9-evidence`. The before and after manifests use the same disposable fixture journeys at 1440 × 900, 768 × 1024, 390 × 844, and 320 × 568. The dismissal comparison shows the still-visible catch in the baseline, where a dismissal control was unavailable. Automated checks and keyboard interaction tests supplement the visual evidence. Physical-device touch and native popups, manual zoom, and assistive technology verification remain open.

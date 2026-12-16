@@ -52,7 +52,7 @@ function HabitatCollection({
   const unknown = entries.filter((entry) => !entry.discovered);
   return (
     <section className="panel panel--bordered" aria-label={name}>
-      <details open={open}>
+      <details className="disclosure" open={open}>
         <summary className="fishing-journal__habitat-summary">
           <strong>{name}</strong>{" "}
           <span>
@@ -81,7 +81,7 @@ function HabitatCollection({
           </ul>
         )}
         {unknown.length > 0 && (
-          <details className="fishing-journal__hints">
+          <details className="disclosure disclosure--compact fishing-journal__hints">
             <summary>
               {formatNumber(unknown.length)} undiscovered species · Show rarity
               hints
@@ -151,7 +151,7 @@ export function FishingJournalPage({
           />
         </dl>
       </section>
-      <details className="panel">
+      <details className="disclosure">
         <summary>
           Filter species{activeFilters && ` · ${activeFilters}`}
         </summary>
@@ -209,7 +209,7 @@ export function FishingJournalPage({
         </form>
       </details>
       {journal.rumors.length > 0 && (
-        <details className="panel">
+        <details className="disclosure">
           <summary>Waterside rumors</summary>
           <ul>
             {journal.rumors.map((rumor) => (
