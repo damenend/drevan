@@ -459,6 +459,34 @@ test("a baited ordinary catch commits inventory, XP, depletion and the recoverab
   }
 });
 
+test("a pre-F2.5 peaceful receipt replays without granting sighting XP", (t) => {
+  const game = fixture(t);
+  const receipt = {
+    version: 1,
+    revision: 1,
+    day: "2026-12-15",
+    setup: {
+      habitatId: "pond",
+      rodId: "rod",
+      hookId: "hook",
+      baitId: "test-bait",
+    },
+    bait: "consume",
+    outcome: { kind: "peaceful", creatureId: "test-peaceful" },
+  } as const;
+  game.db
+    .update(fishingState)
+    .set({ revision: 1, latestReceipt: receipt })
+    .where(eq(fishingState.userId, 1))
+    .run();
+  const before = snapshot(game);
+  assert.deepEqual(cast(game, { revision: 0, rolls: [] }), {
+    status: "replay",
+    receipt,
+  });
+  assert.deepEqual(snapshot(game), before);
+});
+
 test("an unbaited ordinary catch clamps credited XP and still grants the item at the XP cap", (t) => {
   const game = fixture(t);
   game.db

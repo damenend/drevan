@@ -1,9 +1,14 @@
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { aquaticProfiles } from "../src/db/fishing-v2-encounters";
-import { fishingItems } from "../src/db/fishing-v2-catalog";
-import { classWeapons } from "../src/db/ruins-loot-catalog";
 import {
+  starterHookKey as iron,
+  starterRodKey as starter,
+} from "../src/db/fishing-v2-catalog";
+import { items, type CharacterClass } from "../src/db/schema";
+import { LESSER_POTION } from "../src/db/ruins-loot-catalog";
+import { REVIVAL_POTION } from "../src/db/starter-supplies";
+import {
+  APTITUDE_RANK_CAP,
   emptyAptitudeRanks,
   getAptitudeEffects,
 } from "../src/services/aptitude-effects";
@@ -12,7 +17,10 @@ import {
   simulateBattle,
   type Combatant,
 } from "../src/services/battle";
-import { getNaturalStats } from "../src/services/character-stats";
+import { applyBattleModifiers } from "../src/services/character-stats";
+import { calculateEquipmentLoadout } from "../src/services/equipment-stats";
+import { getLevelStartXp } from "../src/services/progression";
+import { getAquaticCombatEffects } from "../src/services/fishing-v2-combat";
 import { classPassives } from "../src/services/class-passives";
 import {
   getFishingCastProbabilities,
@@ -25,26 +33,112 @@ const file = process.argv[2];
 if (!file)
   throw new Error("Supply a migrated and seeded disposable SQLite file.");
 const sqlite = new Database(file, { readonly: true, fileMustExist: true });
-const { ecology, rods, hooks, hostiles, peaceful, enemyAttackMultipliers } =
-  loadProductionFishingCatalog(drizzle(sqlite));
+const database = drizzle(sqlite);
+const {
+  ecology,
+  rods,
+  hooks,
+  baitItems,
+  catches,
+  hostiles,
+  peaceful,
+  enemyAttackMultipliers,
+} = loadProductionFishingCatalog(database);
+const stock = database.select().from(items).all();
 sqlite.close();
 
-const definitions = new Map(fishingItems.map((item) => [item.key, item]));
+const itemsById = new Map(stock.map((item) => [item.id, item]));
+const itemsByName = new Map(stock.map((item) => [item.name, item]));
+const lesserPotion = itemsByName.get(LESSER_POTION)!;
+const revivalPotion = itemsByName.get(REVIVAL_POTION)!;
 const random = seededRandom(0xf25001);
 const fights = 1500;
 const sessions = 500;
-const starter = "simple-fishing-rod";
-const iron = "iron-hook";
 const setup = (rod = starter, hook = iron, baitId: string | null = null) => ({
   rod,
   hook,
   baitId,
 });
-const prices = (config: ReturnType<typeof setup>) => ({
-  gear:
-    definitions.get(config.rod)!.price! + definitions.get(config.hook)!.price!,
-  bait: config.baitId ? definitions.get(config.baitId)!.price! : 0,
-});
+function prices({ rod, hook, baitId }: ReturnType<typeof setup>) {
+  return {
+    gear:
+      itemsById.get(rods.get(rod)!.itemId)!.price! +
+      itemsById.get(hooks.get(hook)!.itemId)!.price!,
+    bait: baitId ? itemsById.get(baitItems.get(baitId)!)!.price! : 0,
+  };
+}
+
+function catchReward(creatureId: string) {
+  const { itemId, xp } = catches.get(creatureId)!;
+  return { xp, gold: itemsById.get(itemId)!.sellPrice! };
+}
+
+function expectedCatchRewards(
+  outcomes: ReturnType<typeof getFishingCastProbabilities>["outcomes"],
+) {
+  const totals = { xp: 0, gold: 0 };
+  for (const { creatureId, kind, probability } of outcomes) {
+    if (kind !== "ordinary") continue;
+    const reward = catchReward(creatureId);
+    totals.xp += reward.xp * probability;
+    totals.gold += reward.gold * probability;
+  }
+  return totals;
+}
+
+function representativeCombatant(
+  level: number,
+  klass: CharacterClass,
+  prepared: boolean,
+) {
+  const exp = getLevelStartXp(level);
+  // Use the class weapon and Armor +2 until the level-20 conventional tier.
+  const eligible = stock.filter(
+    (item) =>
+      item.price !== null &&
+      item.level !== null &&
+      item.level <= level &&
+      item.fishingKey === null,
+  );
+  const strongestConventional = (slot: "armor" | "weapon") =>
+    eligible
+      .filter((item) => item.type === slot && item.requiredClass === null)
+      .reduce((best, item) => (item.level! > best.level! ? item : best));
+  const gear = prepared
+    ? [
+        level < 20
+          ? eligible.find(
+              (item) => item.type === "weapon" && item.requiredClass === klass,
+            )!
+          : strongestConventional("weapon"),
+        level < 20
+          ? itemsByName.get("Armor +2")!
+          : strongestConventional("armor"),
+        itemsByName.get("Wayfarer Band")!,
+      ]
+    : [];
+  const {
+    stats: { maxHp, ...stats },
+    aptitudeGear,
+  } = calculateEquipmentLoadout(exp, gear);
+  const { criticalBonus, rareRewardBonus } = getAptitudeEffects(
+    {
+      ...emptyAptitudeRanks,
+      dexterity: prepared ? Math.min(APTITUDE_RANK_CAP, level - 1) : 0,
+      luck: prepared ? 0 : Math.min(APTITUDE_RANK_CAP, level - 1),
+    },
+    aptitudeGear,
+  );
+  const player: Combatant = {
+    ...stats,
+    hp: maxHp,
+    name: klass,
+    passive: classPassives[klass],
+    criticalChanceBonus: criticalBonus,
+  };
+  return { player, luckBonus: rareRewardBonus };
+}
+
 const format = (value: number) => Number(value.toFixed(3));
 const percent = (value: number) => format(value * 100);
 
@@ -66,10 +160,14 @@ function measure(player: Combatant, enemy: Combatant) {
     totals.received += player.hp - battle.playerHp;
     totals.remaining += battle.playerHp;
     totals.actions += battle.battleLog.length - 2;
-    // Restore with 10-HP Lesser Potions, with a Revival Potion after defeat.
+    // Restore with Lesser Potions, with a Revival Potion after defeat.
     totals.healing +=
-      5 * Math.ceil((player.hp - Math.max(1, battle.playerHp)) / 10) +
-      (battle.playerHp === 0 ? 25 : 0);
+      lesserPotion.price! *
+        Math.ceil(
+          (player.hp - Math.max(1, battle.playerHp)) /
+            lesserPotion.effectValue!,
+        ) +
+      (battle.playerHp === 0 ? revivalPotion.price! : 0);
   }
   return {
     win: totals.win / fights,
@@ -156,14 +254,7 @@ for (const habitat of ecology.habitats) {
         const p = target(result);
         const quantile = (q: number) =>
           Math.ceil(Math.log1p(-q) / Math.log1p(-p));
-        const gross = result.outcomes.reduce(
-          (sum, row) =>
-            sum +
-            (row.kind === "ordinary"
-              ? row.probability * definitions.get(row.creatureId)!.sellPrice!
-              : 0),
-          0,
-        );
+        const { gold: gross } = expectedCatchRewards(result.outcomes);
         const expense =
           prices(config).bait * (1 - (result.baitPreservationProbability ?? 0));
         return {
@@ -223,15 +314,9 @@ for (const habitat of ecology.habitats) {
           }
           if (result.kind === "ordinary") {
             catches++;
-            const fish = definitions.get(result.creatureId)!;
-            gross += fish.sellPrice!;
-            catchXp += {
-              common: 2,
-              uncommon: 5,
-              rare: 15,
-              epic: 40,
-              legendary: 100,
-            }[fish.rarity!];
+            const reward = catchReward(result.creatureId);
+            gross += reward.gold;
+            catchXp += reward.xp;
           }
           if (result.kind === "hostile") interruptions++; // Release and continue.
         }
@@ -259,54 +344,14 @@ for (const habitat of ecology.habitats) {
       continue;
     }
     if (!profile) continue;
-    const raw = aquaticProfiles[creatureId as keyof typeof aquaticProfiles];
-    const exp = Array.from(
-      { length: profile.level - 1 },
-      (_, i) => 15 * (i + 1) * (i + 4),
-    ).reduce((a, b) => a + b, 0);
-    const stats = getNaturalStats(exp);
     const rows = [];
     for (const klass of ["melee", "caster", "ranged"] as const) {
       for (const prepared of [false, true]) {
-        const tier = Math.floor(profile.level / 10) - 1;
-        const weapon = classWeapons.find(
-          (item) => item.requiredClass === klass,
-        )!;
-        const player: Combatant = {
-          name: klass,
-          hp:
-            stats.maxHp +
-            (prepared
-              ? 5 +
-                (tier < 1 && weapon.effect === "max_hp"
-                  ? weapon.effectValue
-                  : 0)
-              : 0),
-          attackPower:
-            stats.attackPower +
-            (prepared
-              ? tier >= 1
-                ? 6 + 3 * tier
-                : weapon.effect === "attack_power"
-                  ? weapon.effectValue
-                  : 0
-              : 0),
-          defense: prepared
-            ? tier >= 1
-              ? 8 + 2 * tier
-              : 4 + (weapon.effect === "defense" ? weapon.effectValue : 0)
-            : 0,
-          speed: stats.speed,
-          passive: classPassives[klass],
-          criticalChanceBonus: getAptitudeEffects(
-            {
-              ...emptyAptitudeRanks,
-              dexterity: prepared ? Math.min(40, profile.level - 1) : 0,
-              luck: prepared ? 0 : Math.min(40, profile.level - 1),
-            },
-            { ranks: emptyAptitudeRanks, direct: emptyAptitudeRanks },
-          ).criticalBonus,
-        };
+        const { player, luckBonus } = representativeCombatant(
+          profile.level,
+          klass,
+          prepared,
+        );
         const baseline = measure(player, createTrainingDummy(profile.level));
         rows.push({
           klass,
@@ -317,56 +362,48 @@ for (const habitat of ecology.habitats) {
           rewardGold: profile.level * 10,
         });
         for (const [configuration, axe, scent] of [
-          ["standard", 0, false],
-          ["axe", 3, false],
-          ["scent", 0, true],
-          ["axe-scent", 3, true],
+          ["standard", false, false],
+          ["axe", true, false],
+          ["scent", false, true],
+          ["axe-scent", true, true],
         ] as const) {
-          const result = measure(
-            { ...player, attackPower: player.attackPower + axe },
-            {
-              ...profile.enemy,
-              attackPower: Math.ceil(
-                raw.enemy.attackPower *
-                  (scent ? enemyAttackMultipliers.get("hunters-scent")! : 1),
-              ),
-            },
+          const compatible = configs
+            .filter(
+              (config) =>
+                (config.rod === "axe-rod") === axe &&
+                (config.baitId === "hunters-scent") === scent,
+            )
+            .map((config) => ({ config, odds: odds(config, 0, luckBonus) }))
+            .sort((left, right) => target(right.odds) - target(left.odds))
+            .find((candidate) => target(candidate.odds) > 0);
+          // Keep hypothetical combat comparisons for ineligible combinations.
+          const rod = compatible?.config.rod ?? (axe ? "axe-rod" : requiredRod);
+          const hook = compatible?.config.hook ?? iron;
+          const bait =
+            compatible?.config.baitId ?? (scent ? "hunters-scent" : null);
+          const { enemy, playerModifiers } = getAquaticCombatEffects(
+            profile.enemy,
+            bait === null ? undefined : enemyAttackMultipliers.get(bait),
+            rods.get(rod)!.combat,
+            hooks.get(hook)!.combat,
           );
-          const compatible = configs.find(
-            (config) =>
-              (config.rod === "axe-rod") === Boolean(axe) &&
-              (config.baitId === "hunters-scent") === scent &&
-              target(odds(config)) > 0,
+          const result = measure(
+            { ...player, ...applyBattleModifiers(player, playerModifiers) },
+            enemy,
           );
           const combined =
             compatible &&
             (() => {
-              const biteOdds = odds(compatible);
-              const p = target(biteOdds);
+              const p = target(compatible.odds);
               const expense =
-                prices(compatible).bait *
-                (1 - (biteOdds.baitPreservationProbability ?? 0));
-              let catchXp = 0,
-                fishGold = 0;
-              for (const row of biteOdds.outcomes) {
-                if (row.kind !== "ordinary") continue;
-                const fish = definitions.get(row.creatureId)!;
-                fishGold += row.probability * fish.sellPrice!;
-                catchXp +=
-                  row.probability *
-                  {
-                    common: 2,
-                    uncommon: 5,
-                    rare: 15,
-                    epic: 40,
-                    legendary: 100,
-                  }[fish.rarity!];
-              }
+                prices(compatible.config).bait *
+                (1 - (compatible.odds.baitPreservationProbability ?? 0));
+              const rewards = expectedCatchRewards(compatible.odds.outcomes);
               const perCastDrop = p * result.win * (profile.drop?.chance ?? 0);
               return {
-                cycleXp: catchXp / p + profile.xp * result.win,
+                cycleXp: rewards.xp / p + profile.xp * result.win,
                 cycleNet:
-                  (fishGold - expense) / p +
+                  (rewards.gold - expense) / p +
                   profile.gold * result.win -
                   result.healing,
                 castsPerDrop: perCastDrop ? 1 / perCastDrop : null,
@@ -379,9 +416,10 @@ for (const habitat of ecology.habitats) {
             prepared,
             configuration,
             ...result,
-            bait: compatible?.baitId,
-            rod: compatible?.rod,
-            hook: compatible?.hook,
+            luckBonus,
+            bait: compatible?.config.baitId,
+            rod: compatible?.config.rod,
+            hook: compatible?.config.hook,
             ...combined,
             rewardXp: profile.xp,
             rewardGold: profile.gold,

@@ -25,19 +25,34 @@ type CommittedFishingOutcome =
     }
   | { kind: "released"; creatureId: CreatureId }
   | { kind: "hostile"; creatureId: CreatureId }
-  | ({ kind: "peaceful"; creatureId: CreatureId } & Partial<
-      Omit<PeacefulProfile, "first" | "repeat"> & {
-        firstSighting: boolean;
-        xpEarned: number;
-      }
-    >);
+  | PeacefulFishingOutcome;
 
-/** One committed cast, with the original setup for encounter and Journal consumers. */
-export type FishingCastReceipt = {
+export type PeacefulFishingOutcome = Omit<
+  PeacefulProfile,
+  "first" | "repeat"
+> & {
+  kind: "peaceful";
+  creatureId: CreatureId;
+  firstSighting: boolean;
+  xpEarned: number;
+};
+
+export type FishingCastDetails = {
   version: 1;
   revision: number;
   day: string;
   setup: FishingSetup;
   bait: FishingCastOutcome["bait"];
+};
+
+/** One newly committed cast, with complete outcome data for presentation. */
+export type FishingCastReceipt = FishingCastDetails & {
   outcome: CommittedFishingOutcome;
 };
+
+/** F2.4 stored peaceful handoffs before it recorded sightings or credited XP. */
+export type StoredFishingCastReceipt =
+  | FishingCastReceipt
+  | (FishingCastDetails & {
+      outcome: { kind: "peaceful"; creatureId: CreatureId };
+    });

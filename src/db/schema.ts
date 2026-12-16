@@ -3,8 +3,8 @@ import type {
   AquaticReward,
 } from "../services/fishing-v2-encounters";
 import type {
-  FishingCastReceipt,
   FishingSetup,
+  StoredFishingCastReceipt,
 } from "../services/fishing-v2-receipt";
 import type { RuinsDiscovery } from "../services/ruins-discoveries";
 import type { RuinsEnemy } from "../services/ruins-map";
@@ -169,7 +169,7 @@ export const fishingState = sqliteTable(
     revision: integer("revision").notNull().default(0),
     latestReceipt: text("latest_receipt", {
       mode: "json",
-    }).$type<FishingCastReceipt>(),
+    }).$type<StoredFishingCastReceipt>(),
     pendingHostileRevision: integer("pending_hostile_revision"),
   },
   (table) => [

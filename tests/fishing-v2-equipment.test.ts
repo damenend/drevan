@@ -1561,7 +1561,7 @@ test("two database connections can resolve an encounter only once", async (t) =>
   assert.equal(player(game).exp, row.status === "win" ? 57 : 0);
 });
 
-test("cast and Ruins entry serialize, and a pending cast blocks alpha casting and training", async (t) => {
+test("cast and Ruins entry serialize", async (t) => {
   const game = fixture(t);
   productionSetup(game, "nexaris-spring");
   const [castStatus] = await race(t, game, [
@@ -1577,13 +1577,24 @@ test("cast and Ruins entry serialize, and a pending cast blocks alpha casting an
   assert.equal(castStatus, "committed");
   assert.ok(pending);
   assert.equal(player(game).ruinsTile, null);
-  const [{ castFishingLine }, { trainAgainstDummy }] = await Promise.all([
-    import("../src/services/fishing-cast.js"),
-    import("../src/services/training.js"),
-  ]);
+});
+
+test("a pending encounter blocks alpha casting, Dominion training and Ruins entry", async (t) => {
+  const game = fixture(t);
+  productionSetup(game, "nexaris-spring");
+  castTarget(game, "cinder-minnow", 0);
+  const [{ castFishingLine }, { trainAgainstDummy }, { actInRuins }] =
+    await Promise.all([
+      import("../src/services/fishing-cast.js"),
+      import("../src/services/training.js"),
+      import("../src/services/ruins.js"),
+    ]);
   const playerBefore = player(game);
   assert.ok(castFishingLine(1, "net", game.db)?.pending);
   assert.equal(trainAgainstDummy(1, 1, game.db), null);
+  assert.deepEqual(actInRuins(1, 0, { kind: "enter" }, game.db), {
+    message: "Resolve your fishing encounter before entering The Ruins.",
+  });
   assert.deepEqual(player(game), playerBefore);
 });
 

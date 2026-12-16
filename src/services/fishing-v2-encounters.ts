@@ -9,17 +9,17 @@ import {
 } from "../db/schema";
 import { parseFormInteger } from "../utils/parse-form-integer";
 import type { Combatant } from "./battle";
-import { clampCurrentHp } from "./character-stats";
+import { clampCurrentHp, type BattleModifiers } from "./character-stats";
 import { getEffectiveStats } from "./equipment";
 import type { FishingCastInput, FishingEcology } from "./fishing-ecology";
+import { getAquaticCombatEffects } from "./fishing-v2-combat";
 import type { FishingCastCatalog } from "./fishing-v2-cast";
-import type { FishingCastReceipt } from "./fishing-v2-receipt";
+import type {
+  FishingCastDetails,
+  PeacefulFishingOutcome,
+} from "./fishing-v2-receipt";
 import { getInventoryQuantity, grantInventoryItem } from "./inventory";
-import {
-  resolvePlayerBattle,
-  type BattleModifiers,
-  type PlayerBattleReport,
-} from "./player-battle";
+import { resolvePlayerBattle, type PlayerBattleReport } from "./player-battle";
 import { capReward } from "./progression";
 
 type Database = typeof db;
@@ -47,7 +47,7 @@ export type PeacefulProfile = Pick<
 export type AquaticCommitment = AquaticProfile & {
   rodItemId: number;
   hookItemId: number;
-  bait: FishingCastReceipt["bait"];
+  bait: FishingCastDetails["bait"];
   effects: {
     rod: FishingCastInput["rod"];
     hook: FishingCastInput["hook"];
@@ -93,13 +93,11 @@ export function hasPendingAquaticEncounter(database: Reader, userId: number) {
 export function saveHostileObservation(
   tx: Transaction,
   userId: number,
-  receipt: FishingCastReceipt,
+  receipt: FishingCastDetails,
+  creatureId: string,
   catalog: FishingCastCatalog,
   createdAt: string | null,
 ) {
-  if (receipt.outcome.kind !== "hostile")
-    throw new Error("Expected a hostile cast.");
-  const { creatureId } = receipt.outcome;
   const { rodId, hookId, baitId } = receipt.setup;
   const profile = catalog.hostiles?.get(creatureId);
   const rod = catalog.rods.get(rodId);
@@ -121,12 +119,12 @@ export function saveHostileObservation(
         setup: receipt.setup,
         encounter: {
           ...profile,
-          enemy: {
-            ...profile.enemy,
-            attackPower: Math.ceil(
-              profile.enemy.attackPower * enemyAttackMultiplier,
-            ),
-          },
+          ...getAquaticCombatEffects(
+            profile.enemy,
+            enemyAttackMultiplier,
+            rod.combat,
+            hook.combat,
+          ),
           rodItemId: rod.itemId,
           hookItemId: hook.itemId,
           bait: receipt.bait,
@@ -135,11 +133,6 @@ export function saveHostileObservation(
             hook: hook.effects,
             bait: catalog.ecology.baits.find(({ id }) => id === baitId),
           },
-          playerModifiers: {
-            attackPower:
-              (rod.combat?.attackPower ?? 0) + (hook.combat?.attackPower ?? 0),
-          },
-          enemyAttackMultiplier,
         },
       })
       .run().changes,
@@ -174,7 +167,14 @@ export function backfillPendingAquaticEncounters(
         .where(observationFilter(state.userId, receipt.revision))
         .get()
     ) {
-      saveHostileObservation(tx, state.userId, receipt, catalog, null);
+      saveHostileObservation(
+        tx,
+        state.userId,
+        receipt,
+        receipt.outcome.creatureId,
+        catalog,
+        null,
+      );
     }
   }
 }
@@ -217,13 +217,11 @@ export function getPendingAquaticEncounter(database: Reader, userId: number) {
 export function savePeacefulObservation(
   tx: Transaction,
   player: { id: number; exp: number },
-  receipt: FishingCastReceipt,
+  receipt: FishingCastDetails,
+  creatureId: string,
   definition: PeacefulProfile,
   timestamp: string,
-) {
-  if (receipt.outcome.kind !== "peaceful")
-    throw new Error("Expected a peaceful cast.");
-  const { creatureId } = receipt.outcome;
+): PeacefulFishingOutcome {
   const first = !tx
     .select({ revision: history.revision })
     .from(history)
@@ -269,7 +267,7 @@ export function savePeacefulObservation(
   );
   const { name, image, description, rarity } = definition;
   return {
-    kind: "peaceful" as const,
+    kind: "peaceful",
     creatureId,
     name,
     image,
@@ -278,6 +276,89 @@ export function savePeacefulObservation(
     firstSighting: first,
     xpEarned: xp,
   };
+}
+
+function engageAquaticEncounter(
+  tx: Transaction,
+  userId: number,
+  creatureId: string,
+  encounter: AquaticCommitment,
+  random: () => number,
+) {
+  const playerFilter = eq(users.id, userId);
+  const player = tx.select().from(users).where(playerFilter).get();
+  if (!player) return { status: "stale" } as const;
+  if (player.ruinsTile !== null) return { status: "in-expedition" } as const;
+  if (player.hp <= 0) return { status: "zero-hp" } as const;
+  const {
+    rodItemId,
+    hookItemId,
+    enemy,
+    playerModifiers,
+    xp,
+    gold,
+    firstWinXp,
+    drop,
+  } = encounter;
+  if (
+    getInventoryQuantity(tx, userId, rodItemId) < 1 ||
+    getInventoryQuantity(tx, userId, hookItemId) < 1
+  )
+    return { status: "gear-unowned" } as const;
+  const { battle, changes } = resolvePlayerBattle(
+    player,
+    enemy,
+    { xp, gold },
+    tx,
+    { modifiers: playerModifiers, random },
+  );
+  const outcome = battle.outcome;
+  const reward: AquaticReward = {
+    xp: 0,
+    firstBonusXp: 0,
+    gold: battle.goldEarned,
+    battle,
+  };
+  if (outcome === "win") {
+    const alreadyWon = tx
+      .select({ revision: history.revision })
+      .from(history)
+      .where(
+        and(
+          eq(history.userId, userId),
+          eq(history.creatureId, creatureId),
+          eq(history.status, "win"),
+        ),
+      )
+      .get();
+    if (!alreadyWon) {
+      reward.firstBonusXp = capReward(changes.exp, firstWinXp);
+      changes.exp += reward.firstBonusXp;
+    }
+    if (drop && random() < drop.chance) {
+      const item = tx
+        .select({ id: items.id })
+        .from(items)
+        .where(eq(items.fishingKey, drop.key))
+        .get();
+      if (!item) throw new Error("Missing aquatic signature equipment.");
+      const granted =
+        getInventoryQuantity(tx, userId, item.id) < Number.MAX_SAFE_INTEGER;
+      if (granted && !grantInventoryItem(tx, userId, item.id))
+        throw new Error("Could not grant aquatic signature equipment.");
+      reward.drop = { key: drop.key, granted };
+    }
+  }
+  reward.xp = changes.exp - player.exp;
+  const { maxHp } = getEffectiveStats({ ...player, exp: changes.exp }, tx);
+  requireSave(
+    tx
+      .update(users)
+      .set({ ...changes, hp: clampCurrentHp(changes.hp, maxHp) })
+      .where(playerFilter)
+      .run().changes,
+  );
+  return { outcome, reward };
 }
 
 /** Resolves one optional encounter. The authenticated user and revision jointly identify it. */
@@ -317,83 +398,19 @@ export function resolveAquaticEncounter(
         throw new Error("Aquatic encounter does not match the pending cast.");
       }
 
-      const reward: AquaticReward = { xp: 0, firstBonusXp: 0, gold: 0 };
-      let outcome: "released" | "win" | "loss" | "draw" = "released";
-      if (action === "engage") {
-        const playerFilter = eq(users.id, userId);
-        const player = tx.select().from(users).where(playerFilter).get()!;
-        if (player.ruinsTile !== null)
-          return { status: "in-expedition" } as const;
-        if (player.hp <= 0) return { status: "zero-hp" } as const;
-        const {
-          rodItemId,
-          hookItemId,
-          enemy,
-          playerModifiers,
-          xp,
-          gold,
-          firstWinXp,
-          drop,
-        } = row.encounter;
-        if (
-          getInventoryQuantity(tx, userId, rodItemId) < 1 ||
-          getInventoryQuantity(tx, userId, hookItemId) < 1
-        )
-          return { status: "gear-unowned" } as const;
-        const { battle, changes } = resolvePlayerBattle(
-          player,
-          enemy,
-          { xp, gold },
-          tx,
-          { modifiers: playerModifiers, random },
-        );
-        outcome = battle.outcome;
-        reward.battle = battle;
-        reward.gold = battle.goldEarned;
-        if (outcome === "win") {
-          const alreadyWon = tx
-            .select({ revision: history.revision })
-            .from(history)
-            .where(
-              and(
-                eq(history.userId, userId),
-                eq(history.creatureId, row.creatureId),
-                eq(history.status, "win"),
-              ),
+      const releaseReward: AquaticReward = { xp: 0, firstBonusXp: 0, gold: 0 };
+      const resolution =
+        action === "engage"
+          ? engageAquaticEncounter(
+              tx,
+              userId,
+              row.creatureId,
+              row.encounter,
+              random,
             )
-            .get();
-          if (!alreadyWon) {
-            reward.firstBonusXp = capReward(changes.exp, firstWinXp);
-            changes.exp += reward.firstBonusXp;
-          }
-          if (drop && random() < drop.chance) {
-            const item = tx
-              .select({ id: items.id })
-              .from(items)
-              .where(eq(items.fishingKey, drop.key))
-              .get();
-            if (!item) throw new Error("Missing aquatic signature equipment.");
-            const granted =
-              getInventoryQuantity(tx, userId, item.id) <
-              Number.MAX_SAFE_INTEGER;
-            if (granted && !grantInventoryItem(tx, userId, item.id))
-              throw new Error("Could not grant aquatic signature equipment.");
-            reward.drop = { key: drop.key, granted };
-          }
-        }
-        reward.xp = changes.exp - player.exp;
-        const { maxHp } = getEffectiveStats(
-          { ...player, exp: changes.exp },
-          tx,
-        );
-        requireSave(
-          tx
-            .update(users)
-            .set({ ...changes, hp: clampCurrentHp(changes.hp, maxHp) })
-            .where(playerFilter)
-            .run().changes,
-        );
-      }
+          : { outcome: "released" as const, reward: releaseReward };
+      if ("status" in resolution) return resolution;
+      const { outcome, reward } = resolution;
 
       requireSave(
         tx

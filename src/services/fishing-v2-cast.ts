@@ -6,6 +6,7 @@ import { getGameDate } from "../utils/game-date";
 import { parseFormInteger } from "../utils/parse-form-integer";
 import { getAptitudeEffects } from "./aptitude-effects";
 import { aptitudeRankFields } from "./aptitudes";
+import type { BattleModifiers } from "./character-stats";
 import { equipmentPlayerFields, getEquippedAptitudeBonuses } from "./equipment";
 import {
   resolveFishingCast,
@@ -20,8 +21,12 @@ import {
   type AquaticProfile,
   type PeacefulProfile,
 } from "./fishing-v2-encounters";
-import type { BattleModifiers } from "./player-battle";
-import type { FishingCastReceipt, FishingSetup } from "./fishing-v2-receipt";
+import type {
+  FishingCastDetails,
+  FishingCastReceipt,
+  FishingSetup,
+  StoredFishingCastReceipt,
+} from "./fishing-v2-receipt";
 import {
   consumeInventoryUnit,
   getInventoryQuantity,
@@ -56,7 +61,8 @@ export type FishingCastRequest = {
 };
 
 type CastResult =
-  | { status: "committed" | "replay"; receipt: FishingCastReceipt }
+  | { status: "committed"; receipt: FishingCastReceipt }
+  | { status: "replay"; receipt: StoredFishingCastReceipt }
   | { status: "refresh"; reason: "day" | "revision" | "location" }
   | {
       status:
@@ -262,8 +268,28 @@ export function castFishingV2(
         throw new Error("Could not consume the selected fishing bait.");
       }
 
+      const revision = state.revision + 1;
+      const details: FishingCastDetails = {
+        version: 1,
+        revision,
+        day,
+        setup: { habitatId, rodId, hookId, baitId },
+        bait,
+      };
       let outcome: FishingCastReceipt["outcome"];
-      if (resolved.kind !== "ordinary") {
+      if (resolved.kind === "peaceful") {
+        const definition = catalog.peaceful?.get(resolved.creatureId);
+        if (!definition)
+          throw new Error("Missing peaceful encounter definition.");
+        outcome = savePeacefulObservation(
+          tx,
+          player,
+          details,
+          resolved.creatureId,
+          definition,
+          castTime.toISOString(),
+        );
+      } else if (resolved.kind !== "ordinary") {
         outcome = resolved;
       } else {
         const { creatureId, itemId, xp } = resolved;
@@ -314,32 +340,14 @@ export function castFishingV2(
         }
       }
 
-      const revision = state.revision + 1;
-      const receipt: FishingCastReceipt = {
-        version: 1,
-        revision,
-        day,
-        setup: { habitatId, rodId, hookId, baitId },
-        bait,
-        outcome,
-      };
+      const receipt: FishingCastReceipt = { ...details, outcome };
       if (outcome.kind === "hostile") {
         saveHostileObservation(
           tx,
           player.id,
-          receipt,
+          details,
+          outcome.creatureId,
           catalog,
-          castTime.toISOString(),
-        );
-      } else if (outcome.kind === "peaceful") {
-        const definition = catalog.peaceful?.get(outcome.creatureId);
-        if (!definition)
-          throw new Error("Missing peaceful encounter definition.");
-        receipt.outcome = savePeacefulObservation(
-          tx,
-          player,
-          receipt,
-          definition,
           castTime.toISOString(),
         );
       }

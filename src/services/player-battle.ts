@@ -1,15 +1,15 @@
 import type { CharacterClass } from "../db/schema";
 import { formatPlayerName } from "../utils/format-player-name";
 import { simulateBattle, type BattleResult, type Combatant } from "./battle";
-import { clampCurrentHp, MAX_ATTACK_POWER } from "./character-stats";
+import {
+  applyBattleModifiers,
+  clampCurrentHp,
+  type BattleModifiers,
+} from "./character-stats";
 import { classPassives } from "./class-passives";
 import { getEffectiveLoadout } from "./equipment";
 import { capReward } from "./progression";
 import { getAptitudeEffects, type AptitudeRanks } from "./aptitude-effects";
-
-export type BattleModifiers = Partial<
-  Pick<Combatant, "attackPower" | "defense" | "speed">
->;
 
 export type PlayerBattleReport = BattleResult & { xpEarned: number };
 
@@ -46,12 +46,7 @@ export function resolvePlayerBattle(
     {
       name: formatPlayerName(player.name),
       hp: clampCurrentHp(player.hp, maxHp),
-      attackPower: Math.min(
-        MAX_ATTACK_POWER,
-        stats.attackPower + (modifiers?.attackPower ?? 0),
-      ),
-      defense: stats.defense + (modifiers?.defense ?? 0),
-      speed: stats.speed + (modifiers?.speed ?? 0),
+      ...applyBattleModifiers(stats, modifiers),
       passive: classPassives[player.characterClass],
       criticalChanceBonus: effects.criticalBonus,
     },
