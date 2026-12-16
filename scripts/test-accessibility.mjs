@@ -276,6 +276,15 @@ try {
   } finally {
     await nativeQuarters.close();
   }
+  await page.goto(base + "/game/reliquary");
+  const chapters = page.getByRole("navigation", { name: "Reliquary sections" });
+  const absolute = chapters.getByRole("link", { name: "The Absolute" });
+  await absolute.press("Enter");
+  await page.waitForURL("**/game/reliquary#absolute-heading");
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "absolute-heading",
+  );
   await page.goto(base + "/game?view=aptitudes#aptitudes");
   const aptitudes = page.getByRole("region", { name: "Aptitudes" });
   await aptitudes.getByText(/Aptitudes unlock at level 2/).waitFor();
