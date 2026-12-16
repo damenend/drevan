@@ -4,19 +4,13 @@ import type { AuthenticatedPlayer } from "../../middleware/auth";
 type NavigationContext = {
   player?: Pick<AuthenticatedPlayer, "ruinsTile"> | null;
   currentPath?: string;
-  adminEnabled: boolean;
   registering?: boolean;
 };
 
 export type PageScript =
   "/js/ruins-map.js" | "/js/store.js" | "/js/signup.js" | "/js/driftwater.js";
 
-function Navigation({
-  player,
-  currentPath,
-  adminEnabled,
-  registering,
-}: NavigationContext) {
+function Navigation({ player, currentPath, registering }: NavigationContext) {
   const current = (path: string) => (path === currentPath ? "page" : undefined);
   return (
     <nav className="link-nav link-nav--site" aria-label="Main navigation">
@@ -34,11 +28,6 @@ function Navigation({
               <a href="/game/nexaris" aria-current={current("/game/nexaris")}>
                 Nexaris
               </a>
-              {adminEnabled && (
-                <a href="/game/admin" aria-current={current("/game/admin")}>
-                  Admin
-                </a>
-              )}
             </>
           )}
           <form action="/logout" method="POST">

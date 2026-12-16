@@ -58,6 +58,5 @@ export function getRuntimeConfig(env = process.env) {
     production,
     sessionPath,
     sessionSecret: configuredSecret || "drevan-local-development",
-    adminEnabled: !production && env.ENABLE_DEV_ADMIN === "true",
   };
 }

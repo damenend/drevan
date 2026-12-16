@@ -32,7 +32,6 @@ try {
   process.env.SESSION_SECRET = "disposable-accessibility-test";
   process.env.DATABASE_URL = path.join(directory, "data/game.sqlite");
   process.env.SESSION_DB_PATH = "";
-  process.env.ENABLE_DEV_ADMIN = "false";
   const database = new Database("data/game.sqlite");
   try {
     migrate(drizzle(database), {
@@ -278,8 +277,6 @@ try {
   await page.emulateMedia({ forcedColors: "none" });
   applicationDatabase.exec("UPDATE users SET exp = 0 WHERE id = 1");
 
-  await scan("admin-denied", "/game/admin", 403);
-  assert.equal(await page.locator(":focus").innerText(), "403 · Access denied");
   await scan("profile-missing", "/game/users/999", 404);
   assert.equal(
     await page.locator(":focus").innerText(),
