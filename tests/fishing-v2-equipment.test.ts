@@ -1,3 +1,7 @@
+import {
+  getFishingJournal,
+  getFishingJournalEntry,
+} from "../src/services/fishing-journal";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -1152,11 +1156,11 @@ function productionCast(
 }
 
 test("ordinary casts commit the reviewed fish and XP in all four habitats", (t) => {
-  for (const [habitat, fish, xp] of [
-    ["nexaris-spring", "murkfin", 2],
-    ["kinetic-reservoir", "bog-shrimp", 2],
-    ["desolate-strait", "frost-goby", 2],
-    ["spectral-sea", "emerald-catfish", 5],
+  for (const [habitat, fish, xp, bonus] of [
+    ["nexaris-spring", "murkfin", 2, 5],
+    ["kinetic-reservoir", "bog-shrimp", 2, 5],
+    ["desolate-strait", "frost-goby", 2, 5],
+    ["spectral-sea", "emerald-catfish", 5, 15],
   ] as const) {
     const game = fixture(t);
     productionSetup(game, habitat);
@@ -1167,14 +1171,21 @@ test("ordinary casts commit the reviewed fish and XP in all four habitats", (t) 
       creatureId: fish,
       itemId: row(game, fish).id,
       quantity: 1,
-      xpEarned: xp,
+      xpEarned: xp + bonus,
+      catchXpEarned: xp,
+      discoveryBonusXp: bonus,
+      discovery: {
+        firstSpecies: true,
+        firstHabitat: true,
+        unlocked: ["identification"],
+      },
       levelsGained: 0,
     });
     assert.deepEqual(productionCast(game, habitat, 0), {
       status: "replay",
       receipt: result.receipt,
     });
-    assert.equal(player(game).exp, xp);
+    assert.equal(player(game).exp, xp + bonus);
     assert.equal(qty(game, fish), 1);
     assert.equal(
       game.db.select().from(fishingAbundance).get()?.ordinaryCatches,
@@ -1431,6 +1442,12 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
   assert.equal(result.reward.battle?.startingPlayerHp, 195);
   assert.equal(result.reward.xp, 170);
   assert.equal(result.reward.firstBonusXp, 15);
+  assert.equal(getFishingJournal(game.db, 1).defeated, 1);
+  assert.equal(
+    getFishingJournalEntry(game.db, 1, "grave-steel-serpent")?.configurations[0]
+      .victories,
+    1,
+  );
   assert.deepEqual(result.reward.drop, {
     key: gauntlets.fishingKey,
     granted: true,
@@ -1536,6 +1553,9 @@ test("loss and draw each clear the encounter and give no rewards", (t) => {
     });
     assert.equal(result.status, "resolved");
     assert.equal(result.outcome, outcome);
+    const entry = getFishingJournalEntry(game.db, 1, "cinder-minnow")!;
+    assert.equal(entry.observations, 1);
+    assert.equal(entry.outcomes[outcome === "loss" ? "defeats" : "draws"], 1);
     assert.equal(result.reward.xp, 0);
     assert.equal(result.reward.gold, 0);
     assert.equal(player(game).exp, before.exp);
@@ -1642,9 +1662,250 @@ test("migration and repeat seed restore one pre-F2.5 pending handoff from its re
   assert.equal(rows.length, 1);
   assert.equal(rows[0].creatureId, "grave-steel-serpent");
   assert.equal(rows[0].createdAt, null);
+  assert.equal(
+    getFishingJournalEntry(game.db, 1, "grave-steel-serpent")?.firstDay,
+    null,
+  );
   assert.deepEqual(cast.getFishingCastState(game.db, 1), previous);
   assert.equal(
     encounters.resolveAquaticEncounter(game.db, 1, 4, "release").status,
     "resolved",
   );
+});
+
+test("ordinary Journal rewards and stages follow all five rarity schedules", (t) => {
+  for (const [
+    creature,
+    rod,
+    habitat,
+    baseXp,
+    bonus,
+    ecologyAt,
+    targetingAt,
+  ] of [
+    ["murkfin", "simple-fishing-rod", "nexaris-spring", 2, 5, 3, 5],
+    ["glassscale", "simple-fishing-rod", "nexaris-spring", 5, 15, 2, 4],
+    ["astral-koi", "simple-fishing-rod", "nexaris-spring", 15, 40, 2, 3],
+    ["supreme-flounder", "simple-fishing-rod", "nexaris-spring", 40, 100, 2, 2],
+    ["thermal-ray", "reinforced-rod", "spectral-sea", 100, 250, 1, 1],
+  ] as const) {
+    const game = fixture(t);
+    productionSetup(game, habitat);
+    if (rod === "reinforced-rod") {
+      own(game, rod);
+      game.db.update(fishingState).set({ rodId: rod }).run();
+    }
+    for (let count = 1; count <= targetingAt + 1; count++) {
+      const outcome = castTarget(game, creature, count - 1).outcome;
+      assert.equal(outcome.kind, "caught");
+      assert.equal(outcome.catchXpEarned, baseXp);
+      assert.equal(outcome.discoveryBonusXp, count === 1 ? bonus : 0);
+      assert.deepEqual(outcome.discovery, {
+        firstSpecies: count === 1,
+        firstHabitat: count === 1,
+        unlocked: [
+          ...(count === 1 ? ["identification"] : []),
+          ...(count === ecologyAt ? ["ecology"] : []),
+          ...(count === targetingAt ? ["targeting"] : []),
+        ],
+      });
+      const entry = getFishingJournalEntry(game.db, 1, creature)!;
+      assert.equal(entry.observations, count);
+      assert.equal(Boolean(entry.ecology), count >= ecologyAt);
+      assert.equal(Boolean(entry.targeting), count >= targetingAt);
+      assert.equal(entry.firstDay, date);
+      assert.equal(entry.configurations.length, 1);
+      assert.equal(entry.configurations[0].count, count);
+    }
+  }
+});
+
+test("discovery stays private and habitat-specific and configurations survive inventory loss", (t) => {
+  const game = fixture(t);
+  const bogShrimp = "bog-shrimp";
+  assert.equal(buy(game, bogShrimp), "success");
+  assert.equal(getFishingJournal(game.db, 1).overall.discovered, 0);
+  productionSetup(game, "kinetic-reservoir", bogShrimp);
+  own(game, "axe-rod");
+  own(game, "retention-hook");
+  game.db
+    .update(fishingState)
+    .set({ rodId: "axe-rod", hookId: "retention-hook" })
+    .run();
+  const first = castTarget(game, bogShrimp, 0).outcome;
+  assert.equal(first.kind, "caught");
+  assert.equal(first.discoveryBonusXp, 5);
+  const afterFirst = getFishingJournal(game.db, 1);
+  assert.deepEqual(afterFirst.overall, { discovered: 1, total: 24 });
+  assert.equal(afterFirst.habitats[1].progress.discovered, 1);
+  assert.equal(afterFirst.habitats[2].progress.discovered, 0);
+  assert.ok(!JSON.stringify(afterFirst.habitats[2]).includes(bogShrimp));
+  const filtered = getFishingJournal(game.db, 1, {
+    classification: "ordinary",
+  });
+  assert.deepEqual(
+    filtered.habitats.map(({ entries }) => entries.length),
+    [0, 1, 0, 0],
+  );
+
+  game.db
+    .update(fishingState)
+    .set({
+      habitatId: "desolate-strait",
+      baitId: null,
+      rodId: "simple-fishing-rod",
+      hookId: "iron-hook",
+    })
+    .run();
+  const next = castTarget(game, bogShrimp, 1).outcome;
+  assert.equal(next.kind, "caught");
+  assert.deepEqual(next.discovery, {
+    firstSpecies: false,
+    firstHabitat: true,
+    unlocked: [],
+  });
+  assert.equal(next.discoveryBonusXp, 0);
+  const another = open(game.file);
+  t.after(() => another.sqlite.close());
+  assert.equal(sell(game, bogShrimp, 2), "sold");
+  assert.equal(sell(game, "axe-rod", 1), "sold");
+  assert.equal(sell(game, "retention-hook", 1), "sold");
+  const before = player(game);
+  const entry = getFishingJournalEntry(another.db, 1, bogShrimp)!;
+  assert.equal(entry.observations, 2);
+  assert.deepEqual(
+    entry.configurations.map(({ habitat, rod, hook, bait }) => [
+      habitat,
+      rod,
+      hook,
+      bait,
+    ]),
+    [
+      ["Desolate Strait", "Simple Fishing Rod", "Iron Hook", "Unbaited"],
+      ["Kinetic Reservoir", "Axe Rod", "Retention Hook", "Bog Shrimp"],
+    ],
+  );
+  assert.deepEqual(entry.habitats.sort(), [
+    "Desolate Strait",
+    "Kinetic Reservoir",
+  ]);
+  assert.equal(getFishingJournalEntry(another.db, 2, bogShrimp), null);
+  assert.equal(getFishingJournal(another.db, 2).overall.discovered, 0);
+  assert.deepEqual(player(game), before, "Journal reads must never award XP");
+});
+
+test("the Journal groups hostile outcomes and sightings without counting a resolution twice", (t) => {
+  const game = fixture(t);
+  productionSetup(game, "nexaris-spring");
+  for (let revision = 0; revision < 5; revision++) {
+    const receipt = castTarget(game, "cinder-minnow", revision);
+    assert.equal(receipt.outcome.kind, "hostile");
+    assert.equal(receipt.outcome.discovery.firstSpecies, revision === 0);
+    const pending = getFishingJournalEntry(game.db, 1, "cinder-minnow")!;
+    assert.equal(pending.observations, revision + 1);
+    if (revision < 4) {
+      const resolution = encounters.resolveAquaticEncounter(
+        game.db,
+        1,
+        receipt.revision,
+        "release",
+      );
+      assert.equal(resolution.status, "resolved");
+    }
+  }
+  const entry = getFishingJournalEntry(game.db, 1, "cinder-minnow")!;
+  assert.deepEqual(entry.outcomes, {
+    victories: 0,
+    defeats: 0,
+    draws: 0,
+    releases: 4,
+  });
+  assert.equal(entry.configurations[0].count, 5);
+  assert.ok(entry.targeting);
+  assert.equal(getFishingJournal(game.db, 1).defeated, 0);
+
+  const whale = fixture(t);
+  productionSetup(whale, "spectral-sea", "amplified-lure");
+  own(whale, "amplified-lure", 2);
+  castTarget(whale, "aether-whale", 0);
+  castTarget(whale, "aether-whale", 1);
+  assert.equal(
+    getFishingJournalEntry(whale.db, 1, "aether-whale")?.observations,
+    2,
+  );
+  assert.equal(player(whale).exp, 600);
+});
+
+test("0026 preserves F2.5 observations and ignores old catches and owned items", (t) => {
+  const legacy = copyMigrationsThrough(25);
+  const game = open(path.join(legacy, "observed.sqlite"));
+  t.after(() => game.sqlite.close());
+  migrate(game.db, { migrationsFolder: legacy });
+  game.sqlite.exec(`
+    INSERT INTO users (id, name, email, password_hash, exp) VALUES (1, 'Journal Angler', 'journal-angler@example.test', 'fixture', 500);
+    INSERT INTO items (id, name, description, type, fishing_key) VALUES (41, 'Murkfin', 'Fish', 'fish', 'murkfin'), (42, 'Emerald Catfish', 'Fish', 'fish', 'emerald-catfish');
+    INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 41, 4);
+  `);
+  const setup = {
+    habitatId: "spectral-sea",
+    rodId: "simple-fishing-rod",
+    hookId: "iron-hook",
+    baitId: "amplified-lure",
+  };
+  const timestamp = date + "T17:00:00Z";
+  game.db
+    .insert(fishingObservations)
+    .values({
+      userId: 1,
+      revision: 1,
+      creatureId: "aether-whale",
+      habitatId: setup.habitatId,
+      setup,
+      status: "sighted",
+      createdAt: timestamp,
+      resolvedAt: timestamp,
+      reward: { xp: 500, firstBonusXp: 400, gold: 0 },
+    })
+    .run();
+  game.db
+    .insert(fishingState)
+    .values({
+      userId: 1,
+      ...setup,
+      revision: 2,
+      latestReceipt: {
+        version: 1,
+        revision: 2,
+        day: date,
+        setup,
+        bait: "consume",
+        outcome: {
+          kind: "caught",
+          creatureId: "emerald-catfish",
+          itemId: 42,
+          quantity: 1,
+          xpEarned: 5,
+          levelsGained: 0,
+        },
+      },
+    })
+    .run();
+  const existing = game.db.select().from(fishingObservations).all();
+  migrate(game.db, { migrationsFolder: migrations });
+  migrate(game.db, { migrationsFolder: migrations });
+  seed(game.file);
+  seed(game.file);
+  assert.deepEqual(game.db.select().from(fishingObservations).all(), existing);
+  assert.equal(player(game).exp, 500);
+  assert.equal(qty(game, "murkfin"), 4);
+  assert.equal(getFishingJournalEntry(game.db, 1, "emerald-catfish"), null);
+  assert.equal(getFishingJournalEntry(game.db, 1, "murkfin"), null);
+  assert.equal(
+    getFishingJournalEntry(game.db, 1, "aether-whale")?.firstDay,
+    date,
+  );
+  assert.deepEqual(getFishingJournal(game.db, 1).overall, {
+    discovered: 1,
+    total: 24,
+  });
 });

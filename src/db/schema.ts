@@ -247,3 +247,37 @@ export const fishingObservations = sqliteTable(
     ),
   ],
 );
+
+/** Ordinary observations are compacted by the exact configuration that landed the catch. */
+export const fishingCatchObservations = sqliteTable(
+  "fishing_catch_observations",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    creatureId: text("creature_id").notNull(),
+    habitatId: text("habitat_id").notNull(),
+    rodId: text("rod_id").notNull(),
+    hookId: text("hook_id").notNull(),
+    // The empty string is the unbaited key. A primary key cannot contain SQL NULL.
+    baitKey: text("bait_key").notNull(),
+    catchCount: integer("catch_count").notNull(),
+    firstCaughtAt: text("first_caught_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [
+        table.userId,
+        table.creatureId,
+        table.habitatId,
+        table.rodId,
+        table.hookId,
+        table.baitKey,
+      ],
+    }),
+    check(
+      "fishing_catch_observation_count_check",
+      sql`typeof(${table.catchCount}) = 'integer' and ${table.catchCount} between 1 and 9007199254740991`,
+    ),
+  ],
+);

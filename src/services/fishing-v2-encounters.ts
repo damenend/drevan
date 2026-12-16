@@ -11,6 +11,7 @@ import { parseFormInteger } from "../utils/parse-form-integer";
 import type { Combatant } from "./battle";
 import { clampCurrentHp, type BattleModifiers } from "./character-stats";
 import { getEffectiveStats } from "./equipment";
+import { getEncounterDiscovery } from "./fishing-discovery";
 import type { FishingCastInput, FishingEcology } from "./fishing-ecology";
 import { getAquaticCombatEffects } from "./fishing-v2-combat";
 import type { FishingCastCatalog } from "./fishing-v2-cast";
@@ -106,6 +107,13 @@ export function saveHostileObservation(
     throw new Error("Missing aquatic encounter definition.");
   const enemyAttackMultiplier =
     catalog.enemyAttackMultipliers?.get(baitId ?? "") ?? 1;
+  const discovery = getEncounterDiscovery(
+    tx,
+    userId,
+    creatureId,
+    receipt.setup.habitatId,
+    profile.rarity,
+  );
   requireSave(
     tx
       .insert(history)
@@ -137,6 +145,7 @@ export function saveHostileObservation(
       })
       .run().changes,
   );
+  return discovery;
 }
 
 /** Restores the F2.4 handoff using its stored creature and gear. F2.4 saved no timestamp or combat profile. */
@@ -222,17 +231,14 @@ export function savePeacefulObservation(
   definition: PeacefulProfile,
   timestamp: string,
 ): PeacefulFishingOutcome {
-  const first = !tx
-    .select({ revision: history.revision })
-    .from(history)
-    .where(
-      and(
-        eq(history.userId, player.id),
-        eq(history.creatureId, creatureId),
-        eq(history.status, "sighted"),
-      ),
-    )
-    .get();
+  const discovery = getEncounterDiscovery(
+    tx,
+    player.id,
+    creatureId,
+    receipt.setup.habitatId,
+    definition.rarity,
+  );
+  const first = discovery.firstSpecies;
   const xp = capReward(
     player.exp,
     first ? definition.first : definition.repeat,
@@ -274,6 +280,7 @@ export function savePeacefulObservation(
     description,
     rarity,
     firstSighting: first,
+    discovery,
     xpEarned: xp,
   };
 }

@@ -174,3 +174,14 @@ Signature estimates use mean casts divided by victory probability times drop cha
 Hunter’s Scent is cheaper than Abyssal Chum for Ferrite and offers an alternative to the fastest configuration. Its prepared fresh cycle can net about 248–254 gold, at roughly 162 casts per encounter and higher damage. The Spectral Sea Hydra can also be profitable with scent for prepared builds despite losses, at slower encounter and item acquisition rates. Review both alternatives against the intended legendary gold sink. Ordinary commercial catches can subsidize hunts. Releasing incidental hostiles preserves abundance but neither generates currency nor refunds bait. Unbaited hunting avoids recurring bait cost at the price of much longer encounter cycles. Day resets can favor short fresh sessions. Additional depletion rules are deferred for review.
 
 Fresh optimized repeat Whale sightings add about 0.91 XP per cast. With ordinary catches the same setup yields about 2 XP per cast while burning roughly 3.5 net gold per cast. A prepared character can use sightings as a supplementary progression route. Check the comparison against timed Dominion and commercial-fishing play in F2.8. These are provisional service simulations. They omit navigation time, player decision time, replenishment trips and delayed sales.
+
+### F2.8 follow-through
+
+- Measure prepared aquatic win rates in timed play. The F2.5 simulations approached 100% standard wins and changed aptitude and equipment together. Vary each independently in F2.8.
+- Repeat early hunting trials with the combat gear affordable from starter gold after tackle, bait and recovery.
+- Measure common hostile interruptions in ordinary commercial sessions and test how often profitable legendary Hunter’s Scent setups remain sustainable across depletion and replenishment.
+- Compare signature gear with conventional alternatives at its equip level. Duplicate signature item disposal remains open.
+- Compare the Stalker Rod and Grapnel Hook as separate purchases. Both currently multiply the same hostile weights, with limited differentiation.
+- Separate first ordinary catch XP from repeat income in timed comparisons. F2.6 adds a provisional rarity-based bonus, once per species. Existing F2.5 measurements predate it.
+
+F2.6 leaves combat, stock, and ecosystem probabilities as accepted provisionally in PR #59.

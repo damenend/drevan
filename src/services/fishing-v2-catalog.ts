@@ -1,3 +1,4 @@
+import { fishingJournalNotes } from "../db/fishing-journal-content";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 import { inArray, isNotNull, or } from "drizzle-orm";
@@ -461,8 +462,13 @@ export function validateProductionFishingCatalog(database: CatalogDatabase) {
   const creatures = new Map(
     fishingCreatures.map((creature) => [creature.id, creature]),
   );
+  if (Object.keys(fishingJournalNotes).length !== fishingCreatures.length)
+    throw new Error("Incomplete Fishing Journal content.");
   for (const creature of fishingCreatures) {
     validateContentText(creature);
+    const notes = fishingJournalNotes[creature.id];
+    if (!notes?.ecology.trim() || !notes.targeting.trim())
+      throw new Error(`Missing Fishing Journal notes for ${creature.id}.`);
     verifyImage(creature.image);
     const { id, kind, rarity } = creature;
     const ordinary = kind === "ordinary";

@@ -8,6 +8,7 @@ import { getAptitudeEffects } from "./aptitude-effects";
 import { aptitudeRankFields } from "./aptitudes";
 import type { BattleModifiers } from "./character-stats";
 import { equipmentPlayerFields, getEquippedAptitudeBonuses } from "./equipment";
+import { firstFishingCatchXp, saveCatchDiscovery } from "./fishing-discovery";
 import {
   resolveFishingCast,
   type CreatureId,
@@ -289,6 +290,18 @@ export function castFishingV2(
           definition,
           castTime.toISOString(),
         );
+      } else if (resolved.kind === "hostile") {
+        outcome = {
+          ...resolved,
+          discovery: saveHostileObservation(
+            tx,
+            player.id,
+            details,
+            resolved.creatureId,
+            catalog,
+            castTime.toISOString(),
+          ),
+        };
       } else if (resolved.kind !== "ordinary") {
         outcome = resolved;
       } else {
@@ -300,7 +313,22 @@ export function castFishingV2(
             throw new Error("Could not grant the fishing catch.");
           }
           const oldLevel = getProgression(player.exp).level;
-          const xpEarned = capReward(player.exp, xp);
+          const rarity = catalog.ecology.creatures.find(
+            ({ id }) => id === creatureId,
+          )!.rarity;
+          const discovery = saveCatchDiscovery(
+            tx,
+            player.id,
+            creatureId,
+            details.setup,
+            rarity,
+            castTime.toISOString(),
+          );
+          const catchXpEarned = capReward(player.exp, xp);
+          const discoveryBonusXp = discovery.firstSpecies
+            ? capReward(player.exp + catchXpEarned, firstFishingCatchXp[rarity])
+            : 0;
+          const xpEarned = catchXpEarned + discoveryBonusXp;
           const exp = player.exp + xpEarned;
           if (
             xpEarned > 0 &&
@@ -335,22 +363,15 @@ export function castFishingV2(
             itemId,
             quantity: 1,
             xpEarned,
+            catchXpEarned,
+            discoveryBonusXp,
+            discovery,
             levelsGained: getProgression(exp).level - oldLevel,
           };
         }
       }
 
       const receipt: FishingCastReceipt = { ...details, outcome };
-      if (outcome.kind === "hostile") {
-        saveHostileObservation(
-          tx,
-          player.id,
-          details,
-          outcome.creatureId,
-          catalog,
-          castTime.toISOString(),
-        );
-      }
       const saved = tx
         .update(fishingState)
         .set({

@@ -183,6 +183,13 @@
       "when": 1797384159043,
       "tag": "0025_fishing_v2_encounters",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797388848055,
+      "tag": "0026_fishing_v2_journal",
+      "breakpoints": true
     }
   ]
 }
