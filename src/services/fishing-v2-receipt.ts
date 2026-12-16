@@ -1,3 +1,4 @@
+import type { FishingDiscovery } from "./fishing-discovery";
 import type { PeacefulProfile } from "./fishing-v2-encounters";
 import type {
   CreatureId,
@@ -13,18 +14,29 @@ export type FishingSetup = {
   baitId: FishingCastInput["baitId"];
 };
 
+type CaughtFishingOutcome = {
+  kind: "caught";
+  creatureId: CreatureId;
+  itemId: number;
+  quantity: 1;
+  xpEarned: number;
+  levelsGained: number;
+  catchXpEarned: number;
+  discoveryBonusXp: number;
+  discovery: FishingDiscovery;
+};
+
+type HostileFishingOutcome = {
+  kind: "hostile";
+  creatureId: CreatureId;
+  discovery: FishingDiscovery;
+};
+
 type CommittedFishingOutcome =
   | { kind: "empty" }
-  | {
-      kind: "caught";
-      creatureId: CreatureId;
-      itemId: number;
-      quantity: 1;
-      xpEarned: number;
-      levelsGained: number;
-    }
+  | CaughtFishingOutcome
   | { kind: "released"; creatureId: CreatureId }
-  | { kind: "hostile"; creatureId: CreatureId }
+  | HostileFishingOutcome
   | PeacefulFishingOutcome;
 
 export type PeacefulFishingOutcome = Omit<
@@ -34,6 +46,7 @@ export type PeacefulFishingOutcome = Omit<
   kind: "peaceful";
   creatureId: CreatureId;
   firstSighting: boolean;
+  discovery: FishingDiscovery;
   xpEarned: number;
 };
 
@@ -50,9 +63,16 @@ export type FishingCastReceipt = FishingCastDetails & {
   outcome: CommittedFishingOutcome;
 };
 
-/** F2.4 stored peaceful handoffs before it recorded sightings or credited XP. */
+/** Older receipts replay their saved shape without inventing discovery feedback. */
 export type StoredFishingCastReceipt =
   | FishingCastReceipt
   | (FishingCastDetails & {
-      outcome: { kind: "peaceful"; creatureId: CreatureId };
+      outcome:
+        | Omit<
+            CaughtFishingOutcome,
+            "catchXpEarned" | "discoveryBonusXp" | "discovery"
+          >
+        | Omit<HostileFishingOutcome, "discovery">
+        | Omit<PeacefulFishingOutcome, "discovery">
+        | { kind: "peaceful"; creatureId: CreatureId };
     });

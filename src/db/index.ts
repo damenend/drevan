@@ -7,6 +7,7 @@ import { fishingSpecies } from "../services/fishing";
 import { RECALL_BEACON } from "../services/ruins-map";
 import {
   fishingAbundance,
+  fishingCatchObservations,
   fishingObservations,
   fishingState,
   inventory,
@@ -43,6 +44,7 @@ export function verifyGameSchema() {
       inventory,
       fishingState,
       fishingAbundance,
+      fishingCatchObservations,
       fishingObservations,
     ]) {
       db.select().from(table).limit(0).prepare();

@@ -1597,6 +1597,122 @@ try {
     "checkout includes the selection from the other category",
   );
 
+  const journalPath = "/game/fishing-journal";
+  await scan("journal-empty-mobile", journalPath);
+  assert.equal(
+    await page.getByText("Undiscovered species", { exact: true }).count(),
+    31,
+  );
+  assert.doesNotMatch(
+    await documentResponse.text(),
+    /aether-whale|Aether Whale|enemy-placeholder\.webp/,
+  );
+  await scan("journal-undiscovered-entry", journalPath + "/aether-whale", 404);
+
+  const journalXp = applicationDatabase
+    .prepare("SELECT exp FROM users WHERE id = 1")
+    .pluck();
+  const beforeJournal = journalXp.get();
+  const catchRecord = applicationDatabase.prepare(
+    "INSERT INTO fishing_catch_observations VALUES (1, ?, ?, 'simple-fishing-rod', 'iron-hook', '', ?, '2026-12-15T17:00:00Z')",
+  );
+  catchRecord.run("murkfin", "nexaris-spring", 5);
+  catchRecord.run("emerald-catfish", "nexaris-spring", 2);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await scan("journal-partial-desktop", journalPath);
+  const spectralSection = page.getByRole("region", {
+    name: "Spectral Sea",
+    exact: true,
+  });
+  assert.doesNotMatch(
+    await spectralSection.innerHTML(),
+    /emerald-catfish|Emerald Catfish/,
+  );
+  if (htmlDirectory)
+    await page.screenshot({
+      path: path.join(htmlDirectory, "journal-desktop.png"),
+      fullPage: true,
+    });
+
+  await page.setViewportSize({ width: 320, height: 768 });
+  await scan("journal-partial-mobile");
+  await page
+    .getByLabel("Classification", { exact: true })
+    .selectOption("ordinary");
+  await page.getByRole("button", { name: "Apply filters" }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/classification=ordinary/);
+  await scan("journal-classification-filter");
+  assert.equal(
+    await page.getByText("Undiscovered species", { exact: true }).count(),
+    0,
+  );
+  await page.getByRole("link", { name: "Murkfin", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/fishing-journal/murkfin");
+  await scan("journal-entry-mobile");
+  await page.getByRole("heading", { name: "Targeting clues" }).waitFor();
+  if (htmlDirectory)
+    await page.screenshot({
+      path: path.join(htmlDirectory, "journal-mobile.png"),
+      fullPage: true,
+    });
+  assert.equal(journalXp.get(), beforeJournal);
+
+  // Seed the remaining entries to exercise a full collection and all links.
+  const {
+    fishingHabitats,
+    fishingCreatures,
+  } = require("../src/db/fishing-v2-content.ts");
+  const byCreature = new Map(
+    fishingCreatures.map((creature) => [creature.id, creature]),
+  );
+  const encounterRecord = applicationDatabase.prepare(
+    "INSERT INTO fishing_observations (user_id, revision, creature_id, habitat_id, status, created_at, resolved_at, setup, encounter, reward) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  );
+  let fixtureRevision = 100;
+  for (const habitat of fishingHabitats) {
+    for (const { creatureId } of habitat.population) {
+      if (
+        habitat.id === "nexaris-spring" &&
+        ["murkfin", "emerald-catfish"].includes(creatureId)
+      )
+        continue;
+      const kind = byCreature.get(creatureId).kind;
+      if (kind === "ordinary") {
+        catchRecord.run(creatureId, habitat.id, 1);
+        continue;
+      }
+      const timestamp = "2026-12-15T17:00:00Z";
+      const setup = {
+        habitatId: habitat.id,
+        rodId: "simple-fishing-rod",
+        hookId: "iron-hook",
+        baitId: null,
+      };
+      encounterRecord.run(
+        ++fixtureRevision,
+        creatureId,
+        habitat.id,
+        kind === "peaceful" ? "sighted" : "released",
+        timestamp,
+        timestamp,
+        JSON.stringify(setup),
+        kind === "hostile" ? "{}" : null,
+        JSON.stringify({ xp: 0, firstBonusXp: 0, gold: 0 }),
+      );
+    }
+  }
+  await scan("journal-full-mobile", journalPath);
+  assert.equal(
+    await page.locator("#journal-overall-value").innerText(),
+    "24 of 24 (100%)",
+  );
+  assert.equal(
+    await page.getByText("Undiscovered species", { exact: true }).count(),
+    0,
+  );
+
   assert.deepEqual(violations, []);
   console.log(
     `${scans} accessibility scans and browser interaction checks passed.`,

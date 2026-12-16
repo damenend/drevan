@@ -76,7 +76,7 @@ Give the player meaningful information about the creature before offering a choi
 
 Persist the pending encounter and its engage-or-release choice across navigation, refresh, logout and restart. Those actions cannot reroll it. Use the existing combat engine and reward model with contextual aquatic equipment modifiers. Victories grant character XP and gold. Each species has a one-time first-victory XP bonus, and five hostiles can drop signature equipment. Hunter’s Scent increases hostile weights and opponent Attack Power independently. The roll keeps eligibility, bite, and weighted selection in that order. Specialized crafting reagents remain deferred.
 
-F2.5 will decide whether players may change their fishing loadout before engagement. Allowing changes gives players room to prepare after seeing the threat, while using the cast setup for combat preserves a trade-off between gear that attracts a hostile creature and gear that helps defeat it. Detailed combat profiles, encounter odds, post-engagement exit behavior, reward values, and abundance effects remain open.
+Before engagement, players can heal and change conventional equipment. The original fishing setup remains committed through resolution, preserving the trade-off between attracting a creature and preparing to fight it.
 
 The encounter records discovery as soon as it commits. The character may shop, heal, or change conventional gear before engagement. The original fishing setup stays committed until release or combat concludes. Release grants no rewards, applies no damage, and spends no additional bait. Engagement uses current conventional gear and HP. Hostile encounters and victories leave abundance unchanged.
 
@@ -88,7 +88,7 @@ Aether Whale is a peaceful Spectral Sea encounter requiring potent magical attra
 
 ## Character XP and economic progression
 
-Award meaningful character XP for successful ordinary catches according to creature rarity. An individual creature's XP reward does not scale directly with the player's level. Ordinary fishing primarily earns gold through selling catches. Aquatic combat follows the existing combat reward model. [Character progression](../gameplay/character.md) · [Combat](../gameplay/combat.md) · [Economy](../gameplay/economy.md)
+Award meaningful character XP for successful ordinary catches according to creature rarity. An individual creature's XP reward does not scale directly with the player's level. The first successful personal catch of each species adds 5 Common, 15 Uncommon, 40 Rare, 100 Epic, or 250 Legendary XP, subject to the existing XP cap. The bonus is lifetime and species-wide. Ordinary fishing primarily earns gold through selling catches. Aquatic combat follows the existing combat reward model. [Character progression](../gameplay/character.md) · [Combat](../gameplay/combat.md) · [Economy](../gameplay/economy.md)
 
 Fishing should be viable for leveling, with combat generally the more efficient path. Compare expected rewards over comparable active playtime and account for preparation expenses, risk, recovery costs, and equipment investment. A rare catch can award substantial XP while the activity's long-run leveling pace stays below that of efficient combat.
 
@@ -100,11 +100,13 @@ Balance for the different reasons players fish. Casual anglers may invest little
 
 The Journal is a persistent record of firsthand discoveries and observations. It supports collection, experimentation, and practical preparation. Knowledge should generally guide decisions without becoming a prerequisite for them.
 
-For discovered creatures, record the name, illustration, description, rarity, thematic tags, observed habitats, known eligibility requirements, and acquired clues as appropriate. Track lifetime catch totals and successful configurations, including location, rod, hook, and bait. Record another aquatic creature's use as bait in the same way as dedicated bait. These observations tell players what worked for them. They need not reveal optimal odds.
+A successful item grant, a committed hostile encounter, or a peaceful sighting constitutes a firsthand observation. The first observation identifies the species in its recorded habitat. Lifetime observations unlock ecological notes and targeting clues, while other habitats remain undiscovered until observed individually. The Journal keeps hostile victories and other terminal outcomes distinct from encounters.
 
-Track discovery, catching, and defeating as distinct events. An ordinary catch establishes a catch and discovery. A released hostile encounter can establish discovery without incrementing catch or victory totals. Track hostile discoveries and lifetime victories separately. Purchasing a creature records neither discovery nor a catch. Selling, consuming, or otherwise losing it leaves the history intact.
+The collection view groups entries by habitat. Undiscovered entries show rarity and a question mark. A classification filter applies to discovered entries because a match would reveal a hidden classification. Observed entries show artwork, name, rarity, description, and classification. The detail view lists observed habitats, lifetime counts, the first recorded date when known, and known successful fishing configurations. Identical configurations group by habitat, rod, hook, and bait. A creature used as bait is recorded like dedicated bait. These records show what worked for the player and omit attempt rates, exact probabilities, raw tags, and undiscovered habitat associations.
 
-**Exploratory presentation.** Undiscovered entries, silhouettes, rumors, and progressive disclosure could help players pursue particular creatures. Discovery granularity, hidden-entry behavior, layout, storage, and how to group observations remain open. The initial Journal has no completion stat bonuses or XP, mandatory collection gates, or achievement rewards.
+Buying, owning, selling, or consuming a creature does not add an observation. An ordinary full-stack release does not count as a successful catch. Discovery in another habitat, knowledge updates, and collection completion confer no extra XP. The [content catalog](fishing-v2-content-catalog.md#fishing-journal-content) records the provisional knowledge thresholds and authored clue policy.
+
+Future directions include player annotations, attempt and failure analytics, applying a saved configuration, collection rewards, formal mastery, observer progression, environmental discoveries, behavioral variants and research quests, rare ecological and mechanical variants, treasure and salvage, crafting recipes and reagent sources, and broader bestiary and Reliquary integration.
 
 ## Interface and accessibility
 
@@ -131,4 +133,4 @@ Numerical coefficients remain provisional and may use synthetic fixtures in F2.1
 
 ## Implementation and deployment considerations
 
-Keep the existing character XP, combat, and inventory systems. Preserve character and item ownership through the upgrade. Start V2 abundance fresh and Journal history empty for all players. Existing ownership cannot distinguish catches from other acquisition or recover the original cast conditions. The [engineering contracts](fishing-v2-implementation-roadmap.md#engineering-contracts) describe proposed persistence, concurrency, migration, and activation boundaries. The final candidate requires a controlled deployment review against the actual active release and supported rollback target.
+Keep the existing character XP, combat, and inventory systems. Preserve character and item ownership through the upgrade. Start V2 abundance fresh. Preserve any existing F2.5 hostile encounters and peaceful sightings. Ordinary Journal history begins with successful F2.6 catches. Owned inventory, legacy alpha catches, and older receipts do not establish ordinary discovery. The [engineering contracts](fishing-v2-implementation-roadmap.md#engineering-contracts) describe proposed persistence, concurrency, migration, and activation boundaries. The final candidate requires a controlled deployment review against the actual active release and supported rollback target.

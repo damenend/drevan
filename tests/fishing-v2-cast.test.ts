@@ -18,6 +18,7 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import {
   fishingAbundance,
+  fishingCatchObservations,
   fishingState,
   inventory,
   users,
@@ -69,6 +70,11 @@ const peacefulOutcome = {
   ...appearance,
   firstSighting: true,
   xpEarned: 0,
+  discovery: {
+    firstSpecies: true,
+    firstHabitat: true,
+    unlocked: ["identification"],
+  },
 };
 const catalog = {
   hostiles: new Map([
@@ -277,6 +283,7 @@ function snapshot(game: Game) {
     users: game.db.select().from(users).orderBy(users.id).all(),
     items: game.sqlite.prepare("SELECT * FROM items ORDER BY id").all(),
     inventory: game.db.select().from(inventory).orderBy(inventory.id).all(),
+    catches: game.db.select().from(fishingCatchObservations).all(),
     abundance: game.db
       .select()
       .from(fishingAbundance)
@@ -321,6 +328,7 @@ test("fresh migrations add empty fishing state and enforce ownership and numeric
     users: [],
     items: [],
     inventory: [],
+    catches: [],
     abundance: [],
     state: [],
   });
@@ -401,7 +409,12 @@ test("upgrading migration 0022 preserves existing characters, equipment, activit
   };
   migrate(game.db, { migrationsFolder: migrations });
   migrate(game.db, { migrationsFolder: migrations });
-  assert.deepEqual(snapshot(game), { ...before, abundance: [], state: [] });
+  assert.deepEqual(snapshot(game), {
+    ...before,
+    catches: [],
+    abundance: [],
+    state: [],
+  });
   assert.equal(casting.getFishingCastState(game.db, 1), undefined);
   assert.deepEqual(cast(game, { rolls: [] }), { status: "setup-missing" });
   assert.equal(getProgression(player(game).exp).level, 3);
@@ -427,13 +440,20 @@ test("a baited ordinary catch commits inventory, XP, depletion and the recoverab
       creatureId: "test-fish",
       itemId: FISH,
       quantity: 1,
-      xpEarned: 7,
+      xpEarned: 12,
+      catchXpEarned: 7,
+      discoveryBonusXp: 5,
+      discovery: {
+        firstSpecies: true,
+        firstHabitat: true,
+        unlocked: ["identification"],
+      },
       levelsGained: 1,
     },
   });
   assert.equal(quantity(game, BAIT), 1);
   assert.equal(quantity(game, FISH), 1);
-  assert.equal(player(game).exp, 65);
+  assert.equal(player(game).exp, 70);
   assert.equal(getProgression(player(game).exp).level, 2);
   assert.equal(player(game).hp, 18);
   assert.equal(player(game).gold, 135);
@@ -453,7 +473,7 @@ test("a baited ordinary catch commits inventory, XP, depletion and the recoverab
       receipt,
     );
     assert.equal(quantity(reopened, BAIT), 1);
-    assert.equal(player(reopened).exp, 65);
+    assert.equal(player(reopened).exp, 70);
   } finally {
     reopened.sqlite.close();
   }
@@ -511,6 +531,13 @@ test("an unbaited ordinary catch clamps credited XP and still grants the item at
       itemId: FISH,
       quantity: 1,
       xpEarned,
+      catchXpEarned: xpEarned,
+      discoveryBonusXp: 0,
+      discovery: {
+        firstSpecies: revision === 0,
+        firstHabitat: revision === 0,
+        unlocked: revision === 0 ? ["identification"] : [],
+      },
       levelsGained: 0,
     });
   }
@@ -545,7 +572,7 @@ test("misses spend bait unless preserved, and a preserved catch spends none", (t
   assert.equal(quantity(game, BAIT), 1);
 });
 
-test("a full stack releases with an observation, consumed bait and no XP or depletion", (t) => {
+test("a full stack releases and consumes bait without discovery, XP or depletion", (t) => {
   const game = fixture(t);
   setQuantity(game, FISH, MAX);
   const receipt = expectReceipt(cast(game));
@@ -562,6 +589,7 @@ test("a full stack releases with an observation, consumed bait and no XP or depl
     casting.getFishingCastState(game.db, 1)?.latestReceipt,
     receipt,
   );
+  assert.deepEqual(snapshot(game).catches, []);
 });
 
 test("a full-stack release preserves bait when the preservation roll succeeds", (t) => {
@@ -597,8 +625,12 @@ test("using a fish as bait frees room before granting a catch of the same fish",
   assert.equal(receipt.outcome.kind, "caught");
   assert.equal(receipt.bait, "consume");
   assert.equal(quantity(game, FISH), MAX);
-  assert.equal(player(game).exp, 65);
+  assert.equal(player(game).exp, 70);
   assert.equal(snapshot(game).abundance[0]?.ordinaryCatches, 1);
+  assert.deepEqual(
+    snapshot(game).catches.map(({ catchCount }) => catchCount),
+    [1],
+  );
 });
 
 test("missing characters, unowned gear and exhausted selected bait fail without drawing", (t) => {
@@ -703,6 +735,12 @@ for (const [season, before, after] of [
       cast(game, { time: after, revision: 1, rolls: [0.6, 0.99, 0.5] }),
     );
     assert.equal(caught.outcome.kind, "caught");
+    assert.ok("discoveryBonusXp" in caught.outcome);
+    assert.equal(caught.outcome.discoveryBonusXp, 0);
+    assert.deepEqual(
+      snapshot(game).catches.map(({ catchCount }) => catchCount),
+      [2],
+    );
     assert.notEqual(caught.day, receipt.day);
     assert.equal(player(game).recallDate, receipt.day);
     assert.deepEqual(snapshot(game).abundance, [
@@ -745,6 +783,11 @@ test("an unresolved hostile blocks new casts while a peaceful observation allows
   assert.deepEqual(hostile.outcome, {
     kind: "hostile",
     creatureId: "test-hostile",
+    discovery: {
+      firstSpecies: true,
+      firstHabitat: true,
+      unlocked: ["identification"],
+    },
   });
   assert.equal(
     casting.getFishingCastState(game.db, 1)?.pendingHostileRevision,
@@ -823,6 +866,11 @@ for (const [failure, body, matcher] of [
     "XP award",
     "BEFORE UPDATE OF exp ON users BEGIN SELECT RAISE(IGNORE); END",
     /save fishing experience/,
+  ],
+  [
+    "Journal save",
+    "BEFORE INSERT ON fishing_catch_observations BEGIN SELECT RAISE(IGNORE); END",
+    /save fishing discovery/,
   ],
   [
     "abundance save",
@@ -996,8 +1044,12 @@ test("competing connections commit one cast and replay its receipt without anoth
   );
   assert.equal(quantity(game, BAIT), 1);
   assert.equal(quantity(game, FISH), 1);
-  assert.equal(player(game).exp, 65);
+  assert.equal(player(game).exp, 70);
   assert.equal(snapshot(game).abundance[0]?.ordinaryCatches, 1);
+  assert.deepEqual(
+    snapshot(game).catches.map(({ catchCount }) => catchCount),
+    [1],
+  );
 });
 
 test("casting and another connection spending the last bait cannot both consume it", async (t) => {

@@ -1426,4 +1426,33 @@ img {
   color: #999999;
 }
 
+.fishing-journal__habitats, .fishing-journal__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+.fishing-journal__filters {
+  align-items: end;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.fishing-journal__entries {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+}
+.fishing-journal__unknown {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.25rem;
+  min-block-size: 2.25rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  color: #999999;
+}
+
 /*# sourceMappingURL=main.css.map */

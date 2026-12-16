@@ -1,6 +1,6 @@
 # Fishing V2 content catalog
 
-**Status.** F2.4 is accepted. F2.5 is implemented and awaits maintainer acceptance. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha rules](../gameplay/activities.md#the-driftwater)
+**Status.** F2.4 and F2.5 are accepted. The F2.6 Journal content awaits maintainer acceptance. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha rules](../gameplay/activities.md#the-driftwater)
 
 ## Habitats
 
@@ -177,3 +177,17 @@ The seed binds unkeyed legacy fish by exact historic name and fish category. It 
 Startup and seed validation check inventory bindings, content references, asset files, starter populations, reachable targets, useful affinities, and half-depletion bite saturation. For every stocked rod, hook, and bait combination, validation uses zero and engine-capped effective Luck and the safe-integer maximum catch count. Each conditional share is monotone in the shared Luck factor, and bite chance falls as the catch count grows.
 
 A valid bite and each positive conditional share must be at least `1e-12`. Actual selection cutoffs must increase by at least that interval and the last cutoff must reach 1. The random source draws on a 53-bit grid with spacing about `1.11e-16`. The safety margin gives the bite and every eligible interval several thousand possible rolls even after rounding. Validation reports the setup and target on failure without clamping weights or inserting artificial probability. This threshold is for numerical reachability. See the [preliminary balance evidence](fishing-v2-balance-plan.md#f24-preliminary-evidence) for practical discovery rates and costs.
+
+## Fishing Journal content
+
+Every creature has authored ecological notes and targeting clues. These use the shipped traits, requirements and affinities. For example, repeated Shade Claw observations unlock notes on scavenging and later suggest Bog Shrimp or Frost Goby. A first Legendary observation can reveal both notes and clues immediately. Ferrite Leviathan notes describe its armored mechanical hull, and its later clue suggests reinforced gear and Abyssal Chum. Clues are qualitative and independent of the player’s recorded configurations. The Journal never identifies an unobserved habitat for a species.
+
+| Rarity    | Identification | Ecological notes | Targeting clues | First ordinary catch bonus |
+| --------- | -------------: | ---------------: | --------------: | -------------------------: |
+| Common    |              1 |                3 |               5 |                       5 XP |
+| Uncommon  |              1 |                2 |               4 |                      15 XP |
+| Rare      |              1 |                2 |               3 |                      40 XP |
+| Epic      |              1 |                2 |               2 |                     100 XP |
+| Legendary |              1 |                1 |               1 |                     250 XP |
+
+Thresholds use the lifetime species count and remain provisional. The bonus applies once to a successful ordinary catch and is added after the capped base catch XP. An ordinary release grants neither discovery nor XP. Hostile encounter and Whale reward policies remain as recorded above. [Authored notes](../../src/db/fishing-journal-content.ts)

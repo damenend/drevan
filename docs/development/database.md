@@ -82,6 +82,8 @@ V2.6 changes the purchase prices of the level-8 and level-10 numbered pairs and 
 
 ### Fishing V2 catalog refresh
 
+Apply [migration 0026](../../drizzle/0026_fishing_v2_journal.sql) before running the Journal build. It adds empty ordinary catch aggregates and preserves F2.5 encounter records. The current seed is repeatable and does not infer Journal history from inventory or receipts.
+
 Apply migration 0025 before refreshing the F2.5 catalog. The seed adds hunting stock and signature equipment by stable fishing key and preserves numeric inventory IDs across reruns. It also restores F2.4 pending hostile handoffs using the stored receipt. Earlier peaceful receipts carried no XP or durable observation history. The F2.5 seed leaves them as historical receipts. Run the new code and seed against a disposable copy during upgrade verification. Production checks the observation schema and catalog bindings at startup.
 
 On the integration branch, use a disposable database to apply the tracked migrations and then run `yarn db:seed`. F2.4 adds no schema migration. Its seed uses the existing `fishing_key` column from migration 0024 and loads the full ordinary catch catalog together with gear and dedicated bait.

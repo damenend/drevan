@@ -4555,3 +4555,30 @@ test("starter recovery and setup forms require sign-in and preserve the expediti
   );
   assert.equal(player().gold, 0);
 });
+
+test("the Fishing Journal requires sign-in and its entries obey the expedition guard", async () => {
+  const journal = "/game/fishing-journal";
+  assert.equal((await request(journal)).headers.get("location"), "/");
+  const signedIn = { headers: { cookie } };
+  const response = await request(journal, signedIn);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.match(response.html, /Fishing Journal/);
+  assert.doesNotMatch(
+    response.html,
+    /Aether Whale|aether-whale|amplified-lure/,
+  );
+
+  const hidden = await request(journal + "/aether-whale", signedIn);
+  const absent = await request(journal + "/unknown-creature", signedIn);
+  assert.equal(hidden.status, 404);
+  assert.equal(
+    hidden.html.replaceAll("aether-whale", "unknown-creature"),
+    absent.html,
+  );
+  sqlite.exec("UPDATE users SET ruins_tile = 0 WHERE id = 1");
+  assert.match(
+    (await request(journal, signedIn)).headers.get("location") ?? "",
+    /^\/game\/ruins\?/,
+  );
+});
