@@ -107,6 +107,8 @@ Batch transactions need access to their total and action while players browse. K
 
 ### Forms and results
 
+Native single-select dropdowns use a gold caret with space reserved beside the selected label. Forced-colors mode uses the browser's indicator. [Form styles](../../src/scss/components/_forms.scss)
+
 - **Before submission.** Put the current balance, limits, and expected units beside the decision. The Emporium shows the number of selected units and the total alongside the checkout action. Cart updates use a polite status region after quantity edits settle.
 - **On submission.** The server validates eligibility, prices, and rewards. Browser validation and live calculation help the player make a choice.
 - **After submission.** Show what changed. Training, native fishing, Emporium, and Ruins actions redirect after saving so a refresh repeats only the GET. Enhanced line casts update the current report and allowance. Render outcome and reward text from the saved result. [Browser behavior](../development/architecture.md#rendering-and-browser-behavior)
