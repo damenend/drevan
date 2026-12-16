@@ -81,9 +81,13 @@ A typical location page uses a heading, an illustration and caption, brief setti
 
 On the Fishing V2 integration branch, The Driftwater pairs location and habitat controls with the fishing panel on wide screens. Narrow screens use a compact habitat illustration and keep the tackle summary, selected bait quantity, cast action, and latest result together in the reading order. A native meter gives personal abundance a qualitative label, and a native disclosure holds the full setup form. Ordinary catches and encounters reuse the shared item figure. Peaceful sightings give their illustration more space. [Driftwater page](../../src/views/pages/game/FishingPage.tsx) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
 
+### Reading and directory locations
+
+Cap long-form text such as Reliquary accounts at a readable line length. Use ordinary links to focus named chapter headings when a page contains separate long accounts. Preserve the full setting text and meaningful artwork. The Registry keeps names and levels in a semantic table, followed by its location figure. Profiles keep the portrait alongside public identity details. Keep native choice-card controls first at The Conclave and place the setting figure after the choices.
+
 ### Public homepage and authentication
 
-The homepage pairs the world illustration and introduction with a form capped at `28rem`. Below `60rem`, the introduction comes first, followed by the form and artwork. Use ordinary links with `aria-current="page"` for the authentication choices. The URL selects the form, so registration can be linked directly and browser history can switch between views. [Homepage](../../src/views/pages/auth/AuthPage.tsx) · [Homepage styles](../../src/scss/pages/_homepage.scss)
+The homepage pairs the world illustration and introduction with a form capped at `28rem`. Below `60rem`, account access comes first, followed by the introduction and artwork. Avatar choices can reduce their image height at narrow widths while keeping the radio and label available. Use ordinary links with `aria-current="page"` for the authentication choices. The URL selects the form, so registration can be linked directly and browser history can switch between views. [Homepage](../../src/views/pages/auth/AuthPage.tsx) · [Homepage styles](../../src/scss/pages/_homepage.scss)
 
 Use a labeled fieldset for illustrated radio choices. The portrait and visible label share a click target, and the radio indicator shows the selection alongside the gold border. Keep muted instructions next to the input and associate them and any field error with `aria-describedby`. Signup links from its error notice to the relevant input and restores the player name, email, and valid avatar selection. [Signup form](../../src/views/pages/auth/SignupForm.tsx)
 

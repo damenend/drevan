@@ -1052,7 +1052,7 @@ img {
 }
 .homepage-avatar-options .homepage-avatar-option img {
   width: 100%;
-  height: 7.5rem;
+  height: clamp(5rem, 24vw, 7.5rem);
   object-fit: contain;
 }
 .homepage-avatar-options .homepage-avatar-option span {
@@ -1432,6 +1432,7 @@ img {
 .conclave-class-option__heading {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
   font-family: "Rajdhani", sans-serif;
   font-size: 1.25rem;
@@ -1440,6 +1441,31 @@ img {
 }
 .conclave-class-option__description {
   overflow-wrap: anywhere;
+}
+
+.reliquary {
+  max-inline-size: 68ch;
+}
+.reliquary article + article {
+  margin-block-start: 2rem;
+}
+
+.registry {
+  max-inline-size: 60rem;
+}
+
+.registry-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.registry-profile .player-avatar {
+  inline-size: clamp(3rem, 10vw, 7rem);
+}
+.registry-profile .character-stats {
+  margin: 0;
 }
 
 .visually-hidden {
