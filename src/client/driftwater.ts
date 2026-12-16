@@ -21,7 +21,8 @@ if (page && status && recovery) {
     );
     if (help)
       help.textContent =
-        select.selectedOptions[0]?.dataset.effect || "See effects below.";
+        select.selectedOptions[0]?.dataset.effect ||
+        "Compare available options below.";
   });
 
   page.addEventListener("submit", async (event) => {

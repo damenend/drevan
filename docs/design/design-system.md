@@ -79,7 +79,9 @@ Nexaris is the directory for signed-in gameplay destinations. The main navigatio
 
 A typical location page uses a heading, an illustration and caption, brief setting text, and the location’s primary controls. A repeatable activity can prioritize the map, form, or result over the artwork. Keep the most likely next action near any status or recovery message.
 
-On the Fishing V2 integration branch, The Driftwater pairs location and habitat controls with the fishing panel on wide screens. Narrow screens use a compact habitat illustration and keep the tackle summary, selected bait quantity, cast action, and latest result together in the reading order. A native meter gives personal abundance a qualitative label, and a native disclosure holds the full setup form. Ordinary catches and encounters reuse the shared item figure. Peaceful sightings give their illustration more space. [Driftwater page](../../src/views/pages/game/FishingPage.tsx) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
+The Driftwater leads with Journal progress, character level, XP and gold. The active habitat, qualitative abundance and cast or encounter decision stay together. Place the compact illustrated habitat caption after controls in the reading order, beside them only when the controls have comfortable width. In pending encounters, show current and maximum HP next to Engage and Release. Use the native setup disclosure and give each tackle selector a short summary and optional comparison list. [Driftwater page](../../src/views/pages/game/FishingPage.tsx) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
+
+In the Fishing Journal, habitat disclosures summarize discoveries before listing species. Open groups with matches when a filter is active and give filters and empty results clear reset links. Keep unidentified entries behind an optional rarity-hint disclosure and use only the public fields from the collection model. Use a narrower reading measure on species detail pages. [Fishing Journal](../../src/views/pages/game/FishingJournalPage.tsx)
 
 ### Public homepage and authentication
 

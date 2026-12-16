@@ -4415,7 +4415,7 @@ test("native and enhanced casts share one durable result and reject obsolete req
   ]) {
     assert.match(html, /Caught Murkfin/);
     assert.match(html, /New Journal Discovery/);
-    assert.match(html, /Fishing Journal — 1 of 24 discovered/);
+    assert.match(html, /Fishing Journal<\/a> · 1 of 24 species discovered/);
   }
   assert.equal(
     sqlite

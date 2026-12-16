@@ -778,6 +778,7 @@ try {
   await driftwaterScreenshot("hostile-320");
   await page.getByRole("link", { name: "Sanctum", exact: true }).last().click();
   await page.goBack();
+  assert.equal(await page.locator("#driftwater-hp").count(), 1);
   await page.getByRole("button", { name: "Release", exact: true }).focus();
   await page.keyboard.press("Enter");
   await page.getByText("The creature was released unharmed.").waitFor();
@@ -1335,6 +1336,7 @@ try {
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
   await nativePage.goto(fishingUrl);
   await nativePage.locator("#fishing-setup > summary").click();
+  await nativePage.getByText("Compare bait options", { exact: true }).click();
   assert.match(
     await nativePage.locator("#driftwater-bait-effects").innerText(),
     /Increases hostile attraction and raises the creature’s Attack Power/,
@@ -1747,9 +1749,20 @@ try {
   await page.getByText("Waterside rumors", { exact: true }).click();
   await page.getByText(/a handful of stars scatter/).waitFor();
 
+  const habitatRegions = page.locator(".fishing-journal__habitats > section");
   assert.equal(
-    await page.getByText("Undiscovered species", { exact: true }).count(),
-    31,
+    await habitatRegions.locator(":scope > details[open]").count(),
+    0,
+  );
+  const spring = page.getByRole("region", { name: "Nexaris Spring" });
+  await spring.locator(":scope > details > summary").focus();
+  await page.keyboard.press("Enter");
+  await spring.getByText(/Show rarity hints/).click();
+  assert.ok(
+    await spring
+      .locator(".fishing-journal__hints-list .item-rarity")
+      .first()
+      .isVisible(),
   );
   assert.doesNotMatch(
     await documentResponse.text(),
@@ -1771,7 +1784,7 @@ try {
   assert.match(
     await page
       .getByRole("region", { name: "Nexaris Spring" })
-      .locator(".fishing-journal__unknown + .item-group__details .item-rarity")
+      .locator(".fishing-journal__hints-list .item-rarity")
       .allTextContents()
       .then((rarities) => rarities.join(", ")),
     /^Common, Uncommon, Rare/,
@@ -1794,16 +1807,23 @@ try {
   await page.setViewportSize({ width: 320, height: 768 });
   await scan("journal-partial-mobile");
   await page
+    .locator("summary")
+    .filter({ hasText: /^Filter species$/ })
+    .click();
+  await page
     .getByLabel("Classification", { exact: true })
     .selectOption("ordinary");
   await page.getByRole("button", { name: "Apply filters" }).focus();
   await page.keyboard.press("Enter");
   await page.waitForURL(/classification=ordinary/);
   await scan("journal-classification-filter");
+  assert.equal(await page.locator(".fishing-journal__hints").count(), 0);
+  await page.getByText("Filters: Ordinary.", { exact: false }).waitFor();
   assert.equal(
-    await page.getByText("Undiscovered species", { exact: true }).count(),
-    0,
+    await spring.locator(":scope > details").getAttribute("open"),
+    "",
   );
+  await page.getByRole("link", { name: "Clear filters" }).waitFor();
   await page.getByRole("link", { name: "Murkfin", exact: true }).focus();
   await page.keyboard.press("Enter");
   await page.waitForURL("**/fishing-journal/murkfin");
@@ -1860,15 +1880,17 @@ try {
       );
     }
   }
+  await scan("journal-empty-filter", journalPath + "?discovery=undiscovered");
+  await page
+    .getByText("No species match Undiscovered.", { exact: false })
+    .waitFor();
+  await page.getByRole("link", { name: "Clear filters" }).click();
   await scan("journal-full-mobile", journalPath);
   assert.equal(
     await page.locator("#journal-overall-value").innerText(),
     "24 of 24 (100%)",
   );
-  assert.equal(
-    await page.getByText("Undiscovered species", { exact: true }).count(),
-    0,
-  );
+  assert.equal(await page.locator(".fishing-journal__hints").count(), 0);
 
   if (process.env.DREVAN_F28A_BROWSER_OUTPUT) {
     const { runFishingBaselineJourney } =
