@@ -38,7 +38,7 @@ function redirectToInventory(
   const inRuins = getAuthenticatedPlayer(res).ruinsTile !== null;
   if (inRuins) {
     const search = message ? `?message=${encodeURIComponent(message)}` : "";
-    return res.redirect(`/game/ruins${search}`);
+    return res.redirect(303, `/game/ruins${search}`);
   }
 
   const query = readItemCollectionQuery(req.query);
@@ -51,7 +51,7 @@ function redirectToInventory(
     : section === "equipment"
       ? "equipped"
       : "inventory-heading";
-  return res.redirect(`/game${search.replaceAll("+", "%20")}#${target}`);
+  return res.redirect(303, `/game${search.replaceAll("+", "%20")}#${target}`);
 }
 
 router.post("/use", (req, res) => {

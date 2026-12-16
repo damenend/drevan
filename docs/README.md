@@ -36,6 +36,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Read decisions and historical evidence
 
+- [December 16 engineering audit](audits/2026-12-16-engineering-audit.md) records the repository assessment, engineering changes, and verification against the DA.9 baseline.
 - [December 16 design refinement closeout](audits/2026-12-16-design-refinement-closeout.md) records the implemented changes, comparisons and outstanding verification.
 - [December 16 design audit](audits/2026-12-16-design-audit.md) records the screenshot baseline and findings.
 

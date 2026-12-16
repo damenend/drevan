@@ -54,7 +54,7 @@ export type ItemCollection<T> = ItemCollectionPage & {
   rows: (T & { requirements: Requirements })[];
 };
 
-/** Evaluates requirements once per matching row and clamps a page after filtering. */
+/** Clamps after filtering and evaluates off-page requirements only for eligibility. */
 export function getItemCollection<
   T extends Parameters<typeof getEquipmentRequirements>[0],
 >(
@@ -63,27 +63,32 @@ export function getItemCollection<
   level: number,
   characterClass: CharacterClass,
 ): ItemCollection<T> {
-  const matches = items
-    .filter(({ type }) => matchesItemCategory(type, query.category))
-    .map((item): T & { requirements: Requirements } => ({
-      ...item,
-      requirements: getEquipmentRequirements(item, level, characterClass),
-    }))
-    .filter(
-      ({ requirements }) =>
-        !query.eligible || requirements.every(({ met }) => met),
-    );
-  const pages = Math.max(1, Math.ceil(matches.length / itemPageSize));
+  const withRequirements = (item: T): T & { requirements: Requirements } => ({
+    ...item,
+    requirements: getEquipmentRequirements(item, level, characterClass),
+  });
+  const categoryMatches = items.filter(({ type }) =>
+    matchesItemCategory(type, query.category),
+  );
+  const eligibleMatches = query.eligible
+    ? categoryMatches
+        .map(withRequirements)
+        .filter(({ requirements }) => requirements.every(({ met }) => met))
+    : undefined;
+  const total = eligibleMatches?.length ?? categoryMatches.length;
+  const pages = Math.max(1, Math.ceil(total / itemPageSize));
   const page = Math.min(query.page, pages);
   const offset = (page - 1) * itemPageSize;
-  const end = Math.min(offset + itemPageSize, matches.length);
+  const end = Math.min(offset + itemPageSize, total);
 
   return {
     query: { ...query, page },
-    rows: matches.slice(offset, end),
+    rows:
+      eligibleMatches?.slice(offset, end) ??
+      categoryMatches.slice(offset, end).map(withRequirements),
     unfilteredCount: items.length,
-    total: matches.length,
-    start: matches.length ? offset + 1 : 0,
+    total,
+    start: total ? offset + 1 : 0,
     end,
     pages,
   };

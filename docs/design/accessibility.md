@@ -17,7 +17,7 @@ Use the shared native disclosure styles. Test Enter and Space activation, Tab an
 
 Explain errors in words near the affected control and preserve safe input where the existing flow supports it. Give a recovery action when one exists. Mark a concise server-rendered result with `tabindex="-1"` and `data-result-focus`. The [shared page script](../../src/client/page-accessibility.ts) focuses that result. Use a polite status region for relevant in-page updates, such as live cart validation. Verify repeated updates with a screen reader.
 
-Use native tables with scoped row and column headers for the combat ledger and Registry. Put tables that need horizontal scrolling in a local wrapper with `data-scroll-label`. The shared script gives only overflowing wrappers a named region and a keyboard stop.
+Use native tables with scoped row and column headers for the combat ledger and Registry. Put tables that need horizontal scrolling in a local wrapper with `data-scroll-label`. The shared script gives only overflowing wrappers a named region and a keyboard stop. After inserting a server-rendered fragment, refresh the shared table observer so it releases the previous wrappers and tracks the current tables.
 
 Use unordered lists for item collections, with an explicit list role where hidden markers can remove list semantics in Safari. Keep item information before its contextual values and controls in the DOM. Give quantity inputs item-specific labels. Provide a visible check or cross and accessible status text for each gear requirement. Check list navigation, long item names, large values, reflow, and focus at narrow widths. Verify requirement symbols and rarity labels in forced colors. [Item presentation](design-system.md#character-management)
 

@@ -1253,6 +1253,7 @@ test("The Quarters filters available items and retains the category after action
     itemId: 1,
   });
   const useLocation = use.headers.get("location") ?? "";
+  assert.equal(use.status, 303);
   assert.match(useLocation, /category=consumables/);
   const healed = await request(useLocation, { headers: { cookie } });
   assert.match(healed.html, /value="13" class="resource-meter__track"/);
@@ -1262,6 +1263,7 @@ test("The Quarters filters available items and retains the category after action
     itemId: 2,
   });
   const equipLocation = equip.headers.get("location") ?? "";
+  assert.equal(equip.status, 303);
   assert.match(equipLocation, /category=equipment/);
   const equipped = await request(equipLocation, { headers: { cookie } });
   assert.match(equipped.html, /Item equipped/);
@@ -1270,6 +1272,7 @@ test("The Quarters filters available items and retains the category after action
     itemId: 2,
   });
   const unequipLocation = unequip.headers.get("location") ?? "";
+  assert.equal(unequip.status, 303);
   assert.match(unequipLocation, /category=equipment/);
   const unequipped = await request(unequipLocation, { headers: { cookie } });
   assert.match(unequipped.html, /Item unequipped/);
@@ -4245,6 +4248,7 @@ test("potion capacity follows current Endurance and gear across decision screens
   assert.match(ruins, /12 HP capacity \(10 base \+ 2 from Endurance\)/);
   assert.match(ruins, /59 HP capacity \(50 base \+ 9 from Endurance\)/);
   const used = await post("/game/inventory/use", { itemId: 1 });
+  assert.equal(used.status, 303);
   assert.match(await view(used.headers.get("location")!), /Restored 3 HP/);
   assert.equal(player().hp, 52);
 });
