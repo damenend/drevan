@@ -47,6 +47,11 @@ router.post(["/", "/net"], (req, res) => {
     line ? "line" : "net",
   );
 
+  if (outcome?.pending)
+    return renderError(res, 409, {
+      message: "Resolve your pending fishing encounter before casting again.",
+    });
+
   if (enhanced) {
     if (!outcome) return renderError(res, 404);
     // The enhanced response carries its own result and leaves redirect reports alone.

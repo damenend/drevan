@@ -1,3 +1,4 @@
+import type { PeacefulProfile } from "./fishing-v2-encounters";
 import type {
   CreatureId,
   FishingCastInput,
@@ -24,7 +25,12 @@ type CommittedFishingOutcome =
     }
   | { kind: "released"; creatureId: CreatureId }
   | { kind: "hostile"; creatureId: CreatureId }
-  | { kind: "peaceful"; creatureId: CreatureId };
+  | ({ kind: "peaceful"; creatureId: CreatureId } & Partial<
+      Omit<PeacefulProfile, "first" | "repeat"> & {
+        firstSighting: boolean;
+        xpEarned: number;
+      }
+    >);
 
 /** One committed cast, with the original setup for encounter and Journal consumers. */
 export type FishingCastReceipt = {

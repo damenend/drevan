@@ -10,6 +10,7 @@ import {
 import { getAptitudeEffects } from "./aptitude-effects";
 import { aptitudeRankFields } from "./aptitudes";
 import { equipmentPlayerFields, getEquippedAptitudeBonuses } from "./equipment";
+import { hasPendingAquaticEncounter } from "./fishing-v2-encounters";
 import { grantInventoryItem } from "./inventory";
 
 type LineReport =
@@ -27,7 +28,11 @@ export type FishingReport =
       empty: number;
     };
 
-type CastOutcome = { castsRemaining: number; report?: FishingReport };
+type CastOutcome = {
+  castsRemaining: number;
+  report?: FishingReport;
+  pending?: true;
+};
 
 /**
  * Spends one cast or the entire remaining daily allowance. Each cast rolls
@@ -38,8 +43,9 @@ type CastOutcome = { castsRemaining: number; report?: FishingReport };
 export function castFishingLine(
   playerId: number,
   mode: "line" | "net" = "line",
+  database = db,
 ): CastOutcome | null {
-  return db.transaction(
+  return database.transaction(
     (tx): CastOutcome | null => {
       const today = getFishingDate();
       const player = tx
@@ -56,6 +62,8 @@ export function castFishingLine(
 
       const used = getDailyCastsUsed(player.castsUsed, player.castDate, today);
       const remaining = DAILY_CAST_LIMIT - used;
+      if (hasPendingAquaticEncounter(tx, playerId))
+        return { castsRemaining: remaining, pending: true };
       if (remaining <= 0) return { castsRemaining: 0 };
 
       const { rareRewardBonus } = getAptitudeEffects(

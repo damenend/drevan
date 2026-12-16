@@ -5,7 +5,14 @@ import { getGameDatabasePath } from "../config/database";
 import { validateProductionFishingCatalog } from "../services/fishing-v2-catalog";
 import { fishingSpecies } from "../services/fishing";
 import { RECALL_BEACON } from "../services/ruins-map";
-import { fishingState, inventory, items, users } from "./schema";
+import {
+  fishingAbundance,
+  fishingObservations,
+  fishingState,
+  inventory,
+  items,
+  users,
+} from "./schema";
 import { starterSupplies } from "./starter-supplies";
 
 function openGameDatabase() {
@@ -30,7 +37,14 @@ export const db = drizzle(sqlite);
 /** Verifies every runtime column against the migrated game database without reading rows. */
 export function verifyGameSchema() {
   try {
-    for (const table of [users, items, inventory, fishingState]) {
+    for (const table of [
+      users,
+      items,
+      inventory,
+      fishingState,
+      fishingAbundance,
+      fishingObservations,
+    ]) {
       db.select().from(table).limit(0).prepare();
     }
   } catch (cause) {

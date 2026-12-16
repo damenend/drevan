@@ -1139,8 +1139,8 @@ try {
   applicationDatabase.exec("UPDATE users SET gold = 100 WHERE id = 1");
   await scan("fishing-gear-stock", "/game/store?category=fishing-gear");
   for (const [type, count] of [
-    ["rod", 4],
-    ["hook", 3],
+    ["rod", 5],
+    ["hook", 4],
   ]) {
     const icons = page.locator(`img[src="/images/fishing-${type}.webp"]`);
     assert.equal(await icons.count(), count);
@@ -1182,6 +1182,21 @@ try {
     .getByRole("button", { name: "Set hook", exact: true })
     .click();
   await nativePage.getByText("Fishing setup saved.", { exact: true }).waitFor();
+  await nativePage.goto(base + "/game/store?category=fishing-bait");
+  await nativePage.getByLabel("Quantity of Hunter's Scent").fill("1");
+  await nativePage
+    .getByRole("button", { name: "Purchase", exact: true })
+    .click();
+  await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
+  await nativePage.goto(base + "/game#fishing-setup");
+  const scentOption = nativePage
+    .getByLabel("Bait", { exact: true })
+    .locator("option")
+    .filter({ hasText: "Hunter's Scent" });
+  assert.match(
+    await scentOption.textContent(),
+    /9× selection weight and 20% more Attack Power/,
+  );
   await scan(
     "fishing-setup-owned",
     "/game?fishingSetup=selected#fishing-setup-result",

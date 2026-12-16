@@ -57,7 +57,36 @@ const BAIT = 31;
 const LUCK_GEAR = 41;
 const sampleTime = "2026-12-15T17:00:00Z";
 
+const appearance = {
+  name: "Fixture",
+  image: "/images/enemy-placeholder.webp",
+  rarity: "rare",
+  description: "Fixture encounter.",
+} as const;
+const peacefulOutcome = {
+  kind: "peaceful",
+  creatureId: "test-peaceful",
+  ...appearance,
+  firstSighting: true,
+  xpEarned: 0,
+};
 const catalog = {
+  hostiles: new Map([
+    [
+      "test-hostile",
+      {
+        ...appearance,
+        level: 1,
+        enemy: { name: "Fixture", hp: 3, speed: 3, attackPower: 1, defense: 0 },
+        xp: 7,
+        gold: 7,
+        firstWinXp: 3,
+      },
+    ],
+  ]),
+  peaceful: new Map([
+    ["test-peaceful", { ...appearance, first: 0, repeat: 0 }],
+  ]),
   ecology: {
     creatures: [
       { id: "test-fish", kind: "ordinary", rarity: "common" },
@@ -570,10 +599,7 @@ test("effective Luck includes current eligible conventional equipment", (t) => {
   // upper cutoff above 0.52. The unboosted second slot ends at 0.5.
   assert.deepEqual(
     expectReceipt(cast(game, { rolls: [0, 0.52, 0.5] })).outcome,
-    {
-      kind: "peaceful",
-      creatureId: "test-peaceful",
-    },
+    peacefulOutcome,
   );
   assert.equal(
     expectReceipt(cast(game, { userId: 2, rolls: [0, 0.52, 0.5] })).outcome
@@ -712,10 +738,7 @@ test("an unresolved hostile blocks new casts while a peaceful observation allows
   const peaceful = expectReceipt(
     cast(game, { userId: 2, rolls: [0, 0.25, 0.5] }),
   );
-  assert.deepEqual(peaceful.outcome, {
-    kind: "peaceful",
-    creatureId: "test-peaceful",
-  });
+  assert.deepEqual(peaceful.outcome, peacefulOutcome);
   assert.equal(
     casting.getFishingCastState(game.db, 2)?.pendingHostileRevision,
     null,

@@ -76,6 +76,8 @@ export function getFishingSetupOptions(
       .map(({ item, definition }) => ({
         id: item.id,
         name: item.name,
+        description:
+          "enemyAttackMultiplier" in definition ? item.description : undefined,
         quantity: owned.get(item.id) ?? 0,
         selected: definition.key === selected,
       }));

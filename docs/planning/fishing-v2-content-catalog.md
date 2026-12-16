@@ -1,6 +1,6 @@
 # Fishing V2 content catalog
 
-**Status.** Implemented on the Fishing V2 integration branch and awaiting F2.4 maintainer acceptance. The catalog contains four habitats, 15 ordinary creatures, five hostile encounters, and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha rules](../gameplay/activities.md#the-driftwater)
+**Status.** F2.4 is accepted. F2.5 is implemented and awaits maintainer acceptance. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha rules](../gameplay/activities.md#the-driftwater)
 
 ## Habitats
 
@@ -27,6 +27,7 @@ Small fish gather in calm freshwater pools near Nexaris. Rarer creatures occasio
 | Celestial Salamander | 3           |
 | Supreme Flounder     | 0.5         |
 | Emerald Catfish      | 12          |
+| Cinder Minnow        | 2           |
 
 ### Kinetic Reservoir
 
@@ -40,20 +41,22 @@ Industrial runoff and lingering magic sustain both living and mechanical creatur
 | Servo Carp          | 6           |
 | Decay Spine         | 5           |
 | Grave Steel Serpent | 0.3         |
+| Atomic Crab         | 1.5         |
 
 ### Desolate Strait
 
 Beneath the bitterly cold surface, hardy creatures compete for scarce prey.
 
-| Creature      | Base weight |
-| ------------- | ----------- |
-| Bog Shrimp    | 30          |
-| Plague Shrimp | 24          |
-| Decay Spine   | 6           |
-| Frost Goby    | 45          |
-| Shade Claw    | 8           |
-| Ghost Kraken  | 0.25        |
-| Vortex Hydra  | 0.03        |
+| Creature       | Base weight |
+| -------------- | ----------- |
+| Bog Shrimp     | 30          |
+| Plague Shrimp  | 24          |
+| Decay Spine    | 6           |
+| Frost Goby     | 45          |
+| Shade Claw     | 8           |
+| Ghost Kraken   | 0.25        |
+| Sawfish Wraith | 0.8         |
+| Vortex Hydra   | 0.03        |
 
 ### Spectral Sea
 
@@ -69,7 +72,7 @@ Unstable magical currents and geothermal vents sustain unusual creatures in the 
 | Ferrite Leviathan | 0.12        |
 | Illusion Fang     | 0.15        |
 | Vortex Hydra      | 0.03        |
-| Aether Whale      | 2.5         |
+| Aether Whale      | 3.5         |
 
 ## Ordinary creatures
 
@@ -97,16 +100,32 @@ Fish artwork comes from rarity using `/images/<rarity>-fish.webp`. Rarity is als
 
 ## Encounters
 
-| Creature            | Stable key            | Rarity    | Tags                  | Requires              | Intended role           |
-| ------------------- | --------------------- | --------- | --------------------- | --------------------- | ----------------------- |
-| Grave Steel Serpent | `grave-steel-serpent` | Rare      | `mechanical-predator` | —                     | Defense-oriented        |
-| Ghost Kraken        | `ghost-kraken`        | Epic      | `cold-water-predator` | —                     | Speed-oriented          |
-| Ferrite Leviathan   | `ferrite-leviathan`   | Epic      | `mechanical`          | Reinforced capability | Attack-oriented         |
-| Illusion Fang       | `illusion-fang`       | Epic      | `predatory`           | —                     | Combat profile deferred |
-| Vortex Hydra        | `vortex-hydra`        | Legendary | —                     | —                     | Combat profile deferred |
-| Aether Whale        | `aether-whale`        | Legendary | —                     | Amplified Lure        | Peaceful sighting       |
+| Creature            | Stable key            | Habitat             | Rarity    | Level |  HP | Attack | Defense | Speed | Extra crit | XP / gold | First win XP | Fresh mean target |
+| ------------------- | --------------------- | ------------------- | --------- | ----: | --: | -----: | ------: | ----: | ---------: | --------: | -----------: | ----------------: |
+| Cinder Minnow       | `cinder-minnow`       | Nexaris             | Common    |     3 |  20 |      5 |       0 |     5 |          0 |   42 / 33 |           15 |               3–8 |
+| Atomic Crab         | `atomic-crab`         | Kinetic             | Common    |     5 |  25 |      6 |       9 |     4 |          0 |   70 / 57 |           25 |              5–12 |
+| Sawfish Wraith      | `sawfish-wraith`      | Desolate            | Uncommon  |     8 |  33 |     10 |       3 |     7 |          0 |  115 / 98 |           35 |             10–20 |
+| Grave Steel Serpent | `grave-steel-serpent` | Kinetic             | Rare      |    10 |  40 |     12 |      16 |     5 |          0 | 155 / 130 |           45 |             15–30 |
+| Ghost Kraken        | `ghost-kraken`        | Desolate            | Epic      |    20 |  64 |     20 |       5 |    10 |          0 | 310 / 240 |           80 |             25–50 |
+| Illusion Fang       | `illusion-fang`       | Spectral            | Epic      |    30 |  89 |     29 |       8 |     7 |        17% | 485 / 380 |          120 |             40–75 |
+| Ferrite Leviathan   | `ferrite-leviathan`   | Spectral            | Epic      |    40 | 140 |     38 |      10 |     5 |          0 | 675 / 520 |          160 |            60–125 |
+| Vortex Hydra        | `vortex-hydra`        | Desolate / Spectral | Legendary |    50 | 159 |     47 |      13 |     8 |         8% | 950 / 650 |          200 |           100–250 |
 
-Hostiles use the generic enemy placeholder and the Aether Whale uses the Legendary fish placeholder. These definitions produce cast handoffs with no ordinary item, XP, or abundance reward. Hostile stats, engagement, release, and rewards belong to F2.5. Aether Whale discovery and XP are intended rewards. F2.5 owns XP amount, repeat policy, and the review of its zero direct Luck modifier. F2.6 owns Journal recording.
+Grave Steel Serpent is organic and protected by metallic armor. Ferrite Leviathan is mechanical and requires Reinforced capability. Vortex Hydra is blamed for the loss of sailors and fishers. Hostiles use the generic enemy placeholder. Their ordinary base weights remain independent of player level and Luck. Ember Scraps targets Cinder Minnow and Atomic Crab. Abyssal Chum targets the serpent, leviathan and hydra.
+
+**Aether Whale** (`aether-whale`) is a Legendary peaceful encounter in Spectral Sea. It requires Amplified Lure and has a fresh optimized mean target of 75–150 casts. It uses the Legendary fish placeholder. The first lifetime sighting grants 500 XP, capped by the existing XP balance limit. Repeats grant 100 XP under the same cap. A sighting grants zero gold and items and leaves abundance unchanged.
+
+### Signature equipment
+
+These provisional rewards use standard inventory stacks and equipment restrictions. All three classes may equip them at the specified level. The associated creature drops each item only on a win. The Fangblade trades weapon damage for survivability, while the Hydra Helm trades armor Defense for offense. There is no merchant purchase or buyback for these items.
+
+| Creature            | Item and stable key                             | Slot      | Level | Effect          | Drop chance |
+| ------------------- | ----------------------------------------------- | --------- | ----: | --------------- | ----------: |
+| Grave Steel Serpent | Grave Steel Gauntlets (`grave-steel-gauntlets`) | Accessory |    10 | +5 Defense      |         35% |
+| Ghost Kraken        | Kraken’s Grasp (`krakens-grasp`)                | Accessory |    20 | +5 Attack Power |         42% |
+| Illusion Fang       | Illusion Fangblade (`illusion-fangblade`)       | Weapon    |    30 | +30 maximum HP  |         52% |
+| Ferrite Leviathan   | Ferrite Carapace (`ferrite-carapace`)           | Armor     |    40 | +24 maximum HP  |         62% |
+| Vortex Hydra        | Vortex Hydra Helm (`vortex-hydra-helm`)         | Armor     |    50 | +8 Attack Power |         75% |
 
 ## Equipment and bait
 
@@ -116,24 +135,29 @@ Curious Emporium stocks the following items on the integration branch. Prices, r
 | ------------------ | -------- | ----: | ------: | --------------------------------------------------------------------- |
 | Simple Fishing Rod | Common   |    10 |       — | General-purpose starter gear                                          |
 | Merchant's Rod     | Uncommon |    75 |      37 | Multiplies commercial creature weights by 1.5                         |
-| Axe Rod            | Uncommon |   100 |      50 | Stores +3 Attack Power for aquatic combat. F2.5 owns its application  |
+| Axe Rod            | Uncommon |   100 |      50 | Adds +3 Attack Power during aquatic combat                            |
 | Reinforced Rod     | Uncommon |   125 |      62 | Supplies the reinforced capability for explicit creature requirements |
+| Stalker Rod        | Common   |    20 |      10 | Triples hostile weights                                               |
 
 | Hook           | Rarity   | Price | Buyback | Role and provisional effect                             |
 | -------------- | -------- | ----: | ------: | ------------------------------------------------------- |
 | Iron Hook      | Common   |     5 |       — | General-purpose starter gear                            |
 | Barbed Hook    | Uncommon |    40 |      20 | Multiplies bite probability by 1.25 before the bite cap |
 | Retention Hook | Uncommon |    60 |      30 | 25% chance to preserve bait                             |
+| Grapnel Hook   | Common   |    15 |       7 | Triples hostile weights                                 |
 
 The Simple Fishing Rod and Iron Hook have no buyback in the implemented recovery policy. The initial suggested buybacks were 5 and 2 gold respectively. F2.3 uses a common item stack for purchased and recovered copies. [Starter acquisition and recovery](fishing-v2-implementation-roadmap.md#starter-acquisition-and-recovery)
 
-| Dedicated bait      | Price | Intended relationship and provisional effect               |
-| ------------------- | ----: | ---------------------------------------------------------- |
-| Bread Ball          |     1 | Doubles bite probability before the cap                    |
-| Magnetic Transistor |     4 | Required for Servo Carp                                    |
-| Rot Shrimp          |     3 | Required for Decay Spine                                   |
-| Elemental Flies     |     5 | Doubles the weights of eligible creatures tagged elemental |
-| Amplified Lure      |    15 | Required for Aether Whale                                  |
+| Dedicated bait      | Price | Intended relationship and provisional effect                  |
+| ------------------- | ----: | ------------------------------------------------------------- |
+| Bread Ball          |     1 | Doubles bite probability before the cap                       |
+| Magnetic Transistor |     4 | Required for Servo Carp                                       |
+| Rot Shrimp          |     3 | Required for Decay Spine                                      |
+| Elemental Flies     |     5 | Doubles the weights of eligible creatures tagged elemental    |
+| Amplified Lure      |     5 | Required for Aether Whale                                     |
+| Hunter’s Scent      |     3 | 9× hostile weight and 20% more enemy Attack Power, rounded up |
+| Ember Scraps        |     2 | 14× Cinder Minnow and Atomic Crab weights                     |
+| Abyssal Chum        |     6 | 12× deep-water hostile weights                                |
 
 Dedicated bait stacks and has no merchant buyback. Direct-use bait is a separate permission on four ordinary fish. Each bait has one affinity and multiplies the weight of eligible matches by 1.5.
 
@@ -148,7 +172,7 @@ Servo Carp requires Magnetic Transistor. Glassscale affects the serpent's weight
 
 ## Identity and numerical validation
 
-The seed binds unkeyed legacy fish by exact historic name and fish category. It keeps their numeric IDs, so owned inventory and previously saved item references keep pointing to the same rows. Once keyed, the seed refreshes fish by `fishing_key`. Item, XP, and art data originate in the content definitions, while the separate bait registry controls whether a fish can be selected and consumed in that role. The transaction rolls back on conflicting or unknown bindings. F2.4 uses the column and uniqueness constraint introduced by migration 0024. See [database development](../development/database.md#fishing-v2-catalog-refresh) for the seed requirement.
+The seed binds unkeyed legacy fish by exact historic name and fish category. It keeps their numeric IDs, so owned inventory and previously saved item references keep pointing to the same rows. Once keyed, the seed refreshes fish by `fishing_key`. Item, XP, and art data originate in the content definitions, while the separate bait registry controls whether a fish can be selected and consumed in that role. The transaction rolls back on conflicting or unknown bindings. The seed uses the stable key and uniqueness constraint from migration 0024 for fishing stock and signature equipment. Migration 0025 adds encounter history. Run migration before the catalog refresh. See [database development](../development/database.md#fishing-v2-catalog-refresh) for the seed requirement.
 
 Startup and seed validation check inventory bindings, content references, asset files, starter populations, reachable targets, useful affinities, and half-depletion bite saturation. For every stocked rod, hook, and bait combination, validation uses zero and engine-capped effective Luck and the safe-integer maximum catch count. Each conditional share is monotone in the shared Luck factor, and bite chance falls as the catch count grows.
 

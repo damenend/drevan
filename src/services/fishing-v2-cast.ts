@@ -14,6 +14,13 @@ import {
   type FishingEcology,
   type HabitatId,
 } from "./fishing-ecology";
+import {
+  saveHostileObservation,
+  savePeacefulObservation,
+  type AquaticProfile,
+  type PeacefulProfile,
+} from "./fishing-v2-encounters";
+import type { BattleModifiers } from "./player-battle";
 import type { FishingCastReceipt, FishingSetup } from "./fishing-v2-receipt";
 import {
   consumeInventoryUnit,
@@ -24,8 +31,9 @@ import { capReward, getProgression } from "./progression";
 
 type GameDatabase = typeof db;
 
-type FishingGear = {
+export type FishingGear = {
   itemId: number;
+  combat?: BattleModifiers;
   effects: FishingCastInput["rod"];
 };
 
@@ -35,6 +43,9 @@ export type FishingCastCatalog = {
   rods: ReadonlyMap<FishingSetup["rodId"], FishingGear>;
   hooks: ReadonlyMap<FishingSetup["hookId"], FishingGear>;
   baitItems: ReadonlyMap<NonNullable<FishingSetup["baitId"]>, number>;
+  hostiles?: ReadonlyMap<CreatureId, AquaticProfile>;
+  peaceful?: ReadonlyMap<CreatureId, PeacefulProfile>;
+  enemyAttackMultipliers?: ReadonlyMap<string, number>;
   catches: ReadonlyMap<CreatureId, { itemId: number; xp: number }>;
 };
 
@@ -143,7 +154,8 @@ export function castFishingV2(
 ): CastResult {
   return database.transaction(
     (tx): CastResult => {
-      const day = getGameDate(now());
+      const castTime = now();
+      const day = getGameDate(castTime);
       const playerFilter = eq(users.id, authenticatedUserId);
       const player = tx
         .select({
@@ -311,6 +323,26 @@ export function castFishingV2(
         bait,
         outcome,
       };
+      if (outcome.kind === "hostile") {
+        saveHostileObservation(
+          tx,
+          player.id,
+          receipt,
+          catalog,
+          castTime.toISOString(),
+        );
+      } else if (outcome.kind === "peaceful") {
+        const definition = catalog.peaceful?.get(outcome.creatureId);
+        if (!definition)
+          throw new Error("Missing peaceful encounter definition.");
+        receipt.outcome = savePeacefulObservation(
+          tx,
+          player,
+          receipt,
+          definition,
+          castTime.toISOString(),
+        );
+      }
       const saved = tx
         .update(fishingState)
         .set({

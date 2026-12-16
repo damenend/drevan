@@ -19,6 +19,7 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import {
   fishingAbundance,
+  fishingObservations,
   fishingState,
   inventory,
   items,
@@ -45,6 +46,7 @@ const directory = mkdtempSync(path.join(tmpdir(), "drevan-f23-"));
 const seededFile = path.join(directory, "seeded.sqlite");
 const date = "2026-12-15";
 
+let encounters: typeof import("../src/services/fishing-v2-encounters");
 let setup: typeof import("../src/services/fishing-v2-setup");
 let catalog: typeof import("../src/services/fishing-v2-catalog");
 let cast: typeof import("../src/services/fishing-v2-cast");
@@ -77,14 +79,16 @@ before(async () => {
   seed(seededFile);
   process.env.NODE_ENV = "test";
   process.env.DATABASE_URL = path.join(directory, "runtime.sqlite");
-  [setup, catalog, cast, emporium, equipment, bags] = await Promise.all([
-    import("../src/services/fishing-v2-setup.js"),
-    import("../src/services/fishing-v2-catalog.js"),
-    import("../src/services/fishing-v2-cast.js"),
-    import("../src/services/emporium.js"),
-    import("../src/services/equipment.js"),
-    import("../src/services/inventory.js"),
-  ]);
+  [setup, catalog, cast, emporium, equipment, bags, encounters] =
+    await Promise.all([
+      import("../src/services/fishing-v2-setup.js"),
+      import("../src/services/fishing-v2-catalog.js"),
+      import("../src/services/fishing-v2-cast.js"),
+      import("../src/services/emporium.js"),
+      import("../src/services/equipment.js"),
+      import("../src/services/inventory.js"),
+      import("../src/services/fishing-v2-encounters.js"),
+    ]);
 });
 
 after(async () => {
@@ -156,15 +160,15 @@ function sell(game: Game, key: string, quantity = 1) {
   );
 }
 
-test("catalog seeds repeatably on fresh and upgraded state without replacing old fish", (t) => {
-  const legacy = path.join(directory, "legacy");
+function copyMigrationsThrough(index: number) {
+  const legacy = path.join(directory, `legacy-${index}`);
   mkdirSync(path.join(legacy, "meta"), { recursive: true });
   const journal = JSON.parse(
     readFileSync(path.join(migrations, "meta/_journal.json"), "utf8"),
   ) as {
     entries: { idx: number; tag: string }[];
   };
-  journal.entries = journal.entries.filter(({ idx }) => idx <= 23);
+  journal.entries = journal.entries.filter(({ idx }) => idx <= index);
   writeFileSync(
     path.join(legacy, "meta/_journal.json"),
     JSON.stringify(journal),
@@ -174,6 +178,11 @@ test("catalog seeds repeatably on fresh and upgraded state without replacing old
       path.join(migrations, tag + ".sql"),
       path.join(legacy, tag + ".sql"),
     );
+  return legacy;
+}
+
+test("catalog seeds repeatably on fresh and upgraded state without replacing old fish", (t) => {
+  const legacy = copyMigrationsThrough(23);
   const game = open(path.join(legacy, "old.sqlite"));
   t.after(() => game.sqlite.close());
   migrate(game.db, { migrationsFolder: legacy });
@@ -226,14 +235,17 @@ test("catalog seeds repeatably on fresh and upgraded state without replacing old
     game.db.select().from(items).orderBy(items.id).all(),
     seeded,
   );
-  assert.equal(catalog.loadFishingInventoryCatalog(game.db).size, 27);
+  assert.equal(
+    catalog.loadFishingInventoryCatalog(game.db).size,
+    fishingItems.length,
+  );
   assert.deepEqual(game.sqlite.pragma("foreign_key_check"), []);
 });
 
 test("all catalog bindings are checked even when the player owns none of the corresponding items", (t) => {
   const game = fixture(t);
   const verify = () => catalog.loadFishingInventoryCatalog(game.db);
-  assert.equal(verify().size, 27);
+  assert.equal(verify().size, fishingItems.length);
   const axeRod = verify().get("axe-rod")?.definition;
   assert.ok(axeRod && "combat" in axeRod);
   assert.deepEqual(axeRod.combat, { scope: "aquatic", attackPower: 3 });
@@ -549,6 +561,7 @@ const ecology = {
     },
     {
       id: "fixture-depth",
+      tags: ["hostile", "shore-hunter", "deep-water"],
       kind: "peaceful",
       rarity: "rare",
       requirements: [{ kind: "capability", id: "reinforced" }],
@@ -742,6 +755,7 @@ async function race(
   operations: {
     kind: string;
     itemId?: number;
+    revision?: number;
     rewards?: FishingCastCatalog["catches"];
   }[],
 ) {
@@ -765,6 +779,21 @@ async function race(
       if (operation.kind === "recover") result = setup.recoverStarterFishingGear(1);
       if (operation.kind === "select") result = setup.setFishingSelection(1, "rod", operation.itemId, 0);
       if (operation.kind === "sell") result = emporium.sellEmporiumItems(1, [{ itemId: operation.itemId, quantity: 1 }]);
+      if (operation.kind === "engage" || operation.kind === "release") {
+        const { resolveAquaticEncounter } = require(root + "/src/services/fishing-v2-encounters.ts");
+        result = resolveAquaticEncounter(db, 1, 1, operation.kind, { random: () => 0 }).status;
+      }
+      if (operation.kind === "enter") {
+        const { actInRuins } = require(root + "/src/services/ruins.ts");
+        result = actInRuins(1, 0, { kind: "enter" });
+      }
+      if (operation.kind === "hostile-cast") {
+        const { castFishingV2 } = require(root + "/src/services/fishing-v2-cast.ts");
+        const { loadProductionFishingCatalog } = require(root + "/src/services/fishing-v2-catalog.ts");
+        result = castFishingV2(db, 1, { habitatId: "nexaris-spring", expectedRevision: operation.revision ?? 0, day: date },
+          loadProductionFishingCatalog,
+          { now: () => new Date(date + "T17:00:00Z"), random: () => 0.006 }).status;
+      }
       if (operation.kind === "cast") {
         const { castFishingV2 } = require(root + "/src/services/fishing-v2-cast.ts");
         const { bindFishingCastCatalog } = require(root + "/src/services/fishing-v2-catalog.ts");
@@ -899,11 +928,14 @@ test("production identities, rewards, artwork, eligibility, merchant stock and p
         return [id, name, kind, rarity, tags?.join()].join("|");
       }),
     [
-      "grave-steel-serpent|Grave Steel Serpent|hostile|rare|mechanical-predator",
-      "ghost-kraken|Ghost Kraken|hostile|epic|cold-water-predator",
-      "ferrite-leviathan|Ferrite Leviathan|hostile|epic|mechanical",
-      "illusion-fang|Illusion Fang|hostile|epic|predatory",
-      "vortex-hydra|Vortex Hydra|hostile|legendary|",
+      "cinder-minnow|Cinder Minnow|hostile|common|shore-hunter,hostile",
+      "atomic-crab|Atomic Crab|hostile|common|shore-hunter,hostile",
+      "sawfish-wraith|Sawfish Wraith|hostile|uncommon|spectral,hostile",
+      "grave-steel-serpent|Grave Steel Serpent|hostile|rare|mechanical-predator,deep-water,hostile",
+      "ghost-kraken|Ghost Kraken|hostile|epic|cold-water-predator,spectral,hostile",
+      "ferrite-leviathan|Ferrite Leviathan|hostile|epic|mechanical,deep-water,hostile",
+      "illusion-fang|Illusion Fang|hostile|epic|predatory,spectral,hostile",
+      "vortex-hydra|Vortex Hydra|hostile|legendary|deep-water,hostile",
       "aether-whale|Aether Whale|peaceful|legendary|",
     ],
   );
@@ -938,28 +970,28 @@ test("production identities, rewards, artwork, eligibility, merchant stock and p
         0.35,
         40,
         0.2,
-        "murkfin:64 glassscale:24 astral-koi:5 celestial-salamander:3 supreme-flounder:0.5 emerald-catfish:12",
+        "murkfin:64 glassscale:24 astral-koi:5 celestial-salamander:3 supreme-flounder:0.5 emerald-catfish:12 cinder-minnow:2",
       ],
       [
         "kinetic-reservoir",
         0.3,
         35,
         0.2,
-        "bog-shrimp:60 curse-toad:22 plague-shrimp:18 servo-carp:6 decay-spine:5 grave-steel-serpent:0.3",
+        "bog-shrimp:60 curse-toad:22 plague-shrimp:18 servo-carp:6 decay-spine:5 grave-steel-serpent:0.3 atomic-crab:1.5",
       ],
       [
         "desolate-strait",
         0.25,
         30,
         0.15,
-        "bog-shrimp:30 plague-shrimp:24 decay-spine:6 frost-goby:45 shade-claw:8 ghost-kraken:0.25 vortex-hydra:0.03",
+        "bog-shrimp:30 plague-shrimp:24 decay-spine:6 frost-goby:45 shade-claw:8 ghost-kraken:0.25 sawfish-wraith:0.8 vortex-hydra:0.03",
       ],
       [
         "spectral-sea",
         0.2,
         25,
         0.15,
-        "emerald-catfish:45 frost-goby:35 shade-claw:12 plasma-squid:4 thermal-ray:0.6 ferrite-leviathan:0.12 illusion-fang:0.15 vortex-hydra:0.03 aether-whale:2.5",
+        "emerald-catfish:45 frost-goby:35 shade-claw:12 plasma-squid:4 thermal-ray:0.6 ferrite-leviathan:0.12 illusion-fang:0.15 vortex-hydra:0.03 aether-whale:3.5",
       ],
     ],
   );
@@ -1191,8 +1223,10 @@ test("full-stack releases and encounter handoffs leave ordinary rewards and depl
           : [0, 0];
     const result = productionCast(game, habitat, 0, ...rolls);
     assert.ok(result.status === "committed");
-    assert.deepEqual(result.receipt.outcome, { kind, creatureId });
-    assert.equal(player(game).exp, 0);
+    assert.equal(result.receipt.outcome.kind, kind);
+    assert.ok("creatureId" in result.receipt.outcome);
+    assert.equal(result.receipt.outcome.creatureId, creatureId);
+    assert.equal(player(game).exp, kind === "peaceful" ? 500 : 0);
     assert.equal(game.db.select().from(fishingAbundance).get(), undefined);
     assert.equal(
       cast.getFishingCastState(game.db, 1)?.pendingHostileRevision,
@@ -1239,5 +1273,367 @@ test("a conflicting binding aborts the full seed refresh", (t) => {
   assert.deepEqual(
     game.db.select().from(items).orderBy(items.id).all(),
     before,
+  );
+});
+
+function castTarget(game: Game, creatureId: string, revision: number) {
+  const state = cast.getFishingCastState(game.db, 1)!;
+  const { ecology, rods, hooks } = catalog.loadProductionFishingCatalog(
+    game.db,
+  );
+  const odds = getFishingCastProbabilities(ecology, {
+    habitatId: state.habitatId!,
+    rod: rods.get(state.rodId!)!.effects,
+    hook: hooks.get(state.hookId!)!.effects,
+    baitId: state.baitId,
+    ordinaryCatches: 0,
+    luckBonus: 0,
+  });
+  const index = odds.outcomes.findIndex(
+    (outcome) => outcome.creatureId === creatureId,
+  );
+  assert.ok(index >= 0, `eligible target ${creatureId}`);
+  const roll =
+    (odds.outcomes[index].selectionCutoff +
+      (odds.outcomes[index - 1]?.selectionCutoff ?? 0)) /
+    2;
+  const result = productionCast(
+    game,
+    state.habitatId!,
+    revision,
+    0,
+    roll,
+    ...(state.baitId ? [0.99] : []),
+  );
+  assert.equal(result.status, "committed");
+  return result.receipt;
+}
+
+test("hostile discovery survives reopening, day rollover and zero-HP release", (t) => {
+  const game = fixture(t);
+  productionSetup(game, "nexaris-spring", "hunters-scent");
+  own(game, "hunters-scent");
+  assert.equal(castTarget(game, "cinder-minnow", 0).outcome.kind, "hostile");
+  const pending = encounters.getPendingAquaticEncounter(game.db, 1)!;
+  assert.equal(pending.name, "Cinder Minnow");
+  assert.match(pending.message, /frenzy/);
+  assert.equal(pending.maxHp, 20);
+  assert.ok(!("enemy" in pending));
+  assert.equal(encounters.getPendingAquaticEncounter(game.db, 2), null);
+  assert.deepEqual(
+    encounters.resolveAquaticEncounter(game.db, 2, 1, "release"),
+    { status: "stale" },
+  );
+  assert.equal(select(game, "rod", "axe-rod", 1), "hostile-pending");
+  game.db.update(users).set({ hp: 0 }).run();
+  const reopened = open(game.file);
+  t.after(() => reopened.sqlite.close());
+  assert.deepEqual(
+    encounters.getPendingAquaticEncounter(reopened.db, 1),
+    pending,
+  );
+  const nextDay = "2026-12-16";
+  assert.deepEqual(
+    cast.castFishingV2(
+      reopened.db,
+      1,
+      { habitatId: "nexaris-spring", expectedRevision: 1, day: nextDay },
+      catalog.loadProductionFishingCatalog,
+      {
+        now: () => new Date(nextDay + "T17:00:00Z"),
+        random: () => assert.fail("pending cast rolled"),
+      },
+    ),
+    { status: "hostile-pending" },
+  );
+  assert.deepEqual(
+    encounters.resolveAquaticEncounter(reopened.db, 1, 1, "engage"),
+    { status: "zero-hp" },
+  );
+  const before = player(game);
+  const release = encounters.resolveAquaticEncounter(
+    reopened.db,
+    1,
+    "1",
+    "release",
+  );
+  assert.equal(release.status, "resolved");
+  assert.equal(
+    encounters.resolveAquaticEncounter(game.db, 1, 1, "engage").status,
+    "replay",
+  );
+  assert.deepEqual(player(game), before);
+  assert.equal(encounters.getPendingAquaticEncounter(game.db, 1), null);
+  assert.equal(
+    game.db.select().from(fishingObservations).get()!.status,
+    "released",
+  );
+  assert.equal(game.db.select().from(fishingAbundance).get(), undefined);
+  assert.equal(
+    bags.getInventoryQuantity(game.db, 1, row(game, "hunters-scent").id),
+    0,
+  );
+  assert.equal(select(game, "bait", null, 1), "selected");
+});
+
+test("aquatic combat commits current HP and gear, scoped modifiers, first XP, and signature loot once", (t) => {
+  const game = fixture(t);
+  productionSetup(game, "kinetic-reservoir", "hunters-scent");
+  own(game, "axe-rod");
+  own(game, "hunters-scent", 3);
+  assert.equal(select(game, "rod", "axe-rod", 0), "selected");
+  castTarget(game, "grave-steel-serpent", 1);
+  const saved = game.db.select().from(fishingObservations).get()!;
+  assert.equal(saved.encounter?.enemy.attackPower, 15);
+  assert.equal(saved.encounter?.playerModifiers.attackPower, 3);
+  assert.equal(
+    bags.consumeInventoryUnit(game.db, 1, row(game, "axe-rod").id),
+    false,
+  );
+  const sword = game.db
+    .select()
+    .from(items)
+    .where(eq(items.name, "Sword +9"))
+    .get()!;
+  assert.ok(bags.grantInventoryItem(game.db, 1, sword.id));
+  game.db
+    .update(users)
+    .set({
+      exp: Number.MAX_SAFE_INTEGER - 170,
+      hp: 195,
+      equippedWeaponId: sword.id,
+    })
+    .run();
+  const stats = equipment.getEffectiveStats(player(game), game.db);
+  const opts = { random: () => 0 };
+  game.sqlite.exec(
+    "CREATE TRIGGER reject_aquatic_resolution BEFORE UPDATE ON fishing_observations BEGIN SELECT RAISE(IGNORE); END",
+  );
+  const before = player(game);
+  assert.throws(
+    () => encounters.resolveAquaticEncounter(game.db, 1, 2, "engage", opts),
+    /Could not save/,
+  );
+  assert.deepEqual(player(game), before);
+  assert.equal(encounters.getPendingAquaticEncounter(game.db, 1)?.revision, 2);
+  const gauntlets = row(game, "grave-steel-gauntlets");
+  assert.equal(bags.getInventoryQuantity(game.db, 1, gauntlets.id), 0);
+  game.sqlite.exec("DROP TRIGGER reject_aquatic_resolution");
+  const result = encounters.resolveAquaticEncounter(
+    game.db,
+    1,
+    2,
+    "engage",
+    opts,
+  );
+  assert.equal(result.status, "resolved");
+  assert.equal(result.outcome, "win");
+  assert.equal(result.reward.battle?.startingPlayerHp, 195);
+  assert.equal(result.reward.xp, 170);
+  assert.equal(result.reward.firstBonusXp, 15);
+  assert.deepEqual(result.reward.drop, {
+    key: gauntlets.fishingKey,
+    granted: true,
+  });
+  assert.equal(bags.getInventoryQuantity(game.db, 1, gauntlets.id), 1);
+  assert.equal(player(game).exp, Number.MAX_SAFE_INTEGER);
+  assert.deepEqual(equipment.getEffectiveStats(player(game), game.db), stats);
+  assert.equal(
+    encounters.resolveAquaticEncounter(game.db, 1, 2, "release", opts).status,
+    "replay",
+  );
+  game.db
+    .update(users)
+    .set({ exp: Number.MAX_SAFE_INTEGER - 1000, hp: 195 })
+    .run();
+  game.db
+    .update(inventory)
+    .set({ quantity: Number.MAX_SAFE_INTEGER })
+    .where(eq(inventory.itemId, gauntlets.id))
+    .run();
+  castTarget(game, "grave-steel-serpent", 2);
+  const repeat = encounters.resolveAquaticEncounter(
+    game.db,
+    1,
+    3,
+    "engage",
+    opts,
+  );
+  assert.equal(repeat.status, "resolved");
+  assert.equal(repeat.outcome, "win");
+  assert.equal(repeat.reward.xp, 155);
+  assert.equal(repeat.reward.firstBonusXp, 0);
+  assert.equal(repeat.reward.drop?.granted, false);
+  assert.equal(game.db.select().from(fishingObservations).all().length, 2);
+  assert.ok(
+    !emporium
+      .getEmporiumPurchaseItems(game.db)
+      .some(({ id }) => id === gauntlets.id),
+  );
+});
+
+test("Aether Whale sightings pay lifetime XP once, independently of replaced receipts", (t) => {
+  const game = fixture(t);
+  productionSetup(game, "spectral-sea", "amplified-lure");
+  own(game, "amplified-lure", 4);
+  const first = castTarget(game, "aether-whale", 0);
+  assert.equal(first.outcome.kind, "peaceful");
+  assert.equal(first.outcome.firstSighting, true);
+  assert.equal(first.outcome.xpEarned, 500);
+  assert.equal(productionCast(game, "spectral-sea", 0).status, "replay");
+  assert.equal(player(game).exp, 500);
+  assert.equal(
+    productionCast(game, "spectral-sea", 1, 0.99, 0.99).status,
+    "committed",
+  );
+  game.db
+    .update(users)
+    .set({ exp: Number.MAX_SAFE_INTEGER - 20 })
+    .run();
+  const repeat = castTarget(game, "aether-whale", 2);
+  assert.equal(repeat.outcome.kind, "peaceful");
+  assert.equal(repeat.outcome.xpEarned, 20);
+  assert.equal(repeat.outcome.firstSighting, false);
+  assert.equal(player(game).exp, Number.MAX_SAFE_INTEGER);
+  assert.equal(encounters.getPendingAquaticEncounter(game.db, 1), null);
+  assert.deepEqual(
+    game.db
+      .select()
+      .from(fishingObservations)
+      .all()
+      .map(({ status, reward }) => [status, reward?.xp]),
+    [
+      ["sighted", 500],
+      ["sighted", 20],
+    ],
+  );
+});
+
+test("loss and draw each clear the encounter and give no rewards", (t) => {
+  for (const outcome of ["loss", "draw"] as const) {
+    const game = fixture(t);
+    productionSetup(game, "nexaris-spring");
+    game.db
+      .update(users)
+      .set({ hp: outcome === "loss" ? 1 : 25 })
+      .run();
+    castTarget(game, "cinder-minnow", 0);
+    if (outcome === "draw") {
+      // Force a very slow enemy with more HP than 1,000 attacks can remove.
+      game.sqlite.exec(
+        "UPDATE fishing_observations SET encounter = json_set(encounter, '$.enemy.hp', 100000, '$.enemy.speed', 1, '$.enemy.attackPower', 1)",
+      );
+      // The shared engine has minimum one damage, so a player at normal HP
+      // cannot draw a 1,000-action battle against a similarly paced opponent.
+      game.db
+        .update(users)
+        .set({ hp: 322, exp: Number.MAX_SAFE_INTEGER })
+        .run();
+    }
+    const before = player(game);
+    const result = encounters.resolveAquaticEncounter(game.db, 1, 1, "engage", {
+      random: () => 0.99,
+    });
+    assert.equal(result.status, "resolved");
+    assert.equal(result.outcome, outcome);
+    assert.equal(result.reward.xp, 0);
+    assert.equal(result.reward.gold, 0);
+    assert.equal(player(game).exp, before.exp);
+    assert.equal(encounters.getPendingAquaticEncounter(game.db, 1), null);
+    assert.equal(
+      cast.getFishingCastState(game.db, 1)?.pendingHostileRevision,
+      null,
+    );
+  }
+});
+
+test("two database connections can resolve an encounter only once", async (t) => {
+  const game = fixture(t);
+  productionSetup(game, "nexaris-spring");
+  castTarget(game, "cinder-minnow", 0);
+  const answers = await race(t, game, [
+    { kind: "engage" },
+    { kind: "release" },
+  ]);
+  assert.deepEqual(answers.sort(), ["replay", "resolved"]);
+  const row = game.db.select().from(fishingObservations).get()!;
+  assert.ok(row.status === "released" || row.status === "win");
+  assert.equal(player(game).exp, row.status === "win" ? 57 : 0);
+});
+
+test("cast and Ruins entry serialize, and a pending cast blocks alpha casting and training", async (t) => {
+  const game = fixture(t);
+  productionSetup(game, "nexaris-spring");
+  const [castStatus] = await race(t, game, [
+    { kind: "hostile-cast" },
+    { kind: "enter" },
+  ]);
+  const pending = encounters.getPendingAquaticEncounter(game.db, 1);
+  if (castStatus === "in-expedition") {
+    assert.equal(pending, null);
+    assert.notEqual(player(game).ruinsTile, null);
+    return;
+  }
+  assert.equal(castStatus, "committed");
+  assert.ok(pending);
+  assert.equal(player(game).ruinsTile, null);
+  const [{ castFishingLine }, { trainAgainstDummy }] = await Promise.all([
+    import("../src/services/fishing-cast.js"),
+    import("../src/services/training.js"),
+  ]);
+  const playerBefore = player(game);
+  assert.ok(castFishingLine(1, "net", game.db)?.pending);
+  assert.equal(trainAgainstDummy(1, 1, game.db), null);
+  assert.deepEqual(player(game), playerBefore);
+});
+
+test("migration and repeat seed restore one pre-F2.5 pending handoff from its receipt", (t) => {
+  const legacy = copyMigrationsThrough(24);
+  const game = open(path.join(legacy, "pending.sqlite"));
+  t.after(() => game.sqlite.close());
+  migrate(game.db, { migrationsFolder: legacy });
+  game.sqlite.exec(`
+    INSERT INTO users (id, name, email, password_hash) VALUES (1, 'Legacy Hunter', 'legacy-hunter@example.test', 'fixture');
+    INSERT INTO items (id, name, description, type, fishing_key) VALUES
+      (41, 'Simple Fishing Rod', 'Rod', 'fishing-rod', 'simple-fishing-rod'),
+      (42, 'Iron Hook', 'Hook', 'fishing-hook', 'iron-hook');
+    INSERT INTO inventory (user_id, item_id, quantity) VALUES (1,41,1), (1,42,1);
+  `);
+  const habitatId = "kinetic-reservoir";
+  const originalSetup = {
+    habitatId,
+    rodId: "simple-fishing-rod",
+    hookId: "iron-hook",
+    baitId: null,
+  };
+  game.db
+    .insert(fishingState)
+    .values({
+      userId: 1,
+      ...originalSetup,
+      revision: 4,
+      pendingHostileRevision: 4,
+      latestReceipt: {
+        version: 1,
+        revision: 4,
+        day: date,
+        setup: originalSetup,
+        bait: "unbaited",
+        outcome: { kind: "hostile", creatureId: "grave-steel-serpent" },
+      },
+    })
+    .run();
+  const previous = cast.getFishingCastState(game.db, 1);
+  migrate(game.db, { migrationsFolder: migrations });
+  seed(game.file);
+  seed(game.file);
+  const rows = game.db.select().from(fishingObservations).all();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].creatureId, "grave-steel-serpent");
+  assert.equal(rows[0].createdAt, null);
+  assert.deepEqual(cast.getFishingCastState(game.db, 1), previous);
+  assert.equal(
+    encounters.resolveAquaticEncounter(game.db, 1, 4, "release").status,
+    "resolved",
   );
 });
