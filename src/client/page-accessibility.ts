@@ -3,9 +3,9 @@
 const result = document.querySelector<HTMLElement>("[data-result-focus]");
 if (result && document.activeElement === document.body) result.focus();
 
-const tables = document.querySelectorAll<HTMLElement>("[data-scroll-label]");
-
-if (tables.length > 0) {
+export function observeScrollableTables(root: ParentNode) {
+  const tables = root.querySelectorAll<HTMLElement>("[data-scroll-label]");
+  if (tables.length === 0) return;
   /** Gives each overflowing table wrapper a named region and a Tab stop. */
   function updateScrollStops() {
     for (const table of tables) {
@@ -29,4 +29,7 @@ if (tables.length > 0) {
     const table = wrapper.querySelector("table");
     if (table) observer.observe(table);
   }
+  return () => observer.disconnect();
 }
+
+observeScrollableTables(document);

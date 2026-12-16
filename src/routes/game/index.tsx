@@ -12,7 +12,6 @@ import inventoryRouter from "./inventory";
 import usersRouter from "./users";
 import fishingJournalRouter from "./fishing-journal";
 import fishingRouter from "./fishing";
-import fishingSetupRouter from "./fishing-setup";
 import ruinsRouter from "./ruins";
 import {
   applyQuartersAptitudes,
@@ -75,7 +74,6 @@ router.use("/inventory", inventoryRouter);
 router.use("/users", usersRouter);
 router.use("/fishing", fishingRouter);
 router.use("/fishing-journal", fishingJournalRouter);
-router.use("/fishing-setup", fishingSetupRouter);
 router.use("/conclave", conclaveRouter);
 
 export default router;

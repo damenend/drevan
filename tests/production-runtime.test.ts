@@ -19,6 +19,7 @@ import { pathToFileURL } from "node:url";
 import argon2 from "argon2";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
+import { getGameDate } from "../src/utils/game-date";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
 const root = path.resolve(__dirname, "..");
@@ -379,7 +380,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   ]) {
     const page = await request(route, { cookie });
     assert.equal(page.status, 200, route);
-    assert.equal(page.headers.get("cache-control"), "no-store");
+    assert.match(page.headers.get("cache-control") ?? "", /\bno-store\b/);
     assert.match(page.headers.get("content-type") ?? "", /^text\/html\b/);
     assert.ok(page.html.includes(`<title>${title} | Drevan</title>`));
     assert.doesNotMatch(page.html, /\/game\/admin/);
@@ -487,13 +488,13 @@ test("production binds to loopback and preserves an isolated character and sessi
         );
         const fishingModule = path.join(
           candidateDist,
-          "services/fishing-cast.js",
+          "services/fishing-v2-cast.js",
         );
         const compiledFishing = readFileSync(fishingModule, "utf8");
-        // A fixture-only gameplay change makes the existing catch deterministic.
+        // Make the candidate hook a Grave Steel Serpent deterministically.
         const candidateFishing = compiledFishing.replace(
-          /const caughtFish = [^;\n]+;/u,
-          'const caughtFish = "Murkfin";',
+          /function fishingRandom\(\) \{[^}]+\}/u,
+          "function fishingRandom() { return 0; }",
         );
         assert.notEqual(candidateFishing, compiledFishing);
         writeFileSync(fishingModule, candidateFishing);
@@ -505,19 +506,26 @@ test("production binds to loopback and preserves an isolated character and sessi
           JSON.stringify({ ...identity, commit: fixtureCommit }),
         );
 
+        fixtureGame
+          .prepare(
+            `
+          INSERT INTO inventory (user_id, item_id, quantity)
+          SELECT ?, id, 1 FROM items WHERE fishing_key IN ('simple-fishing-rod', 'iron-hook')
+        `,
+          )
+          .run(row.id);
+        fixtureGame
+          .prepare(
+            `
+          INSERT INTO fishing_state (user_id, habitat_id, rod_id, hook_id, revision)
+          VALUES (?, 'kinetic-reservoir', 'simple-fishing-rod', 'iron-hook', 2)
+        `,
+          )
+          .run(row.id);
         const fishingState = fixtureGame.prepare(`
-        SELECT fishing_casts_used AS casts, fishing_cast_date AS date,
-          COALESCE((
-            SELECT quantity FROM inventory JOIN items ON items.id = inventory.item_id
-            WHERE inventory.user_id = users.id AND items.name = 'Murkfin'
-          ), 0) AS murkfin
-        FROM users WHERE id = ?
-      `);
-        const before = fishingState.get(row.id) as {
-          casts: number;
-          date: string | null;
-          murkfin: number;
-        };
+          SELECT habitat_id, revision, latest_receipt FROM fishing_state WHERE user_id = ?
+        `);
+        const before = fishingState.get(row.id);
         const characterBefore = readPlayer.get(player.email);
         await stopApplication(child);
         child = startApplication([path.join(candidateDist, "app.js")], env);
@@ -529,13 +537,20 @@ test("production binds to loopback and preserves an isolated character and sessi
         assert.equal((await request("/game", { cookie })).status, 200);
         assert.deepEqual(fishingState.get(row.id), before);
 
-        const cast = await request("/game/fishing", { cookie, body: {} });
+        const cast = await request("/game/fishing", {
+          cookie,
+          body: {
+            habitat: "kinetic-reservoir",
+            revision: 2,
+            day: getGameDate(),
+          },
+        });
         assert.equal(cast.status, 303);
-        assert.equal(cast.headers.get("location"), "/game/fishing?cast=1");
+        assert.match(cast.headers.get("location") ?? "", /feedback=committed/);
         const after = fishingState.get(row.id);
         assert.partialDeepStrictEqual(after, {
-          casts: before.casts + 1,
-          murkfin: before.murkfin + 1,
+          revision: 3,
+          habitat_id: "kinetic-reservoir",
         });
 
         await stopApplication(child);
@@ -549,11 +564,21 @@ test("production binds to loopback and preserves an isolated character and sessi
           ),
         );
         assert.equal((await request("/game", { cookie })).status, 200);
-        const report = await request("/game/fishing?cast=1", { cookie });
+        const report = await request("/game/fishing", { cookie });
         assert.equal(report.status, 200);
-        assert.match(report.html, /You reel in a Murkfin\./u);
+        assert.match(report.html, /Hostile encounter: Grave Steel Serpent/u);
+        assert.match(report.html, /value="engage"/u);
         assert.deepEqual(readPlayer.get(player.email), characterBefore);
         assert.deepEqual(fishingState.get(row.id), after);
+        const release = await request("/game/fishing/encounter", {
+          cookie,
+          body: { revision: 3, decision: "release" },
+        });
+        assert.equal(release.status, 303);
+        const terminal = await request("/game/fishing", { cookie });
+        assert.match(terminal.html, /The creature was released unharmed/);
+        assert.doesNotMatch(terminal.html, /value="engage"/);
+        assert.deepEqual(readPlayer.get(player.email), characterBefore);
         assert.deepEqual(fixtureGame.pragma("integrity_check"), [
           { integrity_check: "ok" },
         ]);

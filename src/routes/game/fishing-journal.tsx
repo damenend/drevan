@@ -13,6 +13,11 @@ import {
   FishingJournalEntryPage,
   FishingJournalPage,
 } from "../../views/pages/game/FishingJournalPage";
+import {
+  changeFishingSetup,
+  getFishingSetupOptions,
+} from "../../services/fishing-v2-setup";
+import { driftwaterRedirect, fishingFeedback } from "./fishing";
 import { renderPage } from "../../views/render";
 
 const router = Router();
@@ -54,16 +59,42 @@ router.get("/", (req, res) => {
 });
 
 router.get("/:creatureId", (req, res) => {
-  const entry = getFishingJournalEntry(
-    db,
-    getAuthenticatedPlayer(res).id,
-    req.params.creatureId,
-  );
+  const player = getAuthenticatedPlayer(res);
+  const entry = getFishingJournalEntry(db, player.id, req.params.creatureId);
   if (!entry) return renderError(res, 404);
+  const setup = getFishingSetupOptions(player.id, player.gold);
+  const code = req.query.setup;
+  const message =
+    typeof code === "string" && Object.hasOwn(fishingFeedback, code)
+      ? fishingFeedback[code as keyof typeof fishingFeedback]
+      : undefined;
   return renderPage(res, {
     title: `${entry.name} | Fishing Journal`,
-    content: <FishingJournalEntryPage entry={entry} />,
+    content: (
+      <FishingJournalEntryPage entry={entry} setup={setup} message={message} />
+    ),
   });
+});
+
+router.post("/:creatureId/setup", (req, res) => {
+  const { id } = getAuthenticatedPlayer(res);
+  const creatureId = req.params.creatureId;
+  const { configuration, revision } = req.body ?? {};
+  if (!getFishingJournalEntry(db, id, creatureId)) return renderError(res, 404);
+  const status = changeFishingSetup(id, revision, (tx) => {
+    const entry = getFishingJournalEntry(tx, id, creatureId);
+    return (
+      entry?.configurations.find(
+        ({ keys }) => JSON.stringify(keys) === configuration,
+      )?.keys ?? null
+    );
+  });
+  if (status === "selected" || status === "unchanged")
+    return driftwaterRedirect(res, status);
+  return res.redirect(
+    303,
+    `/game/fishing-journal/${encodeURIComponent(creatureId)}?setup=${status}#journal-setup-result`,
+  );
 });
 
 export default router;

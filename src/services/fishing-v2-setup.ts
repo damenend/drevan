@@ -6,6 +6,7 @@ import {
   starterHookKey,
   starterRodKey,
 } from "../db/fishing-v2-catalog";
+import { fishingHabitats } from "../db/fishing-v2-content";
 import { fishingState, inventory, users } from "../db/schema";
 import { parseFormInteger } from "../utils/parse-form-integer";
 import { getFishingCastState } from "./fishing-v2-cast";
@@ -76,8 +77,8 @@ export function getFishingSetupOptions(
       .map(({ item, definition }) => ({
         id: item.id,
         name: item.name,
-        description:
-          "enemyAttackMultiplier" in definition ? item.description : undefined,
+        description: item.description,
+        key: definition.key,
         quantity: owned.get(item.id) ?? 0,
         selected: definition.key === selected,
       }));
@@ -92,24 +93,18 @@ export function getFishingSetupOptions(
   };
 }
 
-/** A setup-only write. Using zero for the bait selection explicitly clears that slot. */
-export function setFishingSelection(
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type SetupChanges = Partial<Record<SetupSlot | "habitat", string | null>>;
+
+/** Validates every submitted slot before saving any part of the setup. */
+export function changeFishingSetup(
   userId: number,
-  slot: unknown,
-  submittedItemId: unknown,
   submittedRevision: unknown,
+  requested: (tx: Transaction, stock: FishingStock) => SetupChanges | null,
   database = db,
 ) {
-  const itemId = parseFormInteger(submittedItemId);
   const revision = parseFormInteger(submittedRevision);
-  if (
-    (slot !== "rod" && slot !== "hook" && slot !== "bait") ||
-    itemId === null ||
-    revision === null ||
-    (slot !== "bait" && itemId === 0)
-  )
-    return "invalid";
-
+  if (revision === null) return "invalid";
   return database.transaction(
     (tx) => {
       const player = tx
@@ -124,21 +119,35 @@ export function setFishingSelection(
       if (state?.pendingHostileRevision != null) return "hostile-pending";
 
       const stock = loadFishingInventoryCatalog(tx, { allowUnseeded: true });
-      if (stock.size === 0) return "invalid";
-      let key: string | null = null;
-      if (itemId > 0) {
-        const bound = [...stock.values()].find(
-          ({ item }) => item.id === itemId,
-        );
-        if (!bound || getFishingSetupSlot(bound.definition) !== slot)
+      const selection = requested(tx, stock);
+      if (!selection) return "invalid";
+      const changes: Partial<typeof fishingState.$inferInsert> = {};
+      if (selection.habitat !== undefined) {
+        if (!fishingHabitats.some(({ id }) => id === selection.habitat))
           return "invalid";
-        if (getInventoryQuantity(tx, userId, itemId) < 1) return "unowned";
-        key = bound.definition.key;
+        changes.habitatId = selection.habitat;
       }
-      const field = setupFields[slot];
-      if ((state?.[field] ?? null) === key) return "unchanged";
+      for (const slot of Object.keys(setupFields) as SetupSlot[]) {
+        const key = selection[slot];
+        if (key === undefined) continue;
+        if (key !== null) {
+          const bound = stock.get(key);
+          if (!bound || getFishingSetupSlot(bound.definition) !== slot)
+            return "invalid";
+          if (getInventoryQuantity(tx, userId, bound.item.id) < 1)
+            return slot === "bait" ? "bait-exhausted" : "unowned";
+        }
+        changes[setupFields[slot]] = key;
+      }
+      if (
+        Object.entries(changes).every(
+          ([field, key]) =>
+            (state?.[field as keyof typeof state] ?? null) === key,
+        )
+      )
+        return "unchanged";
       if (revision === Number.MAX_SAFE_INTEGER) return "stale";
-      const changes = { [field]: key, revision: revision + 1 };
+      changes.revision = revision + 1;
       const saved = state
         ? tx
             .update(fishingState)
@@ -154,6 +163,52 @@ export function setFishingSelection(
     },
     { behavior: "immediate" },
   );
+}
+
+function itemKey(stock: FishingStock, value: unknown) {
+  const itemId = parseFormInteger(value);
+  if (itemId === 0) return null;
+  return [...stock.values()].find(({ item }) => item.id === itemId)?.definition
+    .key;
+}
+
+export function setFishingTackle(
+  userId: number,
+  revision: unknown,
+  form: Record<SetupSlot, unknown>,
+) {
+  return changeFishingSetup(userId, revision, (_tx, stock) => {
+    const rod = itemKey(stock, form.rod);
+    const hook = itemKey(stock, form.hook);
+    const bait = itemKey(stock, form.bait);
+    if (rod === undefined || hook === undefined || bait === undefined)
+      return null;
+    return { rod, hook, bait };
+  });
+}
+
+/** Compatibility for the previous single-slot setup form. */
+export function setFishingSelection(
+  userId: number,
+  slot: unknown,
+  submittedItemId: unknown,
+  submittedRevision: unknown,
+  database = db,
+) {
+  if (slot !== "rod" && slot !== "hook" && slot !== "bait") return "invalid";
+  // Explicit rod and hook removal is available through the integrated form.
+  if (slot !== "bait" && parseFormInteger(submittedItemId) === 0)
+    return "invalid";
+  const result = changeFishingSetup(
+    userId,
+    submittedRevision,
+    (_tx, stock) => {
+      const key = itemKey(stock, submittedItemId);
+      return key === undefined ? null : { [slot]: key };
+    },
+    database,
+  );
+  return result === "bait-exhausted" ? "unowned" : result;
 }
 
 /** Grants missing starter pieces only when the character cannot buy the missing set. */

@@ -21,7 +21,7 @@ For paged item collections, label workflow, category, and page navigation distin
 
 Use the [native resource meter](../../src/views/components/ResourceMeter.tsx) for bounded values. Supply a visible label and exact count, and use native value and maximum attributes. Show low HP with a Critical label alongside the changed fill.
 
-An in-place Driftwater result keeps focus on **Cast line** while more casts are available and announces the result and remaining allowance through a polite status region. When the last cast disables a focused control, focus moves to the report. Check repeated announcements and the refresh link with a screen reader. [Driftwater module](../../src/client/driftwater.ts)
+The Driftwater uses a qualitative native abundance meter with a text label and a reset description. An in-place ordinary cast keeps keyboard focus on **Cast line** and announces a short result in a polite status region. When a hostile decision replaces the cast button, or an encounter action removes the focused button, move focus to the result heading and let that heading announce the change. After a network failure, focus the recovery message with its refresh link. [Driftwater module](../../src/client/driftwater.ts)
 
 ## Maps and combat reports
 
@@ -48,7 +48,7 @@ For future rarity displays, check visible text labels alongside recognizable col
    java -jar /path/to/vnu.jar --errors-only /tmp/drevan-html/*.html
    ```
 
-4. Verify complete flows on a disposable local game. With keyboard alone, register, log in, correct an error, choose a class, equip and consume items, buy and sell, heal, train, fish through the daily limit, and explore through a discovery, fight, and recall or exit. Confirm the expedition summary receives focus, reports the final values, and offers an appropriate next action. Check both focus direction and whether each result explains the next step.
+4. Verify complete flows on a disposable local game. With keyboard alone, register, log in, correct an error, choose a class, equip and consume items, buy and sell, heal, train, change fishing habitats and tackle, cast repeatedly, exhaust bait, and resolve a hostile catch, and explore through a discovery, fight, and recall or exit. Confirm the expedition summary receives focus, reports the final values, and offers an appropriate next action. Check both focus direction and whether each result explains the next step.
 5. Repeat with NVDA/Firefox on Windows and VoiceOver/Safari on macOS. Use heading, landmark, forms, and table navigation. In The Ruins, start in reading mode, find current position and its tile feedback, open Map markers, Tab to a direction, and move. Compare discoveries, available moves, hidden-enemy behavior, and battle feedback with the rendered map. Check status announcements for repeated casts, cart validation, battle rewards, and error focus.
 6. At 200% text sizing and 400% browser zoom, check that ordinary content fits the viewport. Verify local table scrolling and focus indicators. Apply line height 1.5, paragraph spacing 2em, letter spacing 0.12em, and word spacing 0.16em. Repeat with Windows High Contrast, reduced motion, and a touch device in both orientations. Confirm selected states, move boundaries, target spacing, and meter values remain distinguishable. Add VoiceOver/iOS or TalkBack/Chrome for touch screen reader coverage.
 

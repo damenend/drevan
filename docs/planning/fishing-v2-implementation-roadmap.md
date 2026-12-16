@@ -1,6 +1,6 @@
 # Fishing V2 implementation roadmap
 
-**Status.** F2.0–F2.5 are complete. F2.6 is implemented and awaits maintainer acceptance. F2.7 and later milestones are planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
+**Status.** F2.0–F2.6 are complete. F2.7 is implemented and awaits maintainer acceptance. F2.8 and F2.9 are planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence. [Gameplay priorities](roadmap.md#2a-expand-driftwater-progression) · [Alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md)
 
 Milestone dependencies govern acceptance. Preparatory work may overlap after its input contracts are stable. Record the reviewed PR, test commands, evidence, and any approved deviations before closing each milestone.
 
@@ -162,7 +162,7 @@ F2.3 review dispositions
 
 ### F2.5. Aquatic encounters
 
-**Accepted.** PR #59 merged at `94e36cea37aab78c73b283605c2b7de96ff7a5a1`. Numerical balance remains provisional. The [catalog](fishing-v2-content-catalog.md#encounters) contains eight fixed hostile profiles, hunting gear, and signature drops. The [balance evidence](fishing-v2-balance-plan.md#f25-preliminary-evidence) covers the first simulation pass. The encounter actions and player-safe presentation contract are available through the isolated services. F2.7 owns the Driftwater integration.
+**Accepted.** PR #59 merged at `94e36cea37aab78c73b283605c2b7de96ff7a5a1`. Numerical balance remains provisional. The [catalog](fishing-v2-content-catalog.md#encounters) contains eight fixed hostile profiles, hunting gear, and signature drops. The [balance evidence](fishing-v2-balance-plan.md#f25-preliminary-evidence) covers the first simulation pass. F2.5 supplied the encounter actions and player-safe presentation contract. F2.7 connects them to The Driftwater.
 
 Migration 0025 adds one observation row per character and source cast revision. A pending record includes the fixed opponent, bait and gear effects, and committed item IDs. The terminal row keeps the battle report, credited rewards, and outcome. F2.6 can query the same rows for firsthand discoveries, victories, peaceful sightings, and cast configurations. Startup requires the schema and refreshed seed. The seed reconstructs F2.4 pending records from their original receipts using the first F2.5 combat profiles. Those receipts had no creation timestamp. Ordinary species records and first-catch XP belong to F2.6.
 
@@ -173,7 +173,7 @@ Migration 0025 adds one observation row per character and source cast revision. 
 
 ### F2.6. Fishing Journal
 
-**Implemented and awaiting maintainer acceptance.** The authenticated read-only route is `/game/fishing-journal`. It supports habitat collection progress, filters, and entries for known species. F2.7 owns Driftwater navigation and cast feedback presentation. The current cast contract saves first species and habitat discovery, newly unlocked stages, and credited XP so a replay preserves the original feedback.
+**Accepted.** The maintainer accepted F2.6 when authorizing the F2.7 integration. [PR #60](https://github.com/damenend/drevan/pull/60) merged at `5dfad51`. The F2.6 authenticated read-only route was `/game/fishing-journal`. It introduced habitat collection progress, filters, and entries for known species. F2.7 links the collection from The Driftwater and presents discovery feedback after a cast. The current cast contract saves first species and habitat discovery, newly unlocked stages, and credited XP so a replay preserves the original feedback.
 
 [Migration 0026](../../drizzle/0026_fishing_v2_journal.sql) adds ordinary catch counts keyed by character, creature, habitat, rod, hook, and bait. An empty bait key represents an unbaited catch. The first date on each configuration and the saturated count are updated in the cast transaction with inventory, depletion, XP, and the receipt. A first successful catch is a species with no existing ordinary aggregate. The query and insert share the immediate write lock. No ordinary backfill is inferred. The Journal groups existing F2.5 encounter rows at read time and retains their original terminal outcomes and nullable timestamps. If a qualifying encounter has an unknown timestamp, its first date remains unknown. Both observation sources last for the character’s lifetime.
 
@@ -183,6 +183,10 @@ Migration 0025 adds one observation row per character and source cast revision. 
 - **Accept when.** Observations reflect committed firsthand outcomes and remain available after inventory and session changes. Reads confer no rewards or eligibility.
 
 ### F2.7. Integrated Driftwater experience
+
+**Implemented and awaiting maintainer acceptance.** The signed-in Driftwater page uses the existing V2 cast and encounter transactions. The [gameplay reference](../gameplay/activities.md#the-driftwater) describes habitat selection, qualitative abundance, tackle changes, bait exhaustion, encounter recovery, and Journal configuration application. The [integration audit](../audits/f2-7-driftwater/README.md) records baseline consumer dispositions, screenshots, and verification.
+
+Dedicated habitat and creature artwork remains a separate task. F2.8 owns integrated playtesting and numerical tuning, including outstanding F2.5 and F2.6 findings. F2.9 owns release migration, rollback rehearsal, and controlled rollout authorization.
 
 - **Dependencies.** F2.2–F2.6 and reviewed player-facing copy.
 - **Deliver.** Integrate location selection, abundance, setup and remaining bait, cast results, pending encounter controls and the Journal. Retire Cast net and its route, reports, fixtures and UI hooks. Update the Quarters Luck preview, Admin, Emporium, navigation, and implemented gameplay documentation at activation.

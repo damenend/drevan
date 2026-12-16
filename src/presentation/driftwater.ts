@@ -1,0 +1,121 @@
+import { eq } from "drizzle-orm";
+import { db } from "../db";
+import { fishingAbundance } from "../db/schema";
+import {
+  defaultFishingHabitat,
+  fishingHabitats,
+} from "../db/fishing-v2-content";
+import { aquaticSignatures } from "../db/fishing-v2-encounters";
+import type { AuthenticatedPlayer } from "../middleware/auth";
+import { getFishingJournal } from "../services/fishing-journal";
+import { getAbundanceMultiplier } from "../services/fishing-ecology";
+import { getFishingCastState } from "../services/fishing-v2-cast";
+import {
+  getAquaticResolution,
+  getPendingAquaticEncounter,
+} from "../services/fishing-v2-encounters";
+import { getFishingSetupOptions } from "../services/fishing-v2-setup";
+import { getGameDate } from "../utils/game-date";
+
+// The shared Driftwater illustration stands in for each habitat until habitat art is ready.
+const habitatArt: Partial<Record<string, string>> = {};
+const abundanceLabels = [
+  "Very scarce",
+  "Scarce",
+  "Diminished",
+  "Healthy",
+  "Abundant",
+] as const;
+
+export function presentAbundance(fraction: number) {
+  const level = [0.15, 0.35, 0.6, 0.85].filter(
+    (threshold) => fraction >= threshold,
+  ).length;
+  return { fraction, label: abundanceLabels[level] };
+}
+
+export function getDriftwater(player: AuthenticatedPlayer) {
+  const day = getGameDate();
+  const state = getFishingCastState(db, player.id);
+  const counts = new Map(
+    db
+      .select()
+      .from(fishingAbundance)
+      .where(eq(fishingAbundance.userId, player.id))
+      .all()
+      .filter((row) => row.day === day)
+      .map((row) => [row.habitatId, row.ordinaryCatches]),
+  );
+  const habitats = fishingHabitats.map((habitat) => {
+    const {
+      id,
+      name,
+      description,
+      abundance: { minimumMultiplier },
+    } = habitat;
+    const multiplier = getAbundanceMultiplier(habitat, counts.get(id) ?? 0);
+    const fraction = Math.max(
+      0,
+      Math.min(1, (multiplier - minimumMultiplier) / (1 - minimumMultiplier)),
+    );
+    return {
+      id,
+      name,
+      description,
+      image: habitatArt[id] ?? "/images/the-driftwater.webp",
+      abundance: presentAbundance(fraction),
+    };
+  });
+  const habitat =
+    habitats.find(({ id }) => id === state?.habitatId) ??
+    habitats.find(({ id }) => id === defaultFishingHabitat)!;
+  const setup = getFishingSetupOptions(player.id, player.gold);
+  const rod = setup?.rods.find((item) => item.selected);
+  const hook = setup?.hooks.find((item) => item.selected);
+  const bait = setup?.baits.find((item) => item.selected);
+  const pending = getPendingAquaticEncounter(db, player.id);
+  const receipt = state?.latestReceipt;
+  const resolution =
+    receipt?.outcome.kind === "hostile" && !pending
+      ? getAquaticResolution(db, player.id, receipt.revision)
+      : null;
+  const drop = aquaticSignatures.find(
+    ({ key }) => key === resolution?.reward?.drop?.key,
+  );
+
+  const journal = getFishingJournal(db, player.id);
+  const outcome = receipt?.outcome;
+  const creatureId =
+    pending?.creatureId ??
+    (outcome && "creatureId" in outcome ? outcome.creatureId : undefined);
+  const journalEntry = journal.habitats.some(({ entries }) =>
+    entries.some((entry) => entry.discovered && entry.id === creatureId),
+  )
+    ? creatureId
+    : undefined;
+
+  return {
+    day,
+    habitat,
+    habitats,
+    setup,
+    rod,
+    hook,
+    bait,
+    pending,
+    receipt,
+    resolution,
+    drop,
+    player,
+    revision: state?.revision ?? 0,
+    progress: journal.overall,
+    journalEntry,
+    canCast: Boolean(
+      !pending &&
+      rod?.quantity &&
+      hook?.quantity &&
+      (!bait || bait.quantity > 0) &&
+      state?.revision !== Number.MAX_SAFE_INTEGER,
+    ),
+  };
+}

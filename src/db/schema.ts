@@ -74,6 +74,7 @@ export const users = sqliteTable(
     equippedArmorId: integer("equipped_armor_id"),
     equippedAccessoryId: integer("equipped_accessory_id"),
     defense: integer("defense").notNull().default(0),
+    // Legacy alpha fields retained for F2.9 migration and rollback review.
     fishing_casts_used: integer("fishing_casts_used").notNull().default(0),
     fishing_cast_date: text("fishing_cast_date"),
     ruinsTile: integer("ruins_tile"),

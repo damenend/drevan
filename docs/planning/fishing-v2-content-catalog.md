@@ -1,10 +1,10 @@
 # Fishing V2 content catalog
 
-**Status.** F2.4 and F2.5 are accepted. The F2.6 Journal content awaits maintainer acceptance. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha rules](../gameplay/activities.md#the-driftwater)
+**Status.** F2.4, F2.5, and F2.6 are accepted. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior)
 
 ## Habitats
 
-All four habitats have an unbaited starter pool and require no level, achievement, or collection milestone. Nexari Bay remains outside the initial scope. Dedicated habitat art is deferred to the integrated location experience.
+All four habitats have an unbaited starter pool and require no level, achievement, or collection milestone. Nexari Bay remains outside the initial scope. F2.7 uses the shared Driftwater illustration for all four habitats. Dedicated habitat art is deferred.
 
 | Habitat           | Stable key          | Base bite | Half-depletion catches | Abundance floor |
 | ----------------- | ------------------- | --------- | ---------------------- | --------------- |
@@ -180,7 +180,7 @@ A valid bite and each positive conditional share must be at least `1e-12`. Actua
 
 ## Fishing Journal content
 
-Every creature has authored ecological notes and targeting clues. These use the shipped traits, requirements and affinities. For example, repeated Shade Claw observations unlock notes on scavenging and later suggest Bog Shrimp or Frost Goby. A first Legendary observation can reveal both notes and clues immediately. Ferrite Leviathan notes describe its armored mechanical hull, and its later clue suggests reinforced gear and Abyssal Chum. Clues are qualitative and independent of the player’s recorded configurations. The Journal never identifies an unobserved habitat for a species.
+Every creature has authored ecological notes and targeting clues. These use the shipped traits, requirements and affinities. For example, repeated Shade Claw observations unlock notes on scavenging and later suggest Bog Shrimp or Frost Goby. A first Legendary observation can reveal both notes and clues immediately. Ferrite Leviathan notes describe its armored mechanical hull, and its later clue suggests reinforced gear and Abyssal Chum. Clues are qualitative and independent of the player’s recorded configurations. The Journal never identifies an unobserved habitat for a species. General rumors appear in the collection overview while their corresponding species remain unknown to the character.
 
 | Rarity    | Identification | Ecological notes | Targeting clues | First ordinary catch bonus |
 | --------- | -------------: | ---------------: | --------------: | -------------------------: |

@@ -296,7 +296,7 @@ function habitat(
   };
 }
 
-// Habitat artwork is deferred until the Driftwater integration.
+export const defaultFishingHabitat = "nexaris-spring";
 export const fishingHabitats = [
   habitat(
     "nexaris-spring",

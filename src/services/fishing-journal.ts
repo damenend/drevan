@@ -2,7 +2,10 @@ import { and, eq, sql } from "drizzle-orm";
 import type { db } from "../db";
 import { fishingItems } from "../db/fishing-v2-catalog";
 import { fishingCreatures, fishingHabitats } from "../db/fishing-v2-content";
-import { fishingJournalNotes } from "../db/fishing-journal-content";
+import {
+  fishingJournalNotes,
+  fishingRumors,
+} from "../db/fishing-journal-content";
 import {
   fishingCatchObservations,
   fishingObservations,
@@ -30,6 +33,13 @@ const creatures = new Map(
   fishingCreatures.map((creature) => [creature.id, creature]),
 );
 const habitatNames = new Map(fishingHabitats.map(({ id, name }) => [id, name]));
+const rarityOrder: readonly ItemRarity[] = [
+  "common",
+  "uncommon",
+  "rare",
+  "epic",
+  "legendary",
+];
 const itemNames = new Map(fishingItems.map(({ key, name }) => [key, name]));
 
 type JournalEntry =
@@ -97,7 +107,7 @@ export function getFishingJournal(
     entries.sort(
       (left, right) =>
         Number(right.discovered) - Number(left.discovered) ||
-        left.rarity.localeCompare(right.rarity),
+        rarityOrder.indexOf(left.rarity) - rarityOrder.indexOf(right.rarity),
     );
     const progress: Progress = {
       discovered: entries.filter((entry) => entry.discovered).length,
@@ -121,6 +131,9 @@ export function getFishingJournal(
     classifications,
     defeated,
     habitats,
+    rumors: Object.entries(fishingRumors)
+      .filter(([id]) => !discovered.has(id))
+      .map(([, rumor]) => rumor),
   };
 }
 
@@ -234,6 +247,8 @@ export function getFishingJournalEntry(
     firstDay,
     ecology: knowledge.includes("ecology") ? notes.ecology : null,
     targeting: knowledge.includes("targeting") ? notes.targeting : null,
+    knowledgePending:
+      !knowledge.includes("targeting") || !knowledge.includes("ecology"),
     outcomes: encounters.reduce(
       (totals, { victories, defeats, draws, releases }) => ({
         victories: totals.victories + victories,
@@ -252,6 +267,7 @@ export function getFishingJournalEntry(
     ],
     configurations: groups
       .map(({ habitatId, rodId, hookId, baitId, count, victories }) => ({
+        keys: { habitat: habitatId, rod: rodId, hook: hookId, bait: baitId },
         habitat: habitatNames.get(habitatId) ?? "Unknown habitat",
         rod: itemNames.get(rodId) ?? "Unknown rod",
         hook: itemNames.get(hookId) ?? "Unknown hook",

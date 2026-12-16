@@ -79,7 +79,7 @@ Nexaris is the directory for signed-in gameplay destinations. The main navigatio
 
 A typical location page uses a heading, an illustration and caption, brief setting text, and the location’s primary controls. A repeatable activity can prioritize the map, form, or result over the artwork. Keep the most likely next action near any status or recovery message.
 
-The Driftwater places the location figure and description beside the fishing controls at widths of `44rem` and above. On narrower screens the controls and result come first, matching the reading order. A native meter pairs the available count and maximum with a visible reset time. The result panel sits below the action, uses a minimum height, and can grow with its content. Caught fish use the shared item icon styling at `5.5rem` with the result text beside the image. [Driftwater page](../../src/views/pages/game/FishingPage.tsx) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
+On the Fishing V2 integration branch, The Driftwater pairs location and habitat controls with the fishing panel on wide screens. Narrow screens use a compact habitat illustration and keep the tackle summary, selected bait quantity, cast action, and latest result together in the reading order. A native meter gives personal abundance a qualitative label, and a native disclosure holds the full setup form. Ordinary catches and encounters reuse the shared item figure. Peaceful sightings give their illustration more space. [Driftwater page](../../src/views/pages/game/FishingPage.tsx) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
 
 ### Public homepage and authentication
 
@@ -111,7 +111,7 @@ Native single-select dropdowns use a gold caret with space reserved beside the s
 
 - **Before submission.** Put the current balance, limits, and expected units beside the decision. The Emporium shows the number of selected units and the total alongside the checkout action. Cart updates use a polite status region after quantity edits settle.
 - **On submission.** The server validates eligibility, prices, and rewards. Browser validation and live calculation help the player make a choice.
-- **After submission.** Show what changed. Training, native fishing, Emporium, and Ruins actions redirect after saving so a refresh repeats only the GET. Enhanced line casts update the current report and allowance. Render outcome and reward text from the saved result. [Browser behavior](../development/architecture.md#rendering-and-browser-behavior)
+- **After submission.** Show what changed. Training, native fishing, Emporium, and Ruins actions redirect after saving so a refresh repeats only the GET. Enhanced Driftwater actions update the latest result and current fishing state. Render outcome and reward text from the saved result. [Browser behavior](../development/architecture.md#rendering-and-browser-behavior)
 - **Unavailable actions.** Give the reason and a way forward when one exists. At zero HP, Dominion and The Ruins link to revival at Sanctum. The Emporium directs players to unequip gear when the equipped copy is all they have available.
 - **Empty states.** State what is absent in context, such as “You have no healing potions.” Give the next action when the player can take one.
 

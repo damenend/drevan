@@ -31,7 +31,7 @@ export function loadUser(
 }
 
 /** Selects gameplay fields for the request and its views. */
-function findPlayer(userId: number) {
+export function findPlayer(userId: number) {
   const player = db
     .select({
       ...equipmentPlayerFields,
@@ -40,8 +40,6 @@ function findPlayer(userId: number) {
       avatarModel: users.avatarModel,
       gold: users.gold,
       hp: users.hp,
-      fishingCastsUsed: users.fishing_casts_used,
-      fishingCastDate: users.fishing_cast_date,
       ruinsTile: users.ruinsTile,
       ruinsRevision: users.ruinsRevision,
       ruinsDiscoveries: users.ruinsDiscoveries,

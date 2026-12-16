@@ -22,7 +22,7 @@ A **unit test** checks a rule in isolation, such as XP required for a level. An 
 Run one domain or match one integration case by name.
 
 ```sh
-yarn node --import tsx --test tests/fishing.test.ts
+yarn node --import tsx --test tests/fishing-ecology.test.ts tests/fishing-v2-cast.test.ts tests/fishing-v2-equipment.test.ts
 yarn node --import tsx --test --test-name-pattern="Ruins defeat" tests/game-routes.test.ts
 yarn node --import tsx --test tests/production-runtime.test.ts
 ```
