@@ -5,6 +5,7 @@ import type { FishingDiscovery } from "../../../services/fishing-discovery";
 import { getProgression } from "../../../services/progression";
 import { formatNumber as number } from "../../../utils/format-number";
 import { BattleLog } from "../../components/BattleLog";
+import { HealthMeter } from "../../components/HealthMeter";
 import { ItemFigure } from "../../components/ItemFigure";
 import { ResourceMeter } from "../../components/ResourceMeter";
 import { FishingCreatureFigure } from "./FishingCreatureFigure";
@@ -144,6 +145,7 @@ function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
             Level {number(pending.level)} · {number(pending.maxHp)} maximum HP
           </p>
           <p id="driftwater-warning">{pending.message}</p>
+          <HealthMeter id="driftwater-hp" hp={player.hp} maxHp={player.maxHp} />
           {player.hp <= 0 && <p>Recover HP before engaging this creature.</p>}
           <form
             method="post"
@@ -267,13 +269,8 @@ function Tackle({
   state,
   formScope,
 }: Pick<DriftwaterProps, "state" | "formScope">) {
-  const { setup, rod, hook, bait, revision, pending } = state;
-  const description = [
-    rod?.name ?? "No rod",
-    hook?.name ?? "No hook",
-    bait ? `${bait.name} · ${number(bait.quantity)} left` : "Unbaited",
-  ].join(" / ");
-  if (!setup || pending) return <p>{description}</p>;
+  const { setup, revision, pending } = state;
+  if (!setup || pending) return null;
   // Qualitative descriptions for effects whose catalog text gives exact roll modifiers.
   const effectText: Record<string, string> = {
     "merchants-rod": "Favors commercial fish.",
@@ -293,75 +290,78 @@ function Tackle({
       "Increases hostile attraction and raises the creature’s Attack Power.",
   };
   return (
-    <>
-      <details id="fishing-setup">
-        <summary>Fishing setup</summary>
-        <form action={`${path}/setup`} method="post">
-          <FishingFormFields scope={formScope} revision={revision} />
-          <fieldset className="driftwater-tackle">
-            <legend>Tackle and bait</legend>
-            {tackleSlots.map(([label, slot, options, empty]) => {
-              const available = setup[options].map((option) => ({
-                ...option,
-                effect: effectText[option.key] ?? option.description ?? "",
-              }));
-              const selectedEffect = available.find(
-                (option) => option.selected,
-              )?.effect;
-              return (
-                <div key={slot}>
-                  <label htmlFor={`driftwater-${slot}`}>{label}</label>
-                  <select
-                    id={`driftwater-${slot}`}
-                    name={slot}
-                    defaultValue={state[slot]?.id ?? 0}
-                    aria-describedby={`driftwater-${slot}-effect`}
-                    data-tackle-select=""
-                  >
-                    <option value={0} data-effect={empty}>
-                      {empty}
+    <details id="fishing-setup">
+      <summary>Fishing setup</summary>
+      <form action={`${path}/setup`} method="post">
+        <FishingFormFields scope={formScope} revision={revision} />
+        <fieldset className="driftwater-tackle">
+          <legend>Tackle and bait</legend>
+          {tackleSlots.map(([label, slot, options, empty]) => {
+            const available = setup[options].map((option) => ({
+              ...option,
+              effect: effectText[option.key] ?? option.description ?? "",
+            }));
+            const selectedEffect = available.find(
+              (option) => option.selected,
+            )?.effect;
+            return (
+              <div key={slot}>
+                <label htmlFor={`driftwater-${slot}`}>{label}</label>
+                <select
+                  id={`driftwater-${slot}`}
+                  name={slot}
+                  defaultValue={state[slot]?.id ?? 0}
+                  aria-describedby={`driftwater-${slot}-effect`}
+                  data-tackle-select=""
+                >
+                  <option value={0} data-effect={empty}>
+                    {empty}
+                  </option>
+                  {available.map((option) => (
+                    <option
+                      key={option.key}
+                      value={option.id}
+                      data-effect={option.effect}
+                    >
+                      {option.name}
+                      {option.quantity === 0 ? " (unavailable)" : ""}
                     </option>
-                    {available.map((option) => (
-                      <option
-                        key={option.key}
-                        value={option.id}
-                        data-effect={option.effect}
-                      >
-                        {option.name}
-                        {option.quantity === 0 ? " (unavailable)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="form-note" id={`driftwater-${slot}-effect`}>
-                    {selectedEffect
-                      ? `Saved ${label.toLowerCase()} effect: ${selectedEffect}`
-                      : available.length > 0
-                        ? "See effects below."
-                        : empty}
-                  </p>
-                  {available.some(({ effect }) => effect) && (
+                  ))}
+                </select>
+                <p className="form-note" id={`driftwater-${slot}-effect`}>
+                  {selectedEffect
+                    ? `Saved ${label.toLowerCase()} effect: ${selectedEffect}`
+                    : available.length > 0
+                      ? "Compare available options below."
+                      : empty}
+                </p>
+                {available.length > 0 && (
+                  <details>
+                    <summary>Compare {label.toLowerCase()} options</summary>
                     <ul
                       className="driftwater-effects"
                       id={`driftwater-${slot}-effects`}
                     >
-                      {available
-                        .filter(({ effect }) => effect)
-                        .map(({ key, name, effect }) => (
+                      {available.map(
+                        ({ key, name, effect, quantity, selected }) => (
                           <li key={key}>
-                            <strong>{name}</strong> · {effect}
+                            <strong>{name}</strong> · {number(quantity)}{" "}
+                            available
+                            {selected && " · Selected"}
+                            {effect && ` · ${effect}`}
                           </li>
-                        ))}
+                        ),
+                      )}
                     </ul>
-                  )}
-                </div>
-              );
-            })}
-            <button className="button--secondary">Save setup</button>
-          </fieldset>
-        </form>
-      </details>
-      <p className="driftwater-tackle-summary">{description}</p>
-    </>
+                  </details>
+                )}
+              </div>
+            );
+          })}
+          <button className="button--secondary">Save setup</button>
+        </fieldset>
+      </form>
+    </details>
   );
 }
 
@@ -378,46 +378,65 @@ export function Driftwater({
     setup,
     rod,
     hook,
+    bait,
     pending,
     player,
     revision,
     progress,
     canCast,
   } = state;
+  const result = (
+    <CastResult
+      state={state}
+      formScope={formScope}
+      message={message}
+      focus={focus}
+    />
+  );
   return (
     <div
       className="activity-layout activity-layout--driftwater"
       data-driftwater=""
     >
-      <section
-        className="driftwater-location"
-        aria-labelledby="driftwater-habitat"
-      >
-        <img {...habitat.artwork} alt="" decoding="async" />
-        <h2 id="driftwater-habitat">{habitat.name}</h2>
-        <p>{habitat.description}</p>
-        <form method="post" action={`${path}/habitat`}>
-          <FishingFormFields scope={formScope} revision={revision} />
-          <label htmlFor="driftwater-location">Habitat</label>
-          <select
-            id="driftwater-location"
-            name="habitat"
-            defaultValue={habitat.id}
-            disabled={Boolean(pending)}
-          >
-            {habitats.map(({ id, name, abundance }) => (
-              <option key={id} value={id}>
-                {name} — {abundance.label}
-              </option>
-            ))}
-          </select>
-          <button className="button--secondary" disabled={Boolean(pending)}>
-            Change habitat
-          </button>
-        </form>
-      </section>
+      <div className="driftwater-overview">
+        <p>
+          <a href={fishingJournalPath}>Fishing Journal</a> ·{" "}
+          {number(progress.discovered)} of {number(progress.total)} species
+          discovered
+        </p>
+        <p>
+          Level {number(getProgression(player.exp).level)} ·{" "}
+          {number(player.exp)} XP · {number(player.gold)} gold
+        </p>
+      </div>
       <div className="driftwater-main">
+        {pending && result}
         <div className="panel">
+          <h2 id="driftwater-habitat">{habitat.name}</h2>
+          <form
+            className="driftwater-habitat-form"
+            method="post"
+            action={`${path}/habitat`}
+          >
+            <FishingFormFields scope={formScope} revision={revision} />
+            <label htmlFor="driftwater-location">Habitat</label>
+            <select
+              id="driftwater-location"
+              name="habitat"
+              defaultValue={habitat.id}
+              disabled={Boolean(pending)}
+            >
+              {habitats.map(({ id, name, abundance }) => (
+                <option key={id} value={id}>
+                  {name}
+                  {id === habitat.id ? "" : ` — ${abundance.label}`}
+                </option>
+              ))}
+            </select>
+            <button className="button--secondary" disabled={Boolean(pending)}>
+              Change habitat
+            </button>
+          </form>
           <ResourceMeter
             id="driftwater-abundance"
             label="Local abundance"
@@ -431,7 +450,10 @@ export function Driftwater({
             Abundance replenishes daily at midnight Central Time. Very scarce
             waters remain fishable.
           </p>
-          <Tackle state={state} formScope={formScope} />
+          <p className="driftwater-tackle-summary">
+            {rod?.name ?? "No rod"} / {hook?.name ?? "No hook"} /{" "}
+            {bait ? `${bait.name} · ${number(bait.quantity)} left` : "Unbaited"}
+          </p>
           {!pending && (
             <>
               {(!rod?.quantity || !hook?.quantity) && (
@@ -462,24 +484,13 @@ export function Driftwater({
             </>
           )}
         </div>
-        <CastResult
-          state={state}
-          formScope={formScope}
-          message={message}
-          focus={focus}
-        />
-        <p>
-          <a href={fishingJournalPath}>
-            Fishing Journal — {number(progress.discovered)} of{" "}
-            {number(progress.total)} discovered
-          </a>
-        </p>
-        <p className="driftwater-player">
-          Your character · Level {number(getProgression(player.exp).level)} ·{" "}
-          {number(player.exp)} XP · {number(player.hp)} / {number(player.maxHp)}{" "}
-          HP · {number(player.gold)} gold
-        </p>
+        <Tackle state={state} formScope={formScope} />
+        {!pending && result}
       </div>
+      <figure className="driftwater-location">
+        <img {...habitat.artwork} alt="" decoding="async" />
+        <figcaption>{habitat.description}</figcaption>
+      </figure>
     </div>
   );
 }

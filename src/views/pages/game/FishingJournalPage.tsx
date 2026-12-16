@@ -38,6 +38,70 @@ function DiscoveryMeter({
   );
 }
 
+function HabitatCollection({
+  habitat,
+  open,
+  filtered,
+}: {
+  habitat: Journal["habitats"][number];
+  open: boolean;
+  filtered: boolean;
+}) {
+  const { name, progress, entries } = habitat;
+  const discoveries = entries.filter((entry) => entry.discovered);
+  const unknown = entries.filter((entry) => !entry.discovered);
+  return (
+    <section className="panel panel--bordered" aria-label={name}>
+      <details open={open}>
+        <summary className="fishing-journal__habitat-summary">
+          <strong>{name}</strong>{" "}
+          <span>
+            {formatNumber(progress.discovered)} of{" "}
+            {formatNumber(progress.total)} discovered
+            {filtered && ` · ${formatNumber(entries.length)} matching`}
+          </span>
+        </summary>
+        {discoveries.length > 0 && (
+          <ul className="fishing-journal__entries" role="list">
+            {discoveries.map((entry) => (
+              <li className="item-group" key={entry.id}>
+                <img
+                  src={entry.image}
+                  alt=""
+                  className="item-icon item-icon--compact"
+                  width={36}
+                  height={36}
+                />
+                <div className="item-group__details">
+                  <a href={`${fishingJournalPath}/${entry.id}`}>{entry.name}</a>
+                  <ItemRarityLabel rarity={entry.rarity} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {unknown.length > 0 && (
+          <details className="fishing-journal__hints">
+            <summary>
+              {formatNumber(unknown.length)} undiscovered species · Show rarity
+              hints
+            </summary>
+            <ul className="fishing-journal__hints-list">
+              {unknown.map((entry, index) => (
+                <li key={index}>
+                  Undiscovered species ·{" "}
+                  <ItemRarityLabel rarity={entry.rarity} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {entries.length === 0 && <p>No entries match these filters.</p>}
+      </details>
+    </section>
+  );
+}
+
 export function FishingJournalPage({
   journal,
   filters,
@@ -45,6 +109,18 @@ export function FishingJournalPage({
   journal: Journal;
   filters: JournalFilters;
 }) {
+  const activeFilters = [
+    filters.rarity && itemRarityLabels[filters.rarity],
+    filters.classification && journalClassifications[filters.classification],
+    filters.discovery === "discovered" && "Discovered",
+    filters.discovery === "undiscovered" && "Undiscovered",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const hasResults = journal.habitats.some(({ entries }) => entries.length > 0);
+  const firstDiscovered = journal.habitats.findIndex(
+    ({ progress }) => progress.discovered > 0,
+  );
   return (
     <section className="fishing-journal">
       <h1>Fishing Journal</h1>
@@ -75,60 +151,63 @@ export function FishingJournalPage({
           />
         </dl>
       </section>
-      <form
-        method="get"
-        action={`${fishingJournalPath}#journal-habitats`}
-        className="panel"
-      >
-        <fieldset className="fishing-journal__filters">
-          <legend>Filter species</legend>
-          <div>
-            <label htmlFor="journal-filter-rarity">Rarity</label>
-            <select
-              id="journal-filter-rarity"
-              name="rarity"
-              defaultValue={filters.rarity ?? ""}
-            >
-              <option value="">All rarities</option>
-              {Object.entries(itemRarityLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="journal-filter-classification">
-              Classification
-            </label>
-            <select
-              id="journal-filter-classification"
-              name="classification"
-              defaultValue={filters.classification ?? ""}
-            >
-              <option value="">All classifications</option>
-              {Object.entries(journalClassifications).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="journal-filter-discovery">Discovery status</label>
-            <select
-              id="journal-filter-discovery"
-              name="discovery"
-              defaultValue={filters.discovery ?? ""}
-            >
-              <option value="">All entries</option>
-              <option value="discovered">Discovered</option>
-              <option value="undiscovered">Undiscovered</option>
-            </select>
-          </div>
-          <button type="submit">Apply filters</button>
-        </fieldset>
-      </form>
+      <details className="panel">
+        <summary>
+          Filter species{activeFilters && ` · ${activeFilters}`}
+        </summary>
+        <form method="get" action={`${fishingJournalPath}#journal-habitats`}>
+          <fieldset className="fishing-journal__filters">
+            <legend className="visually-hidden">Filter species</legend>
+            <div>
+              <label htmlFor="journal-filter-rarity">Rarity</label>
+              <select
+                id="journal-filter-rarity"
+                name="rarity"
+                defaultValue={filters.rarity ?? ""}
+              >
+                <option value="">All rarities</option>
+                {Object.entries(itemRarityLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="journal-filter-classification">
+                Classification
+              </label>
+              <select
+                id="journal-filter-classification"
+                name="classification"
+                defaultValue={filters.classification ?? ""}
+              >
+                <option value="">All classifications</option>
+                {Object.entries(journalClassifications).map(
+                  ([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="journal-filter-discovery">Discovery status</label>
+              <select
+                id="journal-filter-discovery"
+                name="discovery"
+                defaultValue={filters.discovery ?? ""}
+              >
+                <option value="">All entries</option>
+                <option value="discovered">Discovered</option>
+                <option value="undiscovered">Undiscovered</option>
+              </select>
+            </div>
+            <button type="submit">Apply filters</button>
+          </fieldset>
+        </form>
+      </details>
       {journal.rumors.length > 0 && (
         <details className="panel">
           <summary>Waterside rumors</summary>
@@ -142,60 +221,31 @@ export function FishingJournalPage({
       <h2 id="journal-habitats" tabIndex={-1}>
         Habitats
       </h2>
+      {activeFilters && (
+        <p>
+          {hasResults
+            ? `Filters: ${activeFilters}.`
+            : `No species match ${activeFilters}.`}{" "}
+          <a href={`${fishingJournalPath}#journal-habitats`}>Clear filters</a>
+        </p>
+      )}
+      {!activeFilters && journal.overall.discovered === 0 && (
+        <p>
+          Catch fish and observe aquatic creatures to record discoveries here.
+        </p>
+      )}
       <div className="fishing-journal__habitats">
-        {journal.habitats.map(({ name, progress, entries }, index) => (
-          <section
-            key={name}
-            className="panel panel--bordered"
-            aria-labelledby={`journal-habitat-${index}`}
-          >
-            <h3 id={`journal-habitat-${index}`}>{name}</h3>
-            <DiscoveryMeter
-              id={`journal-progress-${index}`}
-              label="Species discovered"
-              progress={progress}
-            />
-            {entries.length === 0 ? (
-              <p>No entries match these filters.</p>
-            ) : (
-              <ul className="fishing-journal__entries" role="list">
-                {entries.map((entry, entryIndex) => (
-                  <li
-                    className="item-group"
-                    key={entry.discovered ? entry.id : entryIndex}
-                  >
-                    {entry.discovered ? (
-                      <img
-                        src={entry.image}
-                        alt=""
-                        className="item-icon item-icon--compact"
-                        width={36}
-                        height={36}
-                      />
-                    ) : (
-                      <span
-                        className="fishing-journal__unknown"
-                        aria-hidden="true"
-                      >
-                        ?
-                      </span>
-                    )}
-                    <div className="item-group__details">
-                      {entry.discovered ? (
-                        <a href={`${fishingJournalPath}/${entry.id}`}>
-                          {entry.name}
-                        </a>
-                      ) : (
-                        <strong>Undiscovered species</strong>
-                      )}
-                      <ItemRarityLabel rarity={entry.rarity} />
-                      {entry.discovered && <span>Discovered</span>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+        {journal.habitats.map((habitat, index) => (
+          <HabitatCollection
+            key={habitat.name}
+            habitat={habitat}
+            open={
+              activeFilters
+                ? habitat.entries.length > 0
+                : index === firstDiscovered
+            }
+            filtered={Boolean(activeFilters)}
+          />
         ))}
       </div>
     </section>
@@ -230,7 +280,7 @@ export function FishingJournalEntryPage({
 }) {
   const countLabel = observationLabels[entry.kind];
   return (
-    <section className="fishing-journal">
+    <section className="fishing-journal fishing-journal--entry">
       <p>
         <a href={fishingJournalPath}>Back to Fishing Journal</a>
       </p>
