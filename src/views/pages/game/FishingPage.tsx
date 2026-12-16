@@ -167,7 +167,7 @@ function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
             </div>
           </form>
           <p>
-            <a href="/game/hospital">Sanctum</a> ·{" "}
+            <a href="/game/hospital?from=driftwater">Sanctum</a> ·{" "}
             <a href="/game?view=inventory">Inventory</a> ·{" "}
             <a href="/game?view=equipment">Combat equipment</a> ·{" "}
             <a href="/game/store">Curious Emporium</a>
@@ -187,26 +187,29 @@ function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
                 playerName={player.name}
                 enemyName={creature.name}
                 enemyPortrait={creature.image}
-              />
-              {rewards.firstBonusXp > 0 && (
-                <p>
-                  First-victory bonus: {number(rewards.firstBonusXp)} XP ·{" "}
-                  {number(rewards.xp)} total XP
-                </p>
-              )}
-              {drop && rewards.drop && (
-                <p>
-                  {rewards.drop.granted
-                    ? `Signature equipment received: ${drop.name}.`
-                    : `${drop.name} could not be added because your inventory stack is full.`}
-                </p>
-              )}
-              {resolution?.status === "loss" && (
-                <p>
-                  No XP or gold awarded.{" "}
-                  <a href="/game/hospital">Recover at Sanctum</a>
-                </p>
-              )}
+              >
+                {rewards.firstBonusXp > 0 && (
+                  <p>
+                    First-victory bonus: {number(rewards.firstBonusXp)} XP ·{" "}
+                    {number(rewards.xp)} total XP
+                  </p>
+                )}
+                {drop && rewards.drop && (
+                  <p>
+                    {rewards.drop.granted
+                      ? `Signature equipment received: ${drop.name}.`
+                      : `${drop.name} could not be added because your inventory stack is full.`}
+                  </p>
+                )}
+                {resolution?.status === "loss" && (
+                  <p>
+                    No XP or gold awarded.{" "}
+                    <a href="/game/hospital?from=driftwater">
+                      Recover at Sanctum
+                    </a>
+                  </p>
+                )}
+              </BattleLog>
             </>
           )}
           <Discovery discovery={discovery} creatureId={journalEntry} />

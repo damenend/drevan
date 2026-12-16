@@ -73,6 +73,8 @@ Ruins encounter portraits use the square `3 × 3rem` item icon size. The default
 
 ## Interaction patterns
 
+Show recovery readiness with the shared HP meter, the cost of the available action and the projected balance in the same panel. Put the next valid action immediately after an expedition outcome, followed by the recorded rewards and statistics. Keep combat loot in a compact labeled list populated from the saved report.
+
 ### Location pages and navigation
 
 Nexaris is the directory for signed-in gameplay destinations. The main navigation outside an expedition shows The Quarters, Nexaris, and Log out. Inside The Ruins it shows The Ruins and Log out. Keep destination links on the directory and place gameplay actions on their location pages.

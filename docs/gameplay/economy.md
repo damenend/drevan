@@ -100,6 +100,8 @@ Materials share the same inventory rules and placeholder icon. Individual icons 
 
 ## Heal
 
+Sanctum shows missing HP, the current gold balance, the cost of the available treatment, and the projected gold balance if you can afford it. A recovery visit from The Driftwater includes a link back to the water before and after treatment.
+
 | Potion          | Maximum HP restored | Purchase (gold) |
 | --------------- | ------------------: | --------------: |
 | Lesser Potion   |                  10 |               5 |

@@ -1504,6 +1504,34 @@ test("at zero HP, potions and healing are blocked until Sanctum revival", async 
   assert.equal(player().gold, 66);
 });
 
+test("Sanctum quotes the available recovery and retains only the Driftwater return context", async () => {
+  sqlite.exec("UPDATE users SET hp = 20, gold = 9");
+  const view = await request("/game/hospital?from=driftwater", {
+    headers: { cookie },
+  });
+  assert.match(view.html, /id="sanctum-hp" min="0" max="25" value="20"/);
+  assert.match(view.html, /<dt>Healing cost<\/dt><dd>5 gold<\/dd>/);
+  assert.match(view.html, /<dt>Gold after healing<\/dt><dd>4<\/dd>/);
+  assert.match(view.html, /Return to The Driftwater/);
+  assert.equal(player().gold, 9);
+  const healed = await post("/game/hospital/heal?from=driftwater");
+  assert.equal(
+    healed.headers.get("location"),
+    "/game/hospital?healed=5&from=driftwater",
+  );
+  assert.equal(player().gold, 4);
+  assert.equal(player().hp, 25);
+
+  sqlite.exec("UPDATE users SET hp = 10");
+  const insufficient = await request("/game/hospital", { headers: { cookie } });
+  assert.match(insufficient.html, /You do not have enough gold to heal/);
+  assert.doesNotMatch(insufficient.html, /Gold after healing|>Heal<\/button>/);
+  const failed = await post("/game/hospital/heal?from=https://example.test");
+  assert.equal(failed.headers.get("location"), "/game/hospital?err=heal");
+  assert.equal(player().hp, 10);
+  assert.equal(player().gold, 4);
+});
+
 test("Sanctum emergency revival takes only the gold a defeated player has", async () => {
   for (const gold of [10, 5, 0]) {
     sqlite.exec(`UPDATE users SET hp = 0, gold = ${gold};`);
@@ -2244,9 +2272,9 @@ test("a Scavenger victory stacks and reports multiple drops once even if replaye
   assert.match(report, /Reward: 25 gold, 30 XP/);
   assert.match(
     report,
-    /Loot: Lesser Potion ×1, Metal Scraps ×1, Frayed Circuitry ×1/,
+    /aria-labelledby="battle-loot-label"><li>Lesser Potion ×1<\/li><li>Metal Scraps ×1<\/li><li>Frayed Circuitry ×1<\/li>/,
   );
-  assert.match(report, /Sword \+2 ×1, Armor \+2 ×1/);
+  assert.match(report, /<li>Sword \+2 ×1<\/li><li>Armor \+2 ×1<\/li>/);
   assert.doesNotMatch((await viewRuins()).html, /Lesser Potion ×/);
 
   assert.match(
