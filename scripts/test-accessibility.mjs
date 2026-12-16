@@ -1870,6 +1870,20 @@ try {
     0,
   );
 
+  if (process.env.DREVAN_F28A_BROWSER_OUTPUT) {
+    const { runFishingBaselineJourney } =
+      await import("./playtest-f28a-browser.mjs");
+    await runFishingBaselineJourney({
+      browser,
+      base,
+      database: applicationDatabase,
+      signup: form,
+      fishWithDraws,
+      outcomeDraw,
+      output: process.env.DREVAN_F28A_BROWSER_OUTPUT,
+    });
+  }
+
   assert.deepEqual(violations, []);
   console.log(
     `${scans} accessibility scans and browser interaction checks passed.`,
