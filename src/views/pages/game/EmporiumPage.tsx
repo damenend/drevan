@@ -294,7 +294,9 @@ export function EmporiumPage({
                         Change fishing setup at The Driftwater
                       </a>
                     ) : (
-                      <a href="/game#equipped">Unequip in The Quarters</a>
+                      <a href="/game?view=equipment#equipped">
+                        Unequip in The Quarters
+                      </a>
                     )
                   ) : (
                     <CartQuantity item={item} />

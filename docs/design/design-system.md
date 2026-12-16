@@ -89,7 +89,9 @@ Use a labeled fieldset for illustrated radio choices. The portrait and visible l
 
 ### Character management
 
-The Quarters uses a compact location figure alongside its introduction on wide screens. The character overview pairs a portrait, name, level, and class with grouped stat tiles. Put HP first, group gold and XP separately from combat stats. The Quarters and The Ruins share a labeled HP meter with a red fill and a Critical label below 25%, alongside current and maximum HP. [The Quarters](../../src/views/pages/game/QuartersPage.tsx) · [Health meter](../../src/views/components/HealthMeter.tsx)
+Use ordinary links and `aria-current="page"` for server-rendered sections. The Quarters defaults to Overview at `/game`. Its other views use `?view=aptitudes`, `?view=equipment` and `?view=inventory`. The shared summary keeps identity and current resources in place across views. Form results return to the relevant view. Legacy category, eligibility and page queries still open Inventory. Legacy fragment-only links land on matching section shortcuts in Overview, because the browser keeps the fragment and sends the server only the path and query.
+
+The Quarters and The Ruins share a labeled HP meter with a red fill and a Critical label below 25%, alongside exact current and maximum HP. On Overview, use the compact location figure below character decisions. Equipment shows a read-only summary of fishing tackle and a link to manage it at The Driftwater. [Quarters page](../../src/views/pages/game/QuartersPage.tsx) · [Health meter](../../src/views/components/HealthMeter.tsx)
 
 Show equipment modifiers alongside the stats they affect. Use muted text for the base value and the established blue bonus treatment for positive modifiers, with a visible sign so color is optional. For a resource such as maximum HP, use the existing meter and right-align the base and total bonus directly beneath it. Show the breakdown only when the modifier is nonzero.
 

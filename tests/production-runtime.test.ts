@@ -457,7 +457,7 @@ test("production binds to loopback and preserves an isolated character and sessi
         },
       })
     ).headers.get("location"),
-    "/game?aptitude=allocated#aptitude-result",
+    "/game?view=aptitudes&aptitude=allocated#aptitude-result",
   );
   await request("/game/training", { cookie, body: { level: 1 } });
   assert.equal(

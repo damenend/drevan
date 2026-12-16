@@ -8,7 +8,7 @@ Inventory keeps one stack per player and item. Equipping reserves one owned copy
 
 Equipment can require both level and class. Item entries show whether the character meets each requirement. Level and class govern equipping. Players of any level or class can buy gear the Emporium stocks, keep gear they loot, and sell gear that qualifies for buyback. A class change or catalog refresh that makes equipped gear ineligible clears its slot and leaves the copy in inventory. A higher maximum HP preserves current HP, and a lower maximum caps it. For example, replacing a +8 maximum HP accessory with a +5 accessory on a level-3 character at 39 HP leaves them at 36 HP.
 
-In The Quarters, use category links to find an item. **Only show equipment I can use** filters gear by the character’s current level and class and keeps other items visible. Inventory lists up to 15 stacks per page. Use, Equip, and Unequip keep the current filters and page when possible. When the last stack on a page disappears, Inventory shows the nearest remaining page.
+In the Inventory view of The Quarters, use category links to find an item. **Only show equipment I can use** filters gear by the character’s current level and class and keeps other items visible. Inventory lists up to 15 stacks per page. Use and Equip return to Inventory with the current filters and page when possible. Unequip returns to Equipment. When the last stack on a page disappears, Inventory shows the nearest remaining page.
 
 ### Accessories
 

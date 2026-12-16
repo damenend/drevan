@@ -160,7 +160,7 @@ export function DominionPage({
             <p>
               You earned {formatNumber(battle.aptitudePointsEarned)} Aptitude{" "}
               {battle.aptitudePointsEarned === 1 ? "Point" : "Points"}.{" "}
-              <a href="/game#aptitudes">Review Aptitudes</a>.
+              <a href="/game?view=aptitudes#aptitudes">Review Aptitudes</a>.
             </p>
           )}
         </section>

@@ -166,7 +166,8 @@ function CastResult({ state, formScope, message, focus }: DriftwaterProps) {
           </form>
           <p>
             <a href="/game/hospital">Sanctum</a> ·{" "}
-            <a href="/game">Inventory and combat equipment</a> ·{" "}
+            <a href="/game?view=inventory">Inventory</a> ·{" "}
+            <a href="/game?view=equipment">Combat equipment</a> ·{" "}
             <a href="/game/store">Curious Emporium</a>
           </p>
           <Discovery discovery={discovery} creatureId={journalEntry} />

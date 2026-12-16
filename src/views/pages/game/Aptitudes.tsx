@@ -78,6 +78,7 @@ export type AptitudePanelProps = {
   characterClass: CharacterClass;
   potions: { name: string; capacity: number | null }[];
   message?: string;
+  draft?: AptitudeRanks;
   review?: { change: AptitudeChange; ranks: AptitudeRanks; count: number };
 };
 
@@ -90,6 +91,7 @@ export function AptitudePanel({
   characterClass,
   potions,
   message,
+  draft,
   review,
 }: AptitudePanelProps) {
   const locked = level < APTITUDE_UNLOCK_LEVEL;
@@ -207,7 +209,7 @@ export function AptitudePanel({
                           size={3}
                           id={fieldId}
                           name={key}
-                          defaultValue={0}
+                          defaultValue={draft?.[key] ?? 0}
                           min={0}
                           max={maxToAdd}
                           required
@@ -239,7 +241,7 @@ export function AptitudePanel({
                     ? "Confirm reset"
                     : "Confirm allocation"}
                 </button>{" "}
-                <a href="/game#aptitudes">Cancel</a>
+                <a href="/game?view=aptitudes#aptitudes">Cancel</a>
               </>
             ) : (
               available > 0 &&

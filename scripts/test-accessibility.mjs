@@ -199,13 +199,50 @@ try {
   })) {
     await scan(name, route);
   }
-  await page.goto(base + "/game#aptitudes");
+  const nativeQuarters = await browser.newContext({
+    storageState: await context.storageState(),
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 568 },
+  });
+  try {
+    const nativePage = await nativeQuarters.newPage();
+    await nativePage.goto(base + "/game#equipped");
+    await nativePage.getByRole("link", { name: "Manage equipment" }).click();
+    const sections = nativePage.getByRole("navigation", {
+      name: "Quarters sections",
+    });
+    assert.equal(
+      await sections
+        .getByRole("link", { name: "Equipment" })
+        .getAttribute("aria-current"),
+      "page",
+    );
+    await sections.getByRole("link", { name: "Inventory" }).click();
+    await nativePage.goBack();
+    await nativePage.waitForURL("**/game?view=equipment");
+    await nativePage.goForward();
+    await nativePage.waitForURL("**/game?view=inventory");
+    await nativePage.getByRole("button", { name: "Use Lesser Potion" }).click();
+    await nativePage.waitForURL(/view=inventory.*#inventory-result/);
+    assert.equal(
+      await sections
+        .getByRole("link", { name: "Inventory" })
+        .getAttribute("aria-current"),
+      "page",
+    );
+  } finally {
+    await nativeQuarters.close();
+  }
+  await page.goto(base + "/game?view=aptitudes#aptitudes");
   const aptitudes = page.getByRole("region", { name: "Aptitudes" });
   await aptitudes.getByText(/Aptitudes unlock at level 2/).waitFor();
   assert.equal(await aptitudes.getByRole("spinbutton").count(), 0);
 
   applicationDatabase.exec("UPDATE users SET exp = 60 WHERE id = 1");
-  await scan("aptitudes-unlocked", "/game?fixture=aptitudes#aptitudes");
+  await scan(
+    "aptitudes-unlocked",
+    "/game?view=aptitudes&fixture=aptitudes#aptitudes",
+  );
   const reviewAllocation = aptitudes.getByRole("button", {
     name: "Review allocation",
   });
@@ -297,7 +334,7 @@ try {
   await page.getByLabel("Quantity of Armor +15", { exact: true }).waitFor();
   await page.setViewportSize({ width: 320, height: 768 });
 
-  await page.goto(base + "/game");
+  await page.goto(base + "/game?view=inventory");
   assert.equal(
     await page.getByRole("button", { name: "Use Lesser Potion" }).count(),
     1,
@@ -486,12 +523,18 @@ try {
   await page.getByLabel("Quantity of Sword +1", { exact: true }).waitFor();
   await scan("purchase-weapons");
 
-  await page.goto(base + "/game");
-  await page.getByRole("link", { name: "Equipment", exact: true }).click();
+  await page.goto(base + "/game?view=inventory&category=equipment");
   await page.getByRole("button", { name: "Equip Sword +1" }).click();
+  await page.getByText("Item equipped.", { exact: true }).waitFor();
+  await page
+    .getByRole("navigation", { name: "Quarters sections" })
+    .getByRole("link", { name: "Equipment", exact: true })
+    .click();
   await page.getByRole("button", { name: "Unequip Sword +1" }).waitFor();
   await scan("equipped");
   await page.getByRole("button", { name: "Unequip Sword +1" }).click();
+  await page.getByText("Item unequipped.", { exact: true }).waitFor();
+  await page.goto(base + "/game?view=inventory");
   await page.getByRole("button", { name: "Equip Sword +1" }).waitFor();
   await page.goto(base + "/game/store?view=sell");
   const sell = page.getByRole("button", { name: "Sell", exact: true });
@@ -537,7 +580,7 @@ try {
 
   // Stage a wounded level-four player.
   applicationDatabase.exec("UPDATE users SET hp = 1, exp = 480");
-  await scan("critical-health", "/game");
+  await scan("critical-health", "/game?view=inventory");
   assert.match(
     await page.locator("#quarters-hp-value").innerText(),
     /Critical/,
@@ -1156,7 +1199,7 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "Return to Nexaris" }).click();
   assert.match(page.url(), /\/game\/nexaris\??$/);
-  await page.goto(base + "/game");
+  await page.goto(base + "/game?view=inventory");
   for (const [filter, gear] of [
     ["Weapons", "Sword +2"],
     ["Armor", "Armor +2"],
@@ -1497,6 +1540,8 @@ try {
   await page.emulateMedia({ forcedColors: "none" });
   await page.getByRole("button", { name: "Equip Wayfarer Band" }).focus();
   await page.keyboard.press("Enter");
+  await page.getByText("Item equipped.", { exact: true }).waitFor();
+  await page.goto(base + "/game?view=equipment");
   const accessory = page.getByRole("region", {
     name: "Accessory",
     exact: true,
@@ -1541,7 +1586,7 @@ try {
   } finally {
     Math.random = originalRandom;
   }
-  await page.goto(base + "/game");
+  await page.goto(base + "/game?view=equipment");
   assert.equal(await hpBreakdown.innerText(), "Max HP: 100 + 5");
   assert.equal(await quartersHp.getAttribute("max"), "105");
   assert.equal(await quartersHp.getAttribute("value"), "97");
@@ -1576,7 +1621,7 @@ try {
   `);
   for (const width of [320, 375, 390, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    await scan(`inventory-reflow-${width}`, "/game");
+    await scan(`inventory-reflow-${width}`, "/game?view=inventory");
     const inventory = page.getByRole("list", { name: "Inventory" });
     const longEntry = inventory.getByRole("listitem").filter({
       has: page.getByText(longName, { exact: true }),
