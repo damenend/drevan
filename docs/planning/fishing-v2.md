@@ -112,7 +112,7 @@ Future directions include player annotations, attempt and failure analytics, app
 
 The Driftwater should make it easy to choose a location, see its abundance, review and change the equipped rod and hook, and see the selected bait and its remaining quantity. Keep casting easy to reach and show clear catch and reward feedback, hostile encounter choices, and access to the Journal. Avoid unnecessary navigation and repeated equipment management. Follow existing patterns for inventory and equipment ownership.
 
-Preserve responsive layout, keyboard access, and understandable feedback. Review the line-cast enhancement and native form fallback during implementation planning. F2.7 uses a compact tackle disclosure, native habitat selector, qualitative abundance meter, and saved results. Dedicated habitat and encounter artwork is deferred. [Accessibility conventions](../design/accessibility.md) · [ADR 0002](../development/decisions/0002-driftwater-line-casts.md)
+Preserve responsive layout, keyboard access, and understandable feedback. Review the line-cast enhancement and native form fallback during implementation planning. F2.7 uses a compact tackle disclosure, native habitat selector, qualitative abundance meter, and saved results. The four habitats and Aether Whale use dedicated illustrations. Hostile encounters use shared artwork. [Accessibility conventions](../design/accessibility.md) · [ADR 0002](../development/decisions/0002-driftwater-line-casts.md)
 
 ## Scope boundaries
 

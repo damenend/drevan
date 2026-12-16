@@ -57,9 +57,3 @@
 .driftwater-effects {
   margin-block: vars.$space-2;
 }
-
-.driftwater-result--peaceful .item-icon {
-  inline-size: clamp(4rem, 18vw, 7rem);
-  block-size: auto;
-  aspect-ratio: 1;
-}

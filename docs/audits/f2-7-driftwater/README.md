@@ -26,7 +26,7 @@ Chromium captured these pages using the actual cast and encounter services with 
 - [Pending hostile encounter at 320 px](hostile-320.png)
 - [Peaceful sighting at 320 px](peaceful-320.png)
 
-Each habitat uses the existing Driftwater illustration. Encounters use the catalog placeholders until dedicated artwork is available.
+These screenshots show the original review build with shared habitat and encounter artwork. The current branch uses dedicated habitat and Aether Whale illustrations.
 
 ## Verification
 

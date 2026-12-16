@@ -186,7 +186,7 @@ Migration 0025 adds one observation row per character and source cast revision. 
 
 **Implemented and awaiting maintainer acceptance.** The signed-in Driftwater page uses the existing V2 cast and encounter transactions. The [gameplay reference](../gameplay/activities.md#the-driftwater) describes habitat selection, qualitative abundance, tackle changes, bait exhaustion, encounter recovery, and Journal configuration application. The [integration audit](../audits/f2-7-driftwater/README.md) records baseline consumer dispositions, screenshots, and verification.
 
-Dedicated habitat and creature artwork remains a separate task. F2.8 owns integrated playtesting and numerical tuning, including outstanding F2.5 and F2.6 findings. F2.9 owns release migration, rollback rehearsal, and controlled rollout authorization.
+The four habitats and Aether Whale have dedicated illustrations. Hostile encounters use the shared enemy artwork. F2.8 owns integrated playtesting and numerical tuning, including outstanding F2.5 and F2.6 findings. F2.9 owns release migration, rollback rehearsal, and controlled rollout authorization.
 
 - **Dependencies.** F2.2–F2.6 and reviewed player-facing copy.
 - **Deliver.** Integrate location selection, abundance, setup and remaining bait, cast results, pending encounter controls and the Journal. Retire Cast net and its route, reports, fixtures and UI hooks. Update the Quarters Luck preview, Admin, Emporium, navigation, and implemented gameplay documentation at activation.

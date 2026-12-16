@@ -7,8 +7,10 @@ import {
   type JournalFilters,
 } from "../../../services/fishing-journal";
 import { formatNumber } from "../../../utils/format-number";
-import { ItemFigure, ItemRarityLabel } from "../../components/ItemFigure";
+import { ItemRarityLabel } from "../../components/ItemFigure";
 import { ResourceMeter } from "../../components/ResourceMeter";
+
+import { FishingCreatureFigure } from "./FishingCreatureFigure";
 
 export const fishingJournalPath = "/game/fishing-journal";
 
@@ -231,7 +233,7 @@ export function FishingJournalEntryPage({
       </p>
       <h1>{entry.name}</h1>
       <div className="panel">
-        <ItemFigure item={entry} />
+        <FishingCreatureFigure item={entry} />
         <p>{journalClassifications[entry.kind]}</p>
         <dl className="data-list">
           <JournalStat

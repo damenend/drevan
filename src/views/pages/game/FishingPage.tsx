@@ -6,6 +6,7 @@ import { formatNumber as number } from "../../../utils/format-number";
 import { BattleLog } from "../../components/BattleLog";
 import { ItemFigure } from "../../components/ItemFigure";
 import { ResourceMeter } from "../../components/ResourceMeter";
+import { FishingCreatureFigure } from "./FishingCreatureFigure";
 import { fishingJournalPath } from "./FishingJournalPage";
 
 const path = "/game/fishing";
@@ -89,7 +90,7 @@ function CastResult({ state, message, focus }: DriftwaterProps) {
     .join(" ");
   return (
     <section
-      className={`panel panel--bordered driftwater-result${outcome?.kind === "peaceful" ? " driftwater-result--peaceful" : ""}`}
+      className="panel panel--bordered driftwater-result"
       aria-labelledby="driftwater-feedback"
       data-announcement={
         message ??
@@ -212,7 +213,13 @@ function CastResult({ state, message, focus }: DriftwaterProps) {
       )}
       {outcome?.kind === "peaceful" && creature && (
         <>
-          <ItemFigure item={"description" in outcome ? outcome : creature} />
+          <FishingCreatureFigure
+            item={
+              "description" in outcome
+                ? { ...outcome, image: creature.image }
+                : creature
+            }
+          />
           <p>
             Peaceful encounter
             {"xpEarned" in outcome && (
@@ -340,7 +347,7 @@ export function Driftwater({ state, message, focus }: DriftwaterProps) {
         className="driftwater-location"
         aria-labelledby="driftwater-habitat"
       >
-        <img src={habitat.image} alt="" width={1672} height={941} />
+        <img {...habitat.artwork} alt="" decoding="async" />
         <h2 id="driftwater-habitat">{habitat.name}</h2>
         <p>{habitat.description}</p>
         <form method="post" action={`${path}/habitat`}>

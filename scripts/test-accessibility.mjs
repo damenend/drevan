@@ -806,10 +806,30 @@ try {
         .waitFor();
     },
   );
+  async function assertFishingArtwork(selector, width, height) {
+    const dimensions = await page.locator(selector).evaluate(async (image) => {
+      await image.decode();
+      return [image.width, image.height].every((value) => value > 0)
+        ? [image.naturalWidth, image.naturalHeight]
+        : null;
+    });
+    assert.deepEqual(dimensions, [width, height]);
+  }
+  const whaleImage = 'img[src="/images/aether-whale.webp"]';
+  await assertFishingArtwork(whaleImage, 1672, 941);
+  // A saved receipt may still refer to the former placeholder.
+  applicationDatabase.exec(`
+    UPDATE fishing_state
+    SET latest_receipt = json_set(latest_receipt, '$.outcome.image', '/images/legendary-fish.webp')
+    WHERE user_id = 1
+  `);
+  await page.reload();
+  await assertFishingArtwork(whaleImage, 1672, 941);
   await scan("driftwater-peaceful");
   await driftwaterScreenshot("peaceful-320");
   await page.getByRole("link", { name: "View Journal entry" }).click();
   await page.getByRole("heading", { name: "Aether Whale" }).waitFor();
+  await assertFishingArtwork(whaleImage, 1672, 941);
   assert.equal(
     await page.getByText(/Further observations may reveal/).count(),
     0,
@@ -821,6 +841,21 @@ try {
   await page.goBack();
   await page.getByRole("button", { name: "Switch to unbaited" }).click();
   await castLine.waitFor();
+
+  for (const [habitat, width, height] of [
+    ["nexaris-spring", 1280, 720],
+    ["kinetic-reservoir", 1280, 720],
+    ["desolate-strait", 1280, 720],
+    ["spectral-sea", 1672, 941],
+  ]) {
+    await page.getByLabel("Habitat", { exact: true }).selectOption(habitat);
+    await page.getByRole("button", { name: "Change habitat" }).click();
+    await assertFishingArtwork(
+      `.driftwater-location img[src="/images/${habitat}.webp"]`,
+      width,
+      height,
+    );
+  }
 
   // These stats guarantee a training win in one attack regardless of initiative.
   applicationDatabase.exec(

@@ -17,8 +17,34 @@ import {
 import { getFishingSetupOptions } from "../services/fishing-v2-setup";
 import { getGameDate } from "../utils/game-date";
 
-// The shared Driftwater illustration stands in for each habitat until habitat art is ready.
-const habitatArt: Partial<Record<string, string>> = {};
+type HabitatArtwork = { src: string; width: number; height: number };
+const habitatArt: Partial<Record<string, HabitatArtwork>> = {
+  "nexaris-spring": {
+    src: "/images/nexaris-spring.webp",
+    width: 1280,
+    height: 720,
+  },
+  "kinetic-reservoir": {
+    src: "/images/kinetic-reservoir.webp",
+    width: 1280,
+    height: 720,
+  },
+  "desolate-strait": {
+    src: "/images/desolate-strait.webp",
+    width: 1280,
+    height: 720,
+  },
+  "spectral-sea": {
+    src: "/images/spectral-sea.webp",
+    width: 1672,
+    height: 941,
+  },
+};
+const driftwaterArtwork = {
+  src: "/images/the-driftwater.webp",
+  width: 1280,
+  height: 720,
+};
 const abundanceLabels = [
   "Very scarce",
   "Scarce",
@@ -62,7 +88,7 @@ export function getDriftwater(player: AuthenticatedPlayer) {
       id,
       name,
       description,
-      image: habitatArt[id] ?? "/images/the-driftwater.webp",
+      artwork: habitatArt[id] ?? driftwaterArtwork,
       abundance: presentAbundance(fraction),
     };
   });

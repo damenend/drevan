@@ -4,7 +4,7 @@
 
 ## Habitats
 
-All four habitats have an unbaited starter pool and require no level, achievement, or collection milestone. Nexari Bay remains outside the initial scope. F2.7 uses the shared Driftwater illustration for all four habitats. Dedicated habitat art is deferred.
+All four habitats have an unbaited starter pool and require no level, achievement, or collection milestone. Nexari Bay remains outside the initial scope. Each habitat has a dedicated landscape. The shared Driftwater illustration is the fallback for habitats without dedicated art.
 
 | Habitat           | Stable key          | Base bite | Half-depletion catches | Abundance floor |
 | ----------------- | ------------------- | --------- | ---------------------- | --------------- |
@@ -113,7 +113,7 @@ Fish artwork comes from rarity using `/images/<rarity>-fish.webp`. Rarity is als
 
 Grave Steel Serpent is organic and protected by metallic armor. Ferrite Leviathan is mechanical and requires Reinforced capability. Vortex Hydra is blamed for the loss of sailors and fishers. Hostiles use the generic enemy placeholder. Their ordinary base weights remain independent of player level and Luck. Ember Scraps targets Cinder Minnow and Atomic Crab. Abyssal Chum targets the serpent, leviathan and hydra.
 
-**Aether Whale** (`aether-whale`) is a Legendary peaceful encounter in Spectral Sea. It requires Amplified Lure and has a fresh optimized mean target of 75–150 casts. It uses the Legendary fish placeholder. The first lifetime sighting grants 500 XP, capped by the existing XP balance limit. Repeats grant 100 XP under the same cap. A sighting grants zero gold and items and leaves abundance unchanged.
+**Aether Whale** (`aether-whale`) is a Legendary peaceful encounter in Spectral Sea. It requires Amplified Lure and has a fresh optimized mean target of 75–150 casts. Its dedicated illustration appears in the sighting and discovered Journal entry. The first lifetime sighting grants 500 XP, capped by the existing XP balance limit. Repeats grant 100 XP under the same cap. A sighting grants zero gold and items and leaves abundance unchanged.
 
 ### Signature equipment
 

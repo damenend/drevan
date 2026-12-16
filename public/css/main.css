@@ -1402,12 +1402,6 @@ img {
   margin-block: 0.5rem;
 }
 
-.driftwater-result--peaceful .item-icon {
-  inline-size: clamp(4rem, 18vw, 7rem);
-  block-size: auto;
-  aspect-ratio: 1;
-}
-
 .dominion-training,
 .dominion-result {
   margin-block-start: 1.5rem;
