@@ -20,11 +20,12 @@ import {
 } from "../src/services/fishing-ecology";
 import { loadProductionFishingCatalog } from "../src/services/fishing-v2-catalog";
 import { getAquaticCombatEffects } from "../src/services/fishing-v2-combat";
-import { getLevelStartXp } from "../src/services/progression";
+import { getLevelStartXp, getProgression } from "../src/services/progression";
 import { seededRandom } from "./seeded-random";
 
 const filename = process.argv[2];
 assert.ok(filename, "Supply a migrated and seeded disposable SQLite file.");
+const experiments = process.argv.includes("--experiments");
 const sqlite = new Database(filename, { readonly: true, fileMustExist: true });
 const db = drizzle(sqlite);
 const catalog = loadProductionFishingCatalog(db);
@@ -64,6 +65,9 @@ type Build = {
   level: number;
   klass: CharacterClass;
   equipped: boolean;
+  modest?: boolean;
+  signature?: string;
+  signatureValue?: number;
   allocation: keyof typeof emptyAptitudeRanks | "unspent";
 };
 
@@ -74,7 +78,10 @@ function loadout(build: Build, exp = getLevelStartXp(build.level)) {
       (item) =>
         item.price !== null &&
         item.level !== null &&
-        item.level <= build.level &&
+        item.level <=
+          (build.modest
+            ? Math.max(1, Math.floor(build.level * 0.7))
+            : build.level) &&
         !item.fishingKey,
     );
     for (const slot of ["weapon", "armor", "accessory"]) {
@@ -87,6 +94,17 @@ function loadout(build: Build, exp = getLevelStartXp(build.level)) {
         .sort((a, b) => b.level! - a.level! || b.price! - a.price!)[0];
       if (item) gear.push(item);
     }
+  }
+  if (build.signature) {
+    const item = stock.find(
+      ({ fishingKey }) => fishingKey === build.signature,
+    )!;
+    assert.ok(item.level! <= build.level);
+    const index = gear.findIndex(({ type }) => type === item.type);
+    gear.splice(index < 0 ? gear.length : index, Number(index >= 0), {
+      ...item,
+      effectValue: build.signatureValue ?? item.effectValue,
+    });
   }
   const ranks = { ...emptyAptitudeRanks };
   if (build.allocation !== "unspent")
@@ -167,6 +185,10 @@ type Policy = {
   build?: Build;
   bankroll?: number;
   finiteStock?: number;
+  repeatBonus?: number;
+  repeatScope?: "common-uncommon";
+  strictHunt?: boolean;
+  victoryGold?: number;
 };
 
 const policies: Policy[] = [
@@ -336,7 +358,9 @@ function session(policy: Policy, seed: number) {
   const baitId = policy.bait ? catalog.baitItems.get(policy.bait)! : null;
   const purchased = Boolean(baitId && !policy.selfCaught);
   const seen = new Set(policy.established ? catalog.catches.keys() : []);
-  const won = new Set<string>();
+  const won = new Set(
+    experiments && policy.established ? catalog.hostiles.keys() : [],
+  );
   const caught = new Map<number, number>();
   const days = policy.days ?? 1;
   const castsPerDay =
@@ -350,6 +374,10 @@ function session(policy: Policy, seed: number) {
   let firstTarget: number | null = null;
   let firstDrop: number | null = null;
   let firstDropNet: number | null = null;
+  let firstSightingXp = 0;
+  let longestTargetDrought = 0;
+  let lastTarget = 0;
+  let budgetStop = false;
   let location = policy.selfCaught ? spring : policy.habitat;
   const totals = {
     casts: 0,
@@ -403,7 +431,19 @@ function session(policy: Policy, seed: number) {
     totals.sightingXp +
     totals.battleXp +
     totals.firstWinXp;
-  for (let day = 0; day < days; day++) {
+  // Equipment and allocated ranks stay fixed. Natural stats change at level boundaries.
+  let currentLevel = build.level;
+  let currentLoadout = initial;
+  function currentBuild() {
+    const exp = startingXp + xp();
+    const { level } = getProgression(exp);
+    if (level !== currentLevel) {
+      currentLevel = level;
+      currentLoadout = loadout(build, exp);
+    }
+    return currentLoadout;
+  }
+  daysLoop: for (let day = 0; day < days; day++) {
     const depletion = new Map(
       habitats.map(({ id, abundance }) => [
         id,
@@ -421,6 +461,10 @@ function session(policy: Policy, seed: number) {
       cash -= cost;
     }
     for (let cast = 0; cast < castsPerDay; cast++) {
+      if (policy.strictHunt && purchased && remaining === 0) {
+        budgetStop ||= cash < price(baitId!);
+        break;
+      }
       if (policy.finiteStock && remaining === 0) break;
       let habitatId = policy.habitat;
       if (policy.selfCaught && !(caught.get(baitId!) ?? 0)) habitatId = spring;
@@ -440,7 +484,7 @@ function session(policy: Policy, seed: number) {
       const bait = (policy.selfCaught ? caught.get(baitId!) : remaining)
         ? policy.bait!
         : null;
-      const current = loadout(build, startingXp + xp());
+      const current = currentBuild();
       const result = resolveFishingCast(
         catalog.ecology,
         {
@@ -462,11 +506,20 @@ function session(policy: Policy, seed: number) {
           totals.forgoneSale += sale(baitId!);
         } else remaining--;
       }
+      longestTargetDrought = Math.max(
+        longestTargetDrought,
+        totals.casts -
+          lastTarget -
+          Number(
+            result.kind !== "empty" && result.creatureId === policy.target,
+          ),
+      );
       if (result.kind === "empty") continue;
       const key = result.creatureId;
       if (key === policy.target) {
         totals.targets++;
         firstTarget ??= totals.casts;
+        lastTarget = totals.casts;
       }
       if (result.kind === "ordinary") {
         const fish = catalog.catches.get(key)!;
@@ -474,15 +527,22 @@ function session(policy: Policy, seed: number) {
         depletion.set(habitatId, depletion.get(habitatId)! + 1);
         totals.ordinary++;
         totals.gross += sale(fish.itemId);
-        totals.catchXp += fish.xp;
+        const rarity = byId.get(fish.itemId)!.rarity;
+        const bonus =
+          policy.repeatScope === "common-uncommon" &&
+          rarity !== "common" &&
+          rarity !== "uncommon"
+            ? 0
+            : (policy.repeatBonus ?? 0);
+        totals.catchXp += Math.round(fish.xp * (1 + bonus));
         if (!seen.has(key)) {
-          totals.discoveryXp +=
-            firstFishingCatchXp[byId.get(fish.itemId)!.rarity ?? "common"];
+          totals.discoveryXp += firstFishingCatchXp[rarity ?? "common"];
           seen.add(key);
         }
       } else if (result.kind === "peaceful") {
         const profile = catalog.peaceful.get(key)!;
         totals.sightings++;
+        if (!whaleSeen) firstSightingXp += profile.first;
         totals.sightingXp += whaleSeen ? profile.repeat : profile.first;
         whaleSeen = true;
       } else {
@@ -502,7 +562,7 @@ function session(policy: Policy, seed: number) {
         const battle = simulateBattle(
           { ...fighter, ...applyBattleModifiers(fighter, playerModifiers) },
           enemy,
-          profile.gold,
+          policy.victoryGold ?? profile.gold,
           { random: combatRandom },
         );
         totals[battle.outcome]++;
@@ -520,7 +580,7 @@ function session(policy: Policy, seed: number) {
             firstDrop ??= totals.casts;
           }
         }
-        const maxHp = loadout(build, startingXp + xp()).stats.maxHp;
+        const maxHp = currentBuild().stats.maxHp;
         const recovery = fullRecovery(maxHp, hp);
         if (cash < recovery.healing + recovery.revival) sellFish(0);
         const revive = Math.min(cash, recovery.revival);
@@ -539,6 +599,10 @@ function session(policy: Policy, seed: number) {
             initialGold +
             heldValue() +
             (purchased ? remaining * price(baitId!) : 0);
+        }
+        if (policy.strictHunt && cash < recovery.healing && hp < maxHp) {
+          budgetStop = true;
+          break daysLoop;
         }
       }
       if (
@@ -562,6 +626,14 @@ function session(policy: Policy, seed: number) {
   );
   return {
     ...totals,
+    ...(experiments
+      ? {
+          firstSightingXp,
+          repeatSightingXp: totals.sightingXp - firstSightingXp,
+          longestTargetDrought,
+          budgetStop: Number(budgetStop),
+        }
+      : {}),
     xp: xp(),
     cashChange: cash - initialGold,
     held,
@@ -632,29 +704,61 @@ function compareCombat(
   build: Build,
   target: number | string,
   frenzied = false,
+  variant: {
+    hpFraction?: number;
+    enemy?: Partial<
+      Pick<
+        ReturnType<typeof createTrainingDummy>,
+        "hp" | "attackPower" | "defense" | "speed"
+      >
+    >;
+    frenzy?: number;
+    rod?: string;
+  } = {},
 ) {
   const base = loadout(build);
-  const hp = base.stats.maxHp;
+  const hp = Math.max(
+    1,
+    Math.floor(base.stats.maxHp * (variant.hpFraction ?? 1)),
+  );
   const profile =
     typeof target === "number" ? null : catalog.hostiles.get(target)!;
+  const aquaticEffects =
+    profile &&
+    getAquaticCombatEffects(
+      { ...profile.enemy, ...variant.enemy },
+      frenzied
+        ? (variant.frenzy ?? catalog.enemyAttackMultipliers?.get(scent))
+        : 1,
+      variant.rod ? catalog.rods.get(variant.rod)!.combat : undefined,
+    );
   const enemy =
     typeof target === "number"
       ? createTrainingDummy(target)
-      : getAquaticCombatEffects(
-          profile!.enemy,
-          frenzied ? catalog.enemyAttackMultipliers?.get(scent) : 1,
-        ).enemy;
+      : aquaticEffects!.enemy;
   const reward = profile?.gold ?? Number(target) * 10;
   const xp = profile?.xp ?? reward;
   const counts = { win: 0, loss: 0, draw: 0 };
   const potion = stock.find(({ name }) => name === "Lesser Potion")!;
   const potionCapacity = getPotionCapacity(potion.effectValue!, base.effects);
   const outcomes = Array.from({ length: fights }, (_, i) => {
-    const battle = simulateBattle(combatant(build, base, hp), enemy, reward, {
-      random: seededRandom(seedBase + i),
-    });
+    const fighter = combatant(build, base, hp);
+    const battle = simulateBattle(
+      {
+        ...fighter,
+        ...applyBattleModifiers(fighter, aquaticEffects?.playerModifiers ?? {}),
+      },
+      enemy,
+      reward,
+      {
+        random: seededRandom(seedBase + i),
+      },
+    );
     counts[battle.outcome]++;
-    const { healing, revival } = fullRecovery(hp, battle.playerHp);
+    const { healing, revival } = fullRecovery(
+      base.stats.maxHp,
+      battle.playerHp,
+    );
     return {
       healing,
       revival,
@@ -666,6 +770,14 @@ function compareCombat(
         revival,
       xp: battle.outcome === "win" ? xp : 0,
       actions: battle.battleLog.length - 2,
+      ...(experiments
+        ? {
+            battleTime: battle.elapsedTime,
+            damage: hp - battle.playerHp,
+            remainingHp: battle.playerHp,
+            recovery: healing + revival,
+          }
+        : {}),
     };
   });
   return {
@@ -673,11 +785,12 @@ function compareCombat(
     build,
     base,
     frenzied,
+    ...(experiments ? { variant, startingHp: hp } : {}),
     counts,
     stats: Object.fromEntries(
       Object.keys(outcomes[0]).map((key) => [
         key,
-        distribution(outcomes.map((row) => row[key as keyof typeof row])),
+        distribution(outcomes.map((row) => row[key as keyof typeof row]!)),
       ]),
     ),
   };
@@ -701,7 +814,16 @@ const dominionSessions = [
   [early, 8],
   [developed, 18],
 ] as const;
-const sustainable = dominionSessions.map(([build, target]) => {
+const sustainable = [
+  ...dominionSessions,
+  ...(experiments
+    ? [10, 30, 40, 50].flatMap((level) =>
+        [...new Set([8, 12, 16, 20, 24, level - 2])].map(
+          (target) => [{ ...developed, level }, target] as const,
+        ),
+      )
+    : []),
+].map(([build, target]) => {
   const initial = loadout(build);
   const startingXp = getLevelStartXp(build.level);
   const runs = Array.from({ length: replications }, (_, i) => {
@@ -820,13 +942,28 @@ const affinity = habitats.flatMap(({ id: habitatId, abundance }) =>
               ).rareRewardBonus;
       return [
         [simple, iron],
+        ...(experiments
+          ? [
+              ["axe-rod", grapnel],
+              [reinforced, grapnel],
+              ["merchants-rod", barbed],
+            ]
+          : []),
         [stalker, iron],
         [simple, grapnel],
         [stalker, grapnel],
         [reinforced, barbed],
         [reinforced, retention],
       ].flatMap(([rod, hook]) =>
-        [null, bread, scent, lure].map((baitId) => {
+        [
+          null,
+          bread,
+          scent,
+          lure,
+          ...(experiments
+            ? ["abyssal-chum", "ember-scraps", "elemental-flies"]
+            : []),
+        ].map((baitId) => {
           const odds = getFishingCastProbabilities(catalog.ecology, {
             habitatId,
             rod: catalog.rods.get(rod)!.effects,
@@ -851,6 +988,239 @@ const affinity = habitats.flatMap(({ id: habitatId, abundance }) =>
   ),
 );
 
+function runExperiments() {
+  const progressionPolicies = [
+    policies.find((p) => p.name === "casual-bare" && p.habitat === spring)!,
+    policies.find((p) => p.name === "commercial-reinforced-stay")!,
+    policies.find((p) => p.name === "specimen-ray")!,
+    policies.find((p) => p.name === "whale-first")!,
+    ...policies.filter(
+      (p) =>
+        p.name === "starter-hunt" ||
+        (p.name === "legendary-hunt" && p.bait === "abyssal-chum"),
+    ),
+  ];
+  const progression = progressionPolicies.flatMap((policy) =>
+    [false, true].flatMap((established) => [
+      ...[0, 0.25, 0.5, 1].map((repeatBonus) =>
+        compareFishing({ ...policy, established, repeatBonus }),
+      ),
+      compareFishing({
+        ...policy,
+        established,
+        repeatBonus: 0.5,
+        repeatScope: "common-uncommon",
+      }),
+    ]),
+  );
+
+  const trials = [...catalog.hostiles].flatMap(([target, profile]) =>
+    classes.flatMap((klass) =>
+      [
+        { equipped: false },
+        { equipped: true, modest: true },
+        { equipped: true },
+      ].flatMap((gear) =>
+        (["unspent", "luck", "dexterity", "endurance"] as const).flatMap(
+          (allocation) =>
+            [false, true].flatMap((frenzied) =>
+              [1, 0.7, 0.4].map((hpFraction) =>
+                compareCombat(
+                  { ...gear, klass, allocation, level: profile.level },
+                  target,
+                  frenzied,
+                  { hpFraction },
+                ),
+              ),
+            ),
+        ),
+      ),
+    ),
+  );
+
+  const candidates = [
+    "grave-steel-serpent",
+    "ghost-kraken",
+    "illusion-fang",
+    "ferrite-leviathan",
+    "vortex-hydra",
+  ].flatMap((target) => {
+    const profile = catalog.hostiles.get(target)!;
+    const { attackPower, defense, speed, hp } = profile.enemy;
+    return classes.flatMap((klass) =>
+      [false, true].flatMap((frenzied) =>
+        [1, 0.7].flatMap((hpFraction) => {
+          const build = {
+            klass,
+            level: profile.level,
+            equipped: true,
+            allocation: "dexterity",
+          } as const;
+          return [
+            {},
+            { enemy: { attackPower: attackPower + 2 } },
+            { enemy: { defense: defense + 4 } },
+            { enemy: { speed: speed + 1 } },
+            { enemy: { hp: hp + 10 } },
+            ...(frenzied ? [{ frenzy: 1.1 }] : []),
+            ...(target === "vortex-hydra" && frenzied
+              ? [{ enemy: { hp: hp + 10 }, frenzy: 1.1 }]
+              : []),
+            { rod: "axe-rod" },
+          ]
+            .filter(
+              ({ rod }) => rod !== "axe-rod" || target !== "ferrite-leviathan",
+            )
+            .map((variant) =>
+              compareCombat(build, target, frenzied, {
+                ...variant,
+                hpFraction,
+              }),
+            );
+        }),
+      ),
+    );
+  });
+
+  const huntTargets = [
+    ["cinder-minnow", spring, "ember-scraps"],
+    ["grave-steel-serpent", "kinetic-reservoir", "glassscale"],
+    ["ghost-kraken", "desolate-strait", "frost-goby"],
+    ["illusion-fang", sea, "hunters-scent"],
+    ["ferrite-leviathan", sea, "abyssal-chum"],
+    ["vortex-hydra", sea, "abyssal-chum"],
+  ] as const;
+  const hunting = [
+    compareFishing({
+      name: "starter-total-budget",
+      target: "cinder-minnow",
+      habitat: spring,
+      bait: "ember-scraps",
+      hook: grapnel,
+      bankroll: 100, // 125 total minus 25 for the rod and hook.
+      build: starter,
+      engage: true,
+      strictHunt: true,
+    }),
+    ...huntTargets.flatMap(([target, habitat, directed]) => {
+      const level = catalog.hostiles.get(target)!.level;
+      const rods =
+        target === "ferrite-leviathan" ? [reinforced] : [stalker, "axe-rod"];
+      return [
+        ...new Set([
+          directed,
+          scent,
+          ...(target === "grave-steel-serpent" ? ["abyssal-chum"] : []),
+        ]),
+      ].flatMap((bait) =>
+        rods.flatMap((rod) =>
+          [grapnel, retention].flatMap((hook) =>
+            [100, 500, 3000].flatMap((bankroll) =>
+              [
+                [30, 1],
+                [120, 1],
+                [120, 3],
+              ].map(([casts, days]) =>
+                compareFishing({
+                  name: "funded-hunt",
+                  target,
+                  habitat,
+                  rod,
+                  hook,
+                  bait,
+                  bankroll,
+                  casts,
+                  days,
+                  engage: true,
+                  strictHunt: true,
+                  established: true,
+                  build: { ...developed, level },
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
+    }),
+  ];
+
+  const rewardTrials = [
+    {
+      target: "cinder-minnow",
+      habitat: spring,
+      level: 3,
+      bait: "ember-scraps",
+      gold: 22,
+    },
+    {
+      target: "illusion-fang",
+      habitat: sea,
+      level: 30,
+      bait: scent,
+      gold: 300,
+    },
+  ].flatMap(({ target, habitat, level, bait, gold }) =>
+    [undefined, gold].map((victoryGold) =>
+      compareFishing({
+        name: "victory-gold",
+        target,
+        habitat,
+        bait,
+        victoryGold,
+        rod: stalker,
+        hook: grapnel,
+        engage: true,
+        strictHunt: true,
+        established: true,
+        build: { ...developed, level },
+        days: 3,
+        casts: 120,
+        bankroll: 3000,
+      }),
+    ),
+  );
+
+  const signatureFights = [...catalog.hostiles].flatMap(([target, profile]) => {
+    if (!profile.drop) return [];
+    const signature = profile.drop.key;
+    return classes.flatMap((klass) =>
+      [target, profile.level, Math.min(16, profile.level - 2)].flatMap(
+        (opponent) =>
+          [1, 0.7].flatMap((hpFraction) =>
+            [
+              {},
+              { signature },
+              ...(signature === "ferrite-carapace"
+                ? [{ signature, signatureValue: 48 }]
+                : []),
+            ].map((gear) =>
+              compareCombat(
+                {
+                  ...gear,
+                  klass,
+                  level: profile.level,
+                  equipped: true,
+                  allocation: "dexterity",
+                },
+                opponent,
+                false,
+                { hpFraction },
+              ),
+            ),
+          ),
+      ),
+    );
+  });
+  return {
+    progression,
+    trials,
+    candidates,
+    hunting,
+    rewardTrials,
+    signatureFights,
+  };
+}
+
 console.log(
   JSON.stringify({
     catalogDigest,
@@ -862,6 +1232,7 @@ console.log(
     sustainable,
     aquatic,
     affinity,
+    ...(experiments ? { experiments: runExperiments() } : {}),
     signatures: stock
       .filter((item) => item.fishingKey && item.level !== null)
       .map((signature) => ({
