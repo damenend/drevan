@@ -1,6 +1,6 @@
 # Fishing V2 balance plan
 
-**Status.** Proposed verification plan. The 60–75% XP range is a provisional hypothesis for prepared fishing over comparable active playtime. Coefficients, prices, sample sizes, and acceptance bands need review. The [baseline audit](../audits/2026-12-15-f20-fishing-baseline.md) describes the alpha and the [catalog](fishing-v2-content-catalog.md) records the implemented provisional integration content. Keep candidate settings and resulting measurements with the tested revision.
+**Status.** The [F2.8a baseline](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md) and [F2.8b.1 experiments](../audits/2026-12-17-f2-8b-1-fishing-balance-experiments.md) record seeded evidence. The 60–75% XP range remains a provisional hypothesis for prepared fishing over comparable active playtime. The [catalog](fishing-v2-content-catalog.md) records implemented provisional values. Keep candidate settings and measurements with the tested revision.
 
 ## Comparison method
 
@@ -177,13 +177,9 @@ Fresh optimized repeat Whale sightings add about 0.91 XP per cast. With ordinary
 
 ### F2.8 follow-through
 
-The [F2.8a baseline audit](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md) records measurements on the merged Driftwater catalog. Review its candidate list before authorizing F2.8b changes.
+The F2.8b.1 experiments use the post-[design refinement](../audits/2026-12-16-design-refinement-closeout.md) and post-[engineering audit](../audits/2026-12-16-engineering-audit.md) integration revision. The experimental report records specific values, levers and manual checks for review. F2.8b.2 applies only maintainer-approved changes, then repeats the affected paired comparisons with exact candidate values.
 
-- Measure prepared aquatic win rates in timed play. The F2.5 simulations approached 100% standard wins and changed aptitude and equipment together. Vary each independently in F2.8.
-- Repeat early hunting trials with the combat gear affordable from starter gold after tackle, bait and recovery.
-- Measure common hostile interruptions in ordinary commercial sessions and test how often profitable legendary Hunter’s Scent setups remain sustainable across depletion and replenishment.
-- Compare signature gear with conventional alternatives at its equip level. Duplicate signature item disposal remains open.
-- Compare the Stalker Rod and Grapnel Hook as separate purchases. Both currently multiply the same hostile weights, with limited differentiation.
-- Separate first ordinary catch XP from repeat income in timed comparisons. F2.6 adds a provisional rarity-based bonus, once per species. Existing F2.5 measurements predate it.
-
-F2.6 leaves combat, stock, and ecosystem probabilities as accepted provisionally in PR #59.
+- Use timed conventional and fishing sessions to judge the repeat XP proposals. Measure fresh and established players separately and keep discovery rewards separate from the repeat benchmark.
+- Record encounter readiness and recovery when reviewing the legendary hunts. Include unsuccessful sessions, bait replacement and the distinction between held catches and spendable gold.
+- Validate the proposed armor comparison against encounters where additional HP or Defense can change a player decision. Duplicate signatures remain an open design decision.
+- Use the F2.8b.1 control and repeat the relevant integration and browser checks after any tuning. Keep native assistive technology, physical touch, and hands-on keyboard checks in F2.8c.
