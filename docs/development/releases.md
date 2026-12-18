@@ -38,6 +38,10 @@ A package version describes what players and operators receive. An annotated tag
 4. On GitHub, draft the release from the existing tag, attach the changelog notes, and mark an alpha as a prerelease. [GitHub release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 5. Deploy the approved full SHA through the [first deployment guide](deployment.md#performing-your-first-deployment) or the [manual update guide](deployment-updates.md). Record the version, tag, deployed SHA, CI run, backup, startup identity, and verification results. If startup identity or smoke tests differ from expectations, use [troubleshooting and recovery](deployment-recovery.md).
 
+## Fishing V2 private alpha candidate
+
+Treat `0.1.0-alpha.3` as a controlled update. Use the [F2.9a readiness record and operator checklist](../audits/2026-12-17-f2-9a-release-readiness.md) for the verified baseline, migration and catalog requirements, and rollback decision. Pause both deployment controls before the production merge. Publication and activation require separate maintainer approval of the exact validated merged SHA.
+
 ## Verify the release in CI
 
 Continuous integration (CI) runs repository checks in a clean GitHub-hosted environment. The [CI workflow](../../.github/workflows/ci.yml) checks pull requests and pushes to `main`. It verifies that the generated build identity matches the commit, starts the compiled app against disposable SQLite files, and runs the accessibility suite in Chromium.

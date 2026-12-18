@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.3
+
+Prepared for controlled private alpha deployment. [Release readiness](docs/audits/2026-12-17-f2-9a-release-readiness.md)
+
+### Added
+
+- Cast without a daily limit at Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Catches reduce ordinary bite chances in that habitat until abundance replenishes on the next Central calendar day.
+- Buy and select rods, hooks, and bait. Tackle and bait affect eligible catches and encounters, and some setups preserve bait.
+- Engage or release aquatic hostiles, earn signature equipment, and record peaceful sightings and discoveries in the Fishing Journal.
+
+### Changed
+
+- Common and Uncommon ordinary catches now award 3 and 8 base XP respectively. First-discovery and rarer catch rewards retain their existing values.
+- Nexaris, The Quarters, shops, the Journal, recovery, and combat results have clearer navigation and task flows. Fishing includes keyboard and result-focus improvements and a native form path.
+- The engineering audit tightened input handling, request and database boundaries, and verification coverage. The local Admin playtest page was retired. [Engineering audit](docs/audits/2026-12-16-engineering-audit.md)
+
+### Upgrade and rollback
+
+- Stop writes and verify paired game and session backups locally and off-server. Apply migrations 0023–0026 in order, then run the required catalog refresh. The refresh binds Murkfin, Glassscale, and Astral Koi in place to preserve their numeric item IDs and owned quantities. Legacy cast counters stay in the save. Fishing V2 starts recording new activity when characters play. [Database upgrade notes](docs/development/database.md#fishing-v2-catalog-refresh)
+- Retain the session store and signing secret for the forward update. Plan recovery with the matching prior build and verified pre-upgrade database pair. A paired restore discards progress since the snapshot and requires operator authorization. [Recovery procedure](docs/development/deployment-recovery.md#decide-whether-to-switch-code-or-restore-data)
+
 ## 0.1.0-alpha.2
 
 Prepared for the next private alpha. The V2.7 gameplay and usability review is complete. Candidate selection and publication are separate maintainer decisions. [Readiness assessment](docs/audits/2026-12-08-v27-integrated-gameplay.md#v28-candidate-readiness)

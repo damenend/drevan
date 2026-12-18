@@ -267,3 +267,13 @@ Apply these checks to the systems available in the build under review. Future ac
 ## Future balance phase
 
 If new encounters and build options raise recurring balance questions, consider reusable local tooling for build interactions, enemy matchups, dominant strategies, and competitive fairness. Seek multiple viable approaches with recognizable strengths and weaknesses. Use simulations to guide focused manual sessions.
+
+## Fishing V2 post-deployment playtesting
+
+Begin after F2.9b activation and verification. Record the active SHA, setup, active playtime, and results using the [F2.8c checklist](fishing-v2-f2-8c-playtest-checklist.md). These checks remain open.
+
+- Compare fishing XP and net gold over active playtime against Dominion and The Ruins. Include travel, purchases, recovery, and sales.
+- Review Cinder Minnow and Illusion Fang payouts, signature equipment effectiveness, and practical rare specimen acquisition before proposing tuning.
+- Complete hands-on accessibility checks for keyboard and screen reader use, zoom and text sizing, high contrast, touch, orientation, and cross-browser behavior. Record the device, browser, assistive technology, and affected task. [Manual accessibility procedure](../design/accessibility.md#regression-procedure)
+
+File focused gameplay or accessibility PRs as findings warrant under [roadmap item 2a](roadmap.md#2a-expand-driftwater-progression).
