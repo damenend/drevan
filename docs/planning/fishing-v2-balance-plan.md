@@ -1,6 +1,6 @@
 # Fishing V2 balance plan
 
-**Status.** The [F2.8a baseline](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md) and [F2.8b.1 experiments](../audits/2026-12-17-f2-8b-1-fishing-balance-experiments.md) record seeded evidence. The 60–75% XP range remains a provisional hypothesis for prepared fishing over comparable active playtime. The [catalog](fishing-v2-content-catalog.md) records implemented provisional values. Keep candidate settings and measurements with the tested revision.
+**Status.** The [F2.8a baseline](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md) and [F2.8b.1 experiments](../audits/2026-12-17-f2-8b-1-fishing-balance-experiments.md) record seeded evidence. The 60–75% XP range remains a provisional hypothesis for prepared fishing over comparable active playtime. The [F2.8b.2 verification record](../audits/2026-12-17-f2-8b-2-fishing-balance-verification.md) records the approved tuning and compares the updated [catalog](fishing-v2-content-catalog.md) with the control. Keep candidate settings and measurements with the tested revision.
 
 ## Comparison method
 
@@ -177,9 +177,6 @@ Fresh optimized repeat Whale sightings add about 0.91 XP per cast. With ordinary
 
 ### F2.8 follow-through
 
-The F2.8b.1 experiments use the post-[design refinement](../audits/2026-12-16-design-refinement-closeout.md) and post-[engineering audit](../audits/2026-12-16-engineering-audit.md) integration revision. The experimental report records specific values, levers and manual checks for review. F2.8b.2 applies only maintainer-approved changes, then repeats the affected paired comparisons with exact candidate values.
+The maintainer approved base catch XP of 3 for Common and 8 for Uncommon. The focused F2.8b.1 candidate improved repeat angling while preserving rarer catch and first-discovery rewards. Keep the existing aquatic combat, payout, bait, tackle, drop, eligibility and depletion settings. The [F2.8b.2 record](../audits/2026-12-17-f2-8b-2-fishing-balance-verification.md#maintainer-dispositions) tracks the pending and deferred decisions.
 
-- Use timed conventional and fishing sessions to judge the repeat XP proposals. Measure fresh and established players separately and keep discovery rewards separate from the repeat benchmark.
-- Record encounter readiness and recovery when reviewing the legendary hunts. Include unsuccessful sessions, bait replacement and the distinction between held catches and spendable gold.
-- Validate the proposed armor comparison against encounters where additional HP or Defense can change a player decision. Duplicate signatures remain an open design decision.
-- Use the F2.8b.1 control and repeat the relevant integration and browser checks after any tuning. Keep native assistive technology, physical touch, and hands-on keyboard checks in F2.8c.
+Use the [F2.8c checklist](fishing-v2-f2-8c-playtest-checklist.md) to measure active playtime, check Cinder Minnow and Illusion Fang income, evaluate the two legendary signature pieces, and assess the rare specimen hunt. The 60–75% range remains a hypothesis. Compare routes and time together before proposing further XP changes. A gap against Dominion alone does not justify raising fishing rewards.

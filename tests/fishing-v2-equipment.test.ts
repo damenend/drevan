@@ -885,18 +885,18 @@ test("production identities, rewards, artwork, eligibility, merchant stock and p
     emporium.getEmporiumPurchaseItems(game.db).map(({ id }) => id),
   );
   const expectedFish = [
-    "murkfin|Murkfin|common|2|1|3|",
-    "glassscale|Glassscale|uncommon|5|3|8|",
+    "murkfin|Murkfin|common|3|1|3|",
+    "glassscale|Glassscale|uncommon|8|3|8|",
     "astral-koi|Astral Koi|rare|15|10||elemental",
     "celestial-salamander|Celestial Salamander|rare|15|12||freshwater-predator,elemental",
     "supreme-flounder|Supreme Flounder|epic|40|35||commercial",
-    "emerald-catfish|Emerald Catfish|uncommon|5|5||commercial,freshwater-predator",
-    "bog-shrimp|Bog Shrimp|common|2|2|5|",
-    "curse-toad|Curse Toad|uncommon|5|4||poisonous",
-    "plague-shrimp|Plague Shrimp|uncommon|5|5||scavenger",
+    "emerald-catfish|Emerald Catfish|uncommon|8|5||commercial,freshwater-predator",
+    "bog-shrimp|Bog Shrimp|common|3|2|5|",
+    "curse-toad|Curse Toad|uncommon|8|4||poisonous",
+    "plague-shrimp|Plague Shrimp|uncommon|8|5||scavenger",
     "servo-carp|Servo Carp|rare|15|18||mechanical",
     "decay-spine|Decay Spine|rare|15|15||poisonous",
-    "frost-goby|Frost Goby|common|2|3|8|elemental",
+    "frost-goby|Frost Goby|common|3|3|8|elemental",
     "shade-claw|Shade Claw|rare|15|20||scavenger,cold-water-predator",
     "plasma-squid|Plasma Squid|epic|40|50||commercial,elemental",
     "thermal-ray|Thermal Ray|legendary|100|125||commercial,elemental",
@@ -1157,10 +1157,10 @@ function productionCast(
 
 test("ordinary casts commit the reviewed fish and XP in all four habitats", (t) => {
   for (const [habitat, fish, xp, bonus] of [
-    ["nexaris-spring", "murkfin", 2, 5],
-    ["kinetic-reservoir", "bog-shrimp", 2, 5],
-    ["desolate-strait", "frost-goby", 2, 5],
-    ["spectral-sea", "emerald-catfish", 5, 15],
+    ["nexaris-spring", "murkfin", 3, 5],
+    ["kinetic-reservoir", "bog-shrimp", 3, 5],
+    ["desolate-strait", "frost-goby", 3, 5],
+    ["spectral-sea", "emerald-catfish", 8, 15],
   ] as const) {
     const game = fixture(t);
     productionSetup(game, habitat);
@@ -1694,8 +1694,8 @@ test("ordinary Journal rewards and stages follow all five rarity schedules", (t)
     ecologyAt,
     targetingAt,
   ] of [
-    ["murkfin", "simple-fishing-rod", "nexaris-spring", 2, 5, 3, 5],
-    ["glassscale", "simple-fishing-rod", "nexaris-spring", 5, 15, 2, 4],
+    ["murkfin", "simple-fishing-rod", "nexaris-spring", 3, 5, 3, 5],
+    ["glassscale", "simple-fishing-rod", "nexaris-spring", 8, 15, 2, 4],
     ["astral-koi", "simple-fishing-rod", "nexaris-spring", 15, 40, 2, 3],
     ["supreme-flounder", "simple-fishing-rod", "nexaris-spring", 40, 100, 2, 2],
     ["thermal-ray", "reinforced-rod", "spectral-sea", 100, 250, 1, 1],
@@ -1706,11 +1706,14 @@ test("ordinary Journal rewards and stages follow all five rarity schedules", (t)
       own(game, rod);
       game.db.update(fishingState).set({ rodId: rod }).run();
     }
+    const initialXp = player(game).exp;
     for (let count = 1; count <= targetingAt + 1; count++) {
       const outcome = castTarget(game, creature, count - 1).outcome;
       assert.equal(outcome.kind, "caught");
       assert.equal(outcome.catchXpEarned, baseXp);
       assert.equal(outcome.discoveryBonusXp, count === 1 ? bonus : 0);
+      assert.equal(outcome.xpEarned, baseXp + (count === 1 ? bonus : 0));
+      assert.equal(player(game).exp, initialXp + count * baseXp + bonus);
       assert.deepEqual(outcome.discovery, {
         firstSpecies: count === 1,
         firstHabitat: count === 1,

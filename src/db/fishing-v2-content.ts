@@ -11,8 +11,8 @@ type OrdinaryStock = {
 };
 
 export const fishingCatchXp = {
-  common: 2,
-  uncommon: 5,
+  common: 3,
+  uncommon: 8,
   rare: 15,
   epic: 40,
   legendary: 100,

@@ -82,6 +82,8 @@ V2.6 changes the purchase prices of the level-8 and level-10 numbered pairs and 
 
 ### Fishing V2 catalog refresh
 
+F2.8b.2 changes base catch XP in the compiled catalog. An existing Fishing V2 database needs no migration or seed rerun for this adjustment. Previously credited XP and saved receipts keep their original amounts. The initial Fishing V2 rollout still requires the migrations and catalog refresh below.
+
 F2.7 activates the existing V2 schema and seed on the integration branch. Its setup, encounter results, and Journal application require no additional migration. The legacy daily cast columns remain in SQLite for F2.9 compatibility and rollback review.
 
 Apply [migration 0026](../../drizzle/0026_fishing_v2_journal.sql) before running the Journal build. It adds empty ordinary catch aggregates and preserves F2.5 encounter records. The current seed is repeatable and does not infer Journal history from inventory or receipts.
