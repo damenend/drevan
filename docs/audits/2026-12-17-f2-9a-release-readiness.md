@@ -29,7 +29,7 @@ The recurring dependency audit reported 22 high and one moderate advisory entrie
 
 Local checks use Node 26.13.1 and Yarn 4.18.1. Fixtures use disposable SQLite paths. They exercise application routes and compiled startup without using player data.
 
-- `yarn install --immutable` and `yarn build` passed. The initial build was from a modified working tree, so it reported the version with commit unavailable.
+- `yarn install --immutable` and `yarn build` passed. The clean release preparation build recorded version `0.1.0-alpha.3` and full commit `26a6fce1c05a0c15800ab04c8a31c4688a146c08`. The compiled production startup test passed on that build.
 - `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts` passed four tests with loopback access. The fixture models HTTPS forwarding, verifies login and isolated saved state across restarts, and exercises a compatible code switch. The switch fixture does not use the live alpha.2 binaries or validate Fishing V2 rollback.
 - `yarn check` passed formatting, lint, types and the Node suite with 229 passes, zero failures and one skip. The Fishing V2 regression cases exercise the migration from 0022, saved character and equipment, legacy fish IDs and quantities, activity continuity, bait use, encounters, discovery XP, duplicate submissions and Central midnight.
 - Fresh `yarn db:migrate` and `yarn db:seed` applied 27 migrations and produced 90 catalog rows, with integrity `ok` and no foreign-key violations. Rerunning both preserved rows and IDs. The SQL dump differed only in the SQLite item ID sequence, which advanced from 90 to 180 through catalog upserts.
