@@ -6,6 +6,7 @@
 @use "layout/composition";
 
 @use "components/forms";
+@use "components/disclosure";
 @use "components/navigation";
 @use "components/panel";
 @use "components/callout";
@@ -24,10 +25,14 @@
 @use "components/choice-group";
 
 @use "pages/homepage";
+@use "pages/nexaris";
 @use "pages/quarters";
 @use "pages/ruins";
 @use "pages/driftwater";
 @use "pages/dominion";
 @use "pages/conclave";
+@use "pages/secondary-locations";
 
 @use "utilities/utilities";
+
+@use "pages/fishing-journal";

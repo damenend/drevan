@@ -2,9 +2,18 @@ import Database from "better-sqlite3";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { getGameDatabasePath } from "../config/database";
+import { validateProductionFishingCatalog } from "../services/fishing-v2-catalog";
 import { fishingSpecies } from "../services/fishing";
 import { RECALL_BEACON } from "../services/ruins-map";
-import { inventory, items, users } from "./schema";
+import {
+  fishingAbundance,
+  fishingCatchObservations,
+  fishingObservations,
+  fishingState,
+  inventory,
+  items,
+  users,
+} from "./schema";
 import { starterSupplies } from "./starter-supplies";
 
 function openGameDatabase() {
@@ -29,7 +38,15 @@ export const db = drizzle(sqlite);
 /** Verifies every runtime column against the migrated game database without reading rows. */
 export function verifyGameSchema() {
   try {
-    for (const table of [users, items, inventory]) {
+    for (const table of [
+      users,
+      items,
+      inventory,
+      fishingState,
+      fishingAbundance,
+      fishingCatchObservations,
+      fishingObservations,
+    ]) {
       db.select().from(table).limit(0).prepare();
     }
   } catch (cause) {
@@ -86,6 +103,14 @@ export function verifyGameCatalog() {
     const names = unavailable.map(({ name }) => name).join(", ");
     throw new Error(
       `Required game catalog items are missing or invalid (${names}). Run yarn db:seed against DATABASE_URL.`,
+    );
+  }
+  try {
+    validateProductionFishingCatalog(db);
+  } catch (cause) {
+    throw new Error(
+      "Fishing content catalog is unavailable. Run yarn db:seed against DATABASE_URL.",
+      { cause },
     );
   }
 }

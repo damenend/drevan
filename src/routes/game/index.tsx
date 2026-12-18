@@ -6,10 +6,10 @@ import { renderPage } from "../../views/render";
 import arenaRouter from "./arena";
 import hospitalRouter from "./hospital";
 import storeRouter from "./store";
-import adminRouter from "./admin";
 import trainingRouter from "./training";
 import inventoryRouter from "./inventory";
 import usersRouter from "./users";
+import fishingJournalRouter from "./fishing-journal";
 import fishingRouter from "./fishing";
 import ruinsRouter from "./ruins";
 import {
@@ -68,10 +68,10 @@ router.use("/arena", arenaRouter);
 router.use("/training", trainingRouter);
 router.use("/hospital", hospitalRouter);
 router.use("/store", storeRouter);
-router.use("/admin", adminRouter);
 router.use("/inventory", inventoryRouter);
 router.use("/users", usersRouter);
 router.use("/fishing", fishingRouter);
+router.use("/fishing-journal", fishingJournalRouter);
 router.use("/conclave", conclaveRouter);
 
 export default router;

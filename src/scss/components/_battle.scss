@@ -30,15 +30,6 @@
 
 .battle-details {
   margin-bottom: vars.$space-4;
-
-  summary {
-    cursor: pointer;
-    color: vars.$color-primary;
-  }
-
-  &[open] summary {
-    margin-bottom: vars.$space-3;
-  }
 }
 
 .battle-log {
@@ -66,4 +57,9 @@
   .battle-log__modifiers {
     color: vars.$color-primary;
   }
+}
+
+.battle-loot {
+  margin-block: vars.$space-1 0;
+  padding-inline-start: vars.$space-5;
 }

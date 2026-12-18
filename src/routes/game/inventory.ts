@@ -38,16 +38,20 @@ function redirectToInventory(
   const inRuins = getAuthenticatedPlayer(res).ruinsTile !== null;
   if (inRuins) {
     const search = message ? `?message=${encodeURIComponent(message)}` : "";
-    return res.redirect(`/game/ruins${search}`);
+    return res.redirect(303, `/game/ruins${search}`);
   }
 
   const query = readItemCollectionQuery(req.query);
-  const search = itemCollectionSearch(
-    query,
-    message ? { message, from: section } : undefined,
-  );
-  const target = message ? "inventory-result" : "inventory-heading";
-  return res.redirect(`/game${search.replaceAll("+", "%20")}#${target}`);
+  const search = itemCollectionSearch(query, {
+    view: section,
+    ...(message ? { message, from: section } : {}),
+  });
+  const target = message
+    ? "inventory-result"
+    : section === "equipment"
+      ? "equipped"
+      : "inventory-heading";
+  return res.redirect(303, `/game${search.replaceAll("+", "%20")}#${target}`);
 }
 
 router.post("/use", (req, res) => {

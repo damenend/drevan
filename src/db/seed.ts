@@ -1,11 +1,17 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "./index";
+import { fishingItems } from "./fishing-v2-catalog";
+import { aquaticSignatures } from "./fishing-v2-encounters";
+import { backfillPendingAquaticEncounters } from "../services/fishing-v2-encounters";
+import {
+  loadProductionFishingCatalog,
+  validateProductionFishingCatalog,
+} from "../services/fishing-v2-catalog";
 import {
   equipmentPlayerFields,
   getEquipmentColumn,
   reconcileEquipment,
 } from "../services/equipment";
-import { fishingSpecies } from "../services/fishing";
 import { RECALL_BEACON } from "../services/ruins-map";
 import {
   classWeapons,
@@ -23,7 +29,6 @@ const itemDescriptions = {
   armor: "A standard Emporium armor set.",
   accessory: "",
   consumable: "A standard potion.",
-  fish: "A fish from The Driftwater.",
   material: "A material from The Ruins.",
   utility: "A reusable tool for returning from The Ruins.",
 } as const;
@@ -153,36 +158,6 @@ function seed() {
     },
   ];
 
-  const fish: CatalogItem[] = [
-    {
-      name: fishingSpecies.murkfin,
-      image: "/images/murkfin.webp",
-      price: null,
-      sellPrice: 1,
-      type: "fish",
-      effect: null,
-      effectValue: null,
-    },
-    {
-      name: fishingSpecies.glassscale,
-      image: "/images/glassscale.webp",
-      price: null,
-      sellPrice: 3,
-      type: "fish",
-      effect: null,
-      effectValue: null,
-    },
-    {
-      name: fishingSpecies.astralKoi,
-      image: "/images/astral-koi.webp",
-      price: null,
-      sellPrice: 10,
-      type: "fish",
-      effect: null,
-      effectValue: null,
-    },
-  ];
-
   const catalog: CatalogItem[] = [
     ...potions,
     ...weapons,
@@ -218,7 +193,6 @@ function seed() {
       image: equipmentImages.weapon,
     })),
     salvagerCharm,
-    ...fish,
     ...materials.map<CatalogItem>((material) => ({
       type: "material",
       price: null,
@@ -265,6 +239,77 @@ function seed() {
         },
       })
       .run();
+
+    for (const definition of fishingItems) {
+      // Only the three legacy fish may acquire a key by their old name.
+      // Subsequent refreshes use the fishing key and retain the numeric ID.
+      if (definition.type === "fish" && definition.legacyName) {
+        tx.update(items)
+          .set({ fishingKey: definition.key })
+          .where(
+            and(
+              eq(items.name, definition.legacyName),
+              eq(items.type, "fish"),
+              isNull(items.fishingKey),
+            ),
+          )
+          .run();
+      }
+      const {
+        key: fishingKey,
+        name,
+        type,
+        description,
+        image,
+        price,
+        sellPrice,
+      } = definition;
+      const existing = tx
+        .select({ type: items.type })
+        .from(items)
+        .where(eq(items.fishingKey, fishingKey))
+        .get();
+      if (existing && existing.type !== type) {
+        throw new Error(`Conflicting fishing item category for ${fishingKey}.`);
+      }
+      const rarity = "rarity" in definition ? definition.rarity : null;
+      const stock = {
+        name,
+        type,
+        description,
+        image,
+        price,
+        sellPrice,
+        rarity,
+        effect: null,
+        effectValue: null,
+        level: null,
+        requiredClass: null,
+      };
+      tx.insert(items)
+        .values({ ...stock, fishingKey })
+        .onConflictDoUpdate({ target: items.fishingKey, set: stock })
+        .run();
+    }
+    for (const {
+      key: fishingKey,
+      chance: _chance,
+      creatureId: _creatureId,
+      ...definition
+    } of aquaticSignatures) {
+      const stock = {
+        ...definition,
+        price: null,
+        sellPrice: null,
+        requiredClass: null,
+      };
+      tx.insert(items)
+        .values({ ...stock, fishingKey })
+        .onConflictDoUpdate({ target: items.fishingKey, set: stock })
+        .run();
+    }
+    validateProductionFishingCatalog(tx);
+    backfillPendingAquaticEncounters(tx, loadProductionFishingCatalog(tx));
 
     const players = tx
       .select({

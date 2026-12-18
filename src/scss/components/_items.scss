@@ -170,3 +170,29 @@
     margin-inline-start: vars.$space-2;
   }
 }
+
+.emporium {
+  max-inline-size: 64rem;
+
+  .item-list__context {
+    gap: vars.$space-1 vars.$space-3;
+  }
+}
+
+.emporium-introduction {
+  max-inline-size: vars.$location-image-max;
+}
+
+@media (width < vars.$breakpoint-columns) {
+  .emporium .item-list__context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+
+  .emporium .item-list__quantity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}

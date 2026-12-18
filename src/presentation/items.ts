@@ -1,3 +1,4 @@
+import { getFishingGearSlot, fishingBaitType } from "../db/fishing-v2-catalog";
 import type { ItemRarity } from "../db/schema";
 import {
   getAptitudeEffects,
@@ -17,6 +18,8 @@ export const inventoryCategories = {
   armor: "Armor",
   accessory: "Accessories",
   consumables: "Consumables",
+  "fishing-gear": "Fishing gear",
+  "fishing-bait": "Fishing bait",
   fish: "Fish",
   materials: "Materials",
   other: "Other",
@@ -37,6 +40,8 @@ export function getInventoryCategory(
 /** Groups supported gear slots under Equipment and unrecognized types under Other. */
 function getItemCategory(type: string) {
   if (getEquipmentColumn(type)) return "equipment";
+  if (getFishingGearSlot(type)) return "fishing-gear";
+  if (type === fishingBaitType) return "fishing-bait";
   if (type === "consumable") return "consumables";
   if (type === "fish") return "fish";
   if (type === "material") return "materials";

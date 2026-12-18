@@ -1,0 +1,76 @@
+@use "../abstracts/vars";
+
+.disclosure {
+  min-inline-size: 0;
+
+  > summary {
+    position: relative;
+    display: block;
+    list-style: none;
+    min-block-size: 24px;
+    padding: vars.$space-2 vars.$space-3;
+    padding-inline-end: vars.$space-8;
+    border: vars.$border-width solid vars.$color-muted;
+    border-radius: vars.$radius-small;
+    background: vars.$color-surface;
+    color: vars.$color-action;
+    cursor: pointer;
+    font-weight: vars.$weight-semibold;
+    overflow-wrap: anywhere;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-end: vars.$space-3;
+      inline-size: 0.55em;
+      block-size: 0.55em;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      transform: translateY(-70%) rotate(45deg);
+    }
+
+    &:hover {
+      border-color: currentColor;
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: vars.$focus-width solid vars.$color-focus;
+      outline-offset: vars.$focus-offset;
+    }
+  }
+
+  &[open] > summary {
+    border-color: currentColor;
+    margin-block-end: vars.$space-2;
+
+    &::after {
+      transform: translateY(-30%) rotate(225deg);
+    }
+  }
+
+  &--compact > summary {
+    padding-block: vars.$space-1;
+    font-size: vars.$type-support;
+  }
+
+  @media (forced-colors: active) {
+    > summary {
+      color: ButtonText;
+      border-color: ButtonText;
+
+      &:focus-visible {
+        outline-color: Highlight;
+      }
+    }
+
+    &[open] > summary {
+      border-color: Highlight;
+    }
+  }
+}

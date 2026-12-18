@@ -1,207 +1,543 @@
-import type { FishingReport } from "../../../services/fishing-cast";
-import { formatNumber } from "../../../utils/format-number";
-import { isCatalogImage } from "../../components/ItemFigure";
-import { LocationImage } from "../../components/LocationImage";
+import { FishingFormFields } from "./FishingFormFields";
+import { fishingCreatures } from "../../../db/fishing-v2-content";
+import type { getDriftwater } from "../../../presentation/driftwater";
+import type { FishingDiscovery } from "../../../services/fishing-discovery";
+import { getProgression } from "../../../services/progression";
+import { formatNumber as number } from "../../../utils/format-number";
+import { BattleLog } from "../../components/BattleLog";
+import { HealthMeter } from "../../components/HealthMeter";
+import { ItemFigure } from "../../components/ItemFigure";
 import { ResourceMeter } from "../../components/ResourceMeter";
+import { FishingCreatureFigure } from "./FishingCreatureFigure";
+import { fishingJournalPath } from "./FishingJournalPage";
 
-function CastResult({ report }: { report?: FishingReport }) {
-  switch (report?.kind) {
-    case "net":
-      return (
-        <>
-          <p>
-            Used {formatNumber(report.casts)}{" "}
-            {report.casts === 1 ? "cast" : "casts"}.
-          </p>
-          <ul>
-            {Object.entries(report.caught).map(([name, count]) => (
-              <li key={`caught-${name}`}>
-                {name} x {formatNumber(count)}
-              </li>
-            ))}
-            {Object.entries(report.released).map(([name, count]) => (
-              <li key={`released-${name}`}>
-                Released {formatNumber(count)} × {name} (stack full)
-              </li>
-            ))}
-            {report.empty > 0 && (
-              <li>
-                {formatNumber(report.empty)} empty{" "}
-                {report.empty === 1 ? "cast" : "casts"}
-              </li>
-            )}
-          </ul>
-        </>
-      );
-    case "caught":
-      return (
-        <div className="item-group">
-          {isCatalogImage(report.image) && (
-            <img
-              src={report.image}
-              alt=""
-              width={88}
-              height={88}
-              className="item-icon item-icon--feature"
-            />
-          )}
-          <div>
-            <strong>{report.name}</strong>
-            <p>You reel in a {report.name}.</p>
-          </div>
-        </div>
-      );
-    case "released":
-      return (
-        <>
-          <strong>Fish released</strong>
-          <p>
-            You released the <strong>{report.name}</strong> because you can’t
-            carry any more of that fish.
-          </p>
-        </>
-      );
-    case "empty":
-      return (
-        <>
-          <strong>No catch</strong>
-          <p>Your line comes back empty.</p>
-        </>
-      );
-    default:
-      return (
-        <p className="text-muted">
-          Cast your line into the shallows to see what bites.
-        </p>
-      );
-  }
-}
+const path = "/game/fishing";
+type State = ReturnType<typeof getDriftwater>;
+type DriftwaterProps = {
+  state: State;
+  formScope: string;
+  result?: string;
+  recoveryHref: string;
+  message?: string;
+  focus?: boolean;
+};
 
-export function DriftwaterResult({
-  report,
-  castsRemaining,
+function Discovery({
+  discovery,
+  creatureId,
 }: {
-  report?: FishingReport;
-  castsRemaining: number;
+  discovery?: FishingDiscovery;
+  creatureId?: string;
 }) {
   return (
+    <>
+      {discovery?.firstSpecies && (
+        <p>
+          <strong>New Journal Discovery</strong>
+        </p>
+      )}
+      {discovery?.firstHabitat && !discovery.firstSpecies && (
+        <p>First observation in this habitat.</p>
+      )}
+      {discovery?.unlocked.some((stage) => stage !== "identification") && (
+        <p>New ecological knowledge is available.</p>
+      )}
+      {creatureId && (
+        <p>
+          <a href={`${fishingJournalPath}/${creatureId}`}>View Journal entry</a>
+        </p>
+      )}
+    </>
+  );
+}
+
+function resultTitle({ pending, receipt, resolution }: State) {
+  if (pending) return `Hostile encounter: ${pending.name}`;
+  const outcome = receipt?.outcome;
+  if (!outcome) return "Ready to fish";
+  if (outcome.kind === "empty") return "Nothing bit this time.";
+  const name =
+    fishingCreatures.find(({ id }) => id === outcome.creatureId)?.name ??
+    "Aquatic creature";
+  if (outcome.kind === "caught") return `Caught ${name}`;
+  if (outcome.kind === "peaceful") return `Peaceful sighting: ${name}`;
+  if (outcome.kind === "released" || resolution?.status === "released")
+    return `Released ${name}`;
+  if (resolution?.status === "win") return `Victory over ${name}`;
+  if (resolution?.status === "loss") return `Defeat against ${name}`;
+  if (resolution?.status === "draw") return `Draw against ${name}`;
+  return name;
+}
+
+function CastResult({
+  state,
+  formScope,
+  result,
+  message,
+  focus,
+}: DriftwaterProps) {
+  const { receipt, pending, resolution, drop, player, journalEntry } = state;
+  const outcome = receipt?.outcome;
+  const creature =
+    outcome && "creatureId" in outcome
+      ? fishingCreatures.find(({ id }) => id === outcome.creatureId)
+      : undefined;
+  const discovery =
+    outcome && "discovery" in outcome ? outcome.discovery : undefined;
+  const exhaustedBait =
+    !pending && state.bait?.quantity === 0 ? state.bait : null;
+  const descriptionIds = [
+    message && "driftwater-message",
+    pending && "driftwater-warning",
+    exhaustedBait && "driftwater-exhausted",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const rewards = resolution?.reward;
+  const title = resultTitle(state);
+  const extraAnnouncement = [
+    discovery?.firstSpecies
+      ? "New Journal Discovery."
+      : discovery?.firstHabitat
+        ? "First observation in this habitat."
+        : "",
+    outcome?.kind === "caught" && outcome.levelsGained ? "Level gained." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
     <section
-      className="panel panel--compact driftwater-result"
-      id="driftwater-result"
-      data-casts-remaining={castsRemaining}
-      aria-labelledby="driftwater-last-cast"
+      className={
+        !pending && !outcome
+          ? "panel panel--bordered panel--compact driftwater-result driftwater-result--neutral"
+          : "panel panel--bordered driftwater-result"
+      }
+      aria-labelledby="driftwater-feedback"
+      data-announcement={
+        message ??
+        (extraAnnouncement ? `${title}. ${extraAnnouncement}` : title)
+      }
     >
-      <h3
-        className="section-heading"
-        id="driftwater-last-cast"
+      <h2
+        id="driftwater-feedback"
         tabIndex={-1}
-        data-result-focus={report ? "" : undefined}
-        aria-describedby={report ? "driftwater-cast-result" : undefined}
+        data-result-focus={focus ? "" : undefined}
+        aria-describedby={descriptionIds || undefined}
       >
-        {report?.kind === "net" ? "Net result" : "Last cast"}
-      </h3>
-      <div id="driftwater-cast-result">
-        <CastResult report={report} />
-      </div>
+        {title}
+      </h2>
+      {message && <p id="driftwater-message">{message}</p>}
+      {exhaustedBait && (
+        <>
+          <p id="driftwater-exhausted">
+            You’re out of {exhaustedBait.name}. Switch to unbaited fishing,
+            change bait in Fishing setup, or restock.
+          </p>
+          <div className="driftwater-actions">
+            <form action={`${path}/unbait`} method="post">
+              <FishingFormFields scope={formScope} revision={state.revision} />
+              {result && <input type="hidden" name="result" value={result} />}
+              <button className="button--secondary">Switch to unbaited</button>
+            </form>
+            <a href="/game/store?category=fishing-bait">
+              Buy bait at Curious Emporium
+            </a>
+          </div>
+        </>
+      )}
+      {!pending && player.hp <= 0 && (
+        <p>
+          <a href="/game/hospital?from=driftwater">Recover at Sanctum</a> before
+          engaging hostile creatures.
+        </p>
+      )}
+      {pending && (
+        <>
+          <ItemFigure item={pending} />
+          <p>
+            Level {number(pending.level)} · {number(pending.maxHp)} maximum HP
+          </p>
+          <p id="driftwater-warning">{pending.message}</p>
+          <HealthMeter id="driftwater-hp" hp={player.hp} maxHp={player.maxHp} />
+          {player.hp <= 0 && <p>Recover HP before engaging this creature.</p>}
+          <form
+            method="post"
+            action={`${path}/encounter`}
+            data-driftwater-action=""
+          >
+            <FishingFormFields scope={formScope} revision={pending.revision} />
+            <div className="driftwater-actions">
+              <button name="decision" value="engage" disabled={player.hp <= 0}>
+                Engage
+              </button>
+              <button
+                className="button--secondary"
+                name="decision"
+                value="release"
+              >
+                Release
+              </button>
+            </div>
+          </form>
+          <p>
+            <a href="/game/hospital?from=driftwater">Sanctum</a> ·{" "}
+            <a href="/game?view=inventory">Inventory</a> ·{" "}
+            <a href="/game?view=equipment">Combat equipment</a> ·{" "}
+            <a href="/game/store">Curious Emporium</a>
+          </p>
+          <Discovery discovery={discovery} creatureId={journalEntry} />
+        </>
+      )}
+      {!pending && outcome?.kind === "hostile" && creature && (
+        <>
+          {resolution?.status === "released" && (
+            <p>The creature was released unharmed.</p>
+          )}
+          {rewards?.battle && (
+            <>
+              <BattleLog
+                report={rewards.battle}
+                playerName={player.name}
+                enemyName={creature.name}
+                enemyPortrait={creature.image}
+              >
+                {rewards.firstBonusXp > 0 && (
+                  <p>
+                    First-victory bonus: {number(rewards.firstBonusXp)} XP ·{" "}
+                    {number(rewards.xp)} total XP
+                  </p>
+                )}
+                {drop && rewards.drop && (
+                  <p>
+                    {rewards.drop.granted
+                      ? `Signature equipment received: ${drop.name}.`
+                      : `${drop.name} could not be added because your inventory stack is full.`}
+                  </p>
+                )}
+                {resolution?.status === "loss" && <p>No XP or gold awarded.</p>}
+              </BattleLog>
+            </>
+          )}
+          <Discovery discovery={discovery} creatureId={journalEntry} />
+        </>
+      )}
+      {outcome?.kind === "caught" && creature && (
+        <>
+          <ItemFigure item={creature} compact />
+          <p>
+            Quantity {number(outcome.quantity)} ·{" "}
+            {number(
+              "catchXpEarned" in outcome
+                ? outcome.catchXpEarned
+                : outcome.xpEarned,
+            )}{" "}
+            catch XP
+          </p>
+          {"discoveryBonusXp" in outcome && outcome.discoveryBonusXp > 0 && (
+            <p>{number(outcome.discoveryBonusXp)} discovery XP</p>
+          )}
+          {outcome.levelsGained > 0 && (
+            <p>Levels gained: {number(outcome.levelsGained)}</p>
+          )}
+          <Discovery discovery={discovery} creatureId={journalEntry} />
+        </>
+      )}
+      {outcome?.kind === "released" && (
+        <p>Your inventory stack for this creature is full.</p>
+      )}
+      {outcome?.kind === "peaceful" && creature && (
+        <>
+          <FishingCreatureFigure
+            item={
+              "description" in outcome
+                ? { ...outcome, image: creature.image }
+                : creature
+            }
+          />
+          <p>
+            Peaceful encounter
+            {"xpEarned" in outcome && (
+              <> · {number(outcome.xpEarned)} sighting XP</>
+            )}
+          </p>
+          <Discovery discovery={discovery} creatureId={journalEntry} />
+        </>
+      )}
+      {!outcome && !pending && <p>Cast your line at {state.habitat.name}.</p>}
+      {!pending && outcome && outcome.kind !== "empty" && (
+        <form
+          method="post"
+          action={`${path}/dismiss`}
+          data-driftwater-action=""
+        >
+          <FishingFormFields scope={formScope} />
+          <button className="button--secondary" type="submit">
+            Dismiss result
+          </button>
+        </form>
+      )}
     </section>
   );
 }
 
-export function FishingPage({
-  report,
-  castsRemaining,
-  dailyCastLimit,
-}: {
-  report?: FishingReport;
-  castsRemaining: number;
-  dailyCastLimit: number;
-}) {
-  const exhausted = castsRemaining === 0;
+const tackleSlots = [
+  ["Rod", "rod", "rods", "Unequipped"],
+  ["Hook", "hook", "hooks", "Unequipped"],
+  ["Bait", "bait", "baits", "Unbaited"],
+] as const;
+
+function Tackle({
+  state,
+  formScope,
+  result,
+}: Pick<DriftwaterProps, "state" | "formScope" | "result">) {
+  const { setup, revision, pending } = state;
+  if (!setup || pending) return null;
+  // Qualitative descriptions for effects whose catalog text gives exact roll modifiers.
+  const effectText: Record<string, string> = {
+    "merchants-rod": "Favors commercial fish.",
+    "barbed-hook": "Improves the chance of a bite.",
+    "retention-hook": "Sometimes preserves your bait.",
+    "bread-ball": "Improves the chance of a bite.",
+    murkfin: "Favors freshwater predators.",
+    glassscale: "Favors mechanical predators.",
+    "bog-shrimp": "Favors scavengers.",
+    "frost-goby": "Favors cold-water predators.",
+    "stalker-rod": "Favors hostile creatures.",
+    "grapnel-hook": "Favors hostile creatures.",
+    "elemental-flies": "Favors eligible elemental creatures.",
+    "ember-scraps": "Favors Cinder Minnow and Atomic Crab.",
+    "abyssal-chum": "Favors deep-water predators.",
+    "hunters-scent":
+      "Increases hostile attraction and raises the creature’s Attack Power.",
+  };
   return (
-    <section>
-      <h1>The Driftwater</h1>
-      <div className="activity-layout activity-layout--driftwater">
-        <section
-          className="driftwater-fishing"
-          aria-labelledby="driftwater-fishing-heading"
-        >
-          <h2 id="driftwater-fishing-heading">Fishing</h2>
-          <form id="driftwater-cast-form" action="/game/fishing" method="POST">
-            <div className="driftwater-availability">
-              <ResourceMeter
-                id="driftwater-cast-meter"
-                label="Daily casts remaining"
-                value={castsRemaining}
-                max={dailyCastLimit}
-                descriptionId="driftwater-reset"
-              />
-              <p id="driftwater-reset" className="text-muted form-note">
-                Resets daily at midnight Central Time.
-              </p>
-            </div>
-            <div className="form-group">
-              <button
-                className="button--full"
-                id="driftwater-cast-line"
-                type="submit"
-                disabled={exhausted}
-              >
-                Cast line
-              </button>
-            </div>
-            <button
-              className="button--full button--secondary"
-              type="submit"
-              formAction="/game/fishing/net"
-              aria-describedby="driftwater-net-note"
-              disabled={exhausted}
-            >
-              Cast net
-            </button>
-            <p id="driftwater-net-note" className="text-muted form-note">
-              Uses all remaining casts.
-            </p>
-            <p
-              id="driftwater-exhausted"
-              className="driftwater-exhausted text-muted"
-              hidden={!exhausted}
-            >
-              You've used all your casts for today.
-            </p>
-            <p id="driftwater-recovery" className="text-error form-note" hidden>
-              <span id="driftwater-recovery-message">
-                The cast could not be confirmed.
-              </span>{" "}
-              <a
-                href="/game/fishing"
-                aria-describedby="driftwater-recovery-message"
-              >
-                Refresh The Driftwater
-              </a>{" "}
-              before casting again.
-            </p>
-          </form>
+    <details id="fishing-setup" className="disclosure">
+      <summary>Fishing setup</summary>
+      <form action={`${path}/setup`} method="post">
+        <FishingFormFields scope={formScope} revision={revision} />
+        {result && <input type="hidden" name="result" value={result} />}
+        <fieldset className="driftwater-tackle">
+          <legend>Tackle and bait</legend>
+          {tackleSlots.map(([label, slot, options, empty]) => {
+            const available = setup[options].map((option) => ({
+              ...option,
+              effect: effectText[option.key] ?? option.description ?? "",
+            }));
+            const selectedEffect = available.find(
+              (option) => option.selected,
+            )?.effect;
+            return (
+              <div key={slot}>
+                <label htmlFor={`driftwater-${slot}`}>{label}</label>
+                <select
+                  id={`driftwater-${slot}`}
+                  name={slot}
+                  defaultValue={state[slot]?.id ?? 0}
+                  aria-describedby={`driftwater-${slot}-effect`}
+                  data-tackle-select=""
+                >
+                  <option value={0} data-effect={empty}>
+                    {empty}
+                  </option>
+                  {available.map((option) => (
+                    <option
+                      key={option.key}
+                      value={option.id}
+                      data-effect={option.effect}
+                    >
+                      {option.name}
+                      {option.quantity === 0 ? " (unavailable)" : ""}
+                    </option>
+                  ))}
+                </select>
+                <p className="form-note" id={`driftwater-${slot}-effect`}>
+                  {selectedEffect
+                    ? `Saved ${label.toLowerCase()} effect: ${selectedEffect}`
+                    : available.length > 0
+                      ? "Compare available options below."
+                      : empty}
+                </p>
+                {available.length > 0 && (
+                  <details className="disclosure disclosure--compact">
+                    <summary>Compare {label.toLowerCase()} options</summary>
+                    <ul
+                      className="driftwater-effects"
+                      id={`driftwater-${slot}-effects`}
+                    >
+                      {available.map(
+                        ({ key, name, effect, quantity, selected }) => (
+                          <li key={key}>
+                            <strong>{name}</strong> · {number(quantity)}{" "}
+                            available
+                            {selected && " · Selected"}
+                            {effect && ` · ${effect}`}
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            );
+          })}
+          <button className="button--secondary">Save setup</button>
+        </fieldset>
+      </form>
+    </details>
+  );
+}
 
-          <p id="driftwater-status" className="visually-hidden" role="status" />
-          <DriftwaterResult report={report} castsRemaining={castsRemaining} />
-        </section>
-
-        <div className="driftwater-location">
-          <LocationImage
-            src="/images/the-driftwater.webp"
-            width={1672}
-            height={941}
-            flush
-            alt="Glowing water laps against old stonework beneath a sky filled with distant worlds."
-            caption="The shallows at The Driftwater."
-          />
-          <p>
-            Beyond Nexaris, water glows where it meets the old stonework.
-            Anglers keep to the shallows and let the deeper water keep its
-            secrets.
-          </p>
-        </div>
+export function Driftwater({
+  state,
+  formScope,
+  result,
+  recoveryHref,
+  message,
+  focus,
+}: DriftwaterProps) {
+  const {
+    habitat,
+    habitats,
+    day,
+    setup,
+    rod,
+    hook,
+    bait,
+    pending,
+    player,
+    revision,
+    progress,
+    canCast,
+  } = state;
+  const resultPanel = (
+    <CastResult
+      state={state}
+      formScope={formScope}
+      result={result}
+      recoveryHref={recoveryHref}
+      message={message}
+      focus={focus}
+    />
+  );
+  return (
+    <div
+      className="activity-layout activity-layout--driftwater"
+      data-driftwater=""
+      data-result-context={result}
+      data-recovery-href={recoveryHref}
+    >
+      <div className="driftwater-overview">
+        <p>
+          <a href={fishingJournalPath}>Fishing Journal</a> ·{" "}
+          {number(progress.discovered)} of {number(progress.total)} species
+          discovered
+        </p>
+        <p>
+          Level {number(getProgression(player.exp).level)} ·{" "}
+          {number(player.exp)} XP · {number(player.gold)} gold
+        </p>
       </div>
+      <div className="driftwater-main">
+        {pending && resultPanel}
+        <div className="panel">
+          <h2 id="driftwater-habitat">{habitat.name}</h2>
+          <form
+            className="driftwater-habitat-form"
+            method="post"
+            action={`${path}/habitat`}
+          >
+            <FishingFormFields scope={formScope} revision={revision} />
+            {result && <input type="hidden" name="result" value={result} />}
+            <label htmlFor="driftwater-location">Habitat</label>
+            <select
+              id="driftwater-location"
+              name="habitat"
+              defaultValue={habitat.id}
+              disabled={Boolean(pending)}
+            >
+              {habitats.map(({ id, name, abundance }) => (
+                <option key={id} value={id}>
+                  {name}
+                  {id === habitat.id ? "" : ` — ${abundance.label}`}
+                </option>
+              ))}
+            </select>
+            <button className="button--secondary" disabled={Boolean(pending)}>
+              Change habitat
+            </button>
+          </form>
+          <ResourceMeter
+            id="driftwater-abundance"
+            label="Local abundance"
+            value={habitat.abundance.fraction}
+            max={1}
+            valueText={habitat.abundance.label}
+            ariaValueText={habitat.abundance.label}
+            descriptionId="driftwater-reset"
+          />
+          <p id="driftwater-reset">
+            Abundance replenishes daily at midnight Central Time. Very scarce
+            waters remain fishable.
+          </p>
+          <p className="driftwater-tackle-summary">
+            {rod?.name ?? "No rod"} / {hook?.name ?? "No hook"} /{" "}
+            {bait ? `${bait.name} · ${number(bait.quantity)} left` : "Unbaited"}
+          </p>
+          {!pending && (
+            <>
+              {(!rod?.quantity || !hook?.quantity) && (
+                <p>
+                  Equip a rod and hook to cast. Find tackle at{" "}
+                  <a href="/game/store?category=fishing-gear">
+                    Curious Emporium
+                  </a>
+                  .
+                </p>
+              )}
+              {setup?.recoveryAvailable && (
+                <form action={`${path}/recover`} method="post">
+                  <FishingFormFields scope={formScope} />
+                  {result && (
+                    <input type="hidden" name="result" value={result} />
+                  )}
+                  <button className="button--secondary">
+                    Recover starter tackle
+                  </button>
+                </form>
+              )}
+              <form method="post" action={path} data-driftwater-action="">
+                <input type="hidden" name="habitat" value={habitat.id} />
+                <input type="hidden" name="day" value={day} />
+                <FishingFormFields scope={formScope} revision={revision} />
+                <button id="driftwater-cast" disabled={!canCast}>
+                  Cast line
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+        <Tackle state={state} formScope={formScope} result={result} />
+        {!pending && resultPanel}
+      </div>
+      <figure className="driftwater-location">
+        <img {...habitat.artwork} alt="" decoding="async" />
+        <figcaption>{habitat.description}</figcaption>
+      </figure>
+    </div>
+  );
+}
+
+export function FishingPage(props: DriftwaterProps) {
+  return (
+    <section id="driftwater-page">
+      <h1>The Driftwater</h1>
+      <div className="visually-hidden" role="status" id="driftwater-status" />
+      <p id="driftwater-recovery" tabIndex={-1} hidden>
+        The response was interrupted. <a href={path}>Refresh The Driftwater</a>{" "}
+        to check what happened.
+      </p>
+      <Driftwater {...props} />
     </section>
   );
 }

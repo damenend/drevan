@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { getNaturalStats } from "../src/services/character-stats";
 import test from "node:test";
-import { getProgression, MAX_PLAYER_LEVEL } from "../src/services/progression";
+import {
+  getLevelStartXp,
+  getProgression,
+  MAX_PLAYER_LEVEL,
+} from "../src/services/progression";
 
 test("XP thresholds derive every level through level 100", () => {
   const costs = Array.from(
@@ -9,9 +13,11 @@ test("XP thresholds derive every level through level 100", () => {
     (_, index) => 15 * (index + 1) * (index + 4),
   );
   let threshold = 0;
+  assert.equal(getLevelStartXp(1), threshold);
 
   for (const [index, cost] of costs.entries()) {
     threshold += cost;
+    assert.equal(getLevelStartXp(index + 2), threshold);
     assert.deepEqual(getProgression(threshold - 1), {
       level: index + 1,
       currentLevelXp: cost - 1,

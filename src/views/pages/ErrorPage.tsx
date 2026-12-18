@@ -1,5 +1,10 @@
 export type RecoveryLink = {
-  href: "/" | "/game" | "/game#equipped" | "/game/users" | "/?view=register";
+  href:
+    | "/"
+    | "/game"
+    | "/game?view=equipment#equipped"
+    | "/game/users"
+    | "/?view=register";
   label: string;
 };
 

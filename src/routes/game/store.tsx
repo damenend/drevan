@@ -34,6 +34,9 @@ const purchaseCategories = {
   armor: inventoryCategories.armor,
   accessory: inventoryCategories.accessory,
   consumables: inventoryCategories.consumables,
+  fish: inventoryCategories.fish,
+  "fishing-gear": inventoryCategories["fishing-gear"],
+  "fishing-bait": inventoryCategories["fishing-bait"],
 };
 
 const purchaseErrors = {
@@ -228,7 +231,7 @@ function sellItems(
     recoveryLink:
       result === "equipped"
         ? {
-            href: "/game#equipped",
+            href: "/game?view=equipment#equipped",
             label: "Unequip in The Quarters",
           }
         : undefined,

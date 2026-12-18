@@ -6,7 +6,7 @@ The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction.
 
 ## Development sequence
 
-1. Develop [Fishing V2](#2a-expand-driftwater-progression) as a separate epic. Review the F2.0 foundation with the maintainer before starting F2.1. Follow the [Fishing V2 implementation roadmap](fishing-v2-implementation-roadmap.md) for dependencies and acceptance criteria.
+1. Develop [Fishing V2](#2a-expand-driftwater-progression) as a separate epic. F2.9 is active after completion of F2.0–F2.7 and the approved F2.8 balance changes. Follow the [Fishing V2 implementation roadmap](fishing-v2-implementation-roadmap.md) for dependencies and acceptance criteria.
 2. Deepen The Ruins (20a and 20), broaden equipment choices, explore crafting and processing, and create meaningful economic progression as new activities and sinks become available.
 3. Use further private playtests to refine these systems. Bring The Registry into Dominion and add foundational asynchronous PvP (11) after near-term solo progression work and follow-up playtesting.
 4. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
@@ -25,9 +25,9 @@ The November 2026 UI pass updated authentication, The Quarters, The Driftwater, 
 
 ## Alpha deployment gates
 
-**Verification record.** The November 30 audit records Gate 1 for an earlier commit. The first mobile run records successful play through level 10. The V2.8 rollout records the approved SHA, paired backup and restored-copy rehearsal, private access checks, and session and save continuity after reboot. [V2.8 rollout evidence](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout) For the selected solo alpha candidate, verify and record Gates 1–3 against its exact version and SHA. Check clean build identity, hosted CI, persistent databases, production Admin denial, and catalog refresh on disposable existing data before deployment. Gate 4 and Gate 5 are complete. Gate 6 and external testing remain deferred with no date. [First deployment guide](../development/deployment.md) · [Launch architecture](launch-architecture.md)
+**Verification record.** The November 30 audit records Gate 1 for an earlier commit. The first mobile run records successful play through level 10. The V2.8 rollout records the approved SHA, paired backup and restored-copy rehearsal, private access checks, and session and save continuity after reboot. [V2.8 rollout evidence](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout) For the selected solo alpha candidate, verify and record Gates 1–3 against its exact version and SHA. Check clean build identity, hosted CI, persistent databases, and catalog refresh on disposable existing data before deployment. Gate 4 and Gate 5 are complete. Gate 6 and external testing remain deferred with no date. [First deployment guide](../development/deployment.md) · [Launch architecture](launch-architecture.md)
 
-1. **Application deployment readiness.** Resolve the application-side launch blockers. Verify an explicit loopback bind, persistent sessions and secure cookies through the trusted proxy, persistent game data and checked-in migrations, and a server-side restriction on the self-editing Admin portal. Local verification covers configuration failures, the production process listener, secure cookies using Serve-style forwarding, Admin denial, and a full restart with disposable game and session files. Rerun the release checks whenever the selected SHA changes. Actual Serve HTTPS and restart on the Droplet belong to Gate 3. [Current Gate 1 evidence](../audits/2026-11-30-solo-staging.md#release-verification)
+1. **Application deployment readiness.** Resolve the application-side launch blockers. Verify an explicit loopback bind, persistent sessions and secure cookies through the trusted proxy, and persistent game data with checked-in migrations. Local verification covers configuration failures, the production process listener, secure cookies using Serve-style forwarding, and a full restart with disposable game and session files. Rerun the release checks whenever the selected SHA changes. Actual Serve HTTPS and restart on the Droplet belong to Gate 3. [Current Gate 1 evidence](../audits/2026-11-30-solo-staging.md#release-verification)
 2. **Server readiness.** Provision the Droplet, verify key-based operator access and the public firewall, apply OS updates, and install the pinned runtime and maintenance tools.
 3. **First manual deployment.** Deploy from GitHub by hand. Verify private, trusted HTTPS on the Mac and phone, deny access from unenrolled devices, and confirm login and saved play survive a service restart and a reboot.
 4. **First manual update (complete December 13, 2026).** The maintainer activated `d12c114`, rolled back to `5d045f6`, and reactivated `d12c114` on the private Droplet. The off-server backup restored and verified, and the browser session and character data survived. [Gate 4 evidence](../audits/2026-12-13-alpha-manual-update.md)
@@ -54,7 +54,7 @@ These milestones preserve delivered implementation and audit history.
 ### 2. Add basic fishing (Small)
 
 - **Status.** Complete.
-- The Driftwater supports line and net casting, catch reports, and inventory rewards under the [implemented daily allowance](../gameplay/activities.md#the-driftwater). Further progression is planned in [2a](#2a-expand-driftwater-progression).
+- The Driftwater supports line and net casting, catch reports, and inventory rewards under the [historical alpha allowance](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior). Further progression is planned in [2a](#2a-expand-driftwater-progression).
 
 ### 3. Establish equipment and fish buyback (Medium)
 
@@ -103,7 +103,7 @@ These milestones preserve delivered implementation and audit history.
 
 - **Status.** Complete.
 - **Dependencies.** Existing class selection and calculations (8).
-- The Conclave, Quarters, Admin, and profiles use Vanguard, Ranger, and Arcanist consistently. The original stored identifiers remain internal so existing characters retain their classes without a data migration. Class calculations are unchanged.
+- The Conclave, Quarters, and profiles use Vanguard, Ranger, and Arcanist consistently. The original stored identifiers remain internal so existing characters retain their classes without a data migration. Class calculations are unchanged.
 
 ## Pending Floor 1 verification
 
@@ -132,7 +132,7 @@ These milestones preserve delivered implementation and audit history.
 
 ### 2a. Expand Driftwater progression
 
-**Status.** Planned. The maintainer approved the conceptual direction and foundational rules on December 13, 2026. The design record owns the initial scope. F2.0 documents the baseline, approved scope, and proposed transition for maintainer review. [Fishing V2 design](fishing-v2.md) · [Milestones and approval gate](fishing-v2-implementation-roadmap.md) · [Candidate content](fishing-v2-content-catalog.md) · [Balance plan](fishing-v2-balance-plan.md)
+**Status.** Active. Prepare the controlled F2.9 release and verify it after activation. The maintainer approved moving extended testing to the private alpha. Track remaining non-blocking refinements as focused PRs from the [post-deployment playtest plan](playtesting.md#fishing-v2-post-deployment-playtesting). The implementation epic may close after deployment verification. The design record owns the initial scope and approved ecological decisions. [Fishing V2 design](fishing-v2.md) · [Milestones and approval gate](fishing-v2-implementation-roadmap.md) · [Candidate content](fishing-v2-content-catalog.md) · [Balance plan](fishing-v2-balance-plan.md)
 
 ### 20a. Explore the next playable Ruins floor
 

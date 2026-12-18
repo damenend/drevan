@@ -1,6 +1,6 @@
 # Fishing V2 balance plan
 
-**Status.** Proposed verification plan. The 60–75% XP range is a provisional hypothesis for prepared fishing over comparable active playtime. Coefficients, prices, sample sizes, and acceptance bands need review. The [baseline audit](../audits/2026-12-15-f20-fishing-baseline.md) describes the alpha and the [catalog](fishing-v2-content-catalog.md) proposes V2 content. Keep candidate settings and resulting measurements with the tested revision.
+**Status.** The [F2.8a baseline](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md) and [F2.8b.1 experiments](../audits/2026-12-17-f2-8b-1-fishing-balance-experiments.md) record seeded evidence. The 60–75% XP range remains a provisional hypothesis for prepared fishing over comparable active playtime. The [F2.8b.2 verification record](../audits/2026-12-17-f2-8b-2-fishing-balance-verification.md) records the approved tuning and compares the updated [catalog](fishing-v2-content-catalog.md) with the control. Keep candidate settings and measurements with the tested revision.
 
 ## Comparison method
 
@@ -46,3 +46,137 @@ Sweep Luck 0, plausible early and high investment, the rank cap and eligible equ
 - **F2.3–F2.5.** Review early prices and attainable equipment, pool reachability and bait opportunity costs, then encounter frequency and combat risks. Treat this evidence as preliminary while content and pacing change.
 - **F2.8.** Publish reproducible settings, paired comparisons, timed observations and reconciled rewards. Agree with the maintainer on acceptable XP pacing, net-gold ranges, casual hostility, target dry streaks and loss rates before declaring balance accepted. If evidence points to a problem, tune the identified lever, rerun affected cohorts, and record the decision.
 - **F2.9.** Rerun representative fixtures and timed checks against the exact candidate after any content or pacing change. Carry unresolved limitations and maintainer dispositions into the release record.
+
+## F2.4 preliminary evidence
+
+Run from the repository root with the configured Node and Yarn versions. The analysis opens only the supplied database and reads it without writing.
+
+```sh
+fishing_db_dir=$(mktemp -d)
+export DATABASE_URL="$fishing_db_dir/game.sqlite"
+yarn db:migrate
+yarn db:seed
+yarn node --import tsx scripts/analyze-fishing-v2.ts "$DATABASE_URL" > "$fishing_db_dir/odds.csv"
+```
+
+The CSV covers each habitat with starter equipment, every dedicated and direct-use bait, Bread Ball with Barbed and Retention Hooks, Merchant's Rod, Reinforced Rod, and Amplified Lure with both specialist hooks. The phases are fresh, the habitat's half-depletion catch count, and ten times that count. Luck ranks 0, 5 and 40 use the shared aptitude calculation with no gear Luck. The engine-cap stress case uses a 99 effective bonus, which yields a 100× Luck factor.
+
+Each row includes conditional and per-cast creature odds, bite and encounter totals, XP, gross sale value, bait cost, and net ordinary value. Totals repeat on each eligible creature row so the CSV can be filtered by target. Divide one by the per-cast chance for mean casts to first encounter. The dry-streak probability after `n` independent casts is `(1 - perCastChance)^n`. Expected bait cost multiplies mean casts by price and the probability of consuming a unit. A purchased fish uses retail price. A self-caught fish uses its forgone sale value. Net values omit gear acquisition, time, hostile rewards, and Aether Whale rewards.
+
+### Starter economics and gear
+
+Fixed conditions at zero Luck. Values are expected per cast. Bare XP and gross refer to the unbaited starter setup. The bait columns show net gold.
+
+| Habitat           | Fresh bite | Bare XP | Bare gross | Bread fresh | Bread half | Bread heavy | Bread and Barbed fresh | Bread and Retention fresh |
+| ----------------- | ---------: | ------: | ---------: | ----------: | ---------: | ----------: | ---------------------: | ------------------------: |
+| Nexaris Spring    |        35% |    1.45 |       0.97 |        0.93 |       0.16 |       −0.47 |                   1.42 |                      1.18 |
+| Kinetic Reservoir |        30% |    0.96 |       0.89 |        0.78 |       0.07 |       −0.51 |                   1.23 |                      1.03 |
+| Desolate Strait   |        25% |    0.91 |       1.11 |        1.21 |       0.27 |       −0.50 |                   1.77 |                      1.46 |
+| Spectral Sea      |        20% |    1.03 |       1.24 |        1.47 |       0.42 |       −0.44 |                   2.09 |                      1.72 |
+
+Bread Ball supports cash-positive fishing at fresh and half depletion if the player sells the ordinary catch. Going unbaited narrowly earns more at fresh Nexaris Spring and Kinetic Reservoir with the starter hook, while Bread doubles expected XP. At heavy depletion even the tested hook and Bread combinations lose gold. Barbed generally earns more per fresh Bread cast by landing more fish. Retention slows bait depletion, and at heavy depletion its lower expense produces smaller losses.
+
+Nexaris Spring has the strongest starter XP and no encounters. Kinetic Reservoir's Servo Carp and Decay Spine give dedicated bait specific purposes, but fresh zero-Luck starter sessions spend about 236 and 211 gold on average to reach those targets before crediting ordinary sales. Desolate Strait has cold-water and scavenger targets. The shared fish give Spectral Sea a stronger unbaited sale value despite its lower bite rate. Reinforced Rod raises fresh Spectral Sea gross from 1.24 to 1.74 gold per cast and opens two ordinary fish and Ferrite Leviathan. Merchant's Rod raises fresh Nexaris Spring gross from 0.97 to 1.03, but lowers fresh Spectral Sea gross from 1.24 to 1.19 because it boosts Emerald Catfish against Shade Claw before reinforced catches are accessible. Elemental Flies raise the share of eligible elemental fish but cost 5 gold per cast and can favor cheap Frost Goby. At fresh starter conditions the bait loses about 3.84–4.11 gold per cast across the four habitats. Direct-use bait offers targeting at a price and usually costs more than the marginal sale value it adds.
+
+### Rare discoveries
+
+Fixed abundance and zero Luck. The dry columns show the probability of zero target outcomes. Costs are gross bait expenses and exclude equipment. Switching habitats, ordinary depletion, and hostile interruptions change session outcomes.
+
+| Target and setup                                           | Per cast | Mean casts | Dry 50 | Dry 100 | Dry 500 | Mean bait gold |
+| ---------------------------------------------------------- | -------: | ---------: | -----: | ------: | ------: | -------------: |
+| Supreme Flounder, fresh starter                            |   0.161% |        620 |  92.2% |   85.1% |   44.6% |              0 |
+| Servo Carp, fresh Magnetic Transistor                      |   1.693% |         59 |  42.6% |   18.1% |   0.02% |            236 |
+| Decay Spine, fresh Kinetic Reservoir with Rot Shrimp       |   1.425% |         70 |  48.8% |   23.8% |   0.08% |            211 |
+| Grave Steel Serpent, fresh with purchased Glassscale       |   0.134% |        744 |  93.5% |   87.4% |   51.0% |          5,953 |
+| Ghost Kraken, fresh with purchased Frost Goby              |   0.084% |      1,188 |  95.9% |   91.9% |   65.6% |          9,507 |
+| Vortex Hydra, fresh Desolate Strait starter                |  0.0070% |     14,304 |  99.7% |   99.3% |   96.6% |              0 |
+| Vortex Hydra, fresh Spectral Sea starter                   |  0.0065% |     15,363 |  99.7% |   99.4% |   96.8% |              0 |
+| Thermal Ray, fresh Reinforced Rod                          |   0.124% |        808 |  94.0% |   88.3% |   53.8% |              0 |
+| Ferrite Leviathan, fresh Reinforced Rod                    |   0.025% |      4,038 |  98.8% |   97.6% |   88.4% |              0 |
+| Aether Whale, fresh with Amplified Lure                    |   0.528% |        189 |  76.7% |   58.9% |    7.1% |          2,840 |
+| Aether Whale, half-depleted with Amplified Lure            |   0.304% |        329 |  85.9% |   73.8% |   21.9% |          4,940 |
+| Aether Whale, heavily depleted with Amplified Lure         |   0.120% |        833 |  94.2% |   88.7% |   54.9% |         12,498 |
+| Aether Whale, fresh with Amplified Lure and Barbed Hook    |   0.660% |        151 |  71.8% |   51.6% |    3.6% |          2,272 |
+| Aether Whale, fresh with Amplified Lure and Retention Hook |   0.528% |        189 |  76.7% |   58.9% |    7.1% |          2,130 |
+
+A fresh Aether Whale has a 2.64% share of bites with starter gear and Amplified Lure. The fresh setup yields about 1.20 gold of ordinary fish per cast against 15 gold of bait. At half depletion it takes about 329 casts on average, and roughly three in four players still have no sighting after 100. Review affordability and dry streaks before agreeing on sighting XP or repeat rewards in F2.5. Review if Vortex Hydra and Ferrite Leviathan should mostly be incidental finds or reasonably pursuable targets. At fresh conditions incidental hostiles total about 0.090% per starter cast in Kinetic Reservoir, 0.065% in Desolate Strait, and 0.039% in Spectral Sea. A stronger bite setup in Kinetic Reservoir raises that to about 0.224% with Bread Ball and Barbed Hook. Luck does not directly multiply hostile or peaceful weights. In pools with Luck-affected fish their normalized shares can fall.
+
+### Seeded cross-checks
+
+The first simulation holds abundance, bait selection, and Luck fixed. Each case resolves 100,000 casts, with a five-standard-deviation check on bites, target hits, and bait preservation.
+
+| Case                                                             | Bites simulated / expected | Target hits simulated / expected |
+| ---------------------------------------------------------------- | -------------------------: | -------------------------------: |
+| Fresh Nexaris Spring, Bread and Retention, Murkfin               |            70,016 / 70,000 |                  41,546 / 41,290 |
+| Half-depleted Kinetic Reservoir, Magnetic Transistor, Servo Carp |            17,817 / 18,000 |                    1,033 / 1,016 |
+| Half-depleted Desolate Strait, Frost Goby bait, Ghost Kraken     |            14,418 / 14,375 |                          48 / 48 |
+| Fresh Spectral Sea, Amplified Lure, Aether Whale                 |            20,099 / 20,000 |                        511 / 528 |
+
+The second simulation advances abundance after each ordinary catch and spends from a finite inventory. Each of 500 trials per habitat starts fresh with a Simple Fishing Rod, Retention Hook, zero Luck, and 50 Bread Balls. It stops on bait exhaustion or a hostile handoff and credits ordinary fish at their sale prices. Bait costs count units used. The player still has any unspent bait after an interruption.
+
+| Habitat           | Total casts | Mean net gold per trial | Hostile stops |
+| ----------------- | ----------: | ----------------------: | ------------: |
+| Nexaris Spring    |      33,534 |                   49.58 |       0 / 500 |
+| Kinetic Reservoir |      31,671 |                   39.68 |      50 / 500 |
+| Desolate Strait   |      32,436 |                   60.72 |      29 / 500 |
+| Spectral Sea      |      32,842 |                   74.98 |      18 / 500 |
+
+Incidental encounters are rare per cast but can interrupt roughly 10% of this Kinetic Reservoir policy's sessions. F2.5 can assess how often the handoff should interrupt play and what release cost is appropriate. These simulations measure casts and inventory economics. Timed play, aquatic combat, and the comparative 60–75% XP hypothesis remain F2.8 work.
+
+## F2.5 preliminary evidence
+
+Run from the repository root with Node from `.nvmrc`. Use a migrated, seeded disposable file. The script opens it read-only and uses the real ecology and combat engines.
+
+```sh
+yarn node --import tsx scripts/analyze-aquatic-encounters.ts /path/to/disposable.sqlite
+```
+
+### Encounter odds and sessions
+
+The analytical rows hold abundance and effective Luck fixed. The three probability columns use starter unbaited gear, a directed bait with entry gear, and the fastest tested specialized configuration respectively. A zero means the creature is ineligible. Percentiles and dry streaks use the geometric distribution, with an independent chance on each cast. Bait and fish gold are per expected fresh encounter cycle. The finite-bait trials run 500 independent sessions using seed `0xf25001`. Each session advances abundance per ordinary catch, spends bait according to the real resolver, releases incidental hostiles, and stops on the target or when stock runs out.
+
+| Target / habitat       | Incidental % | Directed % | Specialized % |   Mean | Median / 90th / 95th | Dry after 100 | Mean bait / fish gold | Successes with 250 bait |
+| ---------------------- | -----------: | ---------: | ------------: | -----: | -------------------: | ------------: | --------------------: | ----------------------: |
+| Cinder Minnow          |        0.633 |      7.179 |        24.466 |   4.09 |           3 / 9 / 11 |        <0.01% |                 8 / 1 |                     500 |
+| Atomic Crab            |        0.442 |      5.194 |        19.438 |   5.14 |          4 / 11 / 14 |        <0.01% |                10 / 1 |                     500 |
+| Sawfish Wraith         |        0.185 |      1.542 |         8.330 |  12.01 |          8 / 27 / 35 |         0.02% |                36 / 7 |                     500 |
+| Grave Steel Serpent    |        0.088 |      1.028 |         6.662 |  15.01 |         11 / 34 / 44 |         0.10% |                90 / 9 |                     500 |
+| Ghost Kraken           |        0.058 |      0.482 |         2.603 |  38.42 |        27 / 88 / 114 |         7.15% |              115 / 23 |                     496 |
+| Illusion Fang          |        0.033 |      0.288 |         2.280 |  43.86 |       31 / 100 / 130 |         9.96% |              132 / 47 |                     491 |
+| Ferrite Leviathan      |            0 |      0.292 |         0.843 | 118.58 |       82 / 272 / 354 |        42.87% |             711 / 196 |                     368 |
+| Vortex Hydra, Desolate |        0.007 |      0.083 |         0.677 | 147.77 |      103 / 340 / 442 |        50.71% |             887 / 147 |                     341 |
+| Vortex Hydra, Spectral |        0.007 |      0.078 |         0.671 | 149.06 |      103 / 343 / 446 |        51.01% |             894 / 176 |                     345 |
+| Aether Whale           |            0 |      0.732 |         0.915 | 109.35 |       76 / 251 / 327 |        39.90% |             547 / 163 |                     387 |
+
+All fresh means in the tested specialized configurations land within the provisional ranges. At half depletion the Ferrite chance falls to 0.485%, and the Whale chance falls to 0.526%. Effective Luck bonus 0.375 lowers their fresh chances to 0.795% and 0.873% respectively because some ordinary weights rise. The five F2.4 hostile base weights are unchanged. Adding Atomic Crab reduces unbaited Serpent odds from 0.090% to 0.088%. Adding Sawfish Wraith leaves unbaited Kraken odds near 0.058%, with a relative reduction under 1%. Unbaited starter hostiles rise from zero to 0.633% in Nexaris. Commercial Merchant’s Rod, Barbed Hook and Bread Ball produce about 1.50% Cinder or 1.11% Atomic Crab per fresh cast. The generic scent setup still needs 219–320 fresh casts for a Hydra.
+
+Stalker Rod and Grapnel Hook cost 35 gold together. Ten Ember Scraps bring the hunting cost to 55 gold before combat equipment, against 125 starting gold. Sword +1 and Armor +1 cost 40 together, leaving 30 for healing or more bait. A Lesser Potion costs 5 per 10 HP. Directed fishing can start with 15 gold in gear. The commercial setup costs 115 gold in gear. Ferrite’s specialized setup costs 140 because Reinforced Rod remains essential.
+
+### Combat, return and dry streaks
+
+The script runs 1,500 battles per class, loadout and encounter variant. It evaluates bare natural stats with Luck investment, and an equipped Dexterity build with level-appropriate campaign equipment or the class weapon. The script reads equipment, potion costs, and catch rewards from the seeded catalog and uses the game’s progression, loadout, and aquatic modifier rules. Cycle estimates include each build’s effective Luck. The added ordinary weight can lower hostile odds for the bare Luck build. Each build fights the same-level Dominion dummy for a benchmark. Reports include wins, losses, draws, damage, HP, actions, potion cost, encounter cycle XP and net gold. The cycle estimates credit ordinary sales and XP before the target, add repeat rewards weighted by victory rate, and subtract consumed bait, healing and revival. Axe Rod adds 3 Attack Power but removes the Stalker Rod’s affinity. Ferrite’s Axe simulations are combat comparisons only because the rod lacks Reinforced capability.
+
+Prepared standard builds won about 99–100% across the roster. Prepared scent builds still won about 100% against Kraken and Illusion Fang, but took roughly 39–42 and 62–67 damage respectively. Vortex Hydra illustrates the cost of the scent at the high end. Prepared ordinary builds won roughly 99–100%, while frenzied Hydra wins ranged from about 85% to 95%. Vanguard performed best there. The fixed profiles match different stat roles without scaling to the player. The dummy is a comparison point for time and rewards. Its same-level stats do not imply equal difficulty against an aquatic profile.
+
+| Target                 | Matching specialized cycle XP, approximate | Net gold per cycle, prepared | Casts per signature | Gross bait gold per signature | Dry after 250 casts |
+| ---------------------- | -----------------------------------------: | ---------------------------: | ------------------: | ----------------------------: | ------------------: |
+| Cinder Minnow          |                                         44 |                          +21 |                   — |                             — |                   — |
+| Atomic Crab            |                                         72 |                          +42 |                   — |                             — |                   — |
+| Sawfish Wraith         |                                        121 |                   +55 to +58 |                   — |                             — |                   — |
+| Grave Steel Serpent    |                                        165 |                   +32 to +35 |                  43 |                           257 |                0.3% |
+| Ghost Kraken           |                                        329 |                 +125 to +127 |               91–92 |                       274–275 |                6.4% |
+| Illusion Fang          |                                        524 |                 +259 to +262 |               84–85 |                       253–254 |                5.1% |
+| Ferrite Leviathan      |                                        836 |                   −34 to −31 |                 191 |                         1,148 |                 27% |
+| Vortex Hydra, Desolate |                                1,062–1,069 |                 −154 to −145 |             197–199 |                   1,184–1,193 |                 28% |
+
+Signature estimates use mean casts divided by victory probability times drop chance. They hold abundance fixed, exclude the one-time XP bonuses and gear acquisition costs, and count a full stack as outside the modeled scenario. Finite-bait results show why the formula can be optimistic for longer hunts.
+
+Hunter’s Scent is cheaper than Abyssal Chum for Ferrite and offers an alternative to the fastest configuration. Its prepared fresh cycle can net about 248–254 gold, at roughly 162 casts per encounter and higher damage. The Spectral Sea Hydra can also be profitable with scent for prepared builds despite losses, at slower encounter and item acquisition rates. Review both alternatives against the intended legendary gold sink. Ordinary commercial catches can subsidize hunts. Releasing incidental hostiles preserves abundance but neither generates currency nor refunds bait. Unbaited hunting avoids recurring bait cost at the price of much longer encounter cycles. Day resets can favor short fresh sessions. Additional depletion rules are deferred for review.
+
+Fresh optimized repeat Whale sightings add about 0.91 XP per cast. With ordinary catches the same setup yields about 2 XP per cast while burning roughly 3.5 net gold per cast. A prepared character can use sightings as a supplementary progression route. Check the comparison against timed Dominion and commercial-fishing play in F2.8. These are provisional service simulations. They omit navigation time, player decision time, replenishment trips and delayed sales.
+
+### F2.8 follow-through
+
+The maintainer approved base catch XP of 3 for Common and 8 for Uncommon. The focused F2.8b.1 candidate improved repeat angling while preserving rarer catch and first-discovery rewards. Keep the existing aquatic combat, payout, bait, tackle, drop, eligibility and depletion settings. The [F2.8b.2 record](../audits/2026-12-17-f2-8b-2-fishing-balance-verification.md#maintainer-dispositions) tracks the pending and deferred decisions.
+
+Use the [F2.8c checklist](fishing-v2-f2-8c-playtest-checklist.md) to measure active playtime, check Cinder Minnow and Illusion Fang income, evaluate the two legendary signature pieces, and assess the rare specimen hunt. The 60–75% range remains a hypothesis. Compare routes and time together before proposing further XP changes. A gap against Dominion alone does not justify raising fishing rewards.

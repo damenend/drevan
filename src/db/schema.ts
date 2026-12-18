@@ -1,3 +1,11 @@
+import type {
+  AquaticCommitment,
+  AquaticReward,
+} from "../services/fishing-v2-encounters";
+import type {
+  FishingSetup,
+  StoredFishingCastReceipt,
+} from "../services/fishing-v2-receipt";
 import type { RuinsDiscovery } from "../services/ruins-discoveries";
 import type { RuinsEnemy } from "../services/ruins-map";
 import type {
@@ -9,6 +17,8 @@ import {
   sqliteTable,
   check,
   integer,
+  index,
+  primaryKey,
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
@@ -64,6 +74,7 @@ export const users = sqliteTable(
     equippedArmorId: integer("equipped_armor_id"),
     equippedAccessoryId: integer("equipped_accessory_id"),
     defense: integer("defense").notNull().default(0),
+    // Legacy alpha fields retained for F2.9 migration and rollback review.
     fishing_casts_used: integer("fishing_casts_used").notNull().default(0),
     fishing_cast_date: text("fishing_cast_date"),
     ruinsTile: integer("ruins_tile"),
@@ -126,6 +137,7 @@ export const items = sqliteTable("items", {
   level: integer("level"),
   requiredClass: text("required_class", { enum: equipmentClasses }),
   rarity: text("rarity", { enum: itemRarities }),
+  fishingKey: text("fishing_key").unique(),
 });
 
 export const inventory = sqliteTable(
@@ -142,5 +154,131 @@ export const inventory = sqliteTable(
   },
   (table) => [
     uniqueIndex("inventory_user_item_unique").on(table.userId, table.itemId),
+  ],
+);
+
+export const fishingState = sqliteTable(
+  "fishing_state",
+  {
+    userId: integer("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    habitatId: text("habitat_id"),
+    rodId: text("rod_id"),
+    hookId: text("hook_id"),
+    baitId: text("bait_id"),
+    revision: integer("revision").notNull().default(0),
+    latestReceipt: text("latest_receipt", {
+      mode: "json",
+    }).$type<StoredFishingCastReceipt>(),
+    pendingHostileRevision: integer("pending_hostile_revision"),
+  },
+  (table) => [
+    check(
+      "fishing_state_revision_check",
+      sql`typeof(${table.revision}) = 'integer' and ${table.revision} between 0 and 9007199254740991`,
+    ),
+    check(
+      "fishing_state_receipt_check",
+      sql`${table.latestReceipt} is null or (length(${table.latestReceipt}) <= 2048 and json_valid(${table.latestReceipt}))`,
+    ),
+    check(
+      "fishing_state_pending_hostile_check",
+      sql`${table.pendingHostileRevision} is null or (${table.pendingHostileRevision} = ${table.revision} and json_extract(${table.latestReceipt}, '$.outcome.kind') is 'hostile')`,
+    ),
+  ],
+);
+
+export const fishingAbundance = sqliteTable(
+  "fishing_abundance",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    habitatId: text("habitat_id").notNull(),
+    day: text("day").notNull(),
+    ordinaryCatches: integer("ordinary_catches").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.habitatId] }),
+    check(
+      "fishing_abundance_count_check",
+      sql`typeof(${table.ordinaryCatches}) = 'integer' and ${table.ordinaryCatches} between 0 and 9007199254740991`,
+    ),
+  ],
+);
+
+export const fishingObservations = sqliteTable(
+  "fishing_observations",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    revision: integer("revision").notNull(),
+    creatureId: text("creature_id").notNull(),
+    habitatId: text("habitat_id").notNull(),
+    status: text("status", {
+      enum: ["pending", "released", "win", "loss", "draw", "sighted"],
+    }).notNull(),
+    createdAt: text("created_at"),
+    resolvedAt: text("resolved_at"),
+    setup: text("setup", { mode: "json" }).$type<FishingSetup>().notNull(),
+    encounter: text("encounter", { mode: "json" }).$type<AquaticCommitment>(),
+    reward: text("reward", { mode: "json" }).$type<AquaticReward>(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.revision] }),
+    index("fishing_observation_species_status").on(
+      table.userId,
+      table.creatureId,
+      table.status,
+    ),
+    uniqueIndex("fishing_observation_pending_user")
+      .on(table.userId)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      "fishing_observation_revision_check",
+      sql`typeof(${table.revision}) = 'integer' and ${table.revision} between 1 and 9007199254740991`,
+    ),
+    check(
+      "fishing_observation_status_check",
+      sql`(${table.status} = 'pending' and ${table.encounter} is not null and ${table.resolvedAt} is null and ${table.reward} is null)
+        or (${table.status} in ('released','win','loss','draw') and ${table.encounter} is not null and ${table.resolvedAt} is not null and ${table.reward} is not null)
+        or (${table.status} = 'sighted' and ${table.encounter} is null and ${table.resolvedAt} is not null and ${table.reward} is not null)`,
+    ),
+  ],
+);
+
+/** Ordinary observations are compacted by the exact configuration that landed the catch. */
+export const fishingCatchObservations = sqliteTable(
+  "fishing_catch_observations",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    creatureId: text("creature_id").notNull(),
+    habitatId: text("habitat_id").notNull(),
+    rodId: text("rod_id").notNull(),
+    hookId: text("hook_id").notNull(),
+    // The empty string is the unbaited key. A primary key cannot contain SQL NULL.
+    baitKey: text("bait_key").notNull(),
+    catchCount: integer("catch_count").notNull(),
+    firstCaughtAt: text("first_caught_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [
+        table.userId,
+        table.creatureId,
+        table.habitatId,
+        table.rodId,
+        table.hookId,
+        table.baitKey,
+      ],
+    }),
+    check(
+      "fishing_catch_observation_count_check",
+      sql`typeof(${table.catchCount}) = 'integer' and ${table.catchCount} between 1 and 9007199254740991`,
+    ),
   ],
 );

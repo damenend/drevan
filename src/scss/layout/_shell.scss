@@ -67,3 +67,38 @@ main {
     color: CanvasText;
   }
 }
+
+.site-header--authenticated {
+  border-block-end: vars.$border-width solid vars.$color-surface-border;
+
+  > .container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 vars.$space-6;
+    padding-block: vars.$space-1;
+  }
+
+  .site-wordmark {
+    font-size: 1.75rem;
+  }
+
+  .link-nav--site {
+    flex: 1 1 auto;
+    gap: 0 vars.$space-3;
+    padding-block: 0;
+    border: 0;
+  }
+
+  .link-nav--site form {
+    margin-inline-start: auto;
+  }
+
+  .link-nav--site button {
+    color: vars.$color-muted;
+
+    &:hover {
+      color: vars.$color-text;
+    }
+  }
+}

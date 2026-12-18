@@ -1,0 +1,29 @@
+@use "../abstracts/vars";
+
+.reliquary {
+  max-inline-size: 68ch;
+
+  article + article {
+    margin-block-start: vars.$space-8;
+  }
+}
+
+.registry {
+  max-inline-size: vars.$activity-max;
+}
+
+.registry-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: vars.$space-4;
+  margin-block: vars.$space-4;
+
+  .player-avatar {
+    inline-size: clamp(3rem, 10vw, 7rem);
+  }
+
+  .character-stats {
+    margin: 0;
+  }
+}

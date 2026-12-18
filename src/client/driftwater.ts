@@ -1,119 +1,121 @@
-const form = document.querySelector<HTMLFormElement>("#driftwater-cast-form");
-if (form && typeof AbortSignal.timeout === "function") connectFishing(form);
+import { refreshScrollableTables } from "./page-accessibility.js";
 
-function connectFishing(form: HTMLFormElement) {
-  const line = form.querySelector<HTMLButtonElement>("#driftwater-cast-line");
-  const net = form.querySelector<HTMLButtonElement>("button[formaction]");
-  const meter = document.querySelector<HTMLMeterElement>(
-    "#driftwater-cast-meter",
-  );
-  const count = document.getElementById("driftwater-cast-meter-value");
-  const exhausted = document.getElementById("driftwater-exhausted");
-  const status = document.getElementById("driftwater-status");
-  const recovery = document.getElementById("driftwater-recovery");
-  if (!line || !net || !meter || !count || !exhausted || !status || !recovery)
-    return;
+const page = document.querySelector<HTMLElement>("#driftwater-page");
+const status = document.querySelector<HTMLElement>("#driftwater-status");
+const recovery = document.querySelector<HTMLElement>("#driftwater-recovery");
+const recoveryLink = recovery?.querySelector("a");
+const mediaType = "text/vnd.drevan.driftwater+html";
 
-  const fragmentType = "text/vnd.drevan.driftwater+html";
-  let pending = false;
-  let needsRefresh = false;
+if (page && status && recovery && recoveryLink) {
+  let busy = false;
 
-  form.addEventListener("submit", async (event) => {
-    if (pending || needsRefresh) {
+  page.addEventListener("change", (event) => {
+    const select = event.target;
+    if (
+      !(select instanceof HTMLSelectElement) ||
+      !select.hasAttribute("data-tackle-select")
+    )
+      return;
+    const help = document.getElementById(
+      select.getAttribute("aria-describedby") ?? "",
+    );
+    if (help)
+      help.textContent =
+        select.selectedOptions[0]?.dataset.effect ||
+        "Compare available options below.";
+  });
+
+  page.addEventListener("submit", async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (busy) {
       event.preventDefault();
       return;
     }
-    if (event.submitter !== line) return;
+    if (!form.hasAttribute("data-driftwater-action")) return;
+    const current = page.querySelector<HTMLElement>("[data-driftwater]");
+    if (!current) return;
 
     event.preventDefault();
-    pending = true;
-    status.textContent = "";
-    form.setAttribute("aria-busy", "true");
-    line.setAttribute("aria-disabled", "true");
-    net.setAttribute("aria-disabled", "true");
-    line.textContent = "Casting…";
+    busy = true;
+    const submitter = event.submitter;
+    const body = new URLSearchParams();
+    for (const [name, value] of new FormData(form, submitter)) {
+      if (typeof value === "string") body.append(name, value);
+    }
+    const siblings = [
+      ...current.querySelectorAll<HTMLButtonElement>("button:not([disabled])"),
+    ].filter((button) => button !== submitter);
+    for (const button of siblings) button.disabled = true;
+    submitter?.setAttribute("aria-disabled", "true");
+    current.setAttribute("aria-busy", "true");
+    const dismissing = new URL(form.action).pathname.endsWith("/dismiss");
+    status.textContent = dismissing
+      ? "Dismissing result…"
+      : submitter?.id === "driftwater-cast"
+        ? "Casting…"
+        : "Resolving encounter…";
 
     try {
       const response = await fetch(form.action, {
         method: "POST",
-        mode: "same-origin",
-        redirect: "manual",
-        headers: { Accept: fragmentType },
-        signal: AbortSignal.timeout(15_000),
+        headers: { Accept: mediaType },
+        redirect: "error",
+        body,
       });
       if (
         !response.ok ||
-        response.headers.get("content-type")?.split(";")[0] !== fragmentType
+        response.headers.get("Content-Type")?.split(";")[0] !== mediaType
       ) {
-        throw new Error("Unexpected fishing response");
+        throw new Error("Unexpected Driftwater response");
       }
+      const template = document.createElement("template");
+      template.innerHTML = await response.text();
+      const next =
+        template.content.querySelector<HTMLElement>("[data-driftwater]");
+      const heading = next?.querySelector<HTMLElement>("#driftwater-feedback");
+      const result = next?.querySelector<HTMLElement>("[data-announcement]");
+      if (!next || !heading || !result)
+        throw new Error("Missing Driftwater state");
 
-      // Read the server-rendered result in an inert template. Only the report
-      // section is inserted, leaving the landmarks and form controls in place.
-      const fragment = document.createElement("template");
-      fragment.innerHTML = await response.text();
-      const updated = fragment.content.querySelector<HTMLElement>(
-        "section#driftwater-result",
-      );
-      const heading = updated?.querySelector<HTMLElement>(
-        "#driftwater-last-cast",
-      );
-      const detail = updated?.querySelector("#driftwater-cast-result p");
-      const remaining = Number(updated?.dataset.castsRemaining);
-      const current = document.getElementById("driftwater-result");
-      if (
-        !updated ||
-        !heading ||
-        !detail ||
-        !current ||
-        !Number.isInteger(remaining) ||
-        remaining < 0 ||
-        remaining > meter.max
-      ) {
-        throw new Error("Incomplete fishing response");
-      }
+      const url = new URL(window.location.href);
+      url.searchParams.delete("feedback");
+      url.searchParams.delete("result");
+      if (next.dataset.resultContext)
+        url.searchParams.set("result", next.dataset.resultContext);
+      if (url.hash === "#driftwater-feedback") url.hash = "";
+      window.history.replaceState(window.history.state, "", url);
 
-      const formHadFocus = form.contains(document.activeElement);
-      meter.value = remaining;
-      count.textContent = `${remaining} / ${meter.max}`;
-      exhausted.hidden = remaining > 0;
-      line.disabled = net.disabled = remaining === 0;
-      current.replaceWith(updated);
-      const hasReport = heading.hasAttribute("data-result-focus");
-      if (remaining === 0 && formHadFocus) {
-        heading.setAttribute(
-          "aria-describedby",
-          hasReport
-            ? "driftwater-cast-result driftwater-exhausted"
-            : "driftwater-exhausted",
-        );
-        heading.focus();
+      const retainedFocus = current.contains(document.activeElement);
+      current.replaceWith(next);
+      refreshScrollableTables();
+      const cast = next.querySelector<HTMLButtonElement>(
+        "#driftwater-cast:not([disabled])",
+      );
+      if (submitter?.id === "driftwater-cast" && cast) {
+        if (retainedFocus) cast.focus({ preventScroll: true });
+        status.textContent = result.dataset.announcement ?? "";
       } else {
-        const remainingText =
-          remaining === 1
-            ? "1 cast remaining."
-            : `${remaining} casts remaining.`;
-        status.textContent = hasReport
-          ? `${detail.textContent} ${remainingText}`
-          : remainingText;
+        status.textContent = "";
+        if (retainedFocus || document.activeElement === document.body) {
+          heading.focus({ preventScroll: dismissing });
+          if (dismissing) heading.scrollIntoView({ block: "nearest" });
+        }
       }
+      busy = false;
     } catch {
-      needsRefresh = true;
-      const formHadFocus = form.contains(document.activeElement);
-      line.disabled = net.disabled = true;
+      status.textContent = "";
+      current.removeAttribute("aria-busy");
+      if (submitter instanceof HTMLButtonElement) submitter.disabled = true;
+      recoveryLink.href = dismissing
+        ? "/game/fishing"
+        : (current.dataset.recoveryHref ?? "/game/fishing");
       recovery.hidden = false;
-      if (formHadFocus) recovery.querySelector("a")?.focus();
-      else status.textContent = recovery.textContent;
-    } finally {
-      pending = false;
-      line.textContent = "Cast line";
-      form.removeAttribute("aria-busy");
-      line.removeAttribute("aria-disabled");
-      net.removeAttribute("aria-disabled");
+      recovery.focus();
     }
   });
 
-  // A restored document may predate a cast or a server-side session change.
+  // Pages restored from the back-forward cache may carry old form revisions.
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) window.location.reload();
   });

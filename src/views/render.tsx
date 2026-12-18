@@ -27,7 +27,6 @@ export function renderPage(
     player: res.locals.user,
     currentPath: res.locals.currentPath,
     registering: options.registering,
-    adminEnabled: res.app.locals.adminEnabled === true,
   };
   const html = renderToStaticMarkup(
     <MainLayout

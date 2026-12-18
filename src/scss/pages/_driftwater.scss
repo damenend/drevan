@@ -1,44 +1,82 @@
 @use "../abstracts/vars";
 
 .activity-layout--driftwater {
-  row-gap: vars.$space-6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: vars.$space-4;
 }
 
-@media (width >= vars.$breakpoint-columns) {
-  .activity-layout--driftwater {
-    grid-template-columns: minmax(0, vars.$location-image-max) minmax(
-        0,
-        vars.$activity-narrow-column
-      );
-  }
+.driftwater-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 vars.$space-4;
 
-  .driftwater-location {
-    grid-column: 1;
-    grid-row: 1;
+  p {
+    margin: 0;
   }
 }
 
 .driftwater-location {
   max-inline-size: vars.$location-image-max;
-}
+  margin: 0;
 
-.driftwater-exhausted {
-  margin: vars.$space-2 0 0;
-}
-
-.driftwater-result {
-  min-height: 8.5rem;
-  margin-top: vars.$space-4;
-
-  h3 {
-    margin-bottom: vars.$space-2;
+  img {
+    inline-size: 100%;
+    border-radius: vars.$radius-panel;
   }
 
-  p {
-    margin-bottom: 0;
+  figcaption {
+    margin-block-start: vars.$space-2;
+    color: vars.$color-muted;
   }
 }
 
-.driftwater-availability {
+@media (width >= vars.$breakpoint-wide) {
+  .activity-layout--driftwater {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+
+  .driftwater-overview {
+    grid-column: 1 / -1;
+  }
+}
+
+.driftwater-main {
+  min-inline-size: 0;
+  display: grid;
+  gap: vars.$space-3;
+  align-content: start;
+}
+
+.driftwater-habitat-form,
+.driftwater-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: vars.$space-2;
+}
+
+.driftwater-tackle {
+  display: grid;
+  gap: vars.$space-3;
+  min-inline-size: 0;
+}
+
+.driftwater-habitat-form {
   margin-block-end: vars.$space-3;
+}
+
+.driftwater-habitat-form select,
+.driftwater-tackle select {
+  max-inline-size: 100%;
+}
+
+.driftwater-effects {
+  margin-block: vars.$space-2;
+  padding-inline-start: vars.$space-5;
+}
+
+.driftwater-result--neutral > p:last-child {
+  margin-block-end: 0;
 }

@@ -45,7 +45,10 @@ export function RuinsSummaryPage({
   summary,
   outcome,
 }: {
-  player: Pick<AuthenticatedPlayer, "name" | "hp" | "ruinsRevision">;
+  player: Pick<
+    AuthenticatedPlayer,
+    "name" | "hp" | "ruinsRevision" | "ruinsTile"
+  >;
   summary: RuinsExpeditionSummary;
   outcome: { heading: string; text: string };
 }) {
@@ -76,6 +79,42 @@ export function RuinsSummaryPage({
           </p>
         )}
       </header>
+      <nav
+        className="cluster ruins-summary__actions"
+        aria-label="Expedition next actions"
+      >
+        {player.ruinsTile !== null ? (
+          <a href="/game/ruins">Resume expedition</a>
+        ) : defeated ? (
+          <>
+            <form action="/game/hospital" method="get">
+              <button type="submit">Visit Sanctum</button>
+            </form>
+            <a href="/game/nexaris">Return to Nexaris</a>
+          </>
+        ) : (
+          <>
+            <form action="/game/nexaris" method="get">
+              <button type="submit">Return to Nexaris</button>
+            </form>
+            <form action="/game/ruins/action" method="post">
+              <input
+                type="hidden"
+                name="revision"
+                value={player.ruinsRevision}
+              />
+              <button
+                className="button--secondary"
+                type="submit"
+                name="action"
+                value="enter"
+              >
+                Begin another expedition
+              </button>
+            </form>
+          </>
+        )}
+      </nav>
       {battle && (
         <section aria-label="Final encounter">
           <BattleLog
@@ -150,40 +189,6 @@ export function RuinsSummaryPage({
           empty="No consumables used."
         />
       </section>
-      <nav
-        className="cluster ruins-summary__actions"
-        aria-label="Expedition next actions"
-      >
-        {defeated ? (
-          <>
-            <form action="/game/hospital" method="get">
-              <button type="submit">Visit Sanctum</button>
-            </form>
-            <a href="/game/nexaris">Return to Nexaris</a>
-          </>
-        ) : (
-          <>
-            <form action="/game/nexaris" method="get">
-              <button type="submit">Return to Nexaris</button>
-            </form>
-            <form action="/game/ruins/action" method="post">
-              <input
-                type="hidden"
-                name="revision"
-                value={player.ruinsRevision}
-              />
-              <button
-                className="button--secondary"
-                type="submit"
-                name="action"
-                value="enter"
-              >
-                Begin another expedition
-              </button>
-            </form>
-          </>
-        )}
-      </nav>
     </article>
   );
 }

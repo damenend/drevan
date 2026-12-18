@@ -73,27 +73,51 @@ Ruins encounter portraits use the square `3 × 3rem` item icon size. The default
 
 ## Interaction patterns
 
+Show recovery readiness with the shared HP meter, the cost of the available action and the projected balance in the same panel. Put the next valid action immediately after an expedition outcome, followed by the recorded rewards and statistics. Keep combat loot in a compact labeled list populated from the saved report.
+
 ### Location pages and navigation
 
-Nexaris is the directory for signed-in gameplay destinations. The main navigation outside an expedition shows The Quarters, Nexaris, and Log out. Admin appears only when the local playtest tool is enabled. Inside The Ruins it shows The Ruins and Log out. Keep destination links on the directory and place gameplay actions on their location pages.
+Nexaris is the directory for signed-in gameplay destinations. The main navigation outside an expedition shows The Quarters, Nexaris, and Log out. Inside The Ruins it shows The Ruins and Log out. Keep destination links on the directory and place gameplay actions on their location pages.
 
-A typical location page uses a heading, an illustration and caption, brief setting text, and the location’s primary controls. A repeatable activity can prioritize the map, form, or result over the artwork. Keep the most likely next action near any status or recovery message.
+The authenticated shell keeps the wordmark and primary links in one compact flex layout that wraps on small screens. The tagline stays on the public shell. Log out uses a subdued treatment and retains the native POST form. The active game location keeps the current-page marker.
 
-The Driftwater places the location figure and description beside the fishing controls at widths of `44rem` and above. On narrower screens the controls and result come first, matching the reading order. A native meter pairs the available count and maximum with a visible reset time. The result panel sits below the action, uses a minimum height, and can grow with its content. Caught fish use the shared item icon styling at `5.5rem` with the result text beside the image. [Driftwater page](../../src/views/pages/game/FishingPage.tsx) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
+Use a **standard introduction** for directories, reading destinations and first-entry locations. Pair the page heading with brief setting text and a captioned location figure. Nexaris places the destination lists before its illustration on narrow screens, with the artwork beside the lists on wide screens. Directory group headings and links keep the same order at every width.
+
+Use a **compact introduction** for frequently repeated activities. Keep the title and immediate status near the first decision. Where the setting needs a cue, use the compact location figure and a short caption or description. Artwork and secondary setting text can follow the primary activity when their earlier placement would push controls out of view. [Location figure](../../src/views/components/LocationImage.tsx)
+
+The Driftwater leads with Journal progress, character level, XP and gold. The active habitat, qualitative abundance and cast or encounter decision stay together. Place the compact illustrated habitat caption after controls in the reading order, beside them only when the controls have comfortable width. In pending encounters, show current and maximum HP next to Engage and Release. Use the native setup disclosure and give each tackle selector a short summary and optional comparison list. [Driftwater page](../../src/views/pages/game/FishingPage.tsx) · [Driftwater styles](../../src/scss/pages/_driftwater.scss)
+
+In the Fishing Journal, habitat disclosures summarize discoveries before listing species. Open groups with matches when a filter is active and give filters and empty results clear reset links. Keep unidentified entries behind an optional rarity-hint disclosure and use only the public fields from the collection model. Use a narrower reading measure on species detail pages. [Fishing Journal](../../src/views/pages/game/FishingJournalPage.tsx)
+
+### Progressive disclosure
+
+Use native `details` with a labeled `summary` and the shared `.disclosure` class for optional information. The full-width summary uses a bordered surface and a decorative trailing chevron in the same visual family as native select controls. The open border and flipped chevron indicate expansion. Hover underlines the text, and keyboard focus uses the shared outline. The summary wraps beside the chevron at narrow widths.
+
+Use `.disclosure--compact` for an optional comparison inside a larger disclosure or for brief secondary information such as Ruins map markers. Reserve nested disclosures for information with a clear purpose of its own, and keep the immediate action visible outside them. Include meaningful counts or state in the visible summary text. Native controls provide the expanded state and keyboard behavior. [Disclosure styles](../../src/scss/components/_disclosure.scss)
+
+### Reading and directory locations
+
+Cap long-form text such as Reliquary accounts at a readable line length. Use ordinary links to focus named chapter headings when a page contains separate long accounts. Preserve the full setting text and meaningful artwork. The Registry keeps names and levels in a semantic table, followed by its location figure. Profiles keep the portrait alongside public identity details. Keep native choice-card controls first at The Conclave and place the setting figure after the choices.
 
 ### Public homepage and authentication
 
-The homepage pairs the world illustration and introduction with a form capped at `28rem`. Below `60rem`, the introduction comes first, followed by the form and artwork. Use ordinary links with `aria-current="page"` for the authentication choices. The URL selects the form, so registration can be linked directly and browser history can switch between views. [Homepage](../../src/views/pages/auth/AuthPage.tsx) · [Homepage styles](../../src/scss/pages/_homepage.scss)
+The homepage pairs the world illustration and introduction with a form capped at `28rem`. Below `60rem`, account access comes first, followed by the introduction and artwork. Avatar choices can reduce their image height at narrow widths while keeping the radio and label available. Use ordinary links with `aria-current="page"` for the authentication choices. The URL selects the form, so registration can be linked directly and browser history can switch between views. [Homepage](../../src/views/pages/auth/AuthPage.tsx) · [Homepage styles](../../src/scss/pages/_homepage.scss)
 
 Use a labeled fieldset for illustrated radio choices. The portrait and visible label share a click target, and the radio indicator shows the selection alongside the gold border. Keep muted instructions next to the input and associate them and any field error with `aria-describedby`. Signup links from its error notice to the relevant input and restores the player name, email, and valid avatar selection. [Signup form](../../src/views/pages/auth/SignupForm.tsx)
 
 ### Character management
 
-The Quarters uses a compact location figure alongside its introduction on wide screens. The character overview pairs a portrait, name, level, and class with grouped stat tiles. Put HP first, group gold and XP separately from combat stats. The Quarters and The Ruins share a labeled HP meter with a red fill and a Critical label below 25%, alongside current and maximum HP. [The Quarters](../../src/views/pages/game/QuartersPage.tsx) · [Health meter](../../src/views/components/HealthMeter.tsx)
+Use ordinary links and `aria-current="page"` for server-rendered sections. The Quarters defaults to Overview at `/game`. Its other views use `?view=aptitudes`, `?view=equipment` and `?view=inventory`. The shared summary keeps identity and current resources in place across views. Form results return to the relevant view. Legacy category, eligibility and page queries still open Inventory. Legacy fragment-only links land on matching section shortcuts in Overview, because the browser keeps the fragment and sends the server only the path and query.
+
+The Quarters and The Ruins share a labeled HP meter with a red fill and a Critical label below 25%, alongside exact current and maximum HP. On Overview, use the compact location figure below character decisions. Equipment shows a read-only summary of fishing tackle and a link to manage it at The Driftwater. [Quarters page](../../src/views/pages/game/QuartersPage.tsx) · [Health meter](../../src/views/components/HealthMeter.tsx)
 
 Show equipment modifiers alongside the stats they affect. Use muted text for the base value and the established blue bonus treatment for positive modifiers, with a visible sign so color is optional. For a resource such as maximum HP, use the existing meter and right-align the base and total bonus directly beneath it. Show the breakdown only when the modifier is nonzero.
 
 Use a named unordered list for collections in The Quarters and Curious Emporium. Each entry groups one item and its optional properties, with a subtle separator between entries. Use semantic tables for data players read by column, such as the combat ledger and Registry directory.
+
+Category navigation uses a native GET select and Apply category button below `44rem`, with a link row at wider widths. The narrower control retains the active workflow and eligibility filter. A category change starts on the first page, and each category, filter and pagination state can still be linked directly. Keep only the visible variant in the keyboard and accessibility trees.
+
+Curious Emporium leads with the Buy and Sell views, current gold, collection controls and selected-item actions. Keep prices, available copies and quantity inputs together within each item entry. A purchase review repeats available gold alongside the selected transaction. The location art and introduction follow the collection, and both workflows retain the fixed cart's short-viewport fallback. Each page holds up to 15 entries.
 
 Show the thumbnail and name first, followed by visible rarity, muted description, formatted effects, and equipment requirements. Skip missing values and leave the name visible when the catalog has no usable image. Use compact item figures for equipment slots, Ruins supplies, and expedition summaries. A compact figure can show an effect when its data is available. Historical summaries render the fields already saved with the expedition. Equipment keeps its weapon, armor, and accessory slots, effects, and Unequip controls.
 
@@ -107,9 +131,11 @@ Batch transactions need access to their total and action while players browse. K
 
 ### Forms and results
 
+Native single-select dropdowns use a gold caret with space reserved beside the selected label. Forced-colors mode uses the browser's indicator. [Form styles](../../src/scss/components/_forms.scss)
+
 - **Before submission.** Put the current balance, limits, and expected units beside the decision. The Emporium shows the number of selected units and the total alongside the checkout action. Cart updates use a polite status region after quantity edits settle.
 - **On submission.** The server validates eligibility, prices, and rewards. Browser validation and live calculation help the player make a choice.
-- **After submission.** Show what changed. Training, native fishing, Emporium, and Ruins actions redirect after saving so a refresh repeats only the GET. Enhanced line casts update the current report and allowance. Render outcome and reward text from the saved result. [Browser behavior](../development/architecture.md#rendering-and-browser-behavior)
+- **After submission.** Show what changed. Training, native fishing, Emporium, and Ruins actions redirect after saving so a refresh repeats only the GET. Enhanced Driftwater actions update the latest result and current fishing state. Render outcome and reward text from the saved result. [Browser behavior](../development/architecture.md#rendering-and-browser-behavior)
 - **Unavailable actions.** Give the reason and a way forward when one exists. At zero HP, Dominion and The Ruins link to revival at Sanctum. The Emporium directs players to unequip gear when the equipped copy is all they have available.
 - **Empty states.** State what is absent in context, such as “You have no healing potions.” Give the next action when the player can take one.
 

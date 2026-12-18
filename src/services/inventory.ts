@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../db";
+import { getFishingGearSlot } from "../db/fishing-v2-catalog";
 import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import { inventory, items, users } from "../db/schema";
 import {
@@ -8,6 +9,8 @@ import {
   getEffectiveLoadout,
   getEquipmentColumn,
   getEquipmentRequirement,
+  getFishingEquipmentSelection,
+  getStackAvailability,
   reconcileEquipment,
 } from "./equipment";
 import { getAptitudeEffects, getPotionCapacity } from "./aptitude-effects";
@@ -40,6 +43,7 @@ export function getPlayerInventory(userId: number) {
       name: items.name,
       description: items.description,
       image: items.image,
+      fishingKey: items.fishingKey,
       sellPrice: items.sellPrice,
       type: items.type,
       quantity: inventory.quantity,
@@ -58,6 +62,59 @@ export function getPlayerInventory(userId: number) {
 
 function inventoryStack(userId: number, itemId: number) {
   return and(eq(inventory.userId, userId), eq(inventory.itemId, itemId));
+}
+
+export function getInventoryQuantity(
+  database: Pick<typeof db, "select">,
+  userId: number,
+  itemId: number,
+) {
+  return (
+    database
+      .select({ quantity: inventory.quantity })
+      .from(inventory)
+      .where(inventoryStack(userId, itemId))
+      .get()?.quantity ?? 0
+  );
+}
+
+/** Removes one available unit and clears an empty stack within the caller's transaction. */
+export function consumeInventoryUnit(
+  database: Pick<typeof db, "select" | "update" | "delete">,
+  userId: number,
+  itemId: number,
+) {
+  const item = database
+    .select({ id: items.id, type: items.type, fishingKey: items.fishingKey })
+    .from(items)
+    .where(eq(items.id, itemId))
+    .get();
+  if (!item) return false;
+  const equipped =
+    getFishingGearSlot(item.type) &&
+    getStackAvailability(
+      null,
+      { ...item, quantity: 1 },
+      getFishingEquipmentSelection(database, userId),
+    ).equippedSlot !== null;
+  const stack = inventoryStack(userId, itemId);
+  const consumed = database
+    .update(inventory)
+    .set({ quantity: sql`${inventory.quantity} - 1` })
+    .where(and(stack, gt(inventory.quantity, equipped ? 1 : 0)))
+    .returning({ quantity: inventory.quantity })
+    .get();
+  if (!consumed) return false;
+
+  if (consumed.quantity === 0) {
+    const deleted = database
+      .delete(inventory)
+      .where(and(stack, eq(inventory.quantity, 0)))
+      .run();
+    if (deleted.changes !== 1)
+      throw new Error("Could not remove the empty inventory stack.");
+  }
+  return true;
 }
 
 function findOwnedItem(
@@ -166,13 +223,7 @@ export function useInventoryItem(userId: number, itemId: number) {
       );
       if (!result) return null;
 
-      const stack = inventoryStack(userId, itemId);
-      const consumed = tx
-        .update(inventory)
-        .set({ quantity: sql`${inventory.quantity} - 1` })
-        .where(and(stack, gt(inventory.quantity, 0)))
-        .run();
-      if (consumed.changes !== 1) return null;
+      if (!consumeInventoryUnit(tx, userId, itemId)) return null;
 
       const ruinsStats =
         player.ruinsTile === null
@@ -192,9 +243,6 @@ export function useInventoryItem(userId: number, itemId: number) {
       tx.update(users)
         .set({ hp: result.hp, ...(ruinsStats && { ruinsStats }) })
         .where(playerFilter)
-        .run();
-      tx.delete(inventory)
-        .where(and(stack, eq(inventory.quantity, 0)))
         .run();
       return result;
     },

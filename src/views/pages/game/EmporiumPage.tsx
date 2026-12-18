@@ -126,24 +126,12 @@ export function EmporiumPage({
 
   return (
     <section
+      className="emporium"
       data-draft-scope={draftScope}
       data-store-view={view}
       data-cart-receipt={receipt}
     >
       <h1>Curious Emporium</h1>
-      <LocationImage
-        src="/images/curious-emporium.webp"
-        width={1672}
-        height={941}
-        alt="Supply stalls and glowing crystals beneath a bronze dome."
-        caption="The stalls at Curious Emporium."
-      />
-      <p>
-        Curious Emporium buys spare gear, fish, and materials and sells
-        provisions for the road. Ask where a relic came from and the proprietor
-        may suddenly remember an errand.
-      </p>
-      <PlayerGold gold={gold} />
       <nav
         className="link-nav link-nav--activities"
         aria-label="Emporium activities"
@@ -165,6 +153,7 @@ export function EmporiumPage({
         <h2 id={heading} className="emporium-heading" tabIndex={-1}>
           {buy ? "Buy items" : "Sell items"}
         </h2>
+        <PlayerGold gold={gold} />
         {feedback && (
           <p
             id={buy ? "purchase-result" : "sale-result"}
@@ -178,6 +167,8 @@ export function EmporiumPage({
         <ItemCollectionControls
           collection={collection}
           label={buy ? "Purchase" : "Sale"}
+          categoryAction={`/game/store#${heading}`}
+          categoryView={buy ? undefined : "sell"}
           categories={categories}
           href={href}
           eligibilityFilter={buy}
@@ -216,6 +207,12 @@ export function EmporiumPage({
             <h3 id="cart-review-heading" tabIndex={-1}>
               {buy ? "Purchase selection" : "Sale selection"}
             </h3>
+            {buy && (
+              <p>
+                Available gold:{" "}
+                <span className="currency">{formatNumber(gold)}</span>
+              </p>
+            )}
             <ul data-cart-lines="" />
             <button
               type="button"
@@ -289,7 +286,15 @@ export function EmporiumPage({
                     </>
                   )}
                   {"available" in item && item.available === 0 ? (
-                    <a href="/game#equipped">Unequip in The Quarters</a>
+                    item.equippedSlot?.startsWith("fishing-") ? (
+                      <a href="/game/fishing#fishing-setup">
+                        Change fishing setup at The Driftwater
+                      </a>
+                    ) : (
+                      <a href="/game?view=equipment#equipped">
+                        Unequip in The Quarters
+                      </a>
+                    )
                   ) : (
                     <CartQuantity item={item} />
                   )}
@@ -301,6 +306,20 @@ export function EmporiumPage({
           <p className="visually-hidden" role="status" data-cart-status="" />
         </form>
       </section>
+      <div className="emporium-introduction">
+        <LocationImage
+          src="/images/curious-emporium.webp"
+          width={1672}
+          height={941}
+          alt="Supply stalls and glowing crystals beneath a bronze dome."
+          caption="The stalls at Curious Emporium."
+        />
+        <p>
+          Curious Emporium buys spare gear, fish, and materials and sells
+          provisions for the road. Ask where a relic came from and the
+          proprietor may suddenly remember an errand.
+        </p>
+      </div>
     </section>
   );
 }

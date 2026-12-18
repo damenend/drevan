@@ -28,7 +28,7 @@ Have these ready:
 
 This guide uses one Ubuntu 24.04 LTS x64 Droplet. Check the [monthly price](https://www.digitalocean.com/pricing/droplets) before creating it and confirm your [Tailscale plan](https://tailscale.com/docs/account/manage-plans/free-plans-discounts).
 
-**Complete Gate 1 before deploying a live app.** Run the [release checks](testing.md#before-a-release) on the commit you plan to deploy. The application listens on loopback, stores sessions separately from game data, uses secure cookies behind the local HTTPS proxy, and disables Admin in production. The [solo staging report](../audits/2026-11-30-solo-staging.md#release-verification) records the verified commit and CI run. Test the actual Serve URL during the first manual deployment.
+**Complete Gate 1 before deploying a live app.** Run the [release checks](testing.md#before-a-release) on the commit you plan to deploy. The application listens on loopback, stores sessions separately from game data, and uses secure cookies behind the local HTTPS proxy. The [solo staging report](../audits/2026-11-30-solo-staging.md#release-verification) records the verified commit and CI run. Test the actual Serve URL during the first manual deployment.
 
 If the deployment commit differs from the verified commit, use a clean checkout of the new candidate to run the full release checklist, including the compiled restart test. Use the versions pinned in `.nvmrc` and `package.json`. Verify the hosted CI run and record the full commit ID on GitHub's approved branch (`main` in this guide).
 
@@ -258,7 +258,6 @@ PORT=3000
 SESSION_SECRET=PASTE_RANDOM_HEX_HERE
 DATABASE_URL=/srv/drevan/shared/game.sqlite
 SESSION_DB_PATH=/srv/drevan/shared/sessions.sqlite
-ENABLE_DEV_ADMIN=false
 ```
 
 **Run on your DigitalOcean Droplet**
@@ -269,7 +268,7 @@ sudo -u drevan test -w /srv/drevan/shared
 sudo ls -la /srv/drevan/shared
 ```
 
-**Expected:** the settings file shows `root 600`, the write check succeeds, and the shared directory is empty on first setup. The app, migrations, and seed all use `DATABASE_URL`. Production requires a nonempty secret and two distinct absolute SQLite paths. Drevan creates the session database when the service starts. Production disables Admin even if the development setting is enabled. If a game database already exists, follow the update and backup procedure.
+**Expected:** the settings file shows `root 600`, the write check succeeds, and the shared directory is empty on first setup. The app, migrations, and seed all use `DATABASE_URL`. Production requires a nonempty secret and two distinct absolute SQLite paths. Drevan creates the session database when the service starts. If a game database already exists, follow the update and backup procedure.
 
 ### 5. Apply checked-in migrations and seed the first catalog
 
@@ -400,7 +399,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://SERVE_HOSTNAME/
 ## Accessing Drevan From Your Phone
 
 1. **On your phone**, install Tailscale from the App Store or Google Play. Sign in to the same tailnet, allow the OS to add a VPN profile, and approve the device in the admin console if required. If the phone already uses another VPN, check whether that profile must be paused. Open the recorded Serve HTTPS URL in Safari or Chrome. Repeat on cellular to check that the connection works away from your home Wi-Fi. [Tailscale device installation](https://tailscale.com/docs/install)
-2. Open **Create an account** on the login page or sign in with a dedicated alpha test account. Make a lasting game change, such as one training result or a purchase. Record the character, level or XP, gold, inventory, and relevant progress. On the Mac, sign in as the same player through the Serve URL and compare. Check that an ordinary account cannot open or submit changes to the Admin tool. Open `/game` in a private window and verify that unauthenticated users are sent to sign-in. In the Mac browser developer tools, check that the session cookie is marked Secure, HttpOnly, and SameSite=Lax.
+2. Open **Create an account** on the login page or sign in with a dedicated alpha test account. Make a lasting game change, such as one training result or a purchase. Record the character, level or XP, gold, inventory, and relevant progress. On the Mac, sign in as the same player through the Serve URL and compare. Open `/game` in a private window and verify that unauthenticated users are sent to sign-in. In the Mac browser developer tools, check that the session cookie is marked Secure, HttpOnly, and SameSite=Lax.
 3. **On a device outside the tailnet**, try opening the Serve URL. You should see a connection or DNS failure before the application responds. Repeat on your phone after disconnecting Tailscale and leaving Wi-Fi off, then reconnect. **Run on your Mac** and replace `DROPLET_IP` to check the public route. These requests should fail to connect even from the allowed SSH source.
 
    ```sh
@@ -432,7 +431,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' https://SERVE_HOSTNAME/
 **Verification checklist**
 
 - [ ] The Mac and phone reach HTTPS, and an unenrolled device cannot reach the site. Public web ports and port 3000 are closed.
-- [ ] The alpha player can log in and save progress. Authentication, secure cookies, and Admin restrictions work.
+- [ ] The alpha player can log in and save progress. Authentication and secure cookies work.
 - [ ] The player remains signed in with the same saved state across both a service restart and a reboot.
 
 Gate 3 is complete when these checks pass on the selected candidate. Start your [extended solo alpha playtest](../planning/playtesting.md#extended-solo-alpha), and use the [backup guide](deployment-recovery.md) as the save grows.

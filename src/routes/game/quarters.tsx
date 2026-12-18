@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { db } from "../../db";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import {
   getItemCollection,
@@ -8,6 +9,7 @@ import {
   equipmentSlots,
   getEquipmentColumn,
   getEquippedAptitudeBonuses,
+  getFishingEquipmentSelection,
   getStackAvailability,
 } from "../../services/equipment";
 import { getNaturalStats } from "../../services/character-stats";
@@ -30,7 +32,10 @@ import {
 } from "../../services/aptitudes";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 import type { AptitudePanelProps } from "../../views/pages/game/Aptitudes";
-import { QuartersPage } from "../../views/pages/game/QuartersPage";
+import {
+  QuartersPage,
+  type QuartersSection,
+} from "../../views/pages/game/QuartersPage";
 import { renderPage } from "../../views/render";
 
 function getInventoryAction(item: {
@@ -73,7 +78,10 @@ function aptitudeRedirect(
       "/game/ruins?message=Leave+The+Ruins+to+change+aptitudes.",
     );
   }
-  return res.redirect(303, `/game?aptitude=${result}#aptitude-result`);
+  return res.redirect(
+    303,
+    `/game?view=aptitudes&aptitude=${result}#aptitude-result`,
+  );
 }
 
 function readAptitudeChange(body: unknown): AptitudeChange | null {
@@ -103,7 +111,18 @@ export function reviewQuartersAptitudes(req: Request, res: Response) {
   const change = readAptitudeChange(req.body);
   if (!change) return aptitudeRedirect(res, "invalid");
   const result = reviewAptitudeChange(getAuthenticatedPlayer(res), change);
-  if (result.kind !== "ready") return aptitudeRedirect(res, result.kind);
+  if (result.kind !== "ready") {
+    if (
+      change.kind === "allocate" &&
+      (result.kind === "cap" || result.kind === "overspend")
+    ) {
+      return showQuarters(req, res.status(422), undefined, {
+        feedback: result.kind,
+        points: change.points,
+      });
+    }
+    return aptitudeRedirect(res, result.kind);
+  }
   if (!result.count) return aptitudeRedirect(res, "no-reset");
   return showQuarters(req, res, {
     change,
@@ -125,18 +144,52 @@ export function renderQuarters(req: Request, res: Response) {
   return showQuarters(req, res);
 }
 
+function readQuartersSection(req: Request): QuartersSection {
+  const { view, from, aptitude } = req.query;
+  if (req.method === "POST") return "aptitudes";
+  if (
+    view === "overview" ||
+    view === "aptitudes" ||
+    view === "equipment" ||
+    view === "inventory"
+  )
+    return view;
+
+  // Bookmarks and feedback URLs issued before section navigation.
+  if (from === "equipment") return "equipment";
+  if (aptitude !== undefined) return "aptitudes";
+  if (
+    from === "inventory" ||
+    ["category", "eligible", "page"].some((key) =>
+      Object.hasOwn(req.query, key),
+    )
+  ) {
+    return "inventory";
+  }
+  return "overview";
+}
+
 function showQuarters(
   req: Request,
   res: Response,
   review?: AptitudePanelProps["review"],
+  draft?: { feedback: AptitudeFeedback; points: AptitudePanelProps["draft"] },
 ) {
   const player = getAuthenticatedPlayer(res);
+  const section = readQuartersSection(req);
 
   const gear = getEquippedAptitudeBonuses(player);
   const effects = getAptitudeEffects(player, gear);
-  const playerInventory = getPlayerInventory(player.id).map((item) => ({
+  const hasEquipmentAndInventory =
+    section === "equipment" || section === "inventory";
+  const fishingEquipment = hasEquipmentAndInventory
+    ? getFishingEquipmentSelection(db, player.id)
+    : undefined;
+  const playerInventory = (
+    hasEquipmentAndInventory ? getPlayerInventory(player.id) : []
+  ).map((item) => ({
     ...item,
-    ...getStackAvailability(player, item),
+    ...getStackAvailability(player, item, fishingEquipment),
   }));
 
   const equipped = playerInventory.filter((item) => item.equippedSlot);
@@ -151,11 +204,13 @@ function showQuarters(
     gear,
     revision: player.aptitudeRevision,
     characterClass: player.characterClass,
-    potions: getExampleHealingPotions(),
-    message:
-      !review &&
-      typeof aptitudeMessage === "string" &&
-      Object.hasOwn(aptitudeFeedback, aptitudeMessage)
+    potions: section === "aptitudes" ? getExampleHealingPotions() : [],
+    draft: draft?.points,
+    message: draft
+      ? aptitudeFeedback[draft.feedback]
+      : !review &&
+          typeof aptitudeMessage === "string" &&
+          Object.hasOwn(aptitudeFeedback, aptitudeMessage)
         ? aptitudeFeedback[aptitudeMessage as AptitudeFeedback]
         : undefined,
     review,
@@ -172,6 +227,19 @@ function showQuarters(
     content: (
       <QuartersPage
         user={player}
+        section={section}
+        tackle={[
+          {
+            slot: "Rod",
+            name: equipped.find((item) => item.equippedSlot === "fishing-rod")
+              ?.name,
+          },
+          {
+            slot: "Hook",
+            name: equipped.find((item) => item.equippedSlot === "fishing-hook")
+              ?.name,
+          },
+        ]}
         aptitude={aptitude}
         equipment={Object.keys(equipmentSlots).map((slot) => ({
           slot,
@@ -189,11 +257,9 @@ function showQuarters(
         baseStats={getNaturalStats(player.exp)}
         progression={progression}
         messageSection={
-          req.query.from === "equipment"
-            ? "equipment"
-            : req.query.from === "inventory"
-              ? "inventory"
-              : undefined
+          section === "equipment" || section === "inventory"
+            ? section
+            : undefined
         }
         message={
           typeof req.query.message === "string" ? req.query.message : undefined

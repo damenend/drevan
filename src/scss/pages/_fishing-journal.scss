@@ -1,0 +1,50 @@
+@use "../abstracts/vars";
+
+.fishing-journal {
+  > .disclosure {
+    margin-block: vars.$space-2;
+  }
+
+  &__habitats,
+  &__filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    align-items: start;
+    gap: vars.$space-3;
+  }
+
+  &__filters {
+    margin-block-start: vars.$space-2;
+    align-items: end;
+    border: 0;
+    padding: 0;
+    margin-inline: 0;
+    min-inline-size: 0;
+  }
+
+  &__entries {
+    display: grid;
+    gap: vars.$space-2;
+    list-style: none;
+    padding: 0;
+  }
+
+  &__habitat-summary {
+    span {
+      color: vars.$color-muted;
+    }
+  }
+
+  &__hints {
+    margin-block-start: vars.$space-2;
+  }
+
+  &__hints-list {
+    margin-block-end: 0;
+    padding-inline-start: vars.$space-5;
+  }
+
+  &--entry {
+    max-inline-size: 52rem;
+  }
+}

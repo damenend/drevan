@@ -1,9 +1,14 @@
 import type { CharacterClass } from "../db/schema";
 import { formatPlayerName } from "../utils/format-player-name";
 import { simulateBattle, type BattleResult, type Combatant } from "./battle";
-import { clampCurrentHp } from "./character-stats";
+import {
+  applyBattleModifiers,
+  clampCurrentHp,
+  type BattleModifiers,
+} from "./character-stats";
 import { classPassives } from "./class-passives";
 import { getEffectiveLoadout } from "./equipment";
+import { capReward } from "./progression";
 import { getAptitudeEffects, type AptitudeRanks } from "./aptitude-effects";
 
 export type PlayerBattleReport = BattleResult & { xpEarned: number };
@@ -16,10 +21,6 @@ type BattlePlayer = Parameters<typeof getEffectiveLoadout>[0] &
     characterClass: CharacterClass;
   };
 
-function capReward(balance: number, reward: number) {
-  return Math.min(reward, Math.max(0, Number.MAX_SAFE_INTEGER - balance));
-}
-
 /**
  * Resolves a fight for a living player using owned equipment from the caller's
  * transaction. Returns the report and player changes. The caller saves the
@@ -31,6 +32,10 @@ export function resolvePlayerBattle(
   enemy: Combatant,
   rewards: { gold: number; xp: number },
   database: Parameters<typeof getEffectiveLoadout>[1],
+  {
+    modifiers,
+    random,
+  }: { modifiers?: BattleModifiers; random?: () => number } = {},
 ) {
   const {
     stats: { maxHp, ...stats },
@@ -41,12 +46,13 @@ export function resolvePlayerBattle(
     {
       name: formatPlayerName(player.name),
       hp: clampCurrentHp(player.hp, maxHp),
-      ...stats,
+      ...applyBattleModifiers(stats, modifiers),
       passive: classPassives[player.characterClass],
       criticalChanceBonus: effects.criticalBonus,
     },
     enemy,
     capReward(player.gold, rewards.gold),
+    { random },
   );
   const xpEarned =
     result.outcome === "win" ? capReward(player.exp, rewards.xp) : 0;

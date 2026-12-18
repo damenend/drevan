@@ -6,6 +6,7 @@ import { createTrainingDummy } from "./battle";
 import { clampCurrentHp } from "./character-stats";
 import { equipmentPlayerFields, getEffectiveStats } from "./equipment";
 import { resolvePlayerBattle, type PlayerBattleReport } from "./player-battle";
+import { hasPendingAquaticEncounter } from "./fishing-v2-encounters";
 import { getProgression } from "./progression";
 
 export type TrainingBattle = PlayerBattleReport & {
@@ -23,11 +24,12 @@ export type TrainingBattle = PlayerBattleReport & {
 export function trainAgainstDummy(
   playerId: number,
   level: number,
+  database = db,
 ): TrainingBattle | null {
   const enemy = createTrainingDummy(level);
   const reward = level * 10;
 
-  return db.transaction(
+  return database.transaction(
     (tx) => {
       const player = tx
         .select({
@@ -40,7 +42,8 @@ export function trainAgainstDummy(
         .from(users)
         .where(eq(users.id, playerId))
         .get();
-      if (!player || player.hp <= 0) return null;
+      if (!player || player.hp <= 0 || hasPendingAquaticEncounter(tx, playerId))
+        return null;
 
       const { battle, changes } = resolvePlayerBattle(
         player,

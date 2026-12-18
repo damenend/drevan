@@ -8,15 +8,8 @@ export function RegistryPage({
   players: { id: number; name: string; level: number }[];
 }) {
   return (
-    <section>
+    <section className="registry">
       <h1>The Registry</h1>
-      <LocationImage
-        src="/images/the-registry.webp"
-        width={1672}
-        height={941}
-        alt=""
-        caption="The Registry keeps a record of Drevan’s players."
-      />
       <p>
         Browse player names and levels. Select a name to open that player’s
         profile.
@@ -50,6 +43,14 @@ export function RegistryPage({
           </table>
         </div>
       )}
+      <LocationImage
+        src="/images/the-registry.webp"
+        width={1672}
+        height={941}
+        alt=""
+        compact
+        caption="The Registry keeps a record of Drevan’s players."
+      />
     </section>
   );
 }

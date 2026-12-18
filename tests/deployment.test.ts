@@ -288,7 +288,7 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
     "src/views/pages/game/QuartersPage.tsx",
     "src/routes/game/training.ts",
     "src/services/training.ts",
-    "src/services/fishing-cast.ts",
+    "src/services/fishing-v2-cast.ts",
     "src/client/driftwater.ts",
     "src/presentation/characters.ts",
     "src/utils/format-number.ts",
@@ -325,7 +325,6 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
     "src/routes/auth.tsx",
     "src/routes/index.ts",
     "src/routes/game/index.tsx",
-    "src/routes/game/admin.tsx",
     "src/middleware/auth.ts",
     "src/client/tsconfig.json",
     "tsconfig.json",
@@ -348,6 +347,15 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
     assert.equal(firstIncompatibleChange(diff()), filename);
     git("update-index", "--force-remove", filename);
   }
+
+  // The installed gate can compare a release containing the retired route
+  // directly with a candidate that has deleted it.
+  const retiredAdmin = "src/routes/game/admin.tsx";
+  stageFile(retiredAdmin);
+  git("commit", "-qm", "release with Admin");
+  git("update-index", "--force-remove", retiredAdmin);
+  assert.equal(firstIncompatibleChange(diff()), retiredAdmin);
+  git("reset", "--quiet", "HEAD", "--", retiredAdmin);
 
   for (const [filename, mode] of [
     ["public/images/link.png", "120000"],

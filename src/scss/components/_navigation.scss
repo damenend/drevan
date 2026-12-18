@@ -65,3 +65,37 @@
     text-decoration: underline;
   }
 }
+
+.item-category-nav {
+  &__links {
+    display: none;
+  }
+
+  &__form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: vars.$space-2;
+    margin-block-end: vars.$space-3;
+
+    label {
+      flex: 1 1 8rem;
+      min-inline-size: 0;
+    }
+
+    select {
+      display: block;
+      inline-size: 100%;
+    }
+  }
+
+  @media (width >= vars.$breakpoint-columns) {
+    &__links {
+      display: flex;
+    }
+
+    &__form {
+      display: none;
+    }
+  }
+}

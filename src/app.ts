@@ -36,7 +36,6 @@ function openSessionStore() {
 }
 
 const store = openSessionStore();
-app.locals.adminEnabled = config.adminEnabled;
 app.disable("x-powered-by");
 
 // Middleware

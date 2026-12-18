@@ -13,7 +13,6 @@ import {
 import type { AptitudeChange } from "../../../services/aptitudes";
 import { getCriticalThresholds } from "../../../services/battle";
 import { classPassives } from "../../../services/class-passives";
-import { getKoiChancePerCast } from "../../../services/fishing";
 import { getWardenAetherChance } from "../../../services/ruins-loot";
 import { formatNumber } from "../../../utils/format-number";
 
@@ -24,7 +23,7 @@ const labels = {
 } satisfies Record<Aptitude, string>;
 
 const descriptions = {
-  luck: "Improves the odds of an Astral Koi or a Rare material from Ruins victories.",
+  luck: "Favors certain rare ordinary creatures when they are eligible to bite. Also improves the odds of rare materials from Ruins victories.",
   dexterity:
     "Raises your critical-hit chance in combat. Your total includes the base chance and any bonuses from your class, Dexterity rank, and gear.",
   endurance: "Restores more HP with healing potions, up to your missing HP.",
@@ -52,7 +51,7 @@ function describeEffects(
   const precision =
     passive?.id === "precision" ? passive.criticalChanceBonus : 0;
   return {
-    luck: `${percent.format(getKoiChancePerCast(effects.rareRewardBonus))} chance of Astral Koi per cast · ${percent.format(getWardenAetherChance(effects.rareRewardBonus))} chance of Crystallized Aether per Warden win`,
+    luck: `${percent.format(effects.rareRewardBonus)} more selection weight for eligible Luck-sensitive fish · ${percent.format(getWardenAetherChance(effects.rareRewardBonus))} chance of Crystallized Aether per Warden win`,
     dexterity: `${percent.format(getCriticalThresholds(effects.criticalBonus, precision).withPrecision)} critical-hit chance`,
     endurance: potions
       .flatMap(({ name, capacity }) =>
@@ -79,6 +78,7 @@ export type AptitudePanelProps = {
   characterClass: CharacterClass;
   potions: { name: string; capacity: number | null }[];
   message?: string;
+  draft?: AptitudeRanks;
   review?: { change: AptitudeChange; ranks: AptitudeRanks; count: number };
 };
 
@@ -91,6 +91,7 @@ export function AptitudePanel({
   characterClass,
   potions,
   message,
+  draft,
   review,
 }: AptitudePanelProps) {
   const locked = level < APTITUDE_UNLOCK_LEVEL;
@@ -208,7 +209,7 @@ export function AptitudePanel({
                           size={3}
                           id={fieldId}
                           name={key}
-                          defaultValue={0}
+                          defaultValue={draft?.[key] ?? 0}
                           min={0}
                           max={maxToAdd}
                           required
@@ -240,7 +241,7 @@ export function AptitudePanel({
                     ? "Confirm reset"
                     : "Confirm allocation"}
                 </button>{" "}
-                <a href="/game#aptitudes">Cancel</a>
+                <a href="/game?view=aptitudes#aptitudes">Cancel</a>
               </>
             ) : (
               available > 0 &&

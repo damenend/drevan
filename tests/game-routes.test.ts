@@ -13,7 +13,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { after, before, beforeEach, test } from "node:test";
+import { after, before, beforeEach, test, type TestContext } from "node:test";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
@@ -26,7 +26,9 @@ import {
 import type { RuinsSummaryItem } from "../src/services/ruins-summary";
 import type { RuinsDiscovery } from "../src/services/ruins-discoveries";
 import { getRuinsEncounter } from "../src/services/ruins-map";
-import { DAILY_CAST_LIMIT, getFishingDate } from "../src/services/fishing";
+import { getGameDate } from "../src/utils/game-date";
+import crypto from "node:crypto";
+import { syncBuiltinESMExports } from "node:module";
 
 const originalDirectory = process.cwd();
 const testDirectory = mkdtempSync(path.join(tmpdir(), "drevan-routes-"));
@@ -54,6 +56,7 @@ before(async () => {
   process.env.SESSION_SECRET = "drevan-route-test-secret";
   process.env.DATABASE_URL = path.join(testDirectory, "data/game.sqlite");
   process.env.SESSION_DB_PATH = "";
+  // A stale local opt-in must leave the retired route unavailable.
   process.env.ENABLE_DEV_ADMIN = "true";
 
   sqlite = new Database("data/game.sqlite");
@@ -142,6 +145,10 @@ after(async () => {
 beforeEach(() => {
   sqlite.exec(`
     DELETE FROM inventory;
+    DELETE FROM fishing_state;
+    DELETE FROM fishing_abundance;
+    DELETE FROM fishing_observations;
+    DELETE FROM fishing_catch_observations;
     UPDATE users SET gold = 100, hp = 25, character_class = 'unaligned',
       exp = 0, aptitude_luck = 0, aptitude_dexterity = 0, aptitude_endurance = 0, aptitude_revision = 0, equipped_weapon_id = NULL, equipped_armor_id = NULL, equipped_accessory_id = NULL,
       fishing_casts_used = 0, fishing_cast_date = NULL,
@@ -193,7 +200,7 @@ async function followAction(response: Awaited<ReturnType<typeof post>>) {
   assert.equal(response.status, 303);
   const location = response.headers.get("location");
   assert.ok(location);
-  assert.ok(location.startsWith("/game/"));
+  assert.match(location, /^\/game(?:[/?#]|$)/);
   return request(location, { headers: { cookie } });
 }
 
@@ -237,12 +244,6 @@ function ownedItems() {
 test("game routes require sign-in and sign-in replaces the session", async () => {
   const guest = await request("/game/users");
   assert.equal(guest.headers.get("location"), "/");
-  assert.equal(
-    (await post("/game/admin", { stats: { gold: 0 } }, "")).headers.get(
-      "location",
-    ),
-    "/",
-  );
   const duplicate = await post(
     "/signup",
     {
@@ -401,7 +402,7 @@ test("Nexaris links to each location using its display name", async () => {
   assert.equal(nexaris.html.match(/<!doctype html>/gi)?.length, 1);
   assert.equal(nexaris.html.match(/<main\b/g)?.length, 1);
   assert.match(nexaris.html, /href="\/game\/nexaris" aria-current="page"/);
-  assert.match(nexaris.html, /<a href="\/game\/admin">Admin<\/a>/);
+  assert.doesNotMatch(nexaris.html, /href="\/game\/admin"/);
   assert.match(nexaris.html, /&lt;b&gt;Expedition feedback&lt;\/b&gt;/);
   assert.ok(!nexaris.html.includes(message));
 
@@ -523,32 +524,53 @@ test("The Conclave opens at level 3 and permits free class changes outside exped
   }
 });
 
-test("Admin XP changes preserve or clamp current HP without reviving", async () => {
-  assert.match(
-    (await request("/game/admin", { headers: { cookie } })).html,
-    /Lifetime XP/,
-  );
-  for (const exp of ["", -1, "9007199254740992"]) {
-    assert.equal(
-      (await post("/game/admin", { stats: { exp, gold: 1 } })).headers.get(
-        "location",
-      ),
-      "/game/admin?message=err",
-    );
-    assert.equal(player().gold, 100);
+test("the retired Admin route uses the game guards and leaves character state intact", async () => {
+  const route = "/game/admin";
+  const stats = { exp: 210, gold: 1 };
+  const baseline = { ...player(), exp: ruinsState().exp };
+  const guest = await request(route);
+  assert.equal(guest.headers.get("location"), "/");
+  assert.equal((await post(route, { stats }, "")).headers.get("location"), "/");
+
+  const unknown = await request("/game/unknown-location", {
+    headers: { cookie },
+  });
+  for (const response of [
+    await request(route, { headers: { cookie } }),
+    await post(route, { stats }),
+  ]) {
+    assert.equal(response.status, 404);
+    assert.equal(response.html, unknown.html);
   }
-  await post("/game/admin", { stats: { exp: 210 } });
-  assert.equal(player().hp, 25);
-  assert.match(
-    (await request("/game", { headers: { cookie } })).html,
-    /max="31" value="25"/,
+  assert.equal(
+    (await request(route, { method: "POST", headers: { cookie } })).status,
+    403,
   );
-  sqlite.exec("UPDATE users SET hp = 31");
-  await post("/game/admin", { stats: { exp: 0 } });
-  assert.equal(player().hp, 25);
-  sqlite.exec("UPDATE users SET hp = 0");
-  await post("/game/admin", { stats: { exp: 210 } });
-  assert.equal(player().hp, 0);
+  assert.deepEqual({ ...player(), exp: ruinsState().exp }, baseline);
+});
+
+test("equipment reconciliation clamps HP to the prospective level and preserves defeat", async () => {
+  const { reconcileEquipment } = await import("../src/services/equipment.js");
+  const database = drizzle(sqlite);
+  const loadout = {
+    id: 1,
+    characterClass: "unaligned",
+    equippedWeaponId: null,
+    equippedArmorId: null,
+    equippedAccessoryId: null,
+  } as const;
+  assert.deepEqual(
+    reconcileEquipment({ ...loadout, exp: 210, hp: 25 }, database),
+    { hp: 25 },
+  );
+  assert.deepEqual(
+    reconcileEquipment({ ...loadout, exp: 0, hp: 31 }, database),
+    { hp: 25 },
+  );
+  assert.deepEqual(
+    reconcileEquipment({ ...loadout, exp: 210, hp: 0 }, database),
+    { hp: 0 },
+  );
 });
 
 test("profiles and encounters follow the current class after changes", async (t) => {
@@ -872,14 +894,14 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   assert.doesNotMatch(sellSection, /id="purchase-form"/);
   assert.match(sellSection, /Murkfin/);
   assert.match(sellSection, /id="sell-2"[^>]*max="1"[^>]*data-price="50"/);
-  assert.equal((sellSection.match(/type="submit"/g) ?? []).length, 3);
+  assert.equal((sellSection.match(/type="submit"/g) ?? []).length, 4);
   assert.match(sellSection, /id="sell-total"/);
 
-  const home = await request("/game", { headers: { cookie } });
-  const [, equipmentAndInventory] = home.html.split('<section id="equipped"');
-  const [equipment, bag] = equipmentAndInventory.split(
-    '<section aria-labelledby="inventory-heading"',
-  );
+  const equipment = (
+    await request("/game?view=equipment", { headers: { cookie } })
+  ).html;
+  const bag = (await request("/game?view=inventory", { headers: { cookie } }))
+    .html;
   assert.match(equipment, /Unequip Sword \+1/);
   const swordRow = bag
     .split('<li class="item-list__entry">')
@@ -935,7 +957,7 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   assert.equal(equippedSale.status, 409);
   assert.ok(
     equippedSale.html.includes(
-      '<a href="/game#equipped">Unequip in The Quarters</a>',
+      '<a href="/game?view=equipment#equipped">Unequip in The Quarters</a>',
     ),
   );
   const afterSale = await request("/game/store?view=sell", {
@@ -1012,6 +1034,39 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
     /data-result-focus(?:="")?>You have nothing available to sell here/,
   );
   assert.doesNotMatch(empty.html, /action="\/game\/store\/sell-all"/);
+});
+
+test("The Quarters section URLs keep shared status and expose only the selected panel", async () => {
+  const get = (path: string) => request(path, { headers: { cookie } });
+  const views = [
+    ["/game", "Overview", "character-heading"],
+    ["/game?view=aptitudes", "Aptitudes", "aptitudes"],
+    ["/game?view=equipment", "Equipment", "equipped-heading"],
+    ["/game?view=inventory", "Inventory", "inventory-heading"],
+  ] as const;
+  for (const [url, label, heading] of views) {
+    const { status, html } = await get(url);
+    assert.equal(status, 200);
+    assert.match(html, /id="quarters-hp"/);
+    assert.match(html, new RegExp(`aria-current="page">${label}</a>`));
+    assert.match(html, new RegExp(`<h2[^>]*id="${heading}"`));
+    for (const [, otherLabel, otherHeading] of views) {
+      if (otherLabel !== label)
+        assert.doesNotMatch(html, new RegExp(`<h2[^>]*id="${otherHeading}"`));
+    }
+  }
+  const { html } = await get("/game");
+  assert.match(html, /id="equipped" href="\/game\?view=equipment"/);
+  assert.match(html, /id="inventory-heading" href="\/game\?view=inventory"/);
+  assert.match(html, /id="aptitudes" href="\/game\?view=aptitudes"/);
+  assert.match(
+    (await get("/game?category=consumables")).html,
+    /aria-current="page">Inventory/,
+  );
+  assert.match(
+    (await get("/game?view=unknown")).html,
+    /aria-current="page">Overview/,
+  );
 });
 
 test("The Quarters filters materials and Emporium sells them at the direct catalog price", async (t) => {
@@ -1150,12 +1205,13 @@ test("a failed or skipped inventory grant rolls back the Emporium gold deduction
 });
 
 test("The Quarters filters available items and retains the category after actions", async () => {
-  const view = (query = "") =>
+  const view = (query = "?view=inventory") =>
     request(`/game${query}`, { headers: { cookie } });
   const empty = await view();
   assert.match(empty.html, /Your inventory is empty/);
-  assert.match(empty.html, /No weapon equipped/);
-  assert.match(empty.html, /No armor equipped/);
+  const equipment = await view("?view=equipment");
+  assert.match(equipment.html, /No weapon equipped/);
+  assert.match(equipment.html, /No armor equipped/);
   assert.match(empty.html, /id="quarters-hp" min="0" max="25" value="25"/);
 
   sqlite.exec(`
@@ -1170,7 +1226,7 @@ test("The Quarters filters available items and retains the category after action
     all.html,
     /value="3" class="resource-meter__track resource-meter__track--critical"/,
   );
-  assert.match(all.html, /<dt>Lifetime XP<\/dt>\s*<dd>60<\/dd>/);
+  assert.match((await view("?view=overview")).html, /Lifetime XP: 60/);
 
   const fish = await view("?category=fish");
   assert.match(fish.html, /aria-current="page">Fish/);
@@ -1197,6 +1253,7 @@ test("The Quarters filters available items and retains the category after action
     itemId: 1,
   });
   const useLocation = use.headers.get("location") ?? "";
+  assert.equal(use.status, 303);
   assert.match(useLocation, /category=consumables/);
   const healed = await request(useLocation, { headers: { cookie } });
   assert.match(healed.html, /value="13" class="resource-meter__track"/);
@@ -1206,17 +1263,23 @@ test("The Quarters filters available items and retains the category after action
     itemId: 2,
   });
   const equipLocation = equip.headers.get("location") ?? "";
+  assert.equal(equip.status, 303);
   assert.match(equipLocation, /category=equipment/);
   const equipped = await request(equipLocation, { headers: { cookie } });
-  assert.match(equipped.html, /\+1 Attack Power/);
+  assert.match(equipped.html, /Item equipped/);
   assert.match(equipped.html, /No items match these filters/);
   const unequip = await post("/game/inventory/unequip?category=equipment", {
     itemId: 2,
   });
   const unequipLocation = unequip.headers.get("location") ?? "";
+  assert.equal(unequip.status, 303);
   assert.match(unequipLocation, /category=equipment/);
   const unequipped = await request(unequipLocation, { headers: { cookie } });
-  assert.match(unequipped.html, /aria-label="Equip Sword \+1"/);
+  assert.match(unequipped.html, /Item unequipped/);
+  assert.match(
+    (await view("?category=equipment")).html,
+    /aria-label="Equip Sword \+1"/,
+  );
 });
 
 test("equipment requires the catalog level on the server", async () => {
@@ -1262,6 +1325,23 @@ test("equipment requires the catalog level on the server", async () => {
     itemId: woodenAxe.id,
   });
   assert.equal(player().equipped_weapon_id, woodenAxe.id);
+
+  const { reconcileEquipment } = await import("../src/services/equipment.js");
+  assert.deepEqual(
+    reconcileEquipment(
+      {
+        id: 1,
+        exp: 0,
+        hp: 28,
+        characterClass: "unaligned",
+        equippedWeaponId: woodenAxe.id,
+        equippedArmorId: null,
+        equippedAccessoryId: null,
+      },
+      drizzle(sqlite),
+    ),
+    { equippedWeaponId: null, hp: 25 },
+  );
 });
 
 test("consumption, gear and Sanctum use current player state", async () => {
@@ -1286,7 +1366,9 @@ test("consumption, gear and Sanctum use current player state", async () => {
     fishing_casts_used: 0,
   });
 
-  await post("/game/admin", { stats: { gold: 100 } });
+  sqlite
+    .prepare("UPDATE users SET gold = 100 WHERE email = ?")
+    .run(account.email);
   await post("/game/store", { items: { "item-2": 1 } });
   await post("/game/inventory/equip", { itemId: 2 });
   sqlite.exec(`
@@ -1425,6 +1507,34 @@ test("at zero HP, potions and healing are blocked until Sanctum revival", async 
   assert.equal(player().gold, 66);
 });
 
+test("Sanctum quotes the available recovery and retains only the Driftwater return context", async () => {
+  sqlite.exec("UPDATE users SET hp = 20, gold = 9");
+  const view = await request("/game/hospital?from=driftwater", {
+    headers: { cookie },
+  });
+  assert.match(view.html, /id="sanctum-hp" min="0" max="25" value="20"/);
+  assert.match(view.html, /<dt>Healing cost<\/dt><dd>5 gold<\/dd>/);
+  assert.match(view.html, /<dt>Gold after healing<\/dt><dd>4<\/dd>/);
+  assert.match(view.html, /Return to The Driftwater/);
+  assert.equal(player().gold, 9);
+  const healed = await post("/game/hospital/heal?from=driftwater");
+  assert.equal(
+    healed.headers.get("location"),
+    "/game/hospital?healed=5&from=driftwater",
+  );
+  assert.equal(player().gold, 4);
+  assert.equal(player().hp, 25);
+
+  sqlite.exec("UPDATE users SET hp = 10");
+  const insufficient = await request("/game/hospital", { headers: { cookie } });
+  assert.match(insufficient.html, /You do not have enough gold to heal/);
+  assert.doesNotMatch(insufficient.html, /Gold after healing|>Heal<\/button>/);
+  const failed = await post("/game/hospital/heal?from=https://example.test");
+  assert.equal(failed.headers.get("location"), "/game/hospital?err=heal");
+  assert.equal(player().hp, 10);
+  assert.equal(player().gold, 4);
+});
+
 test("Sanctum emergency revival takes only the gold a defeated player has", async () => {
   for (const gold of [10, 5, 0]) {
     sqlite.exec(`UPDATE users SET hp = 0, gold = ${gold};`);
@@ -1535,186 +1645,6 @@ test("a Dominion level-up updates maximum HP without healing on either request",
   const healed = await post("/game/hospital");
   assert.equal(healed.headers.get("location"), "/game/hospital?healed=12");
   assert.equal(player().hp, 28);
-});
-
-test("the Driftwater shows full availability and reports consecutive catches", async (t) => {
-  sqlite.exec(`
-    INSERT INTO items (id, name, description, type, image)
-    VALUES (103, 'Glassscale', 'Test fish', 'fish', '/images/glassscale.webp'),
-           (104, 'Astral Koi', 'Test fish', 'fish', '/images/astral-koi.webp');
-    UPDATE items SET image = '/images/murkfin.webp' WHERE id = 3;
-  `);
-
-  const initial = await request("/game/fishing", { headers: { cookie } });
-  assert.match(initial.html, /Last cast/);
-  assert.match(initial.html, /Cast your line into the shallows/);
-  assert.match(
-    initial.html,
-    new RegExp(`max="${DAILY_CAST_LIMIT}" value="${DAILY_CAST_LIMIT}"`),
-  );
-
-  const rolls = [0.25, 0.25, 0.25, 0.8, 0.25, 0.98];
-  t.mock.method(Math, "random", () => rolls.shift() ?? 0.9);
-
-  const catches = [
-    ["Murkfin", "murkfin"],
-    ["Glassscale", "glassscale"],
-    ["Astral Koi", "astral-koi"],
-  ];
-
-  for (const [index, [name, image]] of catches.entries()) {
-    const { html, status } = await followAction(await post("/game/fishing"));
-    assert.equal(status, 200);
-    assert.ok(html.includes(`You reel in a ${name}.`));
-    assert.ok(
-      html.includes(
-        `src="/images/${image}.webp" alt="" width="88" height="88"`,
-      ),
-    );
-    assert.ok(
-      html.includes(
-        `max="${DAILY_CAST_LIMIT}" value="${DAILY_CAST_LIMIT - index - 1}"`,
-      ),
-    );
-  }
-
-  assert.deepEqual(ownedItems(), [
-    { item_id: 3, quantity: 1 },
-    { item_id: 103, quantity: 1 },
-    { item_id: 104, quantity: 1 },
-  ]);
-});
-
-test("enhanced line casts return current state and preserve the native one-time report", async (t) => {
-  const fragmentType = "text/vnd.drevan.driftwater+html";
-  const enhanced = (session = cookie, origin = baseUrl) =>
-    request("/game/fishing", {
-      method: "POST",
-      headers: { accept: fragmentType, cookie: session, origin },
-    });
-  const rolls = [0.1, 0.1, 0.99];
-  t.mock.method(Math, "random", () => rolls.shift() ?? 0.99);
-
-  assert.equal((await enhanced("")).status, 302);
-  assert.equal(
-    (await enhanced(cookie, "https://elsewhere.example")).status,
-    403,
-  );
-  assert.equal(player().fishing_casts_used, 0);
-
-  const native = await post("/game/fishing");
-  assert.equal(native.status, 303);
-  const fragment = await enhanced();
-  assert.equal(fragment.status, 200);
-  assert.equal(fragment.headers.get("cache-control"), "no-store");
-  assert.match(fragment.headers.get("vary") ?? "", /\bAccept\b/i);
-  assert.match(
-    fragment.headers.get("content-type") ?? "",
-    /^text\/vnd\.drevan\.driftwater\+html\b/,
-  );
-  assert.match(
-    fragment.html,
-    /id="driftwater-result" data-casts-remaining="48"/,
-  );
-  assert.match(fragment.html, /Your line comes back empty/);
-  assert.doesNotMatch(fragment.html, /<!doctype|<html\b|<script\b/i);
-  assert.equal(player().fishing_casts_used, 2);
-  assert.deepEqual(ownedItems(), [{ item_id: 3, quantity: 1 }]);
-
-  const nativeReport = await followAction(native);
-  assert.match(nativeReport.html, /You reel in a Murkfin/);
-  assert.doesNotMatch(
-    (await followAction(native)).html,
-    /You reel in a Murkfin/,
-  );
-
-  sqlite.exec("UPDATE users SET fishing_casts_used = 50");
-  const exhausted = await enhanced();
-  assert.equal(exhausted.status, 200);
-  assert.match(exhausted.html, /data-casts-remaining="0"/);
-  assert.doesNotMatch(exhausted.html, /Your line comes back empty/);
-  assert.equal(player().fishing_casts_used, 50);
-});
-
-test("only one request spends the last fishing cast and awards a catch", async (t) => {
-  t.mock.timers.enable({
-    apis: ["Date"],
-    now: new Date("2026-07-02T12:00:00Z"),
-  });
-  sqlite
-    .prepare("UPDATE users SET fishing_casts_used = 49, fishing_cast_date = ?")
-    .run(getFishingDate());
-  t.mock.method(Math, "random", () => 0.25);
-
-  const results = await Promise.all([
-    post("/game/fishing"),
-    post("/game/fishing"),
-  ]);
-  const pages = await Promise.all(results.map(followAction));
-  assert.equal(
-    pages.filter(({ html }) => /You reel in a/.test(html)).length,
-    1,
-  );
-  for (const { html } of pages) {
-    assert.match(
-      html,
-      /value="0" class="resource-meter__track" aria-describedby="driftwater-cast-meter-value driftwater-reset"/,
-    );
-    assert.match(
-      html,
-      /<button class="button--full" id="driftwater-cast-line" type="submit" disabled(?:="")?>Cast line<\/button>/,
-    );
-    assert.match(html, /You(?:'|&#x27;)ve used all your casts for today/);
-  }
-  assert.deepEqual(ownedItems(), [{ item_id: 3, quantity: 1 }]);
-  assert.equal(player().fishing_casts_used, 50);
-  const refresh = await request("/game/fishing?cast=1", {
-    headers: { cookie },
-  });
-  assert.doesNotMatch(refresh.html, /You reel in a/);
-  assert.equal(player().fishing_casts_used, 50);
-});
-
-test("Cast net spends the remaining casts once and totals all outcomes", async (t) => {
-  sqlite
-    .prepare("UPDATE users SET fishing_casts_used = ?, fishing_cast_date = ?")
-    .run(DAILY_CAST_LIMIT - 3, getFishingDate());
-  sqlite
-    .prepare(
-      "INSERT INTO inventory (user_id, item_id, quantity) SELECT id, 3, ? FROM users WHERE email = ?",
-    )
-    .run(Number.MAX_SAFE_INTEGER - 1, account.email);
-  const rolls = [0.25, 0.25, 0.9, 0.25, 0.25];
-  t.mock.method(Math, "random", () => rolls.shift() ?? 0.9);
-
-  const responses = await Promise.all([
-    post("/game/fishing/net", { casts: 1 }),
-    post("/game/fishing/net"),
-  ]);
-  const result = responses.find(
-    ({ headers }) => headers.get("location") === "/game/fishing?cast=1",
-  );
-  assert.ok(result);
-  assert.equal(
-    responses.filter(
-      ({ headers }) => headers.get("location") === "/game/fishing",
-    ).length,
-    1,
-  );
-  const { html } = await followAction(result);
-  assert.match(html, /Net result/);
-  assert.match(html, /Used 3 casts\./);
-  assert.match(html, /<li>Murkfin x 1<\/li>/);
-  assert.match(html, /Released 1 × Murkfin/);
-  assert.match(html, /1 empty cast/);
-  assert.match(
-    html,
-    /<button\b[^>]*\sdisabled(?:="")?(?=\s|>)[^>]*>Cast net<\/button>/,
-  );
-  assert.equal(player().fishing_casts_used, DAILY_CAST_LIMIT);
-  assert.deepEqual(ownedItems(), [
-    { item_id: 3, quantity: Number.MAX_SAFE_INTEGER },
-  ]);
 });
 
 test("discovery migration preserves an active expedition and its earned rewards", () => {
@@ -2218,7 +2148,7 @@ test("entering an occupied Ruins tile fights and clears the enemy once", async (
   assert.doesNotMatch(report, /Loot:/);
   assert.match(
     report,
-    /Surroundings[\s\S]*Reward: 35 gold, 30 XP[\s\S]*<details class="battle-details">/,
+    /Surroundings[\s\S]*Reward: 35 gold, 30 XP[\s\S]*<details class="disclosure battle-details">/,
   );
   assert.match(report, /max="28" value="21"/);
   const next = (await viewRuins()).html;
@@ -2345,9 +2275,9 @@ test("a Scavenger victory stacks and reports multiple drops once even if replaye
   assert.match(report, /Reward: 25 gold, 30 XP/);
   assert.match(
     report,
-    /Loot: Lesser Potion ×1, Metal Scraps ×1, Frayed Circuitry ×1/,
+    /aria-labelledby="battle-loot-label"><li>Lesser Potion ×1<\/li><li>Metal Scraps ×1<\/li><li>Frayed Circuitry ×1<\/li>/,
   );
-  assert.match(report, /Sword \+2 ×1, Armor \+2 ×1/);
+  assert.match(report, /<li>Sword \+2 ×1<\/li><li>Armor \+2 ×1<\/li>/);
   assert.doesNotMatch((await viewRuins()).html, /Lesser Potion ×/);
 
   assert.match(
@@ -2632,89 +2562,6 @@ test("a Dominion win credits only the gold and XP that fit in their balances", a
   assert.equal(player().gold, Number.MAX_SAFE_INTEGER);
 });
 
-test("an empty cast spends the first cast of the new Central day", async (t) => {
-  t.mock.timers.enable({
-    apis: ["Date"],
-    now: new Date("2026-07-02T04:59:59Z"),
-  });
-  sqlite
-    .prepare("UPDATE users SET fishing_casts_used = 50, fishing_cast_date = ?")
-    .run(getFishingDate());
-  t.mock.timers.tick(1000);
-  t.mock.method(Math, "random", () => 0.9);
-
-  const cast = await followAction(await post("/game/fishing"));
-  assert.equal(cast.status, 200);
-  assert.match(cast.html, /Your line comes back empty/);
-  assert.match(
-    cast.html,
-    /value="49" class="resource-meter__track" aria-describedby="driftwater-cast-meter-value driftwater-reset"/,
-  );
-  assert.equal(player().fishing_casts_used, 1);
-  assert.deepEqual(ownedItems(), []);
-});
-
-test("a failed catch write restores the fishing cast", async (t) => {
-  t.mock.method(Math, "random", () => 0.25);
-  t.mock.method(console, "error", () => {});
-  sqlite.exec(`
-    CREATE TRIGGER fail_catch BEFORE INSERT ON inventory
-    BEGIN
-      SELECT RAISE(ABORT, 'Test catch write failure');
-    END;
-  `);
-
-  try {
-    assert.equal((await post("/game/fishing")).status, 500);
-    assert.equal(player().fishing_casts_used, 0);
-    assert.deepEqual(ownedItems(), []);
-  } finally {
-    sqlite.exec("DROP TRIGGER fail_catch;");
-  }
-
-  const cast = await followAction(await post("/game/fishing"));
-  assert.match(cast.html, /You reel in a Murkfin\./);
-  assert.equal(player().fishing_casts_used, 1);
-  assert.deepEqual(ownedItems(), [{ item_id: 3, quantity: 1 }]);
-});
-
-test("a failed net catch rolls back earlier catches and spent casts", async (t) => {
-  t.mock.method(Math, "random", () => 0.25);
-  t.mock.method(console, "error", () => {});
-  sqlite.exec(`
-    CREATE TRIGGER fail_net_catch BEFORE UPDATE ON inventory
-    BEGIN
-      SELECT RAISE(ABORT, 'Test net catch write failure');
-    END;
-  `);
-
-  try {
-    assert.equal((await post("/game/fishing/net")).status, 500);
-    assert.equal(player().fishing_casts_used, 0);
-    assert.deepEqual(ownedItems(), []);
-  } finally {
-    sqlite.exec("DROP TRIGGER fail_net_catch;");
-  }
-});
-
-test("a catch at the stack limit still spends one fishing cast", async (t) => {
-  sqlite
-    .prepare(
-      "INSERT INTO inventory (user_id, item_id, quantity) SELECT id, 3, ? FROM users WHERE email = ?",
-    )
-    .run(Number.MAX_SAFE_INTEGER, account.email);
-  t.mock.method(Math, "random", () => 0.25);
-
-  const cast = await followAction(await post("/game/fishing"));
-
-  assert.equal(cast.status, 200);
-  assert.match(cast.html, /You released the <strong>Murkfin<\/strong>/);
-  assert.deepEqual(ownedItems(), [
-    { item_id: 3, quantity: Number.MAX_SAFE_INTEGER },
-  ]);
-  assert.equal(player().fishing_casts_used, 1);
-});
-
 test("rendered pages expose a primary heading, main landmark, and skip target", async () => {
   for (const [route, session] of [
     ["/", ""],
@@ -2730,7 +2577,6 @@ test("rendered pages expose a primary heading, main landmark, and skip target", 
       "/game/users/1",
       "/game/fishing",
       "/game/ruins",
-      "/game/admin",
       "/game/users/9999999",
     ].map((route) => [route, cookie]),
   ]) {
@@ -2822,7 +2668,7 @@ test("equipment renaming preserves IDs and owned copies when tier names overlap"
     assert.equal(
       legacy
         .prepare(
-          "SELECT count(*) FROM items WHERE type IN ('weapon', 'armor') AND required_class IS NULL",
+          "SELECT count(*) FROM items WHERE type IN ('weapon', 'armor') AND required_class IS NULL AND fishing_key IS NULL",
         )
         .pluck()
         .get(),
@@ -2858,7 +2704,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
   assert.deepEqual(
     sqlite
       .prepare(
-        "SELECT DISTINCT type, description FROM items ORDER BY type, description",
+        "SELECT DISTINCT type, description FROM items WHERE fishing_key IS NULL ORDER BY type, description",
       )
       .all(),
     [
@@ -2876,7 +2722,6 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       },
       { type: "armor", description: "A standard Emporium armor set." },
       { type: "consumable", description: "A standard potion." },
-      { type: "fish", description: "A fish from The Driftwater." },
       { type: "material", description: "A material from The Ruins." },
       {
         type: "utility",
@@ -2907,7 +2752,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
 
   const addedGearSql = `
     SELECT name, type, level, effect, effect_value, price, sell_price, image
-    FROM items WHERE level > 10 ORDER BY level, type DESC
+    FROM items WHERE level > 10 AND fishing_key IS NULL ORDER BY level, type DESC
   `;
   const expectedGear = Array.from({ length: 9 }, (_, index) => {
     const tier = index + 1;
@@ -2947,6 +2792,17 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
   } finally {
     fresh.close();
   }
+
+  const fishStock = await request("/game/store?category=fish", {
+    headers: { cookie },
+  });
+  for (const fish of ["Murkfin", "Glassscale", "Bog Shrimp", "Frost Goby"]) {
+    assert.match(fishStock.html, new RegExp(`data-item-name="${fish}"`));
+  }
+  assert.doesNotMatch(
+    fishStock.html,
+    /data-item-name="(Astral Koi|Bread Ball)"/,
+  );
 
   const stock = (await request("/game/store", { headers: { cookie } })).html;
   assert.deepEqual(
@@ -3081,7 +2937,9 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
   for (const itemId of [sword, armor]) {
     await post("/game/inventory/equip", { itemId });
   }
-  const quarters = (await request("/game", { headers: { cookie } })).html;
+  const quarters = (
+    await request("/game?view=equipment", { headers: { cookie } })
+  ).html;
   assert.match(quarters, /Sword \+15/);
   assert.match(quarters, /Armor \+15/);
   const { getEffectiveStats } = await import("../src/services/equipment.js");
@@ -3207,52 +3065,30 @@ test("signup rejects invalid addresses and duplicate normalized emails without g
 
 test("game forms require same-origin submissions before changing state", async () => {
   const baseline = player();
+  const baselineItems = ownedItems();
+  const route = "/game/store";
+  const body = new URLSearchParams({ "items[item-1]": "1" });
   for (const origin of [undefined, "null", "http://other.example.test"]) {
-    const result = await request("/game/admin", {
+    const result = await request(route, {
       method: "POST",
       headers: {
         cookie,
-        "content-type": "application/json",
         ...(origin === undefined ? {} : { origin }),
       },
-      body: JSON.stringify({ stats: { gold: 999 } }),
+      body,
     });
     assert.equal(result.status, 403);
   }
   assert.deepEqual(player(), baseline);
-  const sameOrigin = await request("/game/admin", {
+  assert.deepEqual(ownedItems(), baselineItems);
+  const sameOrigin = await request(route, {
     method: "POST",
-    headers: {
-      cookie,
-      referer: baseUrl + "/game/admin",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ stats: { gold: 101 } }),
+    headers: { cookie, referer: baseUrl + route },
+    body,
   });
-  assert.equal(
-    sameOrigin.headers.get("location"),
-    "/game/admin?message=success",
-  );
-  assert.equal(player().gold, 101);
-});
-
-test("fish caught at The Driftwater reach inventory and can be sold exactly once", async (t) => {
-  t.mock.method(Math, "random", () => 0);
-  const cast = await followAction(await post("/game/fishing"));
-  assert.match(cast.html, /Murkfin/);
-  assert.deepEqual(ownedItems(), [{ item_id: 3, quantity: 1 }]);
-  assert.equal(player().fishing_casts_used, 1);
-  const inventoryPage = await request("/game?category=fish", {
-    headers: { cookie },
-  });
-  assert.match(inventoryPage.html, /Murkfin/);
-
-  const sale = await followAction(await post("/game/store/sell-all"));
-  assert.match(sale.html, /Sale complete/);
-  assert.equal(player().gold, 101);
-  assert.deepEqual(ownedItems(), []);
-  await post("/game/store/sell-all");
-  assert.equal(player().gold, 101);
+  assert.equal(sameOrigin.headers.get("location"), "/game/store?purchased=1");
+  assert.equal(player().gold, baseline.gold - 5);
+  assert.deepEqual(ownedItems(), [{ item_id: 1, quantity: 1 }]);
 });
 
 test("concurrent purchases can only spend the same gold once", async () => {
@@ -4046,11 +3882,12 @@ function savedAptitudes() {
 }
 
 function aptitudeLocation(result: string) {
-  return `/game?aptitude=${result}#aptitude-result`;
+  return `/game?view=aptitudes&aptitude=${result}#aptitude-result`;
 }
 
 test("The Quarters previews, commits once across sessions, and resets an aptitude build", async () => {
-  const quarters = () => request("/game", { headers: { cookie } });
+  const quarters = () =>
+    request("/game?view=aptitudes", { headers: { cookie } });
   assert.match((await quarters()).html, /Aptitudes unlock at level 2/);
   assert.doesNotMatch((await quarters()).html, /Points to add to Luck/);
   assert.equal(
@@ -4065,11 +3902,24 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   );
 
   // A multi-level XP change yields the whole entitlement without an award row.
-  await post("/game/admin", { stats: { exp: 900 } });
+  sqlite
+    .prepare("UPDATE users SET exp = ? WHERE email = ?")
+    .run(900, account.email);
   assert.match(
     (await quarters()).html,
     /<strong>4<\/strong> Aptitude Points available/,
   );
+  const rejectedReview = await post(aptitudeReview, aptitudeChange(0, 3, 0, 2));
+  assert.equal(rejectedReview.status, 422);
+  assert.match(rejectedReview.html, /You do not have enough Aptitude Points/);
+  assert.match(rejectedReview.html, /name="luck"[^>]*value="3"/);
+  assert.match(rejectedReview.html, /name="endurance"[^>]*value="2"/);
+  assert.deepEqual(savedAptitudes(), {
+    luck: 0,
+    dexterity: 0,
+    endurance: 0,
+    revision: 0,
+  });
   const allocation = aptitudeChange(0, 1, 0, 2);
   const review = await post(
     aptitudeReview,
@@ -4085,7 +3935,7 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   assert.match(review.html, /Review aptitude allocation/);
   assert.match(
     review.html,
-    /New total after confirmation<\/strong> · Rank 1 · 4\.5% chance of Astral Koi per cast/,
+    /New total after confirmation<\/strong> · Rank 1 · 12\.5% more selection weight/,
   );
   assert.match(review.html, /11 HP per Lesser Potion/);
   assert.deepEqual(savedAptitudes(), {
@@ -4117,7 +3967,11 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
     revision: 1,
   });
   assert.match(
-    (await request("/game", { headers: { cookie: otherSession } })).html,
+    (
+      await request("/game?view=aptitudes", {
+        headers: { cookie: otherSession },
+      })
+    ).html,
     /<strong>1<\/strong> Aptitude Point available/,
   );
 
@@ -4150,7 +4004,9 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   assert.equal(player().gold, 100);
 
   // Rank 25 with Precision displays the entire critical-hit chance.
-  await post("/game/admin", { stats: { exp: 97_500 } });
+  sqlite
+    .prepare("UPDATE users SET exp = ? WHERE email = ?")
+    .run(97_500, account.email);
   await post(aptitudeApply, aptitudeChange(2, 0, 25));
   assert.match(
     (await quarters()).html,
@@ -4200,11 +4056,34 @@ test("allocation rejects malformed, stale, overspent, and over-cap points", asyn
     aptitudeLocation("overspend"),
   );
   assert.match(
-    (await request("/game", { headers: { cookie } })).html,
+    (await request("/game?view=aptitudes", { headers: { cookie } })).html,
     /Rank cap reached/,
   );
 
-  await post("/game/admin", { stats: { exp: 60 } });
+  const { reconcileAptitudes } = await import("../src/services/aptitudes.js");
+  const overinvested = {
+    exp: 5_148_000,
+    luck: 40,
+    dexterity: 40,
+    endurance: 19,
+    aptitudeRevision: 1,
+    ruinsTile: null,
+  };
+  assert.deepEqual(reconcileAptitudes(overinvested, overinvested.exp), {});
+  assert.deepEqual(reconcileAptitudes(overinvested, 60), {
+    luck: 0,
+    dexterity: 0,
+    endurance: 0,
+    aptitudeRevision: 2,
+  });
+  // Represent a reconciled save and verify that the earlier form stays stale.
+  sqlite
+    .prepare(
+      `UPDATE users SET exp = 60, aptitude_luck = 0,
+    aptitude_dexterity = 0, aptitude_endurance = 0, aptitude_revision = 2
+    WHERE email = ?`,
+    )
+    .run(account.email);
   assert.deepEqual(savedAptitudes(), {
     luck: 0,
     dexterity: 0,
@@ -4229,14 +4108,17 @@ test("expeditions block changes but carry a newly earned point back to The Quart
       );
     }
   }
-  assert.equal((await request("/game", { headers: { cookie } })).status, 303);
+  assert.equal(
+    (await request("/game?view=aptitudes", { headers: { cookie } })).status,
+    303,
+  );
   await explore("move", 9);
   assert.ok(ruinsState().exp >= 60);
   for (const tile of [2, 1, 0]) await explore("move", tile);
   await explore("exit");
   assert.equal(ruinsState().ruins_tile, null);
   assert.match(
-    (await request("/game", { headers: { cookie } })).html,
+    (await request("/game?view=aptitudes", { headers: { cookie } })).html,
     /one point each level/i,
   );
   assert.equal(
@@ -4245,27 +4127,10 @@ test("expeditions block changes but carry a newly earned point back to The Quart
   );
 });
 
-test("invested Luck reaches line and net fishing and Dexterity reaches both combat routes", async (t) => {
-  sqlite.exec(`
-    UPDATE users SET exp = 210;
-    INSERT OR IGNORE INTO items (name, description, type) VALUES ('Astral Koi', 'Fixture', 'fish');
-  `);
+test("invested Dexterity reaches both combat routes", async (t) => {
+  sqlite.exec("UPDATE users SET exp = 210");
   await post(aptitudeApply, aptitudeChange(0, 1, 1));
-  const random = t.mock.method(Math, "random", () => 0.945);
-  const rolls = [0.4, 0.945, 0.4, 0.945];
-  random.mock.mockImplementation(() => rolls.shift() ?? 0.99);
-  await post("/game/fishing");
-  sqlite
-    .prepare("UPDATE users SET fishing_casts_used = 49, fishing_cast_date = ?")
-    .run(getFishingDate());
-  await post("/game/fishing/net");
-  const koi = gearId("Astral Koi");
-  assert.ok(
-    ownedItems().some(
-      ({ item_id, quantity }) => item_id === koi && quantity === 2,
-    ),
-  );
-
+  const random = t.mock.method(Math, "random", () => 0.06);
   random.mock.mockImplementation(() => 0.06);
   assert.match(
     (await followAction(await post("/game/training", { level: 1 }))).html,
@@ -4353,7 +4218,7 @@ test("potion capacity follows current Endurance and gear across decision screens
 
   await post(aptitudeApply, aptitudeChange(0, 0, 0, 9));
   assert.match(
-    await view(surfaces[0]),
+    await view("/game?view=aptitudes"),
     /12 HP per Lesser Potion \(10 base \+ 2 from Endurance\)/,
   );
   for (const route of surfaces) {
@@ -4383,6 +4248,7 @@ test("potion capacity follows current Endurance and gear across decision screens
   assert.match(ruins, /12 HP capacity \(10 base \+ 2 from Endurance\)/);
   assert.match(ruins, /59 HP capacity \(50 base \+ 9 from Endurance\)/);
   const used = await post("/game/inventory/use", { itemId: 1 });
+  assert.equal(used.status, 303);
   assert.match(await view(used.headers.get("location")!), /Restored 3 HP/);
   assert.equal(player().hp, 52);
 });
@@ -4407,7 +4273,7 @@ test("eligible equipment contributes temporary aptitude ranks and capped direct 
   }
   await post(aptitudeApply, aptitudeChange(0, 1, 1, 1));
   const quarters = async () =>
-    (await request("/game", { headers: { cookie } })).html;
+    (await request("/game?view=aptitudes", { headers: { cookie } })).html;
   assert.match(await quarters(), /\+2 from gear/);
   assert.match(await quarters(), /25% critical-hit chance/);
   assert.match(await quarters(), /13 HP per Lesser Potion/);
@@ -4504,4 +4370,744 @@ test("aptitude migration keeps 0021 saves intact and repeat runs preserve invest
   } finally {
     legacy.close();
   }
+});
+
+test("starter recovery and setup forms require sign-in and preserve the expedition guard", async () => {
+  seedCatalog();
+  sqlite.exec("UPDATE users SET gold = 0");
+  const guest = await post("/game/fishing/recover", {}, "");
+  assert.equal(guest.headers.get("location"), "/");
+
+  sqlite.exec("UPDATE users SET ruins_tile = 1");
+  const blocked = await post("/game/fishing/recover");
+  assert.match(blocked.headers.get("location") ?? "", /\/game\/ruins/);
+  assert.deepEqual(ownedItems(), []);
+  sqlite.exec("UPDATE users SET ruins_tile = NULL");
+
+  const recovery = await followAction(
+    await postFishing("/game/fishing/recover"),
+  );
+  assert.match(recovery.html, /The missing starter gear is in your inventory/);
+  const rodId = sqlite
+    .prepare("SELECT id FROM items WHERE fishing_key = 'simple-fishing-rod'")
+    .pluck()
+    .get();
+  const selected = await followAction(
+    await postFishing("/game/fishing/setup", {
+      rod: rodId,
+      hook: 0,
+      bait: 0,
+      revision: 0,
+    }),
+  );
+  assert.match(selected.html, /Fishing setup saved/);
+  assert.deepEqual(
+    sqlite.prepare("SELECT rod_id, revision FROM fishing_state").get(),
+    {
+      rod_id: "simple-fishing-rod",
+      revision: 1,
+    },
+  );
+  assert.equal(player().gold, 0);
+});
+
+test("the Fishing Journal requires sign-in and its entries obey the expedition guard", async () => {
+  const journal = "/game/fishing-journal";
+  assert.equal((await request(journal)).headers.get("location"), "/");
+  const signedIn = { headers: { cookie } };
+  const response = await request(journal, signedIn);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.match(response.html, /Fishing Journal/);
+  assert.doesNotMatch(
+    response.html,
+    /Aether Whale|aether-whale|amplified-lure/,
+  );
+
+  const hidden = await request(journal + "/aether-whale", signedIn);
+  const absent = await request(journal + "/unknown-creature", signedIn);
+  assert.equal(hidden.status, 404);
+  assert.equal(
+    hidden.html.replaceAll("aether-whale", "unknown-creature"),
+    absent.html,
+  );
+  sqlite.exec("UPDATE users SET ruins_tile = 0 WHERE id = 1");
+  assert.match(
+    (await request(journal, signedIn)).headers.get("location") ?? "",
+    /^\/game\/ruins\?/,
+  );
+});
+
+const driftwater = "/game/fishing";
+const spring = "nexaris-spring";
+const fragmentType = "text/vnd.drevan.driftwater+html";
+
+async function getFishingScope(session = cookie) {
+  const page = await request(driftwater, { headers: { cookie: session } });
+  const scope = page.html.match(
+    /name="fishingScope" value="([a-f0-9]{64})"/,
+  )?.[1];
+  assert.ok(scope);
+  return scope;
+}
+
+async function postFishing(route: string, body: object | URLSearchParams = {}) {
+  const scoped =
+    body instanceof URLSearchParams
+      ? new URLSearchParams(body)
+      : new URLSearchParams(
+          Object.entries(body).map(([key, value]) => [key, String(value)]),
+        );
+  scoped.set("fishingScope", await getFishingScope());
+  return post(route, scoped);
+}
+
+function stockFishing(...keys: string[]) {
+  const pick = sqlite.prepare("SELECT id FROM items WHERE fishing_key = ?");
+  return keys.map((key) => {
+    const { id } = pick.get(key) as { id: number };
+    sqlite
+      .prepare(
+        "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 1)",
+      )
+      .run(id);
+    return id;
+  });
+}
+
+function fishingState() {
+  return sqlite.prepare("SELECT * FROM fishing_state WHERE user_id = 1").get();
+}
+
+function castForm(revision: number, habitat = spring, day = getGameDate()) {
+  return new URLSearchParams({ habitat, revision: String(revision), day });
+}
+
+async function enhancedFishing(
+  route: string,
+  form: URLSearchParams,
+  session = cookie,
+  origin = baseUrl,
+) {
+  const body = new URLSearchParams(form);
+  if (session) body.set("fishingScope", await getFishingScope(session));
+  return request(route, {
+    method: "POST",
+    body,
+    headers: { accept: fragmentType, cookie: session, origin },
+  });
+}
+
+function mockFishingDraws(t: TestContext, ...draws: number[]) {
+  const mock = t.mock.method(crypto, "randomBytes", () => {
+    const buffer = Buffer.alloc(8);
+    buffer.writeBigUInt64BE(
+      BigInt(Math.floor((draws.shift() ?? 0.99) * 2 ** 53)) << 11n,
+    );
+    return buffer;
+  });
+  syncBuiltinESMExports();
+  t.after(() => {
+    mock.mock.restore();
+    syncBuiltinESMExports();
+  });
+  return draws;
+}
+
+test("native and enhanced casts share one durable result and reject obsolete requests", async (t) => {
+  const [rod, hook] = stockFishing("simple-fishing-rod", "iron-hook");
+  await postFishing(`${driftwater}/setup`, { rod, hook, bait: 0, revision: 0 });
+  const before = fishingState();
+  assert.match(
+    (await followAction(await post(driftwater))).html,
+    /fishing request is unavailable/,
+  );
+  assert.match(
+    (await post(driftwater, castForm(1))).headers.get("location") ?? "",
+    /feedback=invalid/,
+  );
+  assert.deepEqual(fishingState(), before);
+  assert.equal((await post(`${driftwater}/net`, castForm(1))).status, 404);
+  assert.equal(
+    (await enhancedFishing(driftwater, castForm(1), "")).status,
+    302,
+  );
+  assert.equal(
+    (
+      await enhancedFishing(
+        driftwater,
+        castForm(1),
+        cookie,
+        "https://elsewhere.example",
+      )
+    ).status,
+    403,
+  );
+  assert.deepEqual(fishingState(), before);
+
+  mockFishingDraws(t, 0, 0.99, 0.99);
+  const [native, enhanced] = await Promise.all([
+    postFishing(driftwater, castForm(1)),
+    enhancedFishing(driftwater, castForm(1)),
+  ]);
+  assert.equal(enhanced.status, 200);
+  assert.match(
+    enhanced.headers.get("content-type") ?? "",
+    /^text\/vnd\.drevan\.driftwater\+html\b/,
+  );
+  assert.match(enhanced.headers.get("cache-control") ?? "", /no-store/);
+  assert.match(enhanced.headers.get("vary") ?? "", /\bAccept\b/);
+  assert.doesNotMatch(enhanced.html, /<!doctype|<html\b|<script\b/i);
+  for (const html of [
+    enhanced.html,
+    (await followAction(native)).html,
+    (await followAction(native)).html,
+  ]) {
+    assert.match(html, /Caught Murkfin/);
+    assert.match(html, /New Journal Discovery/);
+    assert.match(html, /Fishing Journal<\/a> · 1 of 24 species discovered/);
+  }
+  assert.equal(
+    sqlite
+      .prepare("SELECT catch_count FROM fishing_catch_observations")
+      .pluck()
+      .get(),
+    1,
+  );
+  assert.equal(
+    sqlite.prepare("SELECT revision FROM fishing_state").pluck().get(),
+    2,
+  );
+  const next = await enhancedFishing(driftwater, castForm(2));
+  assert.match(next.html, /Nothing bit this time/);
+  assert.equal(
+    sqlite.prepare("SELECT revision FROM fishing_state").pluck().get(),
+    3,
+  );
+  assert.equal(player().fishing_casts_used, 0);
+});
+
+test("completed fishing results stay with the immediate view and never rewrite the receipt", async (t) => {
+  const [rod, spareRod, hook, bait] = stockFishing(
+    "simple-fishing-rod",
+    "merchants-rod",
+    "iron-hook",
+    "bread-ball",
+  );
+  await postFishing(`${driftwater}/setup`, { rod, hook, bait: 0, revision: 0 });
+  const anotherSession = sessionCookie(await post("/login", account, ""));
+  const draws = mockFishingDraws(t, 0, 0.999);
+  const cast = await postFishing(driftwater, castForm(1));
+  const location = cast.headers.get("location")!;
+  const token = (url: string) =>
+    new URL(url, baseUrl).searchParams.get("result");
+  assert.match(token(location) ?? "", /^[a-f0-9]{64}$/);
+  const afterCast = fishingState();
+  const ask = (route: string, session = cookie) =>
+    request(route, { headers: { cookie: session } });
+  assert.match((await ask(location)).html, /Caught Murkfin/);
+  assert.match((await ask(location)).html, /Caught Murkfin/);
+  assert.deepEqual(fishingState(), afterCast);
+  for (const neutral of [
+    await ask(driftwater),
+    await ask(`${driftwater}?result=${"a".repeat(64)}`),
+    await ask(location, anotherSession),
+  ]) {
+    assert.match(neutral.html, /Ready to fish/);
+    assert.doesNotMatch(neutral.html, /Caught Murkfin/);
+  }
+  const invalidHabitat = await followAction(
+    await postFishing(`${driftwater}/habitat`, {
+      habitat: "invalid",
+      revision: 2,
+      result: token(location),
+    }),
+  );
+  assert.match(invalidHabitat.html, /Caught Murkfin/);
+  assert.match(invalidHabitat.html, /fishing request is unavailable/);
+  assert.deepEqual(fishingState(), afterCast);
+
+  let immediate = location;
+  for (const [revision, selectedBait] of [
+    [2, 0],
+    [3, bait],
+  ]) {
+    const setup = await postFishing(`${driftwater}/setup`, {
+      rod: spareRod,
+      hook,
+      bait: selectedBait,
+      revision,
+      result: token(immediate),
+    });
+    assert.match((await followAction(setup)).html, /Caught Murkfin/);
+    assert.match((await ask(immediate)).html, /Ready to fish/);
+    immediate = setup.headers.get("location")!;
+  }
+  for (const [revision, habitat] of [
+    [4, "spectral-sea"],
+    [5, spring],
+  ] as const) {
+    const changed = await postFishing(`${driftwater}/habitat`, {
+      habitat,
+      revision,
+      result: token(immediate),
+    });
+    const page = await followAction(changed);
+    assert.match(page.html, /Ready to fish/);
+    assert.match(page.html, /Habitat changed/);
+    assert.doesNotMatch(page.html, /Caught Murkfin|Last cast at/);
+    assert.equal(token(changed.headers.get("location")!), null);
+  }
+  assert.match((await ask(immediate)).html, /Ready to fish/);
+
+  draws.push(0, 0.999, 0.99);
+  const catchWithBait = await followAction(
+    await postFishing(driftwater, castForm(6)),
+  );
+  assert.match(catchWithBait.html, /Caught Murkfin/);
+  assert.match(catchWithBait.html, /out of Bread Ball/);
+  const beforeDismiss = [fishingState(), player(), ownedItems()];
+  const dismissed = await followAction(
+    await postFishing(`${driftwater}/dismiss`),
+  );
+  assert.match(dismissed.html, /Ready to fish/);
+  assert.match(dismissed.html, /out of Bread Ball/);
+  assert.doesNotMatch(dismissed.html, /Caught Murkfin|Dismiss result/);
+  assert.deepEqual([fishingState(), player(), ownedItems()], beforeDismiss);
+  assert.equal(
+    sqlite
+      .prepare("SELECT sum(catch_count) FROM fishing_catch_observations")
+      .pluck()
+      .get(),
+    2,
+  );
+});
+
+test("habitats and tackle save independently and stale or invalid configurations roll back", async () => {
+  const [rod, hook, bait] = stockFishing(
+    "merchants-rod",
+    "iron-hook",
+    "hunters-scent",
+  );
+  assert.match(
+    (
+      await followAction(
+        await postFishing(`${driftwater}/setup`, {
+          rod,
+          hook,
+          bait,
+          revision: 0,
+        }),
+      )
+    ).html,
+    /Fishing setup saved/,
+  );
+  const equipment = await request("/game?view=equipment", {
+    headers: { cookie },
+  });
+  assert.match(equipment.html, /<dt>Rod<\/dt><dd>Merchant&#x27;s Rod<\/dd>/);
+  assert.match(equipment.html, /<dt>Hook<\/dt><dd>Iron Hook<\/dd>/);
+  assert.doesNotMatch(equipment.html, /<select name="rod"/);
+  const before = fishingState();
+  assert.match(
+    (
+      await followAction(
+        await postFishing(`${driftwater}/setup`, {
+          rod: 0,
+          hook: rod,
+          bait: 0,
+          revision: 1,
+        }),
+      )
+    ).html,
+    /fishing request is unavailable/,
+  );
+  assert.deepEqual(fishingState(), before);
+  await postFishing(`${driftwater}/habitat`, {
+    habitat: "spectral-sea",
+    revision: 1,
+  });
+  const changed = fishingState();
+  assert.match(
+    (
+      await followAction(
+        await postFishing(
+          driftwater,
+          castForm(2, "spectral-sea", "2000-01-01"),
+        ),
+      )
+    ).html,
+    /date, habitat, or setup changed/,
+  );
+  assert.match(
+    (
+      await followAction(
+        await postFishing(`${driftwater}/setup`, {
+          rod: 0,
+          hook: 0,
+          bait: 0,
+          revision: 1,
+        }),
+      )
+    ).html,
+    /state changed/,
+  );
+  assert.deepEqual(fishingState(), changed);
+  await postFishing(`${driftwater}/setup`, {
+    rod: 0,
+    hook: 0,
+    bait,
+    revision: 2,
+  });
+  const page = await request(driftwater, { headers: { cookie } });
+  assert.match(page.html, /<h2 id="driftwater-habitat">Spectral Sea/);
+  assert.match(page.html, /id="driftwater-cast" disabled/);
+  assert.match(
+    (
+      await request("/game/store?view=sell&category=fishing-gear", {
+        headers: { cookie },
+      })
+    ).html,
+    /of Merchant&#x27;s Rod to sell/,
+  );
+  assert.equal(ownedItems().length, 3);
+});
+
+test("Journal setups require firsthand keys and available bait at submission", async () => {
+  const [rod, hook, bait] = stockFishing(
+    "simple-fishing-rod",
+    "iron-hook",
+    "bread-ball",
+  );
+  sqlite.exec(
+    "INSERT INTO fishing_catch_observations VALUES (1, 'murkfin', 'nexaris-spring', 'simple-fishing-rod', 'iron-hook', 'bread-ball', 1, '2026-12-15T17:00:00Z')",
+  );
+  const journal = "/game/fishing-journal/murkfin";
+  const configuration = {
+    habitat: spring,
+    rod: "simple-fishing-rod",
+    hook: "iron-hook",
+    bait: "bread-ball",
+  };
+  assert.match(
+    (await request(journal, { headers: { cookie } })).html,
+    /Use this setup/,
+  );
+  const forged = await followAction(
+    await postFishing(`${journal}/setup`, {
+      revision: 0,
+      configuration: JSON.stringify({ ...configuration, bait: null }),
+    }),
+  );
+  assert.match(forged.html, /fishing request is unavailable/);
+  assert.equal(fishingState(), undefined);
+  const applied = await followAction(
+    await postFishing(`${journal}/setup`, {
+      revision: 0,
+      configuration: JSON.stringify(configuration),
+    }),
+  );
+  assert.match(applied.html, /Fishing setup saved/);
+  sqlite.prepare("DELETE FROM inventory WHERE item_id = ?").run(bait);
+  const before = fishingState();
+  assert.match(
+    (
+      await followAction(
+        await postFishing(`${journal}/setup`, {
+          revision: 1,
+          configuration: JSON.stringify(configuration),
+        }),
+      )
+    ).html,
+    /selected bait is exhausted/,
+  );
+  assert.deepEqual(fishingState(), before);
+  assert.match(
+    (await request(driftwater, { headers: { cookie } })).html,
+    /Bread Ball · 0 left/,
+  );
+  await postFishing(`${driftwater}/unbait`, { revision: 1 });
+  assert.match(
+    (await request(driftwater, { headers: { cookie } })).html,
+    /id="driftwater-cast">Cast line/,
+  );
+  assert.deepEqual(
+    ownedItems().map(({ item_id }) => item_id),
+    [rod, hook].sort((a, b) => a - b),
+  );
+});
+
+test("hostile actions render terminal release, victory, defeat and draw without stale controls", async (t) => {
+  const [rod, hook] = stockFishing("simple-fishing-rod", "iron-hook");
+  await postFishing(`${driftwater}/setup`, { rod, hook, bait: 0, revision: 0 });
+  const habitat = "kinetic-reservoir";
+  await postFishing(`${driftwater}/habitat`, { habitat, revision: 1 });
+  mockFishingDraws(t, 0, 0, 0, 0, 0, 0, 0, 0);
+  const combatRoll = t.mock.method(Math, "random", () => 0);
+  const terminal = [
+    { title: "Released", decision: "release", hp: 0, exp: 0 },
+    { title: "Victory over", decision: "engage", hp: 195, exp: 5_000_000 },
+    { title: "Defeat against", decision: "engage", hp: 1, exp: 0 },
+    {
+      title: "Draw against",
+      decision: "engage",
+      hp: 322,
+      exp: Number.MAX_SAFE_INTEGER,
+    },
+  ];
+  for (const [index, { title, decision, hp, exp }] of terminal.entries()) {
+    sqlite
+      .prepare("UPDATE users SET hp = ?, exp = ? WHERE id = 1")
+      .run(hp, exp);
+    const revision = index + 3;
+    const applied = await followAction(
+      await postFishing(driftwater, castForm(revision - 1, habitat)),
+    );
+    assert.match(applied.html, /Hostile encounter: Grave Steel Serpent/);
+    assert.match(applied.html, /value="release"/);
+    assert.doesNotMatch(applied.html, /id="driftwater-cast"/);
+    assert.match(
+      (
+        await followAction(
+          await postFishing(`${driftwater}/habitat`, {
+            habitat: spring,
+            revision,
+          }),
+        )
+      ).html,
+      /Resolve the pending encounter/,
+    );
+    const beforeDismissal = fishingState();
+    const stillPending = await followAction(
+      await postFishing(`${driftwater}/dismiss`),
+    );
+    assert.match(stillPending.html, /Hostile encounter: Grave Steel Serpent/);
+    assert.doesNotMatch(stillPending.html, /Dismiss result/);
+    assert.deepEqual(fishingState(), beforeDismissal);
+    if (hp === 0) {
+      const blocked = await followAction(
+        await postFishing(`${driftwater}/encounter`, {
+          revision,
+          decision: "engage",
+        }),
+      );
+      assert.match(blocked.html, /Recover HP before engaging/);
+      assert.match(blocked.html, /value="engage" disabled/);
+      const recovery = await post("/game/hospital/revive");
+      assert.match(recovery.headers.get("location") ?? "", /revived=/);
+      const returned = await request(driftwater, { headers: { cookie } });
+      assert.match(returned.html, /Hostile encounter: Grave Steel Serpent/);
+      assert.match(returned.html, /id="driftwater-hp"[^>]*value="1"/);
+      assert.match(
+        returned.html,
+        /<button value="engage" name="decision">Engage/,
+      );
+      assert.deepEqual(fishingState(), beforeDismissal);
+    }
+    if (title === "Draw against") {
+      combatRoll.mock.mockImplementation(() => 0.99);
+      sqlite.exec(`UPDATE fishing_observations
+        SET encounter = json_set(encounter, '$.enemy.hp', 100000, '$.enemy.speed', 1, '$.enemy.attackPower', 1)
+        WHERE status = 'pending'`);
+    }
+    const result = await enhancedFishing(
+      `${driftwater}/encounter`,
+      new URLSearchParams({ revision: String(revision), decision }),
+    );
+    assert.match(result.html, new RegExp(`${title} Grave Steel Serpent`));
+    if (title === "Victory over") {
+      assert.match(result.html, /Reward: 130 gold, 155 XP/);
+      assert.match(result.html, /First-victory bonus: 45 XP · 200 total XP/);
+      assert.match(
+        result.html,
+        /Signature equipment received: Grave Steel Gauntlets/,
+      );
+    }
+    assert.doesNotMatch(result.html, /value="engage"|value="release"/);
+    const saved = fishingState();
+    const endPlayer = player();
+    const replay = await followAction(
+      await postFishing(`${driftwater}/encounter`, { revision, decision }),
+    );
+    assert.match(replay.html, new RegExp(`${title} Grave Steel Serpent`));
+    assert.deepEqual(fishingState(), saved);
+    assert.deepEqual(player(), endPlayer);
+    const observations = sqlite
+      .prepare("SELECT * FROM fishing_observations")
+      .all();
+    const dismissal = await enhancedFishing(
+      `${driftwater}/dismiss`,
+      new URLSearchParams(),
+    );
+    assert.match(dismissal.html, /Ready to fish/);
+    assert.doesNotMatch(dismissal.html, /Grave Steel Serpent|Battle summary/);
+    assert.deepEqual(fishingState(), saved);
+    assert.deepEqual(player(), endPlayer);
+    assert.deepEqual(
+      sqlite.prepare("SELECT * FROM fishing_observations").all(),
+      observations,
+    );
+  }
+  assert.equal(
+    sqlite.prepare("SELECT count(*) FROM fishing_observations").pluck().get(),
+    4,
+  );
+});
+
+test("full-stack releases, new knowledge, and peaceful sightings render credited rewards", async (t) => {
+  const [rod, hook, lure, murkfin] = stockFishing(
+    "simple-fishing-rod",
+    "iron-hook",
+    "amplified-lure",
+    "murkfin",
+  );
+  await postFishing(`${driftwater}/setup`, { rod, hook, bait: 0, revision: 0 });
+  sqlite
+    .prepare("UPDATE inventory SET quantity = ? WHERE item_id = ?")
+    .run(Number.MAX_SAFE_INTEGER, murkfin);
+  mockFishingDraws(t, 0, 0.999, 0, 0.999, 0, 0.999, 0, 0.999, 0, 0.01, 0.99);
+  const release = await enhancedFishing(driftwater, castForm(1));
+  assert.match(release.html, /Released Murkfin/);
+  assert.match(release.html, /inventory stack for this creature is full/);
+  assert.equal(
+    sqlite
+      .prepare("SELECT count(*) FROM fishing_catch_observations")
+      .pluck()
+      .get(),
+    0,
+  );
+  sqlite
+    .prepare("UPDATE inventory SET quantity = 1 WHERE item_id = ?")
+    .run(murkfin);
+  for (let revision = 2; revision < 4; revision++)
+    await postFishing(driftwater, castForm(revision));
+  const notes = await enhancedFishing(driftwater, castForm(4));
+  assert.match(notes.html, /New ecological knowledge is available/);
+  assert.doesNotMatch(notes.html, /New Journal Discovery|discovery XP/);
+  await postFishing(`${driftwater}/setup`, {
+    rod,
+    hook,
+    bait: lure,
+    revision: 5,
+  });
+  await postFishing(`${driftwater}/habitat`, {
+    habitat: "spectral-sea",
+    revision: 6,
+  });
+  const sighting = await followAction(
+    await postFishing(driftwater, castForm(7, "spectral-sea")),
+  );
+  assert.match(sighting.html, /Peaceful sighting: Aether Whale/);
+  assert.match(sighting.html, /500 sighting XP/);
+  assert.match(sighting.html, /fishing-journal\/aether-whale/);
+  assert.doesNotMatch(sighting.html, /value="engage"|value="release"/);
+});
+
+test("Desolate Strait stays Scarce at exactly fifteen percent abundance", async () => {
+  sqlite
+    .prepare(
+      "INSERT INTO fishing_abundance VALUES (1, 'desolate-strait', ?, 170)",
+    )
+    .run(getGameDate());
+  const page = await request(driftwater, { headers: { cookie } });
+  assert.match(page.html, /Desolate Strait — Scarce/);
+  sqlite.exec("UPDATE fishing_abundance SET ordinary_catches = 171");
+  assert.match(
+    (await request(driftwater, { headers: { cookie } })).html,
+    /Desolate Strait — Very scarce/,
+  );
+});
+
+test("fishing forms from a previous sign-in cannot act on the next character", async (t) => {
+  const previous = {
+    ...account,
+    email: "scope-previous@example.test",
+    name: "Scope Previous",
+  };
+  const previousSession = sessionCookie(await post("/signup", previous, ""));
+
+  const [rod, hook, bait] = stockFishing(
+    "simple-fishing-rod",
+    "iron-hook",
+    "bread-ball",
+  );
+  sqlite.exec(
+    "INSERT INTO fishing_state (user_id, habitat_id, rod_id, hook_id, bait_id, revision) VALUES (1, 'nexaris-spring', 'simple-fishing-rod', 'iron-hook', 'bread-ball', 1)",
+  );
+  sqlite.exec(
+    "INSERT INTO fishing_catch_observations VALUES (1, 'murkfin', 'nexaris-spring', 'simple-fishing-rod', 'iron-hook', 'bread-ball', 1, '2026-12-15T17:00:00Z')",
+  );
+  const previousId = sqlite
+    .prepare("SELECT id FROM users WHERE email = ?")
+    .pluck()
+    .get(previous.email);
+  sqlite
+    .prepare(
+      "INSERT INTO inventory (user_id, item_id, quantity) SELECT ?, item_id, quantity FROM inventory WHERE user_id = 1",
+    )
+    .run(previousId);
+  sqlite
+    .prepare(
+      `INSERT INTO fishing_state (user_id, habitat_id, rod_id, hook_id, bait_id, revision)
+    SELECT ?, habitat_id, rod_id, hook_id, bait_id, revision FROM fishing_state WHERE user_id = 1`,
+    )
+    .run(previousId);
+  const previousPage = await request(driftwater, {
+    headers: { cookie: previousSession },
+  });
+  assert.match(previousPage.html, /name="revision" value="1"/);
+  const previousScope = await getFishingScope(previousSession);
+  assert.equal(
+    (await post("/logout", {}, previousSession)).headers.get("location"),
+    "/",
+  );
+  const currentSession = sessionCookie(await post("/login", account, ""));
+  t.after(() => {
+    cookie = currentSession;
+  });
+  assert.notEqual(await getFishingScope(currentSession), previousScope);
+
+  const before = fishingState();
+  const inventoryBefore = ownedItems();
+  for (const [route, body] of [
+    [driftwater, { habitat: spring, day: getGameDate() }],
+    [`${driftwater}/habitat`, { habitat: "spectral-sea" }],
+    [`${driftwater}/setup`, { rod: 0, hook, bait }],
+    [`${driftwater}/unbait`, {}],
+    [`${driftwater}/recover`, {}],
+    [`${driftwater}/dismiss`, {}],
+    [`${driftwater}/encounter`, { decision: "release" }],
+    [
+      "/game/fishing-journal/murkfin/setup",
+      {
+        configuration: JSON.stringify({
+          habitat: spring,
+          rod: "simple-fishing-rod",
+          hook: "iron-hook",
+          bait: "bread-ball",
+        }),
+      },
+    ],
+  ] as const) {
+    const denied = await post(
+      route,
+      { ...body, revision: 1, fishingScope: previousScope },
+      currentSession,
+    );
+    assert.equal(denied.status, 303);
+    assert.match(denied.headers.get("location") ?? "", /session-changed/);
+    assert.deepEqual(fishingState(), before);
+    assert.deepEqual(ownedItems(), inventoryBefore);
+  }
+  const currentScope = await getFishingScope(currentSession);
+  assert.match(
+    (
+      await post(
+        `${driftwater}/setup`,
+        { rod, hook, bait: 0, revision: 1, fishingScope: currentScope },
+        currentSession,
+      )
+    ).headers.get("location") ?? "",
+    /feedback=selected/,
+  );
 });

@@ -8,7 +8,7 @@ Inventory keeps one stack per player and item. Equipping reserves one owned copy
 
 Equipment can require both level and class. Item entries show whether the character meets each requirement. Level and class govern equipping. Players of any level or class can buy gear the Emporium stocks, keep gear they loot, and sell gear that qualifies for buyback. A class change or catalog refresh that makes equipped gear ineligible clears its slot and leaves the copy in inventory. A higher maximum HP preserves current HP, and a lower maximum caps it. For example, replacing a +8 maximum HP accessory with a +5 accessory on a level-3 character at 39 HP leaves them at 36 HP.
 
-In The Quarters, use category links to find an item. **Only show equipment I can use** filters gear by the character’s current level and class and keeps other items visible. Inventory lists up to 15 stacks per page. Use, Equip, and Unequip keep the current filters and page when possible. When the last stack on a page disappears, Inventory shows the nearest remaining page.
+In the Inventory view of The Quarters, use category links to find an item. **Only show equipment I can use** filters gear by the character’s current level and class and keeps other items visible. Inventory lists up to 15 stacks per page. Use and Equip return to Inventory with the current filters and page when possible. Unequip returns to Equipment. When the last stack on a page disappears, Inventory shows the nearest remaining page.
 
 ### Accessories
 
@@ -100,6 +100,8 @@ Materials share the same inventory rules and placeholder icon. Individual icons 
 
 ## Heal
 
+Sanctum shows missing HP, the current gold balance, the cost of the available treatment, and the projected gold balance if you can afford it. A recovery visit from The Driftwater includes a link back to the water before and after treatment.
+
 | Potion          | Maximum HP restored | Purchase (gold) |
 | --------------- | ------------------: | --------------: |
 | Lesser Potion   |                  10 |               5 |
@@ -119,3 +121,9 @@ Sanctum healing is available only while alive. It restores all missing HP for on
 At zero HP, a character must revive through Sanctum or a Revival Potion before healing or using a healing potion. Sanctum revival restores exactly 1 HP and has a provisional flat fee of 10 gold. If the character has fewer than 10 gold, Sanctum takes their remaining gold; with no gold, revival is free. The balance deduction and revival are saved together, and a repeated request cannot charge an already-revived character. Afterward, the character can buy normal Sanctum healing or use a healing potion.
 
 [Equipment rules](../../src/services/equipment.ts) · [Inventory service](../../src/services/inventory.ts) · [Category and effect display](../../src/presentation/items.ts) · [Emporium transactions](../../src/services/emporium.ts) · [Sanctum revival](../../src/services/sanctum.ts) · [Sanctum route](../../src/routes/game/hospital.tsx) · [Transaction tests](../../tests/game-routes.test.ts)
+
+## Fishing V2 integration branch
+
+The F2.3 integration branch adds fishing gear and bait categories to the Quarters and Curious Emporium. The two fishing slots reserve one owned copy each and ordinary bait fish retain their existing sale values. The Emporium stocks starter gear separately from the restricted starter recovery action. The Driftwater hosts tackle setup, explicit unequip, and starter recovery on the integration branch. See the [F2.3 contracts and provisional prices](../planning/fishing-v2-implementation-roadmap.md#f23-equipment-bait-and-economy) for the integration behavior.
+
+On the Fishing V2 integration branch, the Emporium **Fish** filter stocks Murkfin, Glassscale, Bog Shrimp, and Frost Goby. These fish share inventory stacks across purchases, catches, sales, and bait use. The **Fishing bait** filter lists dedicated bait. Purchases grant only items. [Catalog, prices, and bait roles](../planning/fishing-v2-content-catalog.md#ordinary-creatures)
