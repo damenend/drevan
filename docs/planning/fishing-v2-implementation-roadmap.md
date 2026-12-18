@@ -1,6 +1,6 @@
 # Fishing V2 implementation roadmap
 
-**Status.** F2.0–F2.7 are complete. F2.8a established the seeded baseline in PR #63. F2.8b.1 has submitted experimental evidence for review. F2.8b.2 requires maintainer approval. F2.8c, F2.8d, and F2.9 remain planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence.
+**Status.** F2.0–F2.7 are complete. F2.8a established the seeded baseline in PR #63. F2.8b.1 merged in PR #74. F2.8b.2 implements the maintainer-approved ordinary catch XP changes and is ready for review. F2.8c, F2.8d, and F2.9 remain planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence.
 
 Milestone dependencies govern acceptance. Preparatory work may overlap after its input contracts are stable. Record the reviewed PR, test commands, evidence, and any approved deviations before closing each milestone.
 
@@ -197,13 +197,13 @@ The four habitats and Aether Whale have dedicated illustrations. Hostile encount
 
 The design refinement in [PR #71](https://github.com/damenend/drevan/pull/71) and the DA.9 follow-up in [PR #72](https://github.com/damenend/drevan/pull/72) are complete, with manual checks recorded in the [closeout](../audits/2026-12-16-design-refinement-closeout.md). [PR #73](https://github.com/damenend/drevan/pull/73) completed the [engineering audit](../audits/2026-12-16-engineering-audit.md) and preserved fishing rules and persistence contracts.
 
-| Stage   | Status and scope                                                                                                                                                                |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F2.8a   | Complete. [Seeded measurement protocol and baseline](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md).                                                                   |
-| F2.8b.1 | Experimental evidence submitted for review. [Paired balance trials and proposed dispositions](../audits/2026-12-17-f2-8b-1-fishing-balance-experiments.md).                     |
-| F2.8b.2 | Pending maintainer approval. Implement only accepted numerical changes and rerun affected cohorts and integration checks.                                                       |
-| F2.8c   | Planned. Maintainer timed activity comparisons, qualitative gameplay review, and outstanding manual accessibility checks. Use targeted playtests to resolve F2.8b.2 candidates. |
-| F2.8d   | Planned. Final refinement, regression verification and acceptance.                                                                                                              |
+| Stage   | Status and scope                                                                                                                                                    |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F2.8a   | Complete. [Seeded measurement protocol and baseline](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md).                                                       |
+| F2.8b.1 | Merged in PR #74. [Historical paired balance trials](../audits/2026-12-17-f2-8b-1-fishing-balance-experiments.md).                                                  |
+| F2.8b.2 | Implemented for review. Common and Uncommon catch XP increased. [Verification and dispositions](../audits/2026-12-17-f2-8b-2-fishing-balance-verification.md).      |
+| F2.8c   | Planned. [Maintainer playtesting checklist](fishing-v2-f2-8c-playtest-checklist.md) for timed comparisons, outstanding balance decisions, and manual accessibility. |
+| F2.8d   | Planned. Final refinement, regression verification and acceptance.                                                                                                  |
 
 - **Dependencies.** F2.7, representative conventionally equipped combat baselines, and an approved measurement protocol.
 - **Deliver.** Seeded comparisons, analytical checks, timed playtests, an evidence record, and reviewed tuning for XP, gold, Luck, gear, bait, encounters and depletion.

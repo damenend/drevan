@@ -1,6 +1,6 @@
 # Fishing V2 content catalog
 
-**Status.** F2.4, F2.5, and F2.6 are accepted. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. The numerical values are provisional pending F2.8. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior)
+**Status.** F2.4, F2.5, and F2.6 are accepted. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. F2.8b.2 implements the approved Common and Uncommon XP adjustments. The wider balance assessment continues in F2.8c. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior)
 
 ## Habitats
 
@@ -78,23 +78,23 @@ Unstable magical currents and geothermal vents sustain unusual creatures in the 
 
 | Creature             | Stable key             | Rarity    | XP  | Sell | Buy | Tags                                | Requires              |
 | -------------------- | ---------------------- | --------- | --- | ---- | --- | ----------------------------------- | --------------------- |
-| Murkfin              | `murkfin`              | Common    | 2   | 1    | 3   | —                                   | —                     |
-| Glassscale           | `glassscale`           | Uncommon  | 5   | 3    | 8   | —                                   | —                     |
+| Murkfin              | `murkfin`              | Common    | 3   | 1    | 3   | —                                   | —                     |
+| Glassscale           | `glassscale`           | Uncommon  | 8   | 3    | 8   | —                                   | —                     |
 | Astral Koi           | `astral-koi`           | Rare      | 15  | 10   | —   | `elemental`                         | —                     |
 | Celestial Salamander | `celestial-salamander` | Rare      | 15  | 12   | —   | `freshwater-predator`, `elemental`  | —                     |
 | Supreme Flounder     | `supreme-flounder`     | Epic      | 40  | 35   | —   | `commercial`                        | —                     |
-| Emerald Catfish      | `emerald-catfish`      | Uncommon  | 5   | 5    | —   | `commercial`, `freshwater-predator` | —                     |
-| Bog Shrimp           | `bog-shrimp`           | Common    | 2   | 2    | 5   | —                                   | —                     |
-| Curse Toad           | `curse-toad`           | Uncommon  | 5   | 4    | —   | `poisonous`                         | —                     |
-| Plague Shrimp        | `plague-shrimp`        | Uncommon  | 5   | 5    | —   | `scavenger`                         | —                     |
+| Emerald Catfish      | `emerald-catfish`      | Uncommon  | 8   | 5    | —   | `commercial`, `freshwater-predator` | —                     |
+| Bog Shrimp           | `bog-shrimp`           | Common    | 3   | 2    | 5   | —                                   | —                     |
+| Curse Toad           | `curse-toad`           | Uncommon  | 8   | 4    | —   | `poisonous`                         | —                     |
+| Plague Shrimp        | `plague-shrimp`        | Uncommon  | 8   | 5    | —   | `scavenger`                         | —                     |
 | Servo Carp           | `servo-carp`           | Rare      | 15  | 18   | —   | `mechanical`                        | Magnetic Transistor   |
 | Decay Spine          | `decay-spine`          | Rare      | 15  | 15   | —   | `poisonous`                         | Rot Shrimp            |
-| Frost Goby           | `frost-goby`           | Common    | 2   | 3    | 8   | `elemental`                         | —                     |
+| Frost Goby           | `frost-goby`           | Common    | 3   | 3    | 8   | `elemental`                         | —                     |
 | Shade Claw           | `shade-claw`           | Rare      | 15  | 20   | —   | `scavenger`, `cold-water-predator`  | —                     |
 | Plasma Squid         | `plasma-squid`         | Epic      | 40  | 50   | —   | `commercial`, `elemental`           | Reinforced capability |
 | Thermal Ray          | `thermal-ray`          | Legendary | 100 | 125  | —   | `commercial`, `elemental`           | Reinforced capability |
 
-Fish with a buy price are stocked under **Fish** in Curious Emporium. All other fish are catch-only. A purchase adds inventory to the same stack as a catch and grants no XP, cast history, depletion, or discovery. Ordinary catches grant fixed rarity-based character XP through the shared reward cap. Only Rare, Epic, and Legendary ordinary catches gain direct effective Luck weight. Normalization may lower the final share of outcomes whose weights stay fixed.
+Fish with a buy price are stocked under **Fish** in Curious Emporium. All other fish are catch-only. A purchase adds inventory to the same stack as a catch and grants no XP, cast history, depletion, or discovery. Every successful ordinary catch uses the base XP in this table, including the first catch of a species. The [discovery bonus](#fishing-journal-content) is additional and subject to the shared cap. Only Rare, Epic, and Legendary ordinary catches gain direct effective Luck weight. Normalization may lower the final share of outcomes whose weights stay fixed.
 
 Fish artwork comes from rarity using `/images/<rarity>-fish.webp`. Rarity is also visible as text. Historical Murkfin, Glassscale, and Astral Koi paths still resolve through the item image helper.
 
@@ -172,7 +172,7 @@ Servo Carp requires Magnetic Transistor. Glassscale affects the serpent's weight
 
 ## Identity and numerical validation
 
-The seed binds unkeyed legacy fish by exact historic name and fish category. It keeps their numeric IDs, so owned inventory and previously saved item references keep pointing to the same rows. Once keyed, the seed refreshes fish by `fishing_key`. Item, XP, and art data originate in the content definitions, while the separate bait registry controls whether a fish can be selected and consumed in that role. The transaction rolls back on conflicting or unknown bindings. The seed uses the stable key and uniqueness constraint from migration 0024 for fishing stock and signature equipment. Migration 0025 adds encounter history. Run migration before the catalog refresh. See [database development](../development/database.md#fishing-v2-catalog-refresh) for the seed requirement.
+The seed binds unkeyed legacy fish by exact historic name and fish category. It keeps their numeric IDs, so owned inventory and previously saved item references keep pointing to the same rows. Once keyed, the seed refreshes fish by `fishing_key`. Item and art data originate in the content definitions, while the separate bait registry controls whether a fish can be selected and consumed in that role. The transaction rolls back on conflicting or unknown bindings. The seed uses the stable key and uniqueness constraint from migration 0024 for fishing stock and signature equipment. Migration 0025 adds encounter history. Run migration before the catalog refresh. See [database development](../development/database.md#fishing-v2-catalog-refresh) for the seed requirement. The app binds ordinary XP from the compiled content definitions at runtime, so F2.8b.2 needs no catalog refresh on a seeded Fishing V2 save.
 
 Startup and seed validation check inventory bindings, content references, asset files, starter populations, reachable targets, useful affinities, and half-depletion bite saturation. For every stocked rod, hook, and bait combination, validation uses zero and engine-capped effective Luck and the safe-integer maximum catch count. Each conditional share is monotone in the shared Luck factor, and bite chance falls as the catch count grows.
 

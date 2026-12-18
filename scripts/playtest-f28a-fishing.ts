@@ -38,6 +38,17 @@ const catalogDigest = createHash("sha256")
     }),
   )
   .digest("hex");
+// Preserve the historical stock and ecology digest. Base catch XP is compiled
+// into the catalog, so fingerprint the ordinary rewards as well.
+const ordinaryRewardCatalogDigest = createHash("sha256")
+  .update(
+    JSON.stringify({
+      catalogDigest,
+      baseCatchXp: [...catalog.catches].map(([id, { xp }]) => [id, xp]),
+      firstFishingCatchXp,
+    }),
+  )
+  .digest("hex");
 sqlite.close();
 type Item = (typeof stock)[number];
 const byId = new Map(stock.map((item) => [item.id, item]));
@@ -1224,6 +1235,7 @@ function runExperiments() {
 console.log(
   JSON.stringify({
     catalogDigest,
+    ordinaryRewardCatalogDigest,
     seedBase,
     replications,
     fights,
