@@ -1,6 +1,6 @@
 # Fishing V2 content catalog
 
-**Status.** F2.4, F2.5, and F2.6 are accepted. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. F2.8b.2 implements the approved Common and Uncommon XP adjustments. The wider balance assessment continues in F2.8c. The live alpha still uses its daily cast allowance and three-species pool. [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Live alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior)
+**Status.** F2.4, F2.5, and F2.6 are accepted. The catalog contains four habitats and 24 creatures, including 15 ordinary creatures, eight hostiles and one peaceful sighting. F2.8b.2 implements the approved Common and Uncommon XP adjustments. The wider balance assessment continues in F2.8c. The live alpha uses this catalog as of `0.1.0-alpha.3`. [Activation record](../audits/2026-12-17-f2-9b-alpha-deployment.md) [Implementation roadmap](fishing-v2-implementation-roadmap.md#f24-habitats-and-content-catalog) · [Pre-Fishing V2 alpha baseline](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior)
 
 ## Habitats
 

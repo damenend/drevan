@@ -1,6 +1,6 @@
 # Fishing V2 implementation roadmap
 
-**Status.** F2.0–F2.7 are complete. F2.8a established the seeded baseline in PR #63. F2.8b.1 merged in PR #74. F2.8b.2 merged in PR #75. F2.9 is active. The maintainer approved controlled deployment ahead of extended playtesting, with follow-up work tracked in the [general playtest plan](playtesting.md#fishing-v2-post-deployment-playtesting). The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence.
+**Status.** F2.0–F2.7 are complete. F2.8a established the seeded baseline in PR #63. F2.8b.1 merged in PR #74. F2.8b.2 merged in PR #75. F2.9 is complete. The Fishing V2 implementation epic closed after verified private deployment of `0.1.0-alpha.3`. [Activation record](../audits/2026-12-17-f2-9b-alpha-deployment.md) The maintainer approved controlled deployment ahead of extended playtesting, with follow-up work tracked in the [general playtest plan](playtesting.md#fishing-v2-post-deployment-playtesting). The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence.
 
 Milestone dependencies govern acceptance. Preparatory work may overlap after its input contracts are stable. Record the reviewed PR, test commands, evidence, and any approved deviations before closing each milestone.
 
@@ -211,6 +211,8 @@ The design refinement in [PR #71](https://github.com/damenend/drevan/pull/71) an
 - **Accept when.** The maintainer accepts the exact tuned catalog and dispositions for benchmark misses, poor outcomes, and meaningful trade-offs.
 
 ### F2.9. Release candidate and deployment
+
+**Status.** Complete on December 17, 2026. F2.9a verified upgrade and paired restore on restored alpha data. F2.9b activated `0.1.0-alpha.3` at `e5785fe7339a19b7b575f40bbe854f2774dfc294` and verified the protected backup, running identity, and private alpha smoke checks. [Activation record](../audits/2026-12-17-f2-9b-alpha-deployment.md)
 
 - **Dependencies.** Accepted F2.8a and F2.8b, a reviewed exact release candidate, and explicit maintainer authorization for rollout. F2.9a prepares and rehearses the release. F2.9b owns activation after maintainer review. [F2.9a audit](../audits/2026-12-17-f2-9a-release-readiness.md)
 - **Deliver.** Reviewed migration and catalog refresh, compatibility decision, tested rollback targets, deployment checklist, candidate evidence, and post-activation verification. Use the existing controlled update and recovery procedures.
