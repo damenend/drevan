@@ -270,7 +270,7 @@ If new encounters and build options raise recurring balance questions, consider 
 
 ## Fishing V2 post-deployment playtesting
 
-Begin after F2.9b activation and verification. Record the active SHA, setup, active playtime, and results using the [F2.8c checklist](fishing-v2-f2-8c-playtest-checklist.md). These checks remain open.
+F2.9b activation and verification are complete. Continue these checks in private alpha. Record the active SHA, setup, active playtime, and results using the [F2.8c checklist](fishing-v2-f2-8c-playtest-checklist.md). These checks remain open.
 
 - Compare fishing XP and net gold over active playtime against Dominion and The Ruins. Include travel, purchases, recovery, and sales.
 - Review Cinder Minnow and Illusion Fang payouts, signature equipment effectiveness, and practical rare specimen acquisition before proposing tuning.

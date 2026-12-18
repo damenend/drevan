@@ -38,9 +38,9 @@ A package version describes what players and operators receive. An annotated tag
 4. On GitHub, draft the release from the existing tag, attach the changelog notes, and mark an alpha as a prerelease. [GitHub release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 5. Deploy the approved full SHA through the [first deployment guide](deployment.md#performing-your-first-deployment) or the [manual update guide](deployment-updates.md). Record the version, tag, deployed SHA, CI run, backup, startup identity, and verification results. If startup identity or smoke tests differ from expectations, use [troubleshooting and recovery](deployment-recovery.md).
 
-## Fishing V2 private alpha candidate
+## Fishing V2 private alpha release
 
-Treat `0.1.0-alpha.3` as a controlled update. Use the [F2.9a readiness record and operator checklist](../audits/2026-12-17-f2-9a-release-readiness.md) for the verified baseline, migration and catalog requirements, and rollback decision. Pause both deployment controls before the production merge. Publication and activation require separate maintainer approval of the exact validated merged SHA.
+The maintainer activated `0.1.0-alpha.3` through a controlled update on December 17, 2026. The [F2.9b deployment record](../audits/2026-12-17-f2-9b-alpha-deployment.md) identifies the deployed SHA, paired rollback point and post-activation checks. See the [F2.9a rehearsal](../audits/2026-12-17-f2-9a-release-readiness.md) for the migration and catalog requirements. Automation remains paused pending separate maintainer authorization.
 
 ## Verify the release in CI
 

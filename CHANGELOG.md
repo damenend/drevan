@@ -4,7 +4,7 @@
 
 ## 0.1.0-alpha.3
 
-Prepared for controlled private alpha deployment. [Release readiness](docs/audits/2026-12-17-f2-9a-release-readiness.md)
+Deployed to private alpha on December 17, 2026. [Deployment record](docs/audits/2026-12-17-f2-9b-alpha-deployment.md) · [Release readiness](docs/audits/2026-12-17-f2-9a-release-readiness.md)
 
 ### Added
 
