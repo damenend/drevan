@@ -35,6 +35,15 @@ Local checks use Node 26.13.1 and Yarn 4.18.1. Fixtures use disposable SQLite pa
 - Fresh `yarn db:migrate` and `yarn db:seed` applied 27 migrations and produced 90 catalog rows, with integrity `ok` and no foreign-key violations. Rerunning both preserved rows and IDs. The SQL dump differed only in the SQLite item ID sequence, which advanced from 90 to 180 through catalog upserts.
 - `yarn test:a11y` passed 104 Chromium and axe scans and browser interaction checks. These include representative mobile gameplay, browser and native fishing flows, and Journal browsing. Hands-on device and assistive technology verification remains open.
 
+### Disposable rollback fixture
+
+An additional local HTTP drill used a compiled archive of live source SHA `450fe26ab8a415f97c030fe433c446a46539614d` and the clean candidate build at `e9e26d05981528c62a60b413c80300a059ac73f6`. A disposable account signed up on alpha.2, made a legacy cast, and carried its session and Murkfin stack into alpha.3. After migration and catalog refresh, account fields and the legacy fish ID and quantity matched. A V2 cast through the application populated an initially empty Journal.
+
+- **Code-only rollback.** Alpha.2 started against a copy of the post-cast V2 pair. The original session and a fresh sign-in worked. A legacy cast still wrote the daily counter and left the V2 Journal untouched. Alpha.3 reopened that pair and read its prior Journal. The old process can make legacy writes without updating the V2 history, so do not approve a code-only switch for this release.
+- **Paired restore.** The matching alpha.2 build reopened a separate copy of the pre-upgrade pair. Integrity and foreign keys passed on both files. The fixture session, character and fish stack persisted, and the old fishing route recorded another cast.
+
+These results support the paired recovery plan. The operator drill still needs to verify production save shapes and session continuity from an approved off-server restore.
+
 ### Restored-pair drill and rollback decision
 
 Production-data upgrade, code-only rollback and restore-based rollback remain pending. The verified backup from the December 15 activation predates that activation and belongs to `ba00013ca66b2ea996fd92495fcbdf3aaf853e1a`. No approved local paired copy was available. An operator with access to the encrypted backup repository must select the newest matching verified pair, confirm its `release.txt` and verify the off-server restore. If a matching pair is unavailable, either approve and take a consistent paired snapshot during a separately authorized window or record the earlier pair's provenance and review the full intervening diff. Keep the files and signing secret in the private operator environment. Use the [paired recovery procedure](../development/deployment-recovery.md#rehearse-with-an-off-server-copy) and an isolated private origin for authentication.
