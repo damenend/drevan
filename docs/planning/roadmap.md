@@ -6,7 +6,7 @@ The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction.
 
 ## Development sequence
 
-1. Develop [Fishing V2](#2a-expand-driftwater-progression) as a separate epic. The maintainer accepted milestones through F2.6. F2.7 awaits acceptance on the integration branch. Follow the [Fishing V2 implementation roadmap](fishing-v2-implementation-roadmap.md) for dependencies and acceptance criteria.
+1. Develop [Fishing V2](#2a-expand-driftwater-progression) as a separate epic. F2.9 is active after completion of F2.0–F2.7 and the approved F2.8 balance changes. Follow the [Fishing V2 implementation roadmap](fishing-v2-implementation-roadmap.md) for dependencies and acceptance criteria.
 2. Deepen The Ruins (20a and 20), broaden equipment choices, explore crafting and processing, and create meaningful economic progression as new activities and sinks become available.
 3. Use further private playtests to refine these systems. Bring The Registry into Dominion and add foundational asynchronous PvP (11) after near-term solo progression work and follow-up playtesting.
 4. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
@@ -132,7 +132,7 @@ These milestones preserve delivered implementation and audit history.
 
 ### 2a. Expand Driftwater progression
 
-**Status.** Active. F2.0–F2.6 are complete. F2.7 is implemented on the integration branch and awaits maintainer acceptance. The design record owns the initial scope and approved ecological decisions. [Fishing V2 design](fishing-v2.md) · [Milestones and approval gate](fishing-v2-implementation-roadmap.md) · [Candidate content](fishing-v2-content-catalog.md) · [Balance plan](fishing-v2-balance-plan.md)
+**Status.** Active. Prepare the controlled F2.9 release and verify it after activation. The maintainer approved moving extended testing to the private alpha. Track remaining non-blocking refinements as focused PRs from the [post-deployment playtest plan](playtesting.md#fishing-v2-post-deployment-playtesting). The implementation epic may close after deployment verification. The design record owns the initial scope and approved ecological decisions. [Fishing V2 design](fishing-v2.md) · [Milestones and approval gate](fishing-v2-implementation-roadmap.md) · [Candidate content](fishing-v2-content-catalog.md) · [Balance plan](fishing-v2-balance-plan.md)
 
 ### 20a. Explore the next playable Ruins floor
 

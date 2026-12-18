@@ -1,0 +1,2 @@
+fishing-v2-0026
+Fishing V2 adds habitat abundance, revisioned setups and receipts, keyed fishing items, and persistent encounter and Journal observations.

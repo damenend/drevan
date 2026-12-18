@@ -1,6 +1,6 @@
 # Fishing V2 implementation roadmap
 
-**Status.** F2.0–F2.7 are complete. F2.8a established the seeded baseline in PR #63. F2.8b.1 merged in PR #74. F2.8b.2 implements the maintainer-approved ordinary catch XP changes and is ready for review. F2.8c, F2.8d, and F2.9 remain planned. The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence.
+**Status.** F2.0–F2.7 are complete. F2.8a established the seeded baseline in PR #63. F2.8b.1 merged in PR #74. F2.8b.2 merged in PR #75. F2.9 is active. The maintainer approved controlled deployment ahead of extended playtesting, with follow-up work tracked in the [general playtest plan](playtesting.md#fishing-v2-post-deployment-playtesting). The [design](fishing-v2.md) owns gameplay requirements. The [content catalog](fishing-v2-content-catalog.md) owns the implemented provisional content, and the [balance plan](fishing-v2-balance-plan.md) owns tuning and evidence.
 
 Milestone dependencies govern acceptance. Preparatory work may overlap after its input contracts are stable. Record the reviewed PR, test commands, evidence, and any approved deviations before closing each milestone.
 
@@ -197,13 +197,13 @@ The four habitats and Aether Whale have dedicated illustrations. Hostile encount
 
 The design refinement in [PR #71](https://github.com/damenend/drevan/pull/71) and the DA.9 follow-up in [PR #72](https://github.com/damenend/drevan/pull/72) are complete, with manual checks recorded in the [closeout](../audits/2026-12-16-design-refinement-closeout.md). [PR #73](https://github.com/damenend/drevan/pull/73) completed the [engineering audit](../audits/2026-12-16-engineering-audit.md) and preserved fishing rules and persistence contracts.
 
-| Stage   | Status and scope                                                                                                                                                    |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F2.8a   | Complete. [Seeded measurement protocol and baseline](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md).                                                       |
-| F2.8b.1 | Merged in PR #74. [Historical paired balance trials](../audits/2026-12-17-f2-8b-1-fishing-balance-experiments.md).                                                  |
-| F2.8b.2 | Implemented for review. Common and Uncommon catch XP increased. [Verification and dispositions](../audits/2026-12-17-f2-8b-2-fishing-balance-verification.md).      |
-| F2.8c   | Planned. [Maintainer playtesting checklist](fishing-v2-f2-8c-playtest-checklist.md) for timed comparisons, outstanding balance decisions, and manual accessibility. |
-| F2.8d   | Planned. Final refinement, regression verification and acceptance.                                                                                                  |
+| Stage   | Status and scope                                                                                                                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| F2.8a   | Complete. [Seeded measurement protocol and baseline](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md).                                                                                          |
+| F2.8b.1 | Merged in PR #74. [Historical paired balance trials](../audits/2026-12-17-f2-8b-1-fishing-balance-experiments.md).                                                                                     |
+| F2.8b.2 | Merged in PR #75. Common and Uncommon catch XP increased. [Verification and dispositions](../audits/2026-12-17-f2-8b-2-fishing-balance-verification.md).                                               |
+| F2.8c   | Deferred to private alpha after activation. [Maintainer playtesting checklist](fishing-v2-f2-8c-playtest-checklist.md) for timed comparisons, outstanding balance decisions, and manual accessibility. |
+| F2.8d   | Remaining non-blocking refinements move to focused PRs on the [gameplay roadmap](roadmap.md#2a-expand-driftwater-progression).                                                                         |
 
 - **Dependencies.** F2.7, representative conventionally equipped combat baselines, and an approved measurement protocol.
 - **Deliver.** Seeded comparisons, analytical checks, timed playtests, an evidence record, and reviewed tuning for XP, gold, Luck, gear, bait, encounters and depletion.
@@ -212,10 +212,10 @@ The design refinement in [PR #71](https://github.com/damenend/drevan/pull/71) an
 
 ### F2.9. Release candidate and deployment
 
-- **Dependencies.** Accepted F2.8, a reviewed exact release candidate, and explicit maintainer authorization for rollout.
+- **Dependencies.** Accepted F2.8a and F2.8b, a reviewed exact release candidate, and explicit maintainer authorization for rollout. F2.9a prepares and rehearses the release. F2.9b owns activation after maintainer review. [F2.9a audit](../audits/2026-12-17-f2-9a-release-readiness.md)
 - **Deliver.** Reviewed migration and catalog refresh, compatibility decision, tested rollback targets, deployment checklist, candidate evidence, and post-activation verification. Use the existing controlled update and recovery procedures.
 - **Verify.** Run clean locked build, hosted `validate`, compiled production and browser checks. Rehearse with paired restored game and session databases, current production schema and data shapes, an already signed-in browser, legacy fish inventory, and post-activation V2 writes. Exercise both rollback paths described below.
-- **Accept when.** The operating procedure verifies backup, service identity, persistent sessions and saves, and the first live casts and encounter and Journal paths. Record the actual SHA, evidence, and any accepted limitations before resuming routine automation.
+- **Accept when.** The operating procedure verifies backup, service identity, persistent sessions and saves, and the first live casts and encounter and Journal paths. Record the actual SHA, evidence, and any accepted limitations before resuming routine automation. The implementation epic may close after successful deployment and post-activation verification.
 
 ## Engineering contracts
 
