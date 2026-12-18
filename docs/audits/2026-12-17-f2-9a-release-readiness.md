@@ -1,6 +1,6 @@
 # F2.9a Fishing V2 release readiness
 
-**December 17, 2026. Recommendation.** Review the `0.1.0-alpha.3` candidate on the Fishing V2 integration branch. Hold F2.9b activation until the restored-pair upgrade and rollback drills pass and the maintainer authorizes the exact validated merge on `main`.
+**December 17, 2026. Recommendation.** Review the `0.1.0-alpha.3` candidate on the Fishing V2 integration branch. Keep [PR #76](https://github.com/damenend/drevan/pull/76) in draft until the operator-restored pair passes upgrade and rollback. F2.9b requires a fresh verified pair and maintainer approval of the exact validated merge on `main`.
 
 The maintainer accepted F2.0–F2.7 and F2.8a, F2.8b.1 and F2.8b.2. F2.9 is active. Extended F2.8c playtesting moves to private alpha after deployment. Remaining non-blocking F2.8d findings become focused PRs. The epic can close after successful activation and post-activation verification. Timed comparisons, Cinder Minnow and Illusion Fang payouts, signature gear, rare specimens and hands-on accessibility remain open. [Milestones](../planning/fishing-v2-implementation-roadmap.md#f29-release-candidate-and-deployment) · [Playtesting](../planning/playtesting.md#fishing-v2-post-deployment-playtesting)
 
@@ -46,7 +46,45 @@ These results support the paired recovery plan. The operator drill still needs t
 
 ### Restored-pair drill and rollback decision
 
-Production-data upgrade, code-only rollback and restore-based rollback remain pending. The verified backup from the December 15 activation predates that activation and belongs to `ba00013ca66b2ea996fd92495fcbdf3aaf853e1a`. No approved local paired copy was available. An operator with access to the encrypted backup repository must select the newest matching verified pair, confirm its `release.txt` and verify the off-server restore. If a matching pair is unavailable, either approve and take a consistent paired snapshot during a separately authorized window or record the earlier pair's provenance and review the full intervening diff. Keep the files and signing secret in the private operator environment. Use the [paired recovery procedure](../development/deployment-recovery.md#rehearse-with-an-off-server-copy) and an isolated private origin for authentication.
+The maintainer approved using the December 15 off-server pair for rehearsal. The complete Git diff from `ba00013ca66b2ea996fd92495fcbdf3aaf853e1a` to live `450fe26ab8a415f97c030fe433c446a46539614d` is one commit, [PR #54](https://github.com/damenend/drevan/pull/54). All nine changed paths are Markdown under `docs/`. Both `git diff --name-status ba00013 450fe26` and the hosted PR file list agreed. The comparison outside `docs/` was empty. The revisions have identical application and session code, SQLite migrations and schema, catalog definitions and seed, runtime and dependency pins, and deployment configuration. This makes the earlier pair suitable for rehearsal without another live maintenance window. Its saved state still represents the December 15 recovery point.
+
+The [December 15 deployment log](https://github.com/damenend/drevan/actions/runs/49568520178) records backup `20261215T145548Z-IPtvsd` and restic snapshot `ae6629954d7834921d57f842c522bb63b26b64f0d5c55a5303f6f30c01884601`. The installed helper verified the initial off-server restore against the local pair and `release.txt` before activation. Read-only SSH reconfirmed the current build as `450fe26`. In the rehearsal session, the SSH operator could reach the host, but sudo required the operator password and backup files and configuration were inaccessible. The independent restore, snapshot contents, game upgrade and post-upgrade rollback checks on actual alpha data remain pending. The synthetic rollback results above remain valid. [Hosted candidate validation](https://github.com/damenend/drevan/actions/runs/50216477599)
+
+### Restore the December 15 pair
+
+Run this on the Droplet as `operator` in an interactive sudo-enabled session, or use the approved independent recovery client to restore the same exact snapshot. The command uses the installed restic environment and a private directory outside the live application. It validates the release record and both SQLite files before handing the pair to the operator. Keep the path private and share only aggregate check results with the PR. The operator can provide the isolated path to continue the drill over SSH.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  snapshot=ae6629954d7834921d57f842c522bb63b26b64f0d5c55a5303f6f30c01884601
+  expected_sha=ba00013ca66b2ea996fd92495fcbdf3aaf853e1a
+
+  scratch=$(sudo -u drevan-deploy mktemp -d /var/lib/drevan-deploy/private/f29a.XXXXXXXX)
+  sudo systemd-run --wait --pipe --collect --uid=drevan-deploy \
+    --property=EnvironmentFile=/etc/drevan/offsite.env \
+    /usr/bin/restic restore --verify --target "$scratch" "$snapshot"
+
+  pair="$scratch/srv/drevan/backups/20261215T145548Z-IPtvsd"
+  test "$(sudo -u drevan-deploy cat "$pair/release.txt")" = "$expected_sha"
+  for db in game.sqlite sessions.sqlite; do
+    integrity=$(sudo -u drevan-deploy sqlite3 -readonly -bail "$pair/$db" 'PRAGMA integrity_check;')
+    foreign_keys=$(sudo -u drevan-deploy sqlite3 -readonly -bail "$pair/$db" 'PRAGMA foreign_key_check;')
+    test "$integrity" = ok
+    test -z "$foreign_keys"
+  done
+
+  drill=$(mktemp -d "$HOME/drevan-f29a.XXXXXXXX")
+  sudo install -m 0600 -o "$(id -un)" -g "$(id -gn)" \
+    "$pair/game.sqlite" "$pair/sessions.sqlite" "$pair/release.txt" "$drill/"
+  printf 'Verified restore in %s\n' "$drill"
+)
+```
+
+Keep that pair as the untouched rehearsal baseline. Use SQLite backups of it for each run, release builds in private work directories, and a spare loopback port. Use the [recovery guide](../development/deployment-recovery.md#rehearse-with-an-off-server-copy) for startup and an approved isolated private HTTPS origin for browser checks. Record whether a snapshot-era session remains unexpired and can be exercised by the operator on that origin. That check requires the matching signing secret and a corresponding authenticated browser session, handled privately by the operator. If either is unavailable, sign in on the baseline drill with an ephemeral drill secret, keep the same browser context and secret through the upgrade and restore, and report that result as upgrade continuity for a drill-created session. Do not reanimate expired sessions.
+
+### Run the isolated upgrade and rollback
 
 1. Open a disposable copy with the recorded prior release. Record integrity and empty foreign-key diagnostics on both files. Capture before/after counts and equality results locally for accounts, inventory and legacy fish IDs and quantities, XP, HP, gold, class, aptitudes, eligible equipment, active Ruins expeditions and historical summaries. Retain an authenticated browser context for this drill.
 2. Create a second disposable pair. Run migrations and repeat the catalog refresh. Compare the saved rows, verify integrity on both files, check startup, and confirm the existing session and normal login. Observe when new fishing data first appears for fresh and existing characters.
@@ -54,7 +92,7 @@ Production-data upgrade, code-only rollback and restore-based rollback remain pe
 4. Stop the candidate and clone its working pair after it has committed representative Fishing V2 state. Start the matching previous build with that pair and check authentication, existing characters and actual normal gameplay writes. Compare what the previous build reads and changes, including how new gear and fish appear and how the older daily cast model behaves. Restart the candidate on that disposable pair to check its state still reads consistently.
 5. Stop the drill, restore the untouched pre-upgrade pair with the matching old build, and verify integrity, startup, account and session continuity, inventory and normal alpha.2 gameplay.
 
-Use a paired restore with the matching prior build as the planned recovery strategy, subject to a successful drill. Legacy code uses daily cast counters and has no interpretation for the V2 setup, pending encounters or Journal. Successful startup would establish only that the older process can open the files. Restoring both live databases discards progress since the snapshot and may reinstate sessions revoked since that point. Obtain explicit operator authorization for that recovery point before restoration.
+Paired restore with the matching prior build remains the approved recovery strategy. Complete the production-data drill before F2.9b. Legacy code uses daily cast counters and has no interpretation for the V2 setup, pending encounters or Journal. Successful startup would establish only that the older process can open the files. Restoring both live databases discards progress since the snapshot and may reinstate sessions revoked since that point. Obtain explicit operator authorization for that recovery point before restoration.
 
 ## F2.9b operator checklist
 
@@ -62,7 +100,7 @@ Use a paired restore with the matching prior build as the planned recovery strat
 2. Before the production merge, remove GitHub repository variable `DREVAN_ALPHA_ENABLED`. Under the shared maintenance lock, remove the Droplet flag with `sudo rm -f /etc/drevan/automation-enabled`. Verify both controls are off. Check running `drevan-deploy@*.service` units and verify `/var/lib/drevan-deploy/private/interrupted` is absent with operator privileges. Resolve an in-flight operation or hold via the recovery guide before continuing. [Automation controls](../development/deployment-automation.md#everyday-deployment) · [Hold recovery](../development/deployment-recovery.md#recover-an-automated-update)
 3. Confirm hosted `validate` succeeded on the exact merged release SHA and obtain maintainer approval. Compare the complete diff to the freshly confirmed live SHA. Reconcile any new changes with the rehearsal.
 4. Acquire `flock --nonblock --conflict-exit-code 75 /var/lib/drevan-deploy/deploy.lock /bin/bash` before creating a server worktree or changing service state or data. Keep one operator in the lock shell. Build the approved SHA alongside the serving release with the pinned Node and immutable Yarn install. Verify version and full SHA in the generated identity. [Build procedure](../development/deployment-updates.md#2-build-the-candidate-alongside-the-live-release)
-5. Stop Drevan and verify that writes have stopped. Create the paired SQLite backups with their prior-release record. Verify integrity, retain private copies off-server and verify the off-server restore before any migration. [Backup commands](../development/deployment-updates.md#3-stop-writes-and-make-a-consistent-backup)
+5. Stop Drevan and verify that writes have stopped. Create fresh paired SQLite backups with their prior-release record. Verify integrity, retain private copies off-server and verify the off-server restore before any migration. [Backup commands](../development/deployment-updates.md#3-stop-writes-and-make-a-consistent-backup)
 6. In the prepared worktree, use the documented `sudo -u drevan` commands with the shared game path to run `yarn db:migrate` and then `yarn db:seed`. Verify integrity and foreign keys. Keep the existing session path and secret. If a step fails, keep writes stopped and assess recovery before switching links. [Migration and activation](../development/deployment-updates.md#4-apply-required-migrations-and-activate-the-candidate)
 7. Verify the current pointer still identifies the backed-up release. Record it as previous, switch current using the documented command, then start Drevan. Confirm service status, loopback HTTP, running version and full SHA, enrolled private HTTPS, signed-in and new sign-in flows, saved character and inventory, and representative fishing, encounter and Journal play.
 8. Record the activation, full SHA, hosted validation, paired backup and off-server verification, gameplay results, rollback point and limitations. Confirm the active tree establishes the new persistence baseline. Release the lock. Resume compatible automation only after successful verification and explicit maintainer authorization.
