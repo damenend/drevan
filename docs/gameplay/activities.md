@@ -8,11 +8,11 @@ The Registry currently stands on its own at `/game/users`, where signed-in playe
 
 ## The Driftwater
 
-The Fishing V2 integration branch opens Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Choose a habitat without spending gold or meeting a level requirement. The Driftwater remembers your last selection and starts new characters at Nexaris Spring.
+Fishing V2 opens Nexaris Spring, Kinetic Reservoir, Desolate Strait, and Spectral Sea. Choose a habitat without spending gold or meeting a level requirement. The Driftwater remembers your last selection and starts new characters at Nexaris Spring. Changing habitats clears the displayed cast result. Submitting the active habitat leaves the setup and result as they were.
 
 Local abundance is personal. Successful ordinary catches deplete it, and it replenishes at midnight Central Time. From most to least abundant, the display reads Abundant (85% or more), Healthy (60% to below 85%), Diminished (35% to below 60%), Scarce (15% to below 35%), or Very scarce (below 15%). The display measures the distance between the habitat's minimum and fresh abundance. Even very scarce water remains fishable.
 
-Equip an owned rod and hook in **Fishing setup**. You can change both and your selected bait in one save. Unequipping releases the copy for ordinary inventory actions. Bait is optional, and eligible fish can be used directly. When the selected bait runs out, it stays selected. Restock it, choose another bait, or explicitly switch to unbaited fishing. Curious Emporium supplies tackle, and qualifying characters can recover missing starter pieces at The Driftwater.
+Equip an owned rod and hook in **Fishing setup**. You can change both and your selected bait in one save. Unequipping frees the slot while the tackle stays in your inventory. You can swap between the different rods and hooks you own. Bait is optional, and eligible fish can be used directly. When the selected bait runs out, it stays selected. Restock it, choose another bait, or explicitly switch to unbaited fishing. Curious Emporium supplies tackle, and qualifying characters can recover missing starter pieces at The Driftwater.
 
 **Cast line** shows the latest saved outcome. A successful ordinary catch grants one creature and base character XP by rarity. Common catches grant 3 XP, Uncommon 8, Rare 15, Epic 40, and Legendary 100. The first successful catch of each species also grants 5, 15, 40, 100, or 250 discovery XP, respectively. The shared XP cap applies to the base award first, then the bonus. Observing a species in another habitat records a new location without an extra bonus. A fish released from a full inventory stack grants no catch XP or abundance depletion, and the cast still applies its bait rule.
 
@@ -20,4 +20,4 @@ A hostile catch waits for **Engage** or **Release**. While it waits, you can vis
 
 The Fishing Journal shows global discovery progress, observed habitats, known ecological notes, and successful past configurations. **Use this setup** applies an owned and available recorded configuration as one change. Casting remains a separate action.
 
-Fishing V2 is available on the integration branch. The deployed alpha uses the [historical 50-cast loop](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior). [Design and catalog](../planning/fishing-v2.md) · [Native and enhanced actions](../development/decisions/0002-driftwater-line-casts.md)
+[Design and catalog](../planning/fishing-v2.md) · [Native and enhanced actions](../development/decisions/0002-driftwater-line-casts.md)

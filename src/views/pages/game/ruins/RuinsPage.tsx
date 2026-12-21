@@ -1,3 +1,4 @@
+import { Notification } from "../../../components/Notification";
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
 import type { getProgression } from "../../../../services/progression";
@@ -155,20 +156,14 @@ function RuinsNotice({
   focus?: boolean;
 }) {
   return (
-    <p
-      className={
-        discovery ? "callout callout--surface callout--discovery" : undefined
-      }
-      tabIndex={focus ? -1 : undefined}
-      data-result-focus={focus ? "" : undefined}
-    >
+    <Notification variant={discovery ? "success" : "info"} focus={focus}>
       {discovery && (
         <>
           <strong>Discovery.</strong>{" "}
         </>
       )}
       {message}
-    </p>
+    </Notification>
   );
 }
 
@@ -269,10 +264,10 @@ function RuinsExploration({
           >
             {message && <RuinsNotice message={message} discovery={discovery} />}
             {atNextFloor ? (
-              <p className="callout callout--surface callout--discovery">
+              <Notification variant="success">
                 <strong>Floor 2 entrance discovered.</strong> The way down is
                 sealed.
-              </p>
+              </Notification>
             ) : (
               emptySquare &&
               !message && (

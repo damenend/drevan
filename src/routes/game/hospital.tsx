@@ -44,6 +44,7 @@ router.get("/", (req, res) => {
       <SanctumPage
         player={player}
         message={message}
+        variant={revived !== null || healed > 0 ? "success" : "error"}
         cost={getHealingCost(player.hp, player.maxHp)}
         revivalCost={getRevivalCost(player.gold)}
         fromDriftwater={req.query.from === "driftwater"}

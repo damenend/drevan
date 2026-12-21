@@ -1,3 +1,8 @@
+import {
+  Notification,
+  notificationLabels,
+  type NotificationVariant,
+} from "../../components/Notification";
 import { FishingFormFields } from "./FishingFormFields";
 import { fishingCreatures } from "../../../db/fishing-v2-content";
 import type { getDriftwater } from "../../../presentation/driftwater";
@@ -19,6 +24,7 @@ type DriftwaterProps = {
   result?: string;
   recoveryHref: string;
   message?: string;
+  variant?: NotificationVariant;
   focus?: boolean;
 };
 
@@ -74,6 +80,7 @@ function CastResult({
   formScope,
   result,
   message,
+  variant = "info",
   focus,
 }: DriftwaterProps) {
   const { receipt, pending, resolution, drop, player, journalEntry } = state;
@@ -110,12 +117,17 @@ function CastResult({
       className={
         !pending && !outcome
           ? "panel panel--bordered panel--compact driftwater-result driftwater-result--neutral"
-          : "panel panel--bordered driftwater-result"
+          : pending
+            ? "panel panel--bordered driftwater-result driftwater-result--hostile"
+            : "panel panel--bordered driftwater-result"
       }
       aria-labelledby="driftwater-feedback"
       data-announcement={
-        message ??
-        (extraAnnouncement ? `${title}. ${extraAnnouncement}` : title)
+        message
+          ? `${notificationLabels[variant]}. ${message}`
+          : extraAnnouncement
+            ? `${title}. ${extraAnnouncement}`
+            : title
       }
     >
       <h2
@@ -126,13 +138,17 @@ function CastResult({
       >
         {title}
       </h2>
-      {message && <p id="driftwater-message">{message}</p>}
+      {message && (
+        <Notification id="driftwater-message" variant={variant}>
+          {message}
+        </Notification>
+      )}
       {exhaustedBait && (
         <>
-          <p id="driftwater-exhausted">
+          <Notification id="driftwater-exhausted" variant="warning">
             You’re out of {exhaustedBait.name}. Switch to unbaited fishing,
             change bait in Fishing setup, or restock.
-          </p>
+          </Notification>
           <div className="driftwater-actions">
             <form action={`${path}/unbait`} method="post">
               <FishingFormFields scope={formScope} revision={state.revision} />
@@ -157,7 +173,9 @@ function CastResult({
           <p>
             Level {number(pending.level)} · {number(pending.maxHp)} maximum HP
           </p>
-          <p id="driftwater-warning">{pending.message}</p>
+          <Notification id="driftwater-warning" variant="warning">
+            {pending.message}
+          </Notification>
           <HealthMeter id="driftwater-hp" hp={player.hp} maxHp={player.maxHp} />
           {player.hp <= 0 && <p>Recover HP before engaging this creature.</p>}
           <form
@@ -179,12 +197,12 @@ function CastResult({
               </button>
             </div>
           </form>
-          <p>
-            <a href="/game/hospital?from=driftwater">Sanctum</a> ·{" "}
-            <a href="/game?view=inventory">Inventory</a> ·{" "}
-            <a href="/game?view=equipment">Combat equipment</a> ·{" "}
+          <nav className="cluster" aria-label="Encounter support">
+            <a href="/game/hospital?from=driftwater">Sanctum</a>
+            <a href="/game?view=inventory">Inventory</a>
+            <a href="/game?view=equipment">Combat equipment</a>
             <a href="/game/store">Curious Emporium</a>
-          </p>
+          </nav>
           <Discovery discovery={discovery} creatureId={journalEntry} />
         </>
       )}
@@ -394,6 +412,7 @@ export function Driftwater({
   result,
   recoveryHref,
   message,
+  variant,
   focus,
 }: DriftwaterProps) {
   const {
@@ -417,6 +436,7 @@ export function Driftwater({
       result={result}
       recoveryHref={recoveryHref}
       message={message}
+      variant={variant}
       focus={focus}
     />
   );
@@ -453,6 +473,7 @@ export function Driftwater({
             <select
               id="driftwater-location"
               name="habitat"
+              data-active-habitat={habitat.id}
               defaultValue={habitat.id}
               disabled={Boolean(pending)}
             >
@@ -533,10 +554,10 @@ export function FishingPage(props: DriftwaterProps) {
     <section id="driftwater-page">
       <h1>The Driftwater</h1>
       <div className="visually-hidden" role="status" id="driftwater-status" />
-      <p id="driftwater-recovery" tabIndex={-1} hidden>
+      <Notification id="driftwater-recovery" variant="error" focusable hidden>
         The response was interrupted. <a href={path}>Refresh The Driftwater</a>{" "}
         to check what happened.
-      </p>
+      </Notification>
       <Driftwater {...props} />
     </section>
   );

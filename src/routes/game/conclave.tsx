@@ -81,6 +81,13 @@ router.get("/", (req, res) => {
         characterClass={player.characterClass}
         classOptions={classOptions}
         message={message}
+        variant={
+          req.query.update === "true" || req.query.update === "equipment"
+            ? "success"
+            : req.query.unchanged === "true"
+              ? "info"
+              : "warning"
+        }
       />
     ),
   });

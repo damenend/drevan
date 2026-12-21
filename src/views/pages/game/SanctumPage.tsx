@@ -1,3 +1,7 @@
+import {
+  Notification,
+  type NotificationVariant,
+} from "../../components/Notification";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatNumber } from "../../../utils/format-number";
 import { HealthMeter } from "../../components/HealthMeter";
@@ -16,7 +20,8 @@ export function SanctumPage({
   revivalCost,
   fromDriftwater,
   message,
-}: Treatment & { message?: string }) {
+  variant,
+}: Treatment & { variant?: NotificationVariant; message?: string }) {
   const defeated = player.hp === 0;
   const fee = defeated ? revivalCost : cost;
   const canRecover = fee <= player.gold;
@@ -31,9 +36,9 @@ export function SanctumPage({
       >
         <h2 id="sanctum-recovery">Recovery</h2>
         {message && (
-          <p tabIndex={-1} data-result-focus="">
+          <Notification variant={variant} focus>
             {message}
-          </p>
+          </Notification>
         )}
         <HealthMeter id="sanctum-hp" hp={player.hp} maxHp={player.maxHp} />
         <dl className="data-list">

@@ -9,8 +9,6 @@ import {
   getEffectiveLoadout,
   getEquipmentColumn,
   getEquipmentRequirement,
-  getFishingEquipmentSelection,
-  getStackAvailability,
   reconcileEquipment,
 } from "./equipment";
 import { getAptitudeEffects, getPotionCapacity } from "./aptitude-effects";
@@ -85,23 +83,16 @@ export function consumeInventoryUnit(
   itemId: number,
 ) {
   const item = database
-    .select({ id: items.id, type: items.type, fishingKey: items.fishingKey })
+    .select({ type: items.type })
     .from(items)
     .where(eq(items.id, itemId))
     .get();
-  if (!item) return false;
-  const equipped =
-    getFishingGearSlot(item.type) &&
-    getStackAvailability(
-      null,
-      { ...item, quantity: 1 },
-      getFishingEquipmentSelection(database, userId),
-    ).equippedSlot !== null;
+  if (!item || getFishingGearSlot(item.type)) return false;
   const stack = inventoryStack(userId, itemId);
   const consumed = database
     .update(inventory)
     .set({ quantity: sql`${inventory.quantity} - 1` })
-    .where(and(stack, gt(inventory.quantity, equipped ? 1 : 0)))
+    .where(and(stack, gt(inventory.quantity, 0)))
     .returning({ quantity: inventory.quantity })
     .get();
   if (!consumed) return false;

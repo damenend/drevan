@@ -10,6 +10,7 @@ import {
 import {
   inventoryCategories,
   withHealingCapacity,
+  type ItemCategory,
 } from "../../presentation/items";
 import { getAptitudeEffects } from "../../services/aptitude-effects";
 import { getEquippedAptitudeBonuses } from "../../services/equipment";
@@ -40,6 +41,7 @@ const purchaseCategories = {
 };
 
 const purchaseErrors = {
+  owned: "You already own that fishing equipment.",
   gold: "You do not have enough gold.",
   quantity: "Enter a whole quantity of at least 1 for an item you want to buy.",
   invalid:
@@ -54,6 +56,7 @@ const saleErrors = {
   unavailable: "You do not own that quantity of an item Curious Emporium buys.",
   equipped: "That quantity includes your equipped copy.",
   overflow: saleGoldLimitMessage,
+  category: "Choose a valid inventory category.",
 };
 
 function readFeedback(value: unknown, messages: Record<string, string>) {
@@ -77,13 +80,16 @@ router.get("/", (req, res) => {
     getProgression(player.exp).level,
     player.characterClass,
   ] as const;
-  const sale = view === "sell" ? getEmporiumSalePreview(player) : undefined;
+  const sale =
+    view === "sell"
+      ? getEmporiumSalePreview(player, query.category)
+      : undefined;
   const collection = sale
     ? getItemCollection(sale.sellableItems, query, ...character)
     : getPurchaseCollection();
   function getPurchaseCollection() {
     const stock = getItemCollection(
-      getEmporiumPurchaseItems(),
+      getEmporiumPurchaseItems(player.id),
       query,
       ...character,
     );
@@ -126,7 +132,7 @@ router.get("/", (req, res) => {
                 ? "You have nothing available to sell here."
                 : undefined))
         }
-        error={Boolean(error)}
+        variant={completed ? "success" : error ? "error" : "info"}
         draftScope={createHash("sha256").update(req.sessionID).digest("hex")}
         receipt={completed ? readReceipt(req.query.receipt) : undefined}
       />
@@ -206,10 +212,10 @@ router.post("/", (req, res) => {
 function sellItems(
   req: Request,
   res: Response,
-  selection: ItemSelection[] | "all" | null,
+  selection: ItemSelection[] | ItemCategory | null,
 ) {
   const result =
-    selection === "all" || selection?.length
+    typeof selection === "string" || selection?.length
       ? sellEmporiumItems(getAuthenticatedPlayer(res).id, selection)
       : "quantity";
 
@@ -241,6 +247,16 @@ function sellItems(
 router.post("/sell", (req, res) =>
   sellItems(req, res, parseItemSelection(req.body?.items)),
 );
-router.post("/sell-all", (req, res) => sellItems(req, res, "all"));
+router.post("/sell-all", (req, res) => {
+  // Reject malformed categories rather than falling back to the full inventory.
+  const category = req.query.category ?? "all";
+  if (
+    typeof category !== "string" ||
+    !Object.hasOwn(inventoryCategories, category)
+  ) {
+    return renderError(res, 400, { message: saleErrors.category });
+  }
+  return sellItems(req, res, category as ItemCategory);
+});
 
 export default router;

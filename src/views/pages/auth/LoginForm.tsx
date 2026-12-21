@@ -1,3 +1,4 @@
+import { Notification } from "../../components/Notification";
 export function LoginForm({
   email,
   error,
@@ -10,9 +11,9 @@ export function LoginForm({
       <h1 id="auth-heading">Welcome back</h1>
       <p>Return to your adventures in Drevan.</p>
       {error && (
-        <p className="text-error" tabIndex={-1} data-result-focus="">
+        <Notification variant="error" focus>
           {error.message}
-        </p>
+        </Notification>
       )}
       <form action="/login" method="POST">
         <div className="form-group">

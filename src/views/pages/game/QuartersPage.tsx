@@ -1,3 +1,4 @@
+import { Notification } from "../../components/Notification";
 import { AptitudePanel, type AptitudePanelProps } from "./Aptitudes";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
@@ -134,13 +135,9 @@ export function QuartersPage({
   const inventoryHref = (query: typeof inventory.query) =>
     `/game${itemCollectionSearch(query, { view: "inventory" })}#inventory-heading`;
   const feedback = message && (
-    <p
-      id={messageSection ? "inventory-result" : undefined}
-      tabIndex={-1}
-      data-result-focus=""
-    >
+    <Notification id={messageSection ? "inventory-result" : undefined} focus>
       {message}
-    </p>
+    </Notification>
   );
   return (
     <section className="quarters">

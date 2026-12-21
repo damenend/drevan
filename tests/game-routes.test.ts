@@ -963,7 +963,7 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
   const afterSale = await request("/game/store?view=sell", {
     headers: { cookie },
   });
-  assert.match(afterSale.html, /Unequip in The Quarters/);
+  assert.doesNotMatch(afterSale.html, /name="items\[item-2\]"/);
 
   await post("/game/inventory/unequip", { itemId: 2 });
   assert.equal(
@@ -991,7 +991,7 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
     store.html,
     /action="\/game\/store\/sell-all\?view=sell&amp;category=weapon" method="POST"/,
   );
-  assert.match(store.html, />Sell all for 57 gold<\/button>/);
+  assert.match(store.html, />Sell all weapons for 50 gold<\/button>/);
 
   const originalInventory = ownedItems();
   sqlite.exec(`UPDATE users SET gold = ${Number.MAX_SAFE_INTEGER}`);
@@ -1004,7 +1004,7 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
   );
   assert.match(
     atGoldLimit.html,
-    /id="sell-all-limit">This sale would exceed the supported gold limit/,
+    /id="sell-all-limit"[^>]*>.*This sale would exceed the supported gold limit/,
   );
   assert.equal((await post("/game/store/sell-all")).status, 409);
   assert.equal(player().gold, Number.MAX_SAFE_INTEGER);
@@ -1031,7 +1031,7 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
   });
   assert.match(
     empty.html,
-    /data-result-focus(?:="")?>You have nothing available to sell here/,
+    /notification--info[^>]*>.*You have nothing available to sell here/,
   );
   assert.doesNotMatch(empty.html, /action="\/game\/store\/sell-all"/);
 });
@@ -1415,7 +1415,7 @@ test("Revival Potions revive defeated players once and preserve normal healing",
   const revivalLocation = revival.headers.get("location");
   assert.ok(revivalLocation);
   const revived = await request(revivalLocation, { headers: { cookie } });
-  assert.match(revived.html, /data-result-focus(?:="")?>Revived with 1 HP\./);
+  assert.match(revived.html, /data-result-focus(?:="")?>.*Revived with 1 HP\./);
   assert.equal(player().hp, 1);
   assert.deepEqual(ownedItems(), [
     { item_id: 1, quantity: 1 },
@@ -1836,7 +1836,7 @@ test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit
     goldPage.html,
     /data-position="1" data-size="7" data-restore-focus/,
   );
-  assert.match(goldPage.html, /callout--discovery[\s\S]*You collect 8 gold/);
+  assert.match(goldPage.html, /notification--success[\s\S]*You collect 8 gold/);
   assert.equal(player().gold, 108);
   assert.deepEqual(ownedItems(), [{ item_id: 4, quantity: 1 }]);
   assert.doesNotMatch(goldPage.html, /cracked supply case|potion-cache/);
@@ -1859,7 +1859,7 @@ test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit
   const itemPage = await request(itemLocation, { headers: { cookie } });
   assert.match(
     itemPage.html,
-    /callout--discovery[\s\S]*You collect 1 × Lesser Potion/,
+    /notification--success[\s\S]*You collect 1 × Lesser Potion/,
   );
   assert.deepEqual(ownedItems(), [
     { item_id: 1, quantity: 1 },
@@ -2600,12 +2600,18 @@ test("rendered pages expose a primary heading, main landmark, and skip target", 
 
 test("Emporium gives explicit result feedback for purchase and empty selection", async () => {
   const empty = await followAction(await post("/game/store", { items: {} }));
-  assert.match(empty.html, /data-result-focus(?:="")?>Enter a whole quantity/);
+  assert.match(
+    empty.html,
+    /data-result-focus(?:="")?>.*Enter a whole quantity/,
+  );
 
   const purchased = await followAction(
     await post("/game/store", { items: { "item-1": 1 } }),
   );
-  assert.match(purchased.html, /data-result-focus(?:="")?>Purchase complete\./);
+  assert.match(
+    purchased.html,
+    /data-result-focus(?:="")?>.*Purchase complete\./,
+  );
   assert.deepEqual(ownedItems(), [{ item_id: 1, quantity: 1 }]);
 });
 
@@ -4627,6 +4633,14 @@ test("completed fishing results stay with the immediate view and never rewrite t
   assert.match(invalidHabitat.html, /fishing request is unavailable/);
   assert.deepEqual(fishingState(), afterCast);
 
+  const unchanged = await postFishing(`${driftwater}/habitat`, {
+    habitat: spring,
+    revision: 2,
+    result: token(location),
+  });
+  assert.equal(token(unchanged.headers.get("location")!), token(location));
+  assert.deepEqual(fishingState(), afterCast);
+
   let immediate = location;
   for (const [revision, selectedBait] of [
     [2, 0],
@@ -4681,6 +4695,53 @@ test("completed fishing results stay with the immediate view and never rewrite t
       .get(),
     2,
   );
+});
+
+test("Emporium purchases and sales honor permanent tackle ownership", async () => {
+  seedCatalog();
+  sqlite.exec("UPDATE users SET gold = 500");
+  const lookup = sqlite
+    .prepare<[string], number>("SELECT id FROM items WHERE fishing_key = ?")
+    .pluck();
+  const rod = lookup.get("axe-rod")!;
+  const hook = lookup.get("barbed-hook")!;
+  const buy = (id: number, quantity = 1) =>
+    post("/game/store", { items: { [`item-${id}`]: quantity } });
+  assert.match((await buy(rod, 2)).headers.get("location")!, /err=invalid/);
+  assert.match((await buy(rod)).headers.get("location")!, /purchased=1/);
+  assert.match((await buy(hook)).headers.get("location")!, /purchased=1/);
+  assert.match((await buy(rod)).headers.get("location")!, /err=owned/);
+  assert.equal(
+    (await post("/game/store/sell", { items: { [`item-${rod}`]: 1 } })).status,
+    409,
+  );
+  await postFishing(`${driftwater}/setup`, { rod, hook, bait: 0, revision: 0 });
+  const stock = await request("/game/store?category=fishing-gear", {
+    headers: { cookie },
+  });
+  assert.equal((stock.html.match(/>Owned<\/strong>/g) ?? []).length, 2);
+  assert.doesNotMatch(stock.html, new RegExp(`id="item-${rod}"`));
+  assert.match((await buy(hook)).headers.get("location")!, /err=owned/);
+  assert.equal(
+    (await post("/game/store/sell", { items: { [`item-${hook}`]: 1 } })).status,
+    409,
+  );
+  assert.deepEqual(
+    ownedItems(),
+    [rod, hook]
+      .sort((a, b) => a - b)
+      .map((item_id) => ({ item_id, quantity: 1 })),
+  );
+});
+
+test("submitting the implicit starting habitat does not create a fishing state", async () => {
+  assert.equal(fishingState(), undefined);
+  const result = await postFishing(`${driftwater}/habitat`, {
+    habitat: spring,
+    revision: 0,
+  });
+  assert.match(result.headers.get("location")!, /feedback=unchanged/);
+  assert.equal(fishingState(), undefined);
 });
 
 test("habitats and tackle save independently and stale or invalid configurations roll back", async () => {
@@ -4768,7 +4829,7 @@ test("habitats and tackle save independently and stale or invalid configurations
         headers: { cookie },
       })
     ).html,
-    /of Merchant&#x27;s Rod to sell/,
+    /You have nothing available to sell here/,
   );
   assert.equal(ownedItems().length, 3);
 });
@@ -4870,7 +4931,7 @@ test("hostile actions render terminal release, victory, defeat and draw without 
       (
         await followAction(
           await postFishing(`${driftwater}/habitat`, {
-            habitat: spring,
+            habitat,
             revision,
           }),
         )
@@ -5110,4 +5171,59 @@ test("fishing forms from a previous sign-in cannot act on the next character", a
     ).headers.get("location") ?? "",
     /feedback=selected/,
   );
+});
+
+test("Emporium bulk sales use the requested category and reject invalid filters", async () => {
+  seedCatalog();
+  const [fish, rod] = stockFishing("murkfin", "axe-rod");
+  sqlite
+    .prepare(
+      "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 2)",
+    )
+    .run(firstMaterialId);
+  sqlite
+    .prepare("UPDATE items SET sell_price = 3 WHERE id = ?")
+    .run(firstMaterialId);
+  const fishPrice = sqlite
+    .prepare<[number], number>("SELECT sell_price FROM items WHERE id = ?")
+    .pluck()
+    .get(fish)!;
+  const get = (category: string) =>
+    request(`/game/store?view=sell&category=${category}`, {
+      headers: { cookie },
+    });
+  assert.match(
+    (await get("fish")).html,
+    new RegExp(`Sell all fish for ${fishPrice} gold`),
+  );
+  assert.match((await get("materials")).html, /Sell all materials for 6 gold/);
+  assert.doesNotMatch((await get("fishing-gear")).html, /sell-all|Axe Rod/);
+  for (const category of [
+    "unknown",
+    "",
+    "fish&category=materials",
+    "fish&category=fish",
+  ]) {
+    assert.equal(
+      (await post(`/game/store/sell-all?category=${category}`)).status,
+      400,
+    );
+  }
+  assert.equal(player().gold, 100);
+  assert.equal((await post("/game/store/sell-all?category=fish")).status, 303);
+  assert.equal(player().gold, 100 + fishPrice);
+  assert.deepEqual(
+    ownedItems()
+      .map(({ item_id }) => item_id)
+      .sort(),
+    [firstMaterialId, rod].sort(),
+  );
+  assert.doesNotMatch((await get("fish")).html, /sell-all/);
+  assert.match(
+    (await post("/game/store/sell-all?category=fish")).headers.get("location")!,
+    /sold=empty/,
+  );
+  await post("/game/store/sell-all?category=materials");
+  assert.equal(player().gold, 106 + fishPrice);
+  assert.deepEqual(ownedItems(), [{ item_id: rod, quantity: 1 }]);
 });

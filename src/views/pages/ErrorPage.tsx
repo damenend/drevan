@@ -1,3 +1,4 @@
+import { Notification } from "../components/Notification";
 export type RecoveryLink = {
   href:
     | "/"
@@ -37,7 +38,9 @@ export function ErrorPage({
       >
         {status} · {title}
       </h1>
-      <p id="error-message">{message}</p>
+      <Notification id="error-message" variant="error">
+        {message}
+      </Notification>
       <p>
         <a href={link.href}>{link.label}</a>
       </p>

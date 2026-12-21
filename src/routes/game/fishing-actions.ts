@@ -1,3 +1,4 @@
+import type { NotificationVariant } from "../../views/components/Notification";
 import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
 
@@ -58,4 +59,22 @@ export function readFishingFeedback(value: unknown) {
   return typeof value === "string" && Object.hasOwn(fishingFeedback, value)
     ? fishingFeedback[value as keyof typeof fishingFeedback]
     : undefined;
+}
+
+export function fishingFeedbackVariant(status: unknown): NotificationVariant {
+  switch (status) {
+    case "selected":
+    case "habitat-changed":
+    case "recovered":
+      return "success";
+    case "unchanged":
+    case "already-owned":
+    case "affordable":
+      return "info";
+    case "invalid":
+    case "revision-exhausted":
+      return "error";
+    default:
+      return "warning";
+  }
 }

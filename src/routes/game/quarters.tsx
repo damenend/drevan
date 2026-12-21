@@ -197,7 +197,7 @@ function showQuarters(
   const progression = getProgression(player.exp);
   const { available } = getAptitudeBalance(player);
   const aptitudeMessage = req.query.aptitude;
-  const aptitude = {
+  const aptitude: AptitudePanelProps = {
     level: progression.level,
     available,
     ranks: player,
@@ -206,6 +206,13 @@ function showQuarters(
     characterClass: player.characterClass,
     potions: section === "aptitudes" ? getExampleHealingPotions() : [],
     draft: draft?.points,
+    variant: draft
+      ? "warning"
+      : aptitudeMessage === "allocated" || aptitudeMessage === "reset"
+        ? "success"
+        : aptitudeMessage === "no-reset"
+          ? "info"
+          : "warning",
     message: draft
       ? aptitudeFeedback[draft.feedback]
       : !review &&
