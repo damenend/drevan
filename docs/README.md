@@ -28,8 +28,9 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [Gameplay philosophy](planning/gameplay-philosophy.md) records the durable design principles and direction for major activities.
 - [Character progression and itemization V2](planning/character-progression-and-itemization-v2.md) records the approved conceptual direction, mechanics under consideration, and design rationale.
 - [Fishing V2](planning/fishing-v2.md) records approved direction, foundational rules, and open decisions. Follow the [implementation roadmap](planning/fishing-v2-implementation-roadmap.md) for milestone gates, the [content catalog](planning/fishing-v2-content-catalog.md) for implemented provisional content, and the [balance plan](planning/fishing-v2-balance-plan.md) for evaluation.
+- [Ruins V2](planning/ruins-v2.md) records the Floor 2 design scope and open decisions. Follow the [implementation roadmap](planning/ruins-v2-implementation-roadmap.md) for milestone gates and the [R2.1 audit](audits/2026-12-21-r21-ruins-baseline.md) for architecture, Floor 1 regression and balance evidence.
 - [Open design questions](planning/open-questions.md) tracks unresolved alpha and future content choices.
-- [Gameplay roadmap](planning/roadmap.md) tracks gameplay expansion, starting with the separate Fishing V2 epic, and deployment gates.
+- [Gameplay roadmap](planning/roadmap.md) tracks gameplay expansion and deployment gates.
 - [V2 implementation roadmap](planning/v2-implementation-roadmap.md) preserves completed V2 milestones, their dependencies, and final disposition.
 - [Gameplay playtesting](planning/playtesting.md) records alpha observations and freeze decisions and describes methods for future checks.
 - [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. The [deployment automation plan](planning/deployment-automation.md) records Gate 5, the supervised application-code deployment, and routine automation approval.

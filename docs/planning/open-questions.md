@@ -60,7 +60,7 @@ Resolve triggers, critical interactions, and stacking against concrete item desi
 
 - How many floors would sustain meaningful exploration? Which environments, enemies, bosses, encounter mechanics, and story discoveries would give each floor a distinct identity?
 - How should deeper floors change difficulty and reward different preparations? For a defensive build that can sustain repeated Floor 1 trips, when do supplies and retreat become consequential on a deeper floor? [Manual expedition findings](../audits/2026-12-08-v27-integrated-gameplay.md#floor-1-sustainability)
-- Should access to deeper floors persist, be earned within an expedition, or combine both? Would shortcuts, temporary keys, or optional sealed areas improve return trips?
+- The [Ruins V2 specification](ruins-v2.md#decisions-awaiting-review) owns Floor 2 entry, shortcuts and retreat decisions. What prerequisites or optional sealed areas would suit later floors?
 - What rewards make expeditions worth choosing over another training fight? The [current discovery rules](../gameplay/ruins.md#exploration-discoveries) implement the split limits tested in the [historical cache trial](../audits/balance-playtests.md#floor-1-live-cache-trial). Will players restart trips solely to stock potions, and would that change the value of Scavenger drops?
 
 - After enemy and stair markers are reduced, how will players orient themselves and recognize discoveries? Compare narrow-screen and keyboard flows.
