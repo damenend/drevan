@@ -1638,6 +1638,10 @@ try {
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();
   await nativePage.locator("[data-player-tile]").waitFor();
+  // Keep this native movement check independent of random encounters and loot.
+  applicationDatabase.exec(`
+    UPDATE users SET ruins_enemies = '[]', ruins_discoveries = '[]' WHERE id = 1;
+  `);
   await nativePage.locator("[data-player-tile]").focus();
   await nativePage.keyboard.press("Tab");
   assert.equal(await nativePage.locator(":focus").getAttribute("value"), "1");

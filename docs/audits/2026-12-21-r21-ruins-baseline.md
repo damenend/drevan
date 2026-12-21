@@ -101,5 +101,5 @@ The seeded catalog fingerprint was `154847a6fa0bbee7be185320f5640ce12743ae2100a3
 ## Automated verification
 
 - `yarn check` passed formatting, lint, type checking and 234 tests with Node 26.13.1 and Yarn 4.18.1. One Linux-only installed-lock fixture skipped on macOS.
-- `yarn test:a11y` passed 104 scans and interaction checks in Chromium 159.0.8154.6 with axe-core 4.14.1. The HTTP and browser suites used isolated fixture databases and loopback listeners.
+- `yarn test:a11y` passed 104 scans and interaction checks in Chromium 159.0.8154.6 with axe-core 4.14.1. The HTTP and browser suites used isolated fixture databases and loopback listeners. The first PR CI run exposed a random encounter in the native movement check that could grant a Warden Seal before the accessory fixture inserted it. The native movement fixture now clears random encounters and caches before that step. The following defeat check still installs and fights a known enemy.
 - The project-local `yarn docs:audit` could not start its app-server within the local sandbox. R2.1 documentation was reviewed against repository source, tests and configuration, with relative link checks.
