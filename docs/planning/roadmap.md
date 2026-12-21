@@ -136,11 +136,11 @@ These milestones preserve delivered implementation and audit history.
 
 ### 20a. Explore the next playable Ruins floor
 
-**Status.** Planned. Floor 2 is the natural next candidate from the current sealed stairs. Use a distinct mix of encounters and discoveries, stronger equipment and material rewards, and meaningful preparation to give players a reason to move beyond Floor 1. Access through a guardian, key, or exploration milestone remains open. [Ruins direction](gameplay-philosophy.md#the-ruins)
+**Status.** Ruins V2 foundation in maintainer review. The [Ruins V2 specification](ruins-v2.md) owns Floor 2 scope and design decisions. The [Ruins V2 implementation roadmap](ruins-v2-implementation-roadmap.md) owns the epic sequence and acceptance gates.
 
 ### 20. Deepen The Ruins beyond the next floor
 
-**Status.** Planned after 20a, with scope informed by play. Consider further floors, earned shortcuts, rare encounters, artifact identification through The Reliquary, and collection records. Let delivered floors show which rules are worth sharing. Floor count, themes, enemies, encounter mechanics, unlocks, bosses, loot, and narrative details remain open. [Exploration questions](open-questions.md#exploration)
+**Status.** Planned after 20a, with scope informed by play. Additional floors, crafting and processing, relic identification through The Reliquary, a Bestiary, and advanced gathering have separate [follow-up scope](ruins-v2-implementation-roadmap.md#follow-up-work). [Exploration questions](open-questions.md#exploration)
 
 ### Economic investment and alpha follow-up
 

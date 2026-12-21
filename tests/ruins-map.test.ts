@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  canMoveInRuins,
   generateRuinsEnemies,
   getRuinsEncounter,
   getRuinsEnemyPortrait,
@@ -9,6 +10,29 @@ import {
   RUINS_ENTRANCE,
   RUINS_NEXT_FLOOR,
 } from "../src/services/ruins-map";
+
+test("Floor 1 movement stays inside the seven-by-seven grid without wrapping rows", () => {
+  const width = 7;
+  for (let from = 0; from < width ** 2; from++) {
+    const x = from % width;
+    const y = Math.floor(from / width);
+    const expected = [
+      ...(y > 0 ? [from - width] : []),
+      ...(x > 0 ? [from - 1] : []),
+      ...(x < width - 1 ? [from + 1] : []),
+      ...(y < width - 1 ? [from + width] : []),
+    ];
+    const destinations = Array.from({ length: width ** 2 }, (_, tile) => tile);
+    assert.deepEqual(
+      destinations.filter((to) => canMoveInRuins(from, to)),
+      expected,
+      `neighbors of tile ${from}`,
+    );
+    for (const invalid of [-1, 0.5, 49, Infinity, NaN]) {
+      assert.equal(canMoveInRuins(from, invalid), false);
+    }
+  }
+});
 
 test("Ruins generation creates a distinct finite population off reserved tiles", () => {
   for (const roll of [0, 0.5, 0.999]) {

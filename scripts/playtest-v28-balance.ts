@@ -55,6 +55,9 @@ function progressionCheckpoints() {
 }
 
 const seedBase = 28_000;
+const ruinsOnly = process.argv.includes("--ruins-only");
+const expeditionLevels = [3, 5, 10];
+const expeditionSamples = ruinsOnly ? 25 : 100;
 const gearEffects = { ranks: emptyAptitudeRanks, direct: emptyAptitudeRanks };
 const progression = progressionCheckpoints();
 const loadouts = ["starter", "shared", "class"] as const;
@@ -223,10 +226,12 @@ function main() {
     const comparisons = [];
     const builds = [];
     for (let level = 1; level <= 10; level++) {
+      if (ruinsOnly && !expeditionLevels.includes(level)) continue;
       for (const characterClass of level < 3
         ? (["unaligned"] as const)
         : classes) {
         for (const loadout of loadouts) {
+          if (ruinsOnly && loadout === "shared") continue;
           if (loadout === "class" && !weapons[characterClass]) continue;
           if (loadout === "starter" && characterClass !== "unaligned") continue;
           const tier =
@@ -295,7 +300,9 @@ function main() {
               xp: xpReward,
             })),
           ];
-          for (const allocation of allocations) {
+          for (const allocation of ruinsOnly
+            ? (["unspent"] as const)
+            : allocations) {
             if (level === 1 && allocation !== "unspent") continue;
             const effects = getAptitudeEffects(
               ranks(level, allocation),
@@ -305,7 +312,9 @@ function main() {
             // recovery differs, so screen those comparisons except at key levels.
             const keyLevel = [1, 3, 5, 10].includes(level);
             const capacity = getPotionCapacity(lesser.effectValue!, effects);
-            for (const start of ["full", "half"] as const) {
+            for (const start of ruinsOnly
+              ? (["full"] as const)
+              : (["full", "half"] as const)) {
               const { maxHp, ...combatStats } = stats;
               const fighter = {
                 name: "Audit Fixture",
@@ -315,6 +324,7 @@ function main() {
                 criticalChanceBonus: effects.criticalBonus,
               };
               for (const { name, enemy, gold, xp } of opponents) {
+                if (ruinsOnly && name.startsWith("Dummy ")) continue;
                 const n =
                   keyLevel && (name === "Dummy 3" || name === "Alloy Warden")
                     ? 10_000
@@ -345,7 +355,7 @@ function main() {
     }
     const fishing = [];
     const aptitudes = [];
-    for (let rank = 0; rank <= 9; rank++) {
+    for (let rank = 0; !ruinsOnly && rank <= 9; rank++) {
       const effects = (key: keyof AptitudeRanks) =>
         getAptitudeEffects({ ...emptyAptitudeRanks, [key]: rank }, gearEffects);
       const { rareRewardBonus } = effects("luck");
@@ -413,7 +423,7 @@ function main() {
     const expeditions = [];
     for (const build of builds.filter(
       ({ level, loadout, characterClass }) =>
-        [3, 5, 10].includes(level) &&
+        expeditionLevels.includes(level) &&
         (loadout === "class" ||
           (loadout === "starter" && characterClass === "unaligned")),
     )) {
@@ -424,7 +434,7 @@ function main() {
         ["prepared", "endurance", 12, 0.7],
         ["aggressive", "hybrid", 3, 0.35],
       ] as const) {
-        for (let i = 0; i < 100; i++) {
+        for (let i = 0; i < expeditionSamples; i++) {
           const seed = seedBase + i;
           Math.random = seededRandom(seed);
           const before: typeof users.$inferSelect = db
@@ -501,7 +511,7 @@ function main() {
             if (result.left) break;
             const maxHp = getEffectiveLoadout(read(), db).stats.maxHp;
             while (read().hp < Math.ceil(maxHp * threshold) && quantity()) {
-              useInventoryItem(before.id, lesser.id);
+              assert.ok(useInventoryItem(before.id, lesser.id));
               consumed++;
             }
             if (
