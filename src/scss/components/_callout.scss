@@ -46,7 +46,7 @@
   overflow-wrap: anywhere;
 
   strong {
-    color: var(--notification-accent);
+    color: color-mix(in srgb, var(--notification-accent) 75%, vars.$color-text);
   }
 
   a {
