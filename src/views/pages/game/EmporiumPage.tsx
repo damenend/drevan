@@ -1,4 +1,8 @@
 import {
+  Notification,
+  type NotificationVariant,
+} from "../../components/Notification";
+import {
   itemCollectionSearch,
   type ItemCategories,
   type ItemCollection,
@@ -40,7 +44,7 @@ function CartQuantity({ item }: { item: StockItem }) {
         name={`items[item-${item.id}]`}
         defaultValue={0}
         min={0}
-        max={buy ? Number.MAX_SAFE_INTEGER : item.available}
+        max={buy ? item.purchaseLimit : item.available}
         step={1}
         aria-describedby={`${fieldId}-message`}
         data-item={item.id}
@@ -57,18 +61,21 @@ function CartQuantity({ item }: { item: StockItem }) {
 function BulkSale({
   sale,
   action,
+  categoryLabel,
   limitMessage,
 }: {
   sale: SalePreview;
   action: string;
+  categoryLabel?: string;
   limitMessage: string;
 }) {
   if (!sale.hasSellableCopies) return null;
   return (
     <form action={action} method="POST" data-cart-bulk="">
       <p id="sell-all-note">
-        Sell all eligible items in your inventory. Equipped items will be
-        retained.
+        Sell every eligible copy in{" "}
+        {categoryLabel ? "this category" : "your inventory"}, across all pages.
+        Equipped copies stay in your inventory.
       </p>
       <button
         type="submit"
@@ -80,12 +87,14 @@ function BulkSale({
         }
         disabled={sale.sellAllExceedsGoldLimit}
       >
-        Sell all
+        {categoryLabel ? `Sell all ${categoryLabel.toLowerCase()}` : "Sell all"}
         {Number.isSafeInteger(sale.sellAllTotal) &&
           ` for ${formatNumber(sale.sellAllTotal)} gold`}
       </button>
       {sale.sellAllExceedsGoldLimit && (
-        <p id="sell-all-limit">{limitMessage}</p>
+        <Notification id="sell-all-limit" variant="warning">
+          {limitMessage}
+        </Notification>
       )}
     </form>
   );
@@ -99,7 +108,7 @@ export function EmporiumPage({
   limitMessage,
   sale,
   feedback,
-  error,
+  variant,
   draftScope,
   receipt,
 }: {
@@ -110,7 +119,7 @@ export function EmporiumPage({
   limitMessage: string;
   sale?: SalePreview;
   feedback?: string;
-  error: boolean;
+  variant: NotificationVariant;
   draftScope: string;
   receipt?: string;
 }) {
@@ -121,7 +130,7 @@ export function EmporiumPage({
   const href = (query: typeof collection.query) =>
     `/game/store${itemCollectionSearch(query, context)}#${heading}`;
   const hasQuantity = collection.rows.some(
-    (item) => "price" in item || item.available > 0,
+    (item) => !("price" in item) || !item.alreadyOwned,
   );
 
   return (
@@ -155,14 +164,13 @@ export function EmporiumPage({
         </h2>
         <PlayerGold gold={gold} />
         {feedback && (
-          <p
+          <Notification
             id={buy ? "purchase-result" : "sale-result"}
-            className={error ? "text-error" : undefined}
-            tabIndex={-1}
-            data-result-focus=""
+            variant={variant}
+            focus
           >
             {feedback}
-          </p>
+          </Notification>
         )}
         <ItemCollectionControls
           collection={collection}
@@ -186,6 +194,11 @@ export function EmporiumPage({
           <BulkSale
             sale={sale}
             action={`/game/store/sell-all${search}`}
+            categoryLabel={
+              collection.query.category === "all"
+                ? undefined
+                : categories[collection.query.category]
+            }
             limitMessage={limitMessage}
           />
         )}
@@ -252,11 +265,14 @@ export function EmporiumPage({
                 </button>
                 <button type="submit">{buy ? "Purchase" : "Sell"}</button>
               </div>
-              <p
-                className="text-error cart-summary__message"
-                data-cart-message=""
+              <Notification
+                id="cart-message"
+                className="cart-summary__message"
+                variant="error"
                 hidden
-              />
+              >
+                <span data-cart-message="" />
+              </Notification>
             </div>
           </div>
           {collection.total > 0 && (
@@ -285,16 +301,8 @@ export function EmporiumPage({
                       {item.equippedSlot && <span>One copy equipped</span>}
                     </>
                   )}
-                  {"available" in item && item.available === 0 ? (
-                    item.equippedSlot?.startsWith("fishing-") ? (
-                      <a href="/game/fishing#fishing-setup">
-                        Change fishing setup at The Driftwater
-                      </a>
-                    ) : (
-                      <a href="/game?view=equipment#equipped">
-                        Unequip in The Quarters
-                      </a>
-                    )
+                  {"price" in item && item.alreadyOwned ? (
+                    <strong>Owned</strong>
                   ) : (
                     <CartQuantity item={item} />
                   )}

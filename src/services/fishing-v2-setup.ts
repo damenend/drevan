@@ -6,7 +6,10 @@ import {
   starterHookKey,
   starterRodKey,
 } from "../db/fishing-v2-catalog";
-import { fishingHabitats } from "../db/fishing-v2-content";
+import {
+  defaultFishingHabitat,
+  fishingHabitats,
+} from "../db/fishing-v2-content";
 import { fishingState, inventory, users } from "../db/schema";
 import { parseFormInteger } from "../utils/parse-form-integer";
 import { getFishingCastState } from "./fishing-v2-cast";
@@ -125,7 +128,9 @@ export function changeFishingSetup(
       if (selection.habitat !== undefined) {
         if (!fishingHabitats.some(({ id }) => id === selection.habitat))
           return "invalid";
-        changes.habitatId = selection.habitat;
+        if (selection.habitat !== (state?.habitatId ?? defaultFishingHabitat)) {
+          changes.habitatId = selection.habitat;
+        }
       }
       for (const slot of Object.keys(setupFields) as SetupSlot[]) {
         const key = selection[slot];

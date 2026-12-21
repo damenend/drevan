@@ -30,3 +30,42 @@
     --callout-accent: #{vars.$color-muted};
   }
 }
+
+.notification {
+  padding: vars.$space-2 vars.$space-3;
+  border: vars.$border-width solid
+    color-mix(in srgb, var(--notification-accent) 55%, vars.$color-surface);
+  border-inline-start: vars.$notice-width solid var(--notification-accent);
+  border-radius: vars.$radius-small;
+  background: color-mix(
+    in srgb,
+    var(--notification-accent) 11%,
+    vars.$color-surface
+  );
+  color: vars.$color-text;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: color-mix(in srgb, var(--notification-accent) 75%, vars.$color-text);
+  }
+
+  a {
+    color: inherit;
+  }
+
+  &--success {
+    --notification-accent: #{vars.$color-success};
+  }
+
+  &--warning {
+    --notification-accent: #{vars.$color-warning};
+  }
+
+  &--error {
+    --notification-accent: #{vars.$color-error};
+  }
+
+  &--info {
+    --notification-accent: #{vars.$color-blue};
+  }
+}

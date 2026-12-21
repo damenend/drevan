@@ -1,3 +1,7 @@
+import {
+  Notification,
+  type NotificationVariant,
+} from "../../components/Notification";
 import type { CharacterClass } from "../../../db/schema";
 import { formatHealingCapacity } from "../../../presentation/items";
 import {
@@ -77,6 +81,7 @@ export type AptitudePanelProps = {
   revision: number;
   characterClass: CharacterClass;
   potions: { name: string; capacity: number | null }[];
+  variant?: NotificationVariant;
   message?: string;
   draft?: AptitudeRanks;
   review?: { change: AptitudeChange; ranks: AptitudeRanks; count: number };
@@ -91,6 +96,7 @@ export function AptitudePanel({
   characterClass,
   potions,
   message,
+  variant,
   draft,
   review,
 }: AptitudePanelProps) {
@@ -106,9 +112,9 @@ export function AptitudePanel({
         Aptitudes
       </h2>
       {message && (
-        <p id="aptitude-result" data-result-focus="" tabIndex={-1}>
+        <Notification variant={variant} id="aptitude-result" focus>
           {message}
-        </p>
+        </Notification>
       )}
       {locked ? (
         <p>

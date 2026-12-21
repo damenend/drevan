@@ -1,3 +1,4 @@
+import { Notification } from "../../components/Notification";
 import { CLASS_SELECTION_LEVEL } from "../../../services/progression";
 import { formatNumber } from "../../../utils/format-number";
 import { LocationImage } from "../../components/LocationImage";
@@ -55,11 +56,7 @@ export function NexarisPage({ message }: { message?: string }) {
         for anyone trying to make a living.
       </p>
 
-      {message && (
-        <p tabIndex={-1} data-result-focus="">
-          {message}
-        </p>
-      )}
+      {message && <Notification focus>{message}</Notification>}
 
       <div className="nexaris-directory">
         <nav className="nexaris-destinations" aria-label="Nexaris destinations">

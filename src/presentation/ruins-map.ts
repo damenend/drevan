@@ -33,14 +33,13 @@ export function getRuinsMap(
         ? "Floor 2 entrance"
         : undefined;
     const symbol = entrance ? "E" : stairs ? "2" : "";
-    const className = cx(
-      tileBlockClass,
-      `${tileBlockClass}--${explored.has(tile) ? "explored" : "unexplored"}`,
-      {
-        [`${tileBlockClass}--exit`]: entrance,
-        [`${tileBlockClass}--stairs`]: !entrance && stairs,
-      },
-    );
+    const isExplored = explored.has(tile);
+    const className = cx(tileBlockClass, {
+      [`${tileBlockClass}--explored`]: isExplored,
+      [`${tileBlockClass}--unexplored`]: !isExplored,
+      [`${tileBlockClass}--exit`]: entrance,
+      [`${tileBlockClass}--stairs`]: !entrance && stairs,
+    });
 
     return { tile, x, y, coordinates, marker, symbol, className };
   }

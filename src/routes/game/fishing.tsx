@@ -32,6 +32,7 @@ import {
   fishingFormMismatch,
   fishingFormScope,
   readFishingFeedback,
+  fishingFeedbackVariant,
 } from "./fishing-actions";
 
 const router = Router();
@@ -126,6 +127,7 @@ function driftwaterProps(
       ? `${driftwaterPath}?result=${recoveryResult}`
       : driftwaterPath,
     message: readFishingFeedback(status),
+    variant: fishingFeedbackVariant(status),
   };
 }
 

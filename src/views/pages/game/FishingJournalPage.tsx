@@ -1,3 +1,4 @@
+import { Notification } from "../../components/Notification";
 import { FishingFormFields } from "./FishingFormFields";
 import type { getFishingSetupOptions } from "../../../services/fishing-v2-setup";
 import { itemRarityLabels } from "../../../presentation/items";
@@ -330,9 +331,9 @@ export function FishingJournalEntryPage({
       <section>
         <h2>Known successful configurations</h2>
         {message && (
-          <p id="journal-setup-result" data-result-focus="" tabIndex={-1}>
+          <Notification variant="warning" id="journal-setup-result" focus>
             {message}
-          </p>
+          </Notification>
         )}
         {entry.knowledgePending && (
           <p>Further observations may reveal more ecological knowledge.</p>

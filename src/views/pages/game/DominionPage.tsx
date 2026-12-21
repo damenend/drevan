@@ -1,3 +1,4 @@
+import { Notification } from "../../components/Notification";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import type { getEffectiveStats } from "../../../services/equipment";
 import type { getProgression } from "../../../services/progression";
@@ -97,13 +98,10 @@ export function DominionPage({
       <section className="dominion-training" aria-labelledby="training-heading">
         <h2 id="training-heading">Training</h2>
         {player.hp <= 0 ? (
-          <p
-            tabIndex={battle === null ? -1 : undefined}
-            data-result-focus={battle === null ? "" : undefined}
-          >
+          <Notification variant="warning" focus={battle === null}>
             You must revive before returning to combat.{" "}
             <a href="/game/hospital">Revive at Sanctum</a>.
-          </p>
+          </Notification>
         ) : (
           <form
             className="cluster cluster--end dominion-training__form"

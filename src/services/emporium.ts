@@ -1,30 +1,18 @@
-import {
-  and,
-  asc,
-  eq,
-  gt,
-  gte,
-  inArray,
-  isNull,
-  ne,
-  notInArray,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db";
-import {
-  fishingGearTypes,
-  starterHookKey,
-  starterRodKey,
-} from "../db/fishing-v2-catalog";
+import { getFishingGearSlot } from "../db/fishing-v2-catalog";
 import { inventory, items, users } from "../db/schema";
 import {
   equipmentOwnerFields,
   equipmentSlots,
   getStackAvailability,
-  getFishingEquipmentSelection,
   type EquipmentOwner,
 } from "./equipment";
+import {
+  inventoryCategories,
+  matchesItemCategory,
+  type ItemCategory,
+} from "../presentation/items";
 import { grantInventoryItem } from "./inventory";
 
 export type ItemSelection = { itemId: number; quantity: number };
@@ -34,16 +22,7 @@ type Seller = EquipmentOwner & { id: number; gold: number };
 const purchaseStock = and(gte(items.price, 0), ne(items.type, "material"));
 const buybackStock = and(
   gt(items.sellPrice, 0),
-  or(
-    isNull(items.fishingKey),
-    notInArray(items.fishingKey, [starterRodKey, starterHookKey]),
-  ),
-  inArray(items.type, [
-    ...Object.keys(equipmentSlots),
-    ...fishingGearTypes,
-    "fish",
-    "material",
-  ]),
+  inArray(items.type, [...Object.keys(equipmentSlots), "fish", "material"]),
 );
 
 const itemDetails = {
@@ -65,7 +44,6 @@ function getBuybackItems(
   player: Seller,
   selectedIds?: number[],
 ) {
-  const fishing = getFishingEquipmentSelection(database, player.id);
   return database
     .select({
       stackId: inventory.id,
@@ -85,10 +63,13 @@ function getBuybackItems(
     )
     .orderBy(asc(items.name), asc(items.id))
     .all()
-    .map((item) => ({
-      ...item,
-      ...getStackAvailability(player, item, fishing),
-    }));
+    .flatMap(({ sellPrice, ...item }) =>
+      sellPrice !== null &&
+      Number.isSafeInteger(sellPrice) &&
+      Number.isSafeInteger(item.quantity)
+        ? [{ ...item, sellPrice, ...getStackAvailability(player, item) }]
+        : [],
+    );
 }
 
 function getGoldAfterSale(gold: number, payout: number) {
@@ -112,13 +93,18 @@ function validSelection(selection: readonly ItemSelection[]) {
 }
 
 /** Lists purchase stock by required level, then price and catalog ID. */
-export function getEmporiumPurchaseItems(database = db) {
+export function getEmporiumPurchaseItems(userId: number, database = db) {
   return database
     .select({
       ...itemDetails,
       price: items.price,
+      owned: inventory.quantity,
     })
     .from(items)
+    .leftJoin(
+      inventory,
+      and(eq(inventory.itemId, items.id), eq(inventory.userId, userId)),
+    )
     .where(purchaseStock)
     .orderBy(
       asc(sql`case when ${items.fishingKey} is null then 0 else 1 end`),
@@ -127,24 +113,40 @@ export function getEmporiumPurchaseItems(database = db) {
       asc(items.id),
     )
     .all()
-    .flatMap(({ price, ...item }) =>
-      price === null ? [] : [{ ...item, price }],
-    );
+    .flatMap(({ price, owned, ...item }) => {
+      const permanent = getFishingGearSlot(item.type) !== null;
+      return price === null
+        ? []
+        : [
+            {
+              ...item,
+              price,
+              alreadyOwned: permanent && (owned ?? 0) > 0,
+              purchaseLimit: permanent ? 1 : Number.MAX_SAFE_INTEGER,
+            },
+          ];
+    });
 }
 
 /** Lists owned buyback stock and previews a sale of all eligible spare copies. */
-export function getEmporiumSalePreview(player: Seller, database = db) {
-  const sellableItems = getBuybackItems(database, player).flatMap(
-    ({ sellPrice, ...item }) =>
-      sellPrice === null ? [] : [{ ...item, sellPrice }],
+export function getEmporiumSalePreview(
+  player: Seller,
+  category: ItemCategory,
+  database = db,
+) {
+  const sellableItems = getBuybackItems(database, player).filter(
+    ({ available }) => available > 0,
   );
-  const sellAllTotal = sellableItems.reduce(
+  const scopedItems = sellableItems.filter(({ type }) =>
+    matchesItemCategory(type, category),
+  );
+  const sellAllTotal = scopedItems.reduce(
     (total, item) => total + item.available * item.sellPrice,
     0,
   );
   return {
     sellableItems,
-    hasSellableCopies: sellableItems.some((item) => item.available > 0),
+    hasSellableCopies: scopedItems.length > 0,
     sellAllTotal,
     sellAllExceedsGoldLimit:
       getGoldAfterSale(player.gold, sellAllTotal) === null,
@@ -170,6 +172,7 @@ export function buyEmporiumItems(
           id: items.id,
           price: items.price,
           owned: inventory.quantity,
+          type: items.type,
         })
         .from(items)
         .leftJoin(
@@ -199,6 +202,11 @@ export function buyEmporiumItems(
           !Number.isSafeInteger((item.owned ?? 0) + purchase.quantity)
         ) {
           return "invalid";
+        }
+
+        if (getFishingGearSlot(item.type)) {
+          if ((item.owned ?? 0) > 0) return "owned";
+          if (purchase.quantity !== 1) return "invalid";
         }
 
         totalCost += item.price * purchase.quantity;
@@ -236,15 +244,20 @@ export function buyEmporiumItems(
 /**
  * Checks ownership and equipped copies before applying any sale. Credits gold
  * and updates all selected stacks in the same transaction. Manual sales
- * require distinct item IDs and positive safe-integer quantities. An "all"
- * sale uses every spare copy eligible for buyback at the time of the transaction.
+ * require distinct item IDs and positive safe-integer quantities. A category
+ * sale uses every eligible spare copy in that category at transaction time.
  */
 export function sellEmporiumItems(
   userId: number,
-  selection: readonly ItemSelection[] | "all",
+  selection: readonly ItemSelection[] | ItemCategory,
   database = db,
 ) {
-  if (selection !== "all" && !validSelection(selection)) return "unavailable";
+  if (
+    typeof selection === "string"
+      ? !Object.hasOwn(inventoryCategories, selection)
+      : !validSelection(selection)
+  )
+    return "unavailable";
   const playerFilter = eq(users.id, userId);
   return database.transaction(
     (tx) => {
@@ -264,14 +277,19 @@ export function sellEmporiumItems(
       const stacks = getBuybackItems(
         tx,
         player,
-        selection === "all" ? undefined : selection.map(({ itemId }) => itemId),
+        typeof selection === "string"
+          ? undefined
+          : selection.map(({ itemId }) => itemId),
       );
       const stacksByItemId = new Map(stacks.map((stack) => [stack.id, stack]));
 
       const selectedItems =
-        selection === "all"
+        typeof selection === "string"
           ? stacks
-              .filter(({ available }) => available > 0)
+              .filter(
+                ({ available, type }) =>
+                  available > 0 && matchesItemCategory(type, selection),
+              )
               .map(({ id, available }) => ({ itemId: id, quantity: available }))
           : selection;
 
@@ -284,13 +302,7 @@ export function sellEmporiumItems(
       for (const { itemId, quantity } of selectedItems) {
         const stack = stacksByItemId.get(itemId);
 
-        if (
-          !stack ||
-          stack.sellPrice === null ||
-          !Number.isSafeInteger(stack.sellPrice) ||
-          !Number.isSafeInteger(stack.quantity) ||
-          stack.quantity < quantity
-        ) {
+        if (!stack || stack.quantity < quantity) {
           return "unavailable";
         }
 

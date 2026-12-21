@@ -1,3 +1,4 @@
+import { Notification } from "../../components/Notification";
 const avatars = [
   { value: "male", label: "Male", width: 1024, height: 1536 },
   { value: "female", label: "Female", width: 765, height: 1024 },
@@ -22,13 +23,13 @@ export function SignupForm({ error, values }: SignupFormProps) {
       <p>Create your character and find your place in Nexaris.</p>
 
       {error && (
-        <p className="text-error" tabIndex={-1} data-result-focus="">
+        <Notification variant="error" focus>
           {error.field ? (
             <a href={`#signup-${error.field}`}>{error.message}</a>
           ) : (
             error.message
           )}
-        </p>
+        </Notification>
       )}
 
       <form id="signup-form" action="/signup" method="POST">

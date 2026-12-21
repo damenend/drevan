@@ -1,3 +1,4 @@
+import cx from "classnames";
 import { alphaFishImages } from "../../db/fishing-v2-catalog";
 import type { ItemRarity } from "../../db/schema";
 import { describeItemEffect, itemRarityLabels } from "../../presentation/items";
@@ -22,8 +23,9 @@ export function getCatalogImage(image: string | null) {
 
 export function ItemRarityLabel({ rarity }: { rarity?: ItemRarity | null }) {
   if (!rarity || !Object.hasOwn(itemRarityLabels, rarity)) return null;
+  const blockClass = "item-rarity";
   return (
-    <span className={`item-rarity item-rarity--${rarity}`}>
+    <span className={cx(blockClass, `${blockClass}--${rarity}`)}>
       {itemRarityLabels[rarity]}
     </span>
   );
@@ -54,6 +56,7 @@ export function ItemFigure({
     item.healingCapacity,
   );
   const image = getCatalogImage(item.image);
+  const iconBlockClass = "item-icon";
   return (
     <div className="item-group">
       {image && (
@@ -62,7 +65,9 @@ export function ItemFigure({
           alt=""
           width={48}
           height={48}
-          className={compact ? "item-icon item-icon--compact" : "item-icon"}
+          className={cx(iconBlockClass, {
+            [`${iconBlockClass}--compact`]: compact,
+          })}
         />
       )}
       <div className="item-group__details">

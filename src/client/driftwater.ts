@@ -6,11 +6,30 @@ const recovery = document.querySelector<HTMLElement>("#driftwater-recovery");
 const recoveryLink = recovery?.querySelector("a");
 const mediaType = "text/vnd.drevan.driftwater+html";
 
+function syncHabitatButton(root: ParentNode) {
+  const select = root.querySelector<HTMLSelectElement>(
+    "select[data-active-habitat]",
+  );
+  const button = select?.form?.querySelector<HTMLButtonElement>("button");
+  if (select && button) {
+    button.disabled =
+      select.disabled || select.value === select.dataset.activeHabitat;
+  }
+}
+
 if (page && status && recovery && recoveryLink) {
   let busy = false;
+  syncHabitatButton(page);
 
   page.addEventListener("change", (event) => {
     const select = event.target;
+    if (
+      !busy &&
+      select instanceof HTMLSelectElement &&
+      select.hasAttribute("data-active-habitat")
+    ) {
+      syncHabitatButton(page);
+    }
     if (
       !(select instanceof HTMLSelectElement) ||
       !select.hasAttribute("data-tackle-select")
@@ -88,6 +107,7 @@ if (page && status && recovery && recoveryLink) {
 
       const retainedFocus = current.contains(document.activeElement);
       current.replaceWith(next);
+      syncHabitatButton(next);
       refreshScrollableTables();
       const cast = next.querySelector<HTMLButtonElement>(
         "#driftwater-cast:not([disabled])",

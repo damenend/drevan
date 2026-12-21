@@ -98,6 +98,12 @@ The seed binds the existing Murkfin, Glassscale, and Astral Koi rows once by his
 
 [Migration 0024](../../drizzle/0024_fishing_v2_equipment.sql) adds a unique nullable fishing key to items and permits an incomplete fishing setup. It preserves existing item IDs, inventory and fishing state. On a disposable database for the epic branch, apply the migration before running `yarn db:seed`. F2.3 introduced stable-key stock updates and in-place binding for Murkfin and Glassscale. See the current catalog refresh procedure above for the expanded F2.4 behavior. [F2.3 setup and catalog contracts](../planning/fishing-v2-implementation-roadmap.md#f23-equipment-bait-and-economy)
 
+#### Proposed reconciliation for legacy tackle stacks
+
+The Emporium treats any positive rod or hook stack as owned. The current change keeps old quantities and selected tackle intact while preventing new duplicate purchases, sales, and consumption. No migration or catalog refresh is required.
+
+If a later cleanup is approved, first audit stacks with more than one rod or hook and record their character, item ID, and quantity in a backed-up report. In a controlled transaction, reduce only those stacks to one while preserving their item IDs and fishing keys. Selections use those keys, so the equipped piece will remain available. Verify the affected stack count, retained ownership, and active setups on a copy of the database before applying the cleanup. Any compensation decision belongs to that separate change.
+
 ### Fishing V2 core persistence
 
 [Migration 0023](../../drizzle/0023_fishing_v2_core.sql) belongs to the Fishing V2 integration branch. It creates empty per-character fishing setup and per-character, per-habitat abundance tables. It preserves existing characters, inventory and item identities, legacy fishing counters, and expedition data. It adds no Journal history or catalog rows. A missing abundance row represents full abundance. The session database needs no migration for F2.2. Use a disposable game database for this milestone and follow the [Fishing V2 roadmap](../planning/fishing-v2-implementation-roadmap.md#f22-persistence-and-core-casting) for controlled release planning.

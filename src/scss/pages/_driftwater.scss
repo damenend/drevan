@@ -80,3 +80,19 @@
 .driftwater-result--neutral > p:last-child {
   margin-block-end: 0;
 }
+
+.driftwater-result--hostile {
+  > form,
+  > nav {
+    margin-block: vars.$space-3;
+  }
+
+  .resource-meter__track {
+    margin-block-start: vars.$space-2;
+  }
+
+  .driftwater-actions,
+  > nav {
+    gap: vars.$space-3;
+  }
+}

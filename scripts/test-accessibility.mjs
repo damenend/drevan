@@ -190,7 +190,7 @@ try {
   await scan("login-error", undefined, 401);
   assert.equal(
     await page.locator(":focus").innerText(),
-    "Invalid email or password.",
+    "Error. Invalid email or password.",
   );
   assert.equal(await page.getByLabel("Email").inputValue(), form.email);
   await page.getByLabel("Password", { exact: true }).fill(form.password);
@@ -303,7 +303,7 @@ try {
   await page.waitForURL(/aptitude=empty/);
   assert.equal(
     await page.locator(":focus").innerText(),
-    "Add at least one point to review an allocation.",
+    "Warning. Add at least one point to review an allocation.",
   );
 
   const luckPoints = aptitudes.getByRole("spinbutton", {
@@ -330,7 +330,7 @@ try {
   await page.waitForURL(/aptitude=allocated/);
   assert.equal(
     await page.locator(":focus").innerText(),
-    "Aptitude Points invested.",
+    "Success. Aptitude Points invested.",
   );
 
   await scan("aptitudes-invested");
@@ -362,7 +362,7 @@ try {
   await page.waitForURL(/aptitude=reset/);
   assert.equal(
     await page.locator(":focus").innerText(),
-    "Aptitudes reset. Your points are available again.",
+    "Success. Aptitudes reset. Your points are available again.",
   );
   await page.emulateMedia({ forcedColors: "none" });
   applicationDatabase.exec("UPDATE users SET exp = 0 WHERE id = 1");
@@ -373,7 +373,10 @@ try {
     "404 · Player not found",
   );
   await scan("nexaris-feedback", "/game/nexaris?message=Expedition+feedback");
-  assert.equal(await page.locator(":focus").innerText(), "Expedition feedback");
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Information. Expedition feedback",
+  );
   await page.setViewportSize({ width: 1280, height: 800 });
   await scan("nexaris-desktop", "/game/nexaris");
   await scan("driftwater-desktop", "/game/fishing");
@@ -526,7 +529,10 @@ try {
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/game\/store\?purchased=1&receipt=/);
   await scan("purchase-result");
-  assert.equal(await page.locator(":focus").innerText(), "Purchase complete.");
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Success. Purchase complete.",
+  );
   assert.equal(await checkoutBar.isHidden(), true);
   assert.equal(
     applicationDatabase
@@ -624,7 +630,10 @@ try {
     /\/game\/store\?sold=1&view=sell(?:&[^#]*)?#sale-result$/,
   );
   await scan("sale-result");
-  assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Success. Sale complete.",
+  );
 
   // Stage a wounded level-four player.
   applicationDatabase.exec("UPDATE users SET hp = 1, exp = 480");
@@ -924,6 +933,44 @@ try {
     "driftwater-feedback",
   );
   assert.equal(await castLine.count(), 0);
+  assert.equal(await page.viewportSize().width, 320);
+  assert.equal(
+    await page.getByLabel("Habitat", { exact: true }).isDisabled(),
+    true,
+  );
+  assert.equal(
+    await page.getByRole("button", { name: "Change habitat" }).isDisabled(),
+    true,
+  );
+  const spacing = await page
+    .locator(".driftwater-result--hostile")
+    .evaluate((panel) => {
+      const rect = (selector) =>
+        panel.querySelector(selector).getBoundingClientRect();
+      const engage = rect('button[value="engage"]');
+      const release = rect('button[value="release"]');
+      return {
+        hp: rect("#driftwater-hp").top - rect(".resource-meter__label").bottom,
+        actions:
+          release.top > engage.top
+            ? release.top - engage.bottom
+            : release.left - engage.right,
+        support: rect("nav").top - rect("form").bottom,
+        journal:
+          rect('a[href^="/game/fishing-journal/"]').top - rect("nav").bottom,
+        wrapped: rect("nav a:last-child").top > rect("nav a:first-child").top,
+      };
+    });
+  assert.ok(spacing.hp >= 8);
+  assert.ok(spacing.actions >= 12);
+  assert.ok(spacing.support >= 12);
+  assert.ok(spacing.journal >= 12);
+  assert.equal(spacing.wrapped, true);
+  assert.equal(
+    await page.locator("#driftwater-warning").getAttribute("role"),
+    null,
+  );
+  assert.equal(await page.locator("#driftwater-status").textContent(), "");
   await scan("driftwater-hostile");
   await driftwaterScreenshot("hostile-320");
   await page.getByRole("link", { name: "Sanctum", exact: true }).last().click();
@@ -1063,8 +1110,20 @@ try {
     ["desolate-strait", 1280, 720],
     ["spectral-sea", 1672, 941],
   ]) {
-    await page.getByLabel("Habitat", { exact: true }).selectOption(habitat);
-    await page.getByRole("button", { name: "Change habitat" }).click();
+    const selection = page.getByLabel("Habitat", { exact: true });
+    const change = page.getByRole("button", { name: "Change habitat" });
+    assert.equal(await change.isDisabled(), true);
+    const active = await selection.inputValue();
+    if (active !== habitat) {
+      await selection.selectOption(habitat);
+      assert.equal(await change.isEnabled(), true);
+      await selection.selectOption(active);
+      assert.equal(await change.isDisabled(), true);
+      await selection.selectOption(habitat);
+      await change.click();
+      await page.waitForLoadState();
+      assert.equal(await change.isDisabled(), true);
+    }
     await assertFishingArtwork(
       `.driftwater-location img[src="/images/${habitat}.webp"]`,
       width,
@@ -1376,7 +1435,10 @@ try {
   await page.waitForURL(
     /\/game\/store\?sold=1&view=sell(?:&[^#]*)?#sale-result$/,
   );
-  assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Success. Sale complete.",
+  );
 
   applicationDatabase.exec("UPDATE users SET exp = 209 WHERE id = 1");
   await scan("conclave-locked", "/game/conclave");
@@ -1519,7 +1581,10 @@ try {
   await scan("fishing-bait-stock", "/game/store?category=fishing-bait");
   assert.equal(await page.getByLabel("Quantity of Murkfin").count(), 0);
   await nativePage.goto(base + "/game/store?category=fishing-gear");
-  await nativePage.getByLabel("Quantity of Simple Fishing Rod").fill("1");
+  assert.equal(
+    await nativePage.getByLabel("Quantity of Simple Fishing Rod").count(),
+    0,
+  );
   await nativePage.getByLabel("Quantity of Barbed Hook").fill("1");
   await nativePage
     .getByRole("button", { name: "Purchase", exact: true })
@@ -1561,8 +1626,14 @@ try {
     "/game/store?view=sell&category=fishing-gear",
   );
   await page
-    .getByRole("link", { name: "Change fishing setup at The Driftwater" })
+    .getByText(
+      /No items match these filters|You have nothing available to sell here/,
+    )
     .waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: /^Sell all/ }).count(),
+    0,
+  );
 
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();
@@ -1935,7 +2006,10 @@ try {
   await page.waitForURL(
     /\/game\/store\?sold=1&view=sell(?:&[^#]*)?#sale-result$/,
   );
-  assert.equal(await page.locator(":focus").innerText(), "Sale complete.");
+  assert.equal(
+    await page.locator(":focus").innerText(),
+    "Success. Sale complete.",
+  );
 
   assert.equal(
     applicationDatabase

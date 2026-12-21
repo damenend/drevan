@@ -498,6 +498,34 @@ input[type=submit]:hover:not(:disabled) {
   --callout-accent: #999999;
 }
 
+.notification {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--notification-accent) 55%, #242424);
+  border-inline-start: 3px solid var(--notification-accent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--notification-accent) 11%, #242424);
+  color: #e5e5e5;
+  overflow-wrap: anywhere;
+}
+.notification strong {
+  color: color-mix(in srgb, var(--notification-accent) 75%, #e5e5e5);
+}
+.notification a {
+  color: inherit;
+}
+.notification--success {
+  --notification-accent: #8bc699;
+}
+.notification--warning {
+  --notification-accent: #dbb56e;
+}
+.notification--error {
+  --notification-accent: #ff5454;
+}
+.notification--info {
+  --notification-accent: #54bdff;
+}
+
 .data-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr) fit-content(60%);
@@ -1611,6 +1639,18 @@ img {
 
 .driftwater-result--neutral > p:last-child {
   margin-block-end: 0;
+}
+
+.driftwater-result--hostile > form,
+.driftwater-result--hostile > nav {
+  margin-block: 0.75rem;
+}
+.driftwater-result--hostile .resource-meter__track {
+  margin-block-start: 0.5rem;
+}
+.driftwater-result--hostile .driftwater-actions,
+.driftwater-result--hostile > nav {
+  gap: 0.75rem;
 }
 
 .dominion-training,

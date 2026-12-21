@@ -1,3 +1,7 @@
+import {
+  Notification,
+  type NotificationVariant,
+} from "../../components/Notification";
 import type { CharacterClass } from "../../../db/schema";
 import { formatCharacterClass } from "../../../presentation/characters";
 import type { ClassPassive } from "../../../services/class-passives";
@@ -61,10 +65,12 @@ export function ConclavePage({
   characterClass,
   classOptions,
   message,
+  variant,
 }: {
   level: number;
   characterClass: CharacterClass;
   classOptions: ClassOption[];
+  variant?: NotificationVariant;
   message?: string;
 }) {
   return (
@@ -72,9 +78,9 @@ export function ConclavePage({
       <h1 id="conclave-heading">The Conclave</h1>
       <p>Current level: {formatNumber(level)}</p>
       {message && (
-        <p tabIndex={-1} data-result-focus="">
+        <Notification variant={variant} focus>
           {message}
-        </p>
+        </Notification>
       )}
       {level < CLASS_SELECTION_LEVEL ? (
         <p>

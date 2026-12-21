@@ -146,7 +146,8 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
   const reviewHeading = review?.querySelector<HTMLElement>("h3");
   const reviewList = review?.querySelector<HTMLElement>("[data-cart-lines]");
   const close = review?.querySelector<HTMLButtonElement>("[data-cart-close]");
-  const message = summary?.querySelector<HTMLElement>("[data-cart-message]");
+  const notice = summary?.querySelector<HTMLElement>("#cart-message");
+  const message = notice?.querySelector<HTMLElement>("[data-cart-message]");
   const status = form.querySelector<HTMLElement>("[data-cart-status]");
   const heading = store.querySelector<HTMLElement>(
     "#buy-heading, #sell-heading",
@@ -163,6 +164,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     !reviewHeading ||
     !reviewList ||
     !close ||
+    !notice ||
     !message ||
     !status ||
     !heading ||
@@ -221,7 +223,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     count.textContent = countText;
     total.textContent = totalText;
     message.textContent = issue;
-    message.hidden = !issue;
+    notice.hidden = !issue;
     totals.hidden = !hasSelection;
     open.hidden = !hasSelection;
     submit.disabled = !hasSelection || Boolean(issue);

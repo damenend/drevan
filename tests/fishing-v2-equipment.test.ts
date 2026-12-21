@@ -315,7 +315,7 @@ test("starter stock can be purchased separately and conventional price and stack
   assert.equal(buy(game, "bread-ball"), "invalid");
   assert.equal(buy(game, "amplified-lure", Number.MAX_SAFE_INTEGER), "invalid");
   for (const { price, sellPrice } of emporium
-    .getEmporiumPurchaseItems(game.db)
+    .getEmporiumPurchaseItems(1, game.db)
     .flatMap(({ id }) =>
       game.db
         .select()
@@ -388,7 +388,7 @@ test("setup validates ownership and roles, advances meaningful revisions and lea
   assert.equal(cast.getFishingCastState(game.db, 1)?.pendingHostileRevision, 5);
 });
 
-test("manual sale, sell all and consumption share fishing reservations with conventional equipment", (t) => {
+test("permanent tackle stays out of sales and consumption while equipped and unequipped", (t) => {
   const game = fixture(t);
   const sword = game.db
     .select()
@@ -416,8 +416,8 @@ test("manual sale, sell all and consumption share fishing reservations with conv
     equipment.getEffectiveStats(player(game), game.db),
     expectedStats,
   );
-  assert.equal(sell(game, "axe-rod", 2), "equipped");
-  assert.equal(sell(game, "axe-rod"), "sold");
+  assert.equal(sell(game, "axe-rod", 2), "unavailable");
+  assert.equal(sell(game, "axe-rod"), "unavailable");
   assert.equal(sell(game, "bread-ball"), "unavailable");
   assert.equal(
     game.db.transaction((tx) =>
@@ -426,20 +426,23 @@ test("manual sale, sell all and consumption share fishing reservations with conv
     false,
   );
   assert.equal(select(game, "rod", "merchants-rod", 3), "selected");
-  const preview = emporium.getEmporiumSalePreview(player(game), game.db);
+  const preview = emporium.getEmporiumSalePreview(player(game), "all", game.db);
   assert.equal(
     preview.sellableItems.find(({ id }) => id === sword.id)?.available,
     1,
   );
   assert.equal(
-    preview.sellableItems.find(({ id }) => id === row(game, "axe-rod").id)
-      ?.available,
-    1,
+    preview.sellableItems.find(({ id }) => id === row(game, "axe-rod").id),
+    undefined,
   );
   assert.equal(emporium.sellEmporiumItems(1, "all", game.db), "sold");
-  assert.equal(qty(game, "axe-rod"), 0);
-  assert.equal(qty(game, "merchants-rod"), 1);
-  assert.equal(qty(game, "barbed-hook"), 1);
+  assert.equal(qty(game, "axe-rod"), 2);
+  assert.equal(qty(game, "merchants-rod"), 2);
+  assert.equal(qty(game, "barbed-hook"), 2);
+  assert.equal(
+    bags.consumeInventoryUnit(game.db, 1, row(game, "axe-rod").id),
+    false,
+  );
   assert.equal(qty(game, "glassscale"), 0);
   assert.equal(qty(game, "bread-ball"), 2);
   assert.equal(bags.getInventoryQuantity(game.db, 1, sword.id), 1);
@@ -480,14 +483,13 @@ for (const [owned, missing, price] of [
   });
 }
 
-test("previous sale of specialized gear cannot turn repeated recovery into gold", (t) => {
+test("recovery leaves an owned specialized hook in place", (t) => {
   const game = fixture(t, 0);
   own(game, "barbed-hook");
-  assert.equal(sell(game, "barbed-hook"), "sold");
-  assert.equal(recover(game), "affordable");
-  game.db.update(users).set({ gold: 0 }).run();
   assert.equal(recover(game), "recovered");
-  assert.equal(sell(game, "iron-hook"), "unavailable");
+  assert.equal(qty(game, "barbed-hook"), 1);
+  assert.equal(qty(game, "iron-hook"), 0);
+  assert.equal(qty(game, "simple-fishing-rod"), 1);
   assert.equal(recover(game), "already-owned");
   assert.equal(player(game).gold, 0);
 });
@@ -514,12 +516,12 @@ test("ignored checkout and recovery writes roll back complete basket changes", (
   );
   assert.equal(player(game).gold, 15);
   assert.equal(qty(game, "simple-fishing-rod"), 0);
-  own(game, "barbed-hook");
+  own(game, "murkfin");
   game.sqlite.exec(
     "CREATE TRIGGER ignore_gold BEFORE UPDATE OF gold ON users BEGIN SELECT RAISE(IGNORE); END",
   );
-  assert.throws(() => sell(game, "barbed-hook"), /proceeds/);
-  assert.equal(qty(game, "barbed-hook"), 1);
+  assert.throws(() => sell(game, "murkfin"), /proceeds/);
+  assert.equal(qty(game, "murkfin"), 1);
   assert.equal(player(game).gold, 15);
 });
 
@@ -780,6 +782,7 @@ async function race(
     if (Atomics.wait(signal, 0, 0, 5000) === "timed-out") throw Error("Race never started");
     let result;
     try {
+      if (operation.kind === "buy") result = emporium.buyEmporiumItems(1, [{ itemId: operation.itemId, quantity: 1 }]);
       if (operation.kind === "recover") result = setup.recoverStarterFishingGear(1);
       if (operation.kind === "select") result = setup.setFishingSelection(1, "rod", operation.itemId, 0);
       if (operation.kind === "sell") result = emporium.sellEmporiumItems(1, [{ itemId: operation.itemId, quantity: 1 }]);
@@ -831,6 +834,19 @@ async function race(
   return (await Promise.all(results)).map(([result]) => result);
 }
 
+test("competing purchases charge once for a permanent rod", async (t) => {
+  const game = fixture(t);
+  const { id: itemId, price } = row(game, "axe-rod");
+  const startingGold = player(game).gold;
+  const buy = { kind: "buy", itemId };
+  assert.deepEqual((await race(t, game, [buy, buy])).sort(), [
+    "owned",
+    "success",
+  ]);
+  assert.equal(qty(game, "axe-rod"), 1);
+  assert.equal(player(game).gold, startingGold - price!);
+});
+
 test("competing recovery connections grant one starter set", async (t) => {
   const game = fixture(t, 0);
   const results = await race(t, game, [
@@ -842,7 +858,7 @@ test("competing recovery connections grant one starter set", async (t) => {
   assert.equal(qty(game, "iron-hook"), 1);
 });
 
-test("sale and setup selection serialize ownership on separate connections", async (t) => {
+test("permanent gear remains owned during concurrent setup and sale requests", async (t) => {
   const game = fixture(t);
   own(game, "axe-rod");
   const itemId = row(game, "axe-rod").id;
@@ -850,14 +866,9 @@ test("sale and setup selection serialize ownership on separate connections", asy
     { kind: "select", itemId },
     { kind: "sell", itemId },
   ]);
-  if (selected === "selected") {
-    assert.equal(sale, "equipped");
-    assert.equal(qty(game, "axe-rod"), 1);
-  } else {
-    assert.equal(selected, "unowned");
-    assert.equal(sale, "sold");
-    assert.equal(qty(game, "axe-rod"), 0);
-  }
+  assert.equal(selected, "selected");
+  assert.equal(sale, "unavailable");
+  assert.equal(qty(game, "axe-rod"), 1);
 });
 
 test("a cast and sale cannot both consume the last fish bait", async (t) => {
@@ -882,7 +893,7 @@ test("production identities, rewards, artwork, eligibility, merchant stock and p
   catalog.validateProductionFishingCatalog(game.db);
   const bound = catalog.loadProductionFishingCatalog(game.db);
   const merchantIds = new Set(
-    emporium.getEmporiumPurchaseItems(game.db).map(({ id }) => id),
+    emporium.getEmporiumPurchaseItems(1, game.db).map(({ id }) => id),
   );
   const expectedFish = [
     "murkfin|Murkfin|common|3|1|3|",
@@ -1484,7 +1495,7 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
   assert.equal(game.db.select().from(fishingObservations).all().length, 2);
   assert.ok(
     !emporium
-      .getEmporiumPurchaseItems(game.db)
+      .getEmporiumPurchaseItems(1, game.db)
       .some(({ id }) => id === gauntlets.id),
   );
 });
@@ -1782,8 +1793,7 @@ test("discovery stays private and habitat-specific and configurations survive in
   const another = open(game.file);
   t.after(() => another.sqlite.close());
   assert.equal(sell(game, bogShrimp, 2), "sold");
-  assert.equal(sell(game, "axe-rod", 1), "sold");
-  assert.equal(sell(game, "retention-hook", 1), "sold");
+
   const before = player(game);
   const entry = getFishingJournalEntry(another.db, 1, bogShrimp)!;
   assert.equal(entry.observations, 2);
