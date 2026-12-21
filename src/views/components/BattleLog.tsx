@@ -33,7 +33,7 @@ function BattleSummary({
   return (
     <div className="panel panel--bordered panel--small-radius battle-stats">
       <Heading
-        className={headingLevel === 3 ? "section-heading" : undefined}
+        className={cx({ "section-heading": headingLevel === 3 }) || undefined}
         tabIndex={focusSummary ? -1 : undefined}
         data-result-focus={focusSummary ? "" : undefined}
         aria-describedby={focusSummary ? "battle-summary-values" : undefined}
@@ -174,9 +174,10 @@ function CombatLedger({
                         {formatNumber(entry.damage)}
                       </td>
                       <td
-                        className={
-                          modifiers ? "battle-log__modifiers" : "text-muted"
-                        }
+                        className={cx({
+                          "battle-log__modifiers": Boolean(modifiers),
+                          "text-muted": !modifiers,
+                        })}
                       >
                         {modifiers || "—"}
                       </td>

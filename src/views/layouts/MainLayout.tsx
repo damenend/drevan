@@ -1,3 +1,4 @@
+import cx from "classnames";
 import type { ReactNode } from "react";
 import type { AuthenticatedPlayer } from "../../middleware/auth";
 
@@ -58,6 +59,7 @@ export function MainLayout({
   children: ReactNode;
   year: number;
 }) {
+  const headerBlockClass = "site-header";
   return (
     <html lang="en">
       <head>
@@ -87,11 +89,9 @@ export function MainLayout({
           Skip to main content
         </a>
         <header
-          className={
-            context.player
-              ? "site-header site-header--authenticated"
-              : "site-header"
-          }
+          className={cx(headerBlockClass, {
+            [`${headerBlockClass}--authenticated`]: Boolean(context.player),
+          })}
         >
           <div className="container">
             <p className="site-wordmark">Drevan</p>

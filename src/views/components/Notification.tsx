@@ -1,3 +1,4 @@
+import cx from "classnames";
 import type { ReactNode } from "react";
 
 export const notificationLabels = {
@@ -27,10 +28,11 @@ export function Notification({
   focusable?: boolean;
   className?: string;
 }) {
+  const blockClass = "notification";
   return (
     <p
       id={id}
-      className={`notification notification--${variant}${className ? ` ${className}` : ""}`}
+      className={cx(blockClass, `${blockClass}--${variant}`, className)}
       hidden={hidden}
       tabIndex={focusable ? -1 : undefined}
       data-result-focus={focus ? "" : undefined}

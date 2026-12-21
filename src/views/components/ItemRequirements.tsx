@@ -1,3 +1,4 @@
+import cx from "classnames";
 import { formatCharacterClass } from "../../presentation/characters";
 import type { getEquipmentRequirements } from "../../services/equipment";
 import { formatNumber } from "../../utils/format-number";
@@ -12,6 +13,7 @@ export function ItemRequirements({
   requirements: readonly ItemRequirement[];
 }) {
   if (requirements.length === 0) return null;
+  const blockClass = "item-requirement";
 
   return (
     <div className="item-requirements">
@@ -21,7 +23,10 @@ export function ItemRequirements({
         {requirements.map(({ kind, value, met }) => (
           <li
             key={kind}
-            className={`item-requirement item-requirement--${met ? "met" : "unmet"}`}
+            className={cx(blockClass, {
+              [`${blockClass}--met`]: met,
+              [`${blockClass}--unmet`]: !met,
+            })}
           >
             <span aria-hidden="true">{met ? "✓" : "✕"}</span>{" "}
             {kind === "level"

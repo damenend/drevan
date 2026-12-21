@@ -1,3 +1,4 @@
+import cx from "classnames";
 import { Notification } from "../../components/Notification";
 import { AptitudePanel, type AptitudePanelProps } from "./Aptitudes";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
@@ -60,11 +61,15 @@ function InventoryAction({
 }
 
 function StatBreakdown({ base, bonus }: { base: number; bonus: number }) {
+  const blockClass = "stat-change";
   return (
     <>
       {formatNumber(base)}{" "}
       <span
-        className={`stat-change stat-change--${bonus > 0 ? "positive" : "negative"}`}
+        className={cx(blockClass, {
+          [`${blockClass}--positive`]: bonus > 0,
+          [`${blockClass}--negative`]: bonus <= 0,
+        })}
       >
         {bonus > 0 ? "+" : "−"} {formatNumber(Math.abs(bonus))}
       </span>

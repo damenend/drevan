@@ -1,3 +1,4 @@
+import cx from "classnames";
 import {
   Notification,
   notificationLabels,
@@ -112,15 +113,19 @@ function CastResult({
   ]
     .filter(Boolean)
     .join(" ");
+  const resultBlockClass = "driftwater-result";
+  const neutral = !pending && !outcome;
   return (
     <section
-      className={
-        !pending && !outcome
-          ? "panel panel--bordered panel--compact driftwater-result driftwater-result--neutral"
-          : pending
-            ? "panel panel--bordered driftwater-result driftwater-result--hostile"
-            : "panel panel--bordered driftwater-result"
-      }
+      className={cx(
+        "panel panel--bordered",
+        { "panel--compact": neutral },
+        resultBlockClass,
+        {
+          [`${resultBlockClass}--neutral`]: neutral,
+          [`${resultBlockClass}--hostile`]: Boolean(pending),
+        },
+      )}
       aria-labelledby="driftwater-feedback"
       data-announcement={
         message

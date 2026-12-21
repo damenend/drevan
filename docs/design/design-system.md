@@ -169,9 +169,11 @@ Use the [accessibility guide](accessibility.md) for semantics, focus, contrast, 
 
 Use descriptive kebab-case for new classes, `__element` for a named component part, and `--modifier` for a variant. Include the base class whenever applying an element or modifier: use `.battle-actor.battle-actor--player`, not a modifier by itself. Native elements with globally shared base styles, such as `button`, may use the established `.button--secondary` convention without an additional `.button` class. Keep established names when they remain clear. Use page prefixes such as `.quarters-` for local composition; these local names do not imply a reusable component API. Prefer native states such as `:disabled`, `:checked`, `[open]`, and `[aria-current="page"]`. Use a stable ID or data attribute for behavior, such as `data-ruins-map`, and keep styling independent of accessible names. Group declarations by layout, dimensions, spacing, typography, appearance, and interaction when that order preserves the cascade.
 
-Use `cx` from `classnames` to combine base classes with conditional modifiers or optional classes. When composing a block and its modifiers, define the base class once in a local `blockClass` constant and derive the modifier names from it. Name the constant for its role, such as `iconBlockClass`, when the component uses several blocks. Keep standalone fixed class lists as string literals.
+Use the default import `cx` from `classnames` to compose dynamic class names in TSX and presentation helpers. Put conditional classes in a `cx` object argument so each class sits beside the condition that enables it. Pass typed variant names and optional class props as separate arguments. When composing a block and its modifiers, define the base class once in a local `blockClass` constant and derive the modifier names from it. Name the constant for its role, such as `iconBlockClass`, when the component uses several blocks. Keep standalone fixed class lists as string literals.
 
 ```ts
+import cx from "classnames";
+
 const blockClass = "location-image";
 const className = cx(blockClass, {
   [`${blockClass}--flush`]: flush,
