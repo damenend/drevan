@@ -57,7 +57,7 @@ The protected-only filter is deferred. Both Inventory and Equipment expose state
 - **Ranger** replaces Precision with Piercing Shot and gains gear that specializes in armor penetration. The initial proposal ignores 25% of the opponent's Defense.
 - **Arcanist** retains Arcane Surge and gains gear that specializes in activation chance. Evaluate a 20% base chance with the proposed 25% additional damage.
 
-The candidate implements those values with provisional specialization caps of 20% mitigation, 50% penetration, and 40% activation chance. The [balance audit](../audits/r27b2-class-balance.md) records the findings and recommendations for maintainer review. Poison, evasion, Last Shot, Suppression, and other unique abilities are future design candidates.
+The accepted implementation uses those values with provisional specialization caps of 20% mitigation, 50% penetration, and 40% activation chance. The [balance audit](../audits/r27b2-class-balance.md) records the findings behind [PR #89](https://github.com/damenend/drevan/pull/89). Poison, evasion, Last Shot, Suppression, and other unique abilities are future design candidates.
 
 ## Working proposals
 
@@ -68,5 +68,5 @@ The candidate implements those values with provisional specialization caps of 20
 
 ## Decisions awaiting review
 
-- **R2.7b.3.** Review material valuation, equipment profiles and the rewards that make each floor worth revisiting.
+- **R2.7b.3a.** Review the [equipment catalog and economy proposal](../audits/r27b3a-equipment-economy.md) before R2.7b.3b integrates approved stock, rewards and prices.
 - **R2.8–R2.9.** Approve creative names and canonical details, select reference builds and trip goals for Floor 2, and validate the experience with first-time players and assistive technology.
