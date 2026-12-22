@@ -7,6 +7,7 @@ import type {
 import { RuinsEntryFloor } from "./RuinsEntryFloor";
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
 import type { getProgression } from "../../../../services/progression";
+import type { RuinsEncounterClass } from "../../../../services/ruins-encounters";
 import { getRuinsEnemyPortrait } from "../../../../services/ruins-map";
 import type { getRuinsSupplies, RuinsBattle } from "../../../../services/ruins";
 import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins-summary";
@@ -24,6 +25,13 @@ type Expedition = {
   floorName: string;
   staircase?: { action: RuinsTravel; name: string };
   interaction?: { description: string; actionLabel?: string };
+  encounter?: {
+    name: string;
+    classification: RuinsEncounterClass;
+    description: string;
+    portrait: string;
+  };
+  focusEncounter: boolean;
   completed: boolean;
   hasCompletionReward: boolean;
   emptySquare: boolean;
@@ -237,6 +245,8 @@ function RuinsExploration({
     atEntrance,
     staircase,
     interaction,
+    encounter,
+    focusEncounter,
     floorName,
     completed,
     hasCompletionReward,
@@ -284,11 +294,36 @@ function RuinsExploration({
           >
             {message && <RuinsNotice message={message} discovery={discovery} />}
             {interaction && <p>{interaction.description}</p>}
+            {encounter && (
+              <>
+                <h3
+                  className="battle-encounter"
+                  tabIndex={focusEncounter ? -1 : undefined}
+                  data-result-focus={focusEncounter ? "" : undefined}
+                >
+                  <img
+                    className="item-icon"
+                    src={encounter.portrait}
+                    alt=""
+                    width={48}
+                    height={48}
+                  />
+                  <span>
+                    {encounter.classification} · {encounter.name}
+                  </span>
+                </h3>
+                <p>{encounter.description}</p>
+                {player.hp <= 0 && <p>Recover HP before engaging.</p>}
+              </>
+            )}
             {emptySquare && !message && (
               <p className="ruins-empty">There’s nothing to do here.</p>
             )}
           </div>
-          {(atEntrance || staircase || interaction?.actionLabel) && (
+          {(atEntrance ||
+            staircase ||
+            interaction?.actionLabel ||
+            encounter) && (
             <form
               className="ruins-actions"
               action="/game/ruins/action"
@@ -307,6 +342,16 @@ function RuinsExploration({
               {interaction?.actionLabel && (
                 <button type="submit" name="action" value="interact">
                   {interaction.actionLabel}
+                </button>
+              )}
+              {encounter && (
+                <button
+                  type="submit"
+                  name="action"
+                  value="engage"
+                  disabled={player.hp <= 0}
+                >
+                  Engage
                 </button>
               )}
               {staircase && (

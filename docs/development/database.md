@@ -160,6 +160,12 @@ R2.4 adds Floor 2 definition version 3 and six stable enemy IDs for new visits. 
 
 An earlier release cannot read active visits that reference the new definition. Treat this as a controlled persistence transition. Stop writes and take a matching game and session backup for any later rollout. Restore the earlier app and its matching game backup together if reverting, then follow the session recovery procedure. [Update and recovery procedure](deployment-updates.md)
 
+### Ruins special encounters migration
+
+[Migration 0028](../../drizzle/0028_ruins_boss_victories.sql) creates the character and boss victory table with a unique pair and a cascading character foreign key. It leaves active visits and previous summaries in place. Use the controlled update procedure, take consistent game and session backups with writes stopped, then run `yarn db:migrate` and `yarn db:seed` against the intended game database before startup. The catalog refresh adds four exclusive rewards under stable item names. The session schema stays compatible.
+
+The previous release cannot interpret Floor 2 version 4 visits. To roll back, stop writes and restore the matching pre-update release and game backup. Follow the session recovery procedure for a fresh or paired session store. Restoring the backup also reverts subsequent character progress, loot, and boss victories. [Update and recovery procedure](deployment-updates.md)
+
 ### Persistent Ruins population migration
 
 [Migration 0015](../../drizzle/0015_eager_peter_quill.sql) adds JSON columns for an expedition's enemy instances and explored tile IDs. New expeditions fill both columns on entry. An active expedition from an older version retains its position, rewards, discoveries, and revision. It resumes with its current square treated as explored and an empty legacy population; the next successful in-expedition action saves that compatibility state, while leaving clears it with the rest of the expedition. Its next expedition receives the normal randomized population. Apply the migration before starting the updated app.

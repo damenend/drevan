@@ -15,6 +15,19 @@ export const salvagerCharm = {
   rarity: "uncommon",
 } as const satisfies typeof items.$inferInsert;
 
+export const architectsSignet = {
+  name: "Architect's Signet",
+  description:
+    "The fractured mechanisms within the signet continue to anticipate movements its wearer has yet to make.",
+  type: "accessory",
+  effect: "speed",
+  effectValue: 2,
+  level: 10,
+  price: null,
+  sellPrice: 50,
+  rarity: "rare",
+} as const satisfies typeof items.$inferInsert;
+
 const classWeaponStock = {
   type: "weapon",
   level: 3,
@@ -106,6 +119,15 @@ export const materials = [
 ] as const satisfies readonly Pick<
   typeof items.$inferInsert,
   "name" | "sellPrice" | "image" | "rarity"
+>[];
+
+export const specialMaterials = [
+  { name: "Phaseglass Shard", sellPrice: 25, rarity: "rare" },
+  { name: "Overseer's Ferrite", sellPrice: 15, rarity: "uncommon" },
+  { name: "Architect's Core", sellPrice: 50, rarity: "rare" },
+] as const satisfies readonly Pick<
+  typeof items.$inferInsert,
+  "name" | "sellPrice" | "rarity"
 >[];
 
 export const ruinsEquipment = [

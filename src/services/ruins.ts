@@ -3,7 +3,13 @@ import { aptitudeRankFields } from "./aptitudes";
 import type { ItemRarity } from "../db/schema";
 import { and, eq, gt, or } from "drizzle-orm";
 import { db } from "../db";
-import { inventory, items, ruinsFloorUnlocks, users } from "../db/schema";
+import {
+  inventory,
+  items,
+  ruinsBossVictories,
+  ruinsFloorUnlocks,
+  users,
+} from "../db/schema";
 import { equipmentPlayerFields, getEffectiveStats } from "./equipment";
 import { getGameDate } from "../utils/game-date";
 import { resolvePlayerBattle, type PlayerBattleReport } from "./player-battle";
@@ -14,6 +20,7 @@ import {
   generateRuinsEnemies,
   getRuinsEncounter,
   getRuinsEnemy,
+  getRuinsSpecialEncounter,
   RECALL_BEACON,
   type RuinsEnemy,
 } from "./ruins-map";
@@ -48,7 +55,7 @@ import { getRuinsVisit, type RuinsFloorState } from "./ruins-state";
 export type RuinsAction =
   | { kind: "move"; destination: number }
   | { kind: "enter"; floorId?: string }
-  | { kind: "exit" | "recall" | "interact" | RuinsTravel };
+  | { kind: "exit" | "recall" | "interact" | "engage" | RuinsTravel };
 
 export type RuinsBattle = PlayerBattleReport & {
   enemyName: string;
@@ -61,6 +68,7 @@ type ActionResult = {
   battle?: RuinsBattle;
   revision?: number;
   unlockedFloor?: boolean;
+  revealedEncounter?: boolean;
 };
 
 const expeditionPlayerFields = {
@@ -262,6 +270,13 @@ function resolveEncounter(
     database,
   );
   const won = battle.outcome === "win";
+  if (won && encounter.enemyId === "containment-architect") {
+    database
+      .insert(ruinsBossVictories)
+      .values({ userId: player.id, bossId: encounter.enemyId })
+      .onConflictDoNothing()
+      .run();
+  }
   const loot = won
     ? grantRuinsLoot(
         database,
@@ -287,6 +302,13 @@ function resolveEncounter(
           stats.levelsGained + levelsGained(player.exp, battle.xpEarned),
         enemiesEncountered: stats.enemiesEncountered + 1,
         enemiesDefeated: stats.enemiesDefeated + Number(won),
+        ...(won &&
+          encounter.classification && {
+            specialVictories: [
+              ...(stats.specialVictories ?? []),
+              encounter.enemy.name,
+            ],
+          }),
         hpLost: stats.hpLost + (battle.startingPlayerHp - battle.playerHp),
       },
     },
@@ -347,6 +369,17 @@ function resolveAction(
       state.currentFloor = destination.id;
       return { changes: { ruinsTile: stairs.arrival, ruinsState: state } };
     }
+    case "engage": {
+      const special = getRuinsSpecialEncounter(floor, visit.enemies, position);
+      if (!special) return { message: "There is no encounter to engage here." };
+      const result = resolveEncounter(database, player, special.instance);
+      if (!("changes" in result) || result.left) return result;
+      visit.enemies = visit.enemies.filter(
+        (entry) => entry !== special.instance,
+      );
+      result.changes.ruinsState = state;
+      return result;
+    }
     case "move": {
       const { destination } = action;
       if (!canMoveInRuins(position, destination, floor)) {
@@ -363,7 +396,11 @@ function resolveAction(
         changes: {},
         message: discovery?.message,
       };
-      if (enemy) {
+      if (enemy && getRuinsEncounter(enemy.enemyId).classification) {
+        result.revealedEncounter = Boolean(
+          getRuinsSpecialEncounter(floor, visit.enemies, destination),
+        );
+      } else if (enemy) {
         result = resolveEncounter(database, player, enemy);
         if (!("changes" in result)) return result;
         if (!result.left)
@@ -461,7 +498,9 @@ function completeFloor(
 ) {
   if (
     visit.completed ||
-    visit.enemies.length ||
+    visit.enemies.some(
+      ({ enemyId }) => !getRuinsEncounter(enemyId).classification,
+    ) ||
     exploredWalkableTiles(floor, visit) !== floor.walkable.size
   )
     return;

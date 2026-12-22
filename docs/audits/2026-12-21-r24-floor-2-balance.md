@@ -1,6 +1,6 @@
 # R2.4 Floor 2 ordinary encounter balance
 
-**Status.** Seeded implementation evidence for maintainer review. The [Ruins guide](../gameplay/ruins.md#floor-2-ordinary-enemies) owns the implemented roster and rewards. The [R2.1 baseline](2026-12-21-r21-ruins-baseline.md) owns the original Floor 1 comparison.
+**Status.** Accepted in [PR #83](https://github.com/damenend/drevan/pull/83) at `6884a22e3479c6651db26ffe261098aee3d8fbd1`. The [Ruins guide](../gameplay/ruins.md#floor-2-ordinary-enemies) owns the implemented roster and rewards. The [R2.1 baseline](2026-12-21-r21-ruins-baseline.md) owns the original Floor 1 comparison.
 
 ## Reproduce the assessment
 

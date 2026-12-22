@@ -1,2 +1,2 @@
-ruins-v2-floor-2-ordinary-enemies
-New Floor 2 visits store definition version 3 and new enemy IDs. Battle reports can contain enemy ability actions. Use a controlled update and restore the matching pre-update game backup if reverting to pre-R2.4 code.
+ruins-v2-floor-2-special-encounters
+New Floor 2 visits store definition version 4 and special enemy IDs. Apply migration 0028 and refresh the catalog in a controlled update. For rollback, restore the matching pre-update game backup and release.

@@ -1741,6 +1741,40 @@ try {
   await nativePage
     .getByRole("heading", { name: "Floor 2", exact: true })
     .waitFor();
+  applicationDatabase.exec(`
+    UPDATE users SET ruins_tile = 47, exp = 5148000, hp = 100,
+      ruins_state = json_set(ruins_state, '$.floors[0].enemies', json('[{"enemyId":"containment-architect","tile":48}]'))
+      WHERE id = 1;
+  `);
+  await page.goto(base + "/game/ruins");
+  assert.doesNotMatch(
+    await page.content(),
+    /Containment Architect|containment-architect/,
+  );
+  await page.locator("[data-player-tile]").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  const bossHeading = page.getByRole("heading", {
+    name: "Boss · The Containment Architect",
+  });
+  await bossHeading.waitFor();
+  await page.locator("h3[data-result-focus]:focus").waitFor();
+  assert.doesNotMatch(
+    await page.locator("[data-ruins-map]").innerHTML(),
+    /Containment Architect|Boss/,
+  );
+  await scan("ruins-boss-discovery", "/game/ruins");
+  await nativePage.goto(base + "/game/ruins");
+  const engage = nativePage.getByRole("button", {
+    name: "Engage",
+    exact: true,
+  });
+  await engage.focus();
+  await nativePage.keyboard.press("Enter");
+  await nativePage.getByText("Architect's Core ×1", { exact: false }).waitFor();
+  assert.equal(await engage.count(), 0);
+  applicationDatabase.exec("UPDATE users SET ruins_tile = 0 WHERE id = 1");
+  await nativePage.goto(base + "/game/ruins");
   await nativePage.locator('button[name="destination"][value="1"]').click();
   await nativeContext.close();
 

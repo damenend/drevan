@@ -25,6 +25,7 @@ export type RuinsExpeditionStats = {
   levelsGained: number;
   enemiesEncountered: number;
   enemiesDefeated: number;
+  specialVictories?: string[];
   discoveriesMade: number;
   hpLost: number;
   consumablesUsed: RuinsSummaryItem[];

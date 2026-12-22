@@ -152,6 +152,7 @@ beforeEach(() => {
   sqlite.exec(`
     DELETE FROM inventory;
     DELETE FROM ruins_floor_unlocks;
+    DELETE FROM ruins_boss_victories;
     DELETE FROM fishing_state;
     DELETE FROM fishing_abundance;
     DELETE FROM fishing_observations;
@@ -2900,7 +2901,7 @@ test("Ruins unlocks direct entry and restores independent floor visits and share
   assert.equal(savedRuinsMap()!.currentFloor, "floor-2");
   const second = savedRuinsMap()!.floors[1];
   assert.deepEqual(second.explored, [1]);
-  assert.equal(second.enemies.length, 8);
+  assert.equal(second.enemies.length, 11);
   assert.deepEqual(second.discoveries, []);
   assert.doesNotMatch((await viewRuins()).html, /Resonance Drone|potion-cache/);
   await explore("exit");
@@ -3057,7 +3058,7 @@ test("Floor 2 completion and Floor 1 rewards remain independent across travel", 
     .prepare(
       `
     UPDATE users SET ruins_state = json_set(ruins_state,
-      '$.floors[1].enemies', json('[]'), '$.floors[1].explored', json(?))
+      '$.floors[1].enemies', json('[{"enemyId":"containment-architect","tile":48}]'), '$.floors[1].explored', json(?))
   `,
     )
     .run(
@@ -3256,7 +3257,7 @@ test("Floor 2 terrain and optional interactions are enforced by the current save
     { id: 1, name: "Lesser Potion", image: null, quantity: 1 },
   ]);
   await enterFloor("floor-2");
-  assert.equal(savedRuinsMap()!.floors[0].definitionVersion, 3);
+  assert.equal(savedRuinsMap()!.floors[0].definitionVersion, 4);
   assert.equal(savedRuinsMap()!.floors[0].claimedInteractions, undefined);
   sqlite.exec(
     `UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[0].enemies', json('[]'))`,
@@ -3267,7 +3268,7 @@ test("Floor 2 terrain and optional interactions are enforced by the current save
   assert.equal(ownedItems().find(({ item_id }) => item_id === 1)?.quantity, 3);
 });
 
-for (const version of [1, 2]) {
+for (const version of [1, 2, 3]) {
   test(`an existing Floor 2 v${version} visit keeps its geometry, population and summary denominator`, async () => {
     await reachScavenger();
     await explore("descend");
@@ -3283,7 +3284,7 @@ for (const version of [1, 2]) {
       .run(version === 1 ? 3 : 2, JSON.stringify(saved));
     const { html } = await viewRuins();
     assert.equal((await viewRuins()).status, 200);
-    if (version === 2) assert.match(html, /ruins-tile--wall/);
+    if (version !== 1) assert.match(html, /ruins-tile--wall/);
     else
       assert.doesNotMatch(
         html,
@@ -3509,6 +3510,11 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       {
         type: "accessory",
         description: "An inscribed band that helps travelers endure the road.",
+      },
+      {
+        type: "accessory",
+        description:
+          "The fractured mechanisms within the signet continue to anticipate movements its wearer has yet to make.",
       },
       { type: "armor", description: "A standard Emporium armor set." },
       { type: "consumable", description: "A standard potion." },
@@ -6015,4 +6021,211 @@ test("Emporium bulk sales use the requested category and reject invalid filters"
   await post("/game/store/sell-all?category=materials");
   assert.equal(player().gold, 106 + fishPrice);
   assert.deepEqual(ownedItems(), [{ item_id: rod, quantity: 1 }]);
+});
+
+test("Boss discovery, concurrent engagement, rollback and rematch preserve a single character milestone", async (t) => {
+  sqlite.exec(`
+    INSERT INTO ruins_floor_unlocks VALUES (1, 'floor-2');
+    INSERT OR IGNORE INTO items (name, description, type, rarity) VALUES
+      ('Architect''s Core', 'Fixture', 'material', 'rare'),
+      ('Architect''s Signet', 'Fixture', 'accessory', 'rare');
+    UPDATE users SET exp = 5148000, hp = 40 WHERE id = 1;
+  `);
+  const core = sqlite
+    .prepare("SELECT id FROM items WHERE name = ?")
+    .pluck()
+    .get("Architect's Core");
+  const signet = sqlite
+    .prepare("SELECT id FROM items WHERE name = ?")
+    .pluck()
+    .get("Architect's Signet");
+  const victories = () =>
+    sqlite.prepare("SELECT user_id, boss_id FROM ruins_boss_victories").all();
+  const fixtureArrival = () =>
+    sqlite.exec(`
+    UPDATE users SET ruins_tile = 47,
+      ruins_state = json_set(ruins_state, '$.floors[0].enemies', json('[{"enemyId":"containment-architect","tile":48}]'))
+      WHERE id = 1;
+  `);
+  t.mock.method(Math, "random", () => 0.05);
+  await enterFloor("floor-2");
+  fixtureArrival();
+  assert.doesNotMatch(
+    (await viewRuins()).html,
+    /Containment Architect|>Engage</,
+  );
+  const invalid = ruinsState();
+  await explore("engage");
+  assert.deepEqual(ruinsState(), invalid);
+  const discovery = await followAction(await explore("move", 48));
+  assert.match(discovery.html, /Boss · The Containment Architect/);
+  assert.match(discovery.html, /enemy-placeholder.webp/);
+  assert.equal(player().hp, 40);
+  await explore("move", 47);
+  assert.doesNotMatch(
+    (await viewRuins()).html,
+    /Containment Architect|>Engage</,
+  );
+  await explore("move", 48);
+  sqlite.exec("UPDATE users SET hp = 0 WHERE id = 1");
+  const dead = ruinsState();
+  await explore("engage");
+  assert.deepEqual(ruinsState(), dead);
+  sqlite.exec("UPDATE users SET hp = 40 WHERE id = 1");
+  sqlite.exec(`
+    CREATE TRIGGER fail_boss_award BEFORE INSERT ON inventory
+    WHEN NEW.item_id = ${signet}
+    BEGIN SELECT RAISE(ABORT, 'injected boss award failure'); END;
+  `);
+  try {
+    const before = ruinsState();
+    const balances = player();
+    const stock = ownedItems();
+    assert.equal((await explore("engage")).status, 500);
+    assert.deepEqual(victories(), []);
+    assert.deepEqual(ruinsState(), before);
+    assert.deepEqual(player(), balances);
+    assert.deepEqual(ownedItems(), stock);
+  } finally {
+    sqlite.exec("DROP TRIGGER fail_boss_award");
+  }
+
+  const revision = ruinsState().ruins_revision;
+  await Promise.all([
+    explore("engage", 0, revision),
+    explore("engage", 49, revision),
+  ]);
+  assert.equal(ruinsState().ruins_revision, revision + 1);
+  assert.equal(expeditionStats().enemiesDefeated, 1);
+  assert.equal(expeditionStats().xpGained, 150);
+  assert.deepEqual(victories(), [
+    { user_id: 1, boss_id: "containment-architect" },
+  ]);
+  assert.equal(
+    ownedItems().find(({ item_id }) => item_id === core)?.quantity,
+    1,
+  );
+  await viewRuins();
+  assert.doesNotMatch((await viewRuins()).html, />Engage</);
+  await explore("engage");
+  assert.equal(ruinsState().ruins_revision, revision + 1);
+  await explore("recall");
+  assert.deepEqual(expeditionSummary().specialVictories, [
+    "The Containment Architect",
+  ]);
+  assert.match(
+    (await request("/game/ruins/summary", { headers: { cookie } })).html,
+    /Special encounters defeated/,
+  );
+
+  await enterFloor("floor-2");
+  assert.ok(
+    savedRuinsMap()!.floors[0].enemies.some(
+      ({ tile, enemyId }) => tile === 48 && enemyId === "containment-architect",
+    ),
+  );
+  fixtureArrival();
+  sqlite
+    .prepare(
+      "UPDATE inventory SET quantity = ? WHERE user_id = 1 AND item_id = ?",
+    )
+    .run(Number.MAX_SAFE_INTEGER, core);
+  await explore("move", 48);
+  await explore("engage");
+  assert.equal(expeditionStats().xpGained, 150);
+  assert.equal(
+    expeditionStats().itemsAcquired.some(
+      ({ id }: { id: number }) => id === core,
+    ),
+    false,
+  );
+  assert.equal(
+    ownedItems().find(({ item_id }) => item_id === core)?.quantity,
+    Number.MAX_SAFE_INTEGER,
+  );
+  assert.equal(savedRuinsMap()!.floors[0].enemies.length, 0);
+  assert.equal(victories().length, 1);
+});
+
+test("Rare and elite encounters remain optional and award loot after healing on their square", async (t) => {
+  seedCatalog();
+  sqlite.exec(`
+    INSERT INTO ruins_floor_unlocks VALUES (1, 'floor-2');
+    INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 1, 1);
+    UPDATE users SET exp = 5148000, hp = 40 WHERE id = 1;
+  `);
+  t.mock.method(Math, "random", () => 0);
+  await enterFloor("floor-2");
+  sqlite.exec(`
+    UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[0].enemies',
+      json('[{"enemyId":"phasebound-wraith","tile":2},{"enemyId":"ferrite-overseer","tile":9}]'))
+      WHERE id = 1;
+  `);
+  await explore("move", 1);
+  assert.doesNotMatch(
+    (await viewRuins()).html,
+    /Phasebound Wraith|Ferrite Overseer/,
+  );
+  assert.match(
+    (await followAction(await explore("move", 2))).html,
+    /Rare · Phasebound Wraith/,
+  );
+  assert.equal(player().hp, 40);
+  const revision = ruinsState().ruins_revision;
+  await post("/game/inventory/use", { itemId: 1 });
+  assert.equal(ruinsState().ruins_revision, revision);
+  assert.equal(player().hp, 50);
+  const rare = await followAction(await explore("engage"));
+  assert.match(rare.html, /Phaseglass Shard ×1/);
+  assert.doesNotMatch(rare.html, />Engage</);
+  assert.match(
+    (await followAction(await explore("move", 9))).html,
+    /Elite · Ferrite Overseer/,
+  );
+  await explore("move", 2);
+  assert.doesNotMatch((await viewRuins()).html, /Ferrite Overseer/);
+  await explore("move", 9);
+  assert.match(
+    (await followAction(await explore("engage"))).html,
+    /Overseer&#x27;s Ferrite ×1/,
+  );
+  assert.deepEqual(expeditionStats().specialVictories, [
+    "Phasebound Wraith",
+    "Ferrite Overseer",
+  ]);
+  assert.equal(
+    sqlite.prepare("SELECT COUNT(*) FROM ruins_boss_victories").pluck().get(),
+    0,
+  );
+});
+
+test("The Architect's Signet grants two Speed when equipped and requires level 10", async () => {
+  seedCatalog();
+  const itemId = sqlite
+    .prepare("SELECT id FROM items WHERE name = ?")
+    .pluck()
+    .get("Architect's Signet");
+  sqlite
+    .prepare(
+      "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 1)",
+    )
+    .run(itemId);
+  await post("/game/inventory/equip", { itemId });
+  const read = () =>
+    sqlite
+      .prepare("SELECT equipped_accessory_id FROM users WHERE id = 1")
+      .pluck()
+      .get();
+  assert.equal(read(), null);
+  sqlite.exec(
+    "UPDATE users SET exp = 6300, character_class = 'caster' WHERE id = 1",
+  );
+  await post("/game/inventory/equip", { itemId });
+  assert.equal(read(), itemId);
+  const quarters = await request("/game?view=equipment", {
+    headers: { cookie },
+  });
+  assert.match(quarters.html, /\+2 Speed/);
+  const dominion = await request("/game/arena", { headers: { cookie } });
+  assert.match(dominion.html, /<dt>Speed<\/dt><dd>7<\/dd>/);
 });

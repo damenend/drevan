@@ -5,7 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { inventory, items, ruinsFloorUnlocks, users } from "../src/db/schema";
+import {
+  inventory,
+  items,
+  ruinsBossVictories,
+  ruinsFloorUnlocks,
+  users,
+} from "../src/db/schema";
 import {
   emptyAptitudeRanks,
   getAptitudeEffects,
@@ -38,6 +44,8 @@ import {
 } from "../src/services/ruins-floors";
 import {
   canMoveInRuins,
+  generateRuinsEnemies,
+  getRuinsSpecialEncounter,
   RUINS_SIZE,
   ruinsEnemies,
 } from "../src/services/ruins-map";
@@ -67,9 +75,12 @@ function progressionCheckpoints() {
 }
 
 const seedBase = 28_000;
-const floorTwo = process.argv.includes("--floor-2")
-  ? getRuinsFloor("floor-2")!
-  : undefined;
+const signetOnly = process.argv.includes("--signet-only");
+const specials = signetOnly || process.argv.includes("--specials");
+const floorTwo =
+  specials || process.argv.includes("--floor-2")
+    ? getRuinsFloor("floor-2", specials ? undefined : 3)!
+    : undefined;
 const ruinsOnly = !!floorTwo || process.argv.includes("--ruins-only");
 const expeditionLevels = floorTwo ? [5, 10] : [3, 5, 10];
 const expeditionSamples = ruinsOnly && !floorTwo ? 25 : 100;
@@ -277,15 +288,22 @@ function main() {
     const lesser = byName.get("Lesser Potion")!;
     const comparisons = [];
     const builds = [];
-    const ruinOpponents = ruinsEnemies.filter(({ enemyId }) =>
-      Object.hasOwn((floorTwo ?? floorOne).population.weights, enemyId),
+    const ruinOpponents = ruinsEnemies.filter(
+      ({ enemyId, classification }) =>
+        Object.hasOwn((floorTwo ?? floorOne).population.weights, enemyId) ||
+        (specials && classification),
     );
     for (let level = 1; level <= 10; level++) {
       if (ruinsOnly && !expeditionLevels.includes(level)) continue;
       for (const characterClass of level < 3
         ? (["unaligned"] as const)
         : classes) {
-        for (const loadout of loadouts) {
+        const buildLoadouts =
+          specials && level === 10
+            ? ([...loadouts, "signet"] as const)
+            : loadouts;
+        for (const loadout of buildLoadouts) {
+          if (signetOnly && loadout !== "signet") continue;
           if (
             floorTwo &&
             (characterClass === "unaligned" || loadout === "starter")
@@ -302,7 +320,11 @@ function main() {
             (loadout === "class" && weapons[characterClass]) ||
               `Sword +${tier}`,
             `Armor +${tier}`,
-            ...(loadout === "starter" ? [] : ["Wayfarer Band"]),
+            ...(loadout === "starter"
+              ? []
+              : [
+                  loadout === "signet" ? "Architect's Signet" : "Wayfarer Band",
+                ]),
           ].map((name) => byName.get(name)!);
           assert.ok(
             gear.every(
@@ -333,7 +355,11 @@ function main() {
             )
             .run();
           const { stats, aptitudeGear } = getEffectiveLoadout(player, db);
-          const budget = gear.reduce((total, item) => total + item.price!, 0);
+          if (loadout === "signet") assert.equal(stats.speed, 7);
+          const budget = gear.reduce(
+            (total, item) => total + (item.price ?? 0),
+            0,
+          );
           const id = `${level}-${characterClass}-${loadout}`;
           builds.push({
             id,
@@ -374,19 +400,35 @@ function main() {
             // recovery differs, so screen those comparisons except at key levels.
             const keyLevel = [1, 3, 5, 10].includes(level);
             const capacity = getPotionCapacity(lesser.effectValue!, effects);
-            for (const start of ruinsOnly
-              ? (["full"] as const)
-              : (["full", "half"] as const)) {
+            for (const start of specials
+              ? (["full", "three-quarters", "half", "quarter"] as const)
+              : ruinsOnly
+                ? (["full"] as const)
+                : (["full", "half"] as const)) {
               const { maxHp, ...combatStats } = stats;
               const fighter = {
                 name: "Audit Fixture",
                 ...combatStats,
-                hp: start === "full" ? maxHp : Math.floor(maxHp / 2),
+                hp: Math.floor(
+                  maxHp *
+                    {
+                      full: 1,
+                      "three-quarters": 0.75,
+                      half: 0.5,
+                      quarter: 0.25,
+                    }[start],
+                ),
                 passive: classPassives[characterClass],
                 criticalChanceBonus: effects.criticalBonus,
               };
               for (const { name, enemy, gold, xp } of opponents) {
                 if (ruinsOnly && name.startsWith("Dummy ")) continue;
+                if (
+                  specials &&
+                  start !== "full" &&
+                  name !== "The Containment Architect"
+                )
+                  continue;
                 const n =
                   keyLevel && (name === "Dummy 3" || name === "Alloy Warden")
                     ? 10_000
@@ -487,6 +529,7 @@ function main() {
             : (row + 1) * RUINS_SIZE - 1 - (i % RUINS_SIZE);
         });
     const expeditions = [];
+    const rematches = [];
     for (const build of builds.filter(
       ({ level, loadout, characterClass }) =>
         expeditionLevels.includes(level) &&
@@ -498,6 +541,7 @@ function main() {
         ? ([
             ["light", "hybrid", 2, 0.75],
             ["prepared", "hybrid", 8, 0.75],
+            ...(specials ? [["optional", "hybrid", 8, 0.75] as const] : []),
           ] as const)
         : ([
             ["limited", "unspent", 0, 0.6],
@@ -564,13 +608,35 @@ function main() {
               .run();
           }
           act({ kind: "enter", ...(floorTwo && { floorId: floorTwo.id }) });
+          if (floorTwo && !specials) {
+            Math.random = seededRandom(seed);
+            const state = read().ruinsState!;
+            state.floors[0].definitionVersion = floorTwo.version;
+            state.floors[0].enemies = generateRuinsEnemies(
+              Math.random,
+              floorTwo,
+            );
+            db.update(users)
+              .set({ ruinsState: state })
+              .where(eq(users.id, before.id))
+              .run();
+          }
           const encounters = [];
           let last = 0,
             consumed = 0,
             replayed = false,
             encounterGold = 0;
           for (let step = 1; step < route.length; step++) {
-            const result = act({ kind: "move", destination: route[step] });
+            let result = act({ kind: "move", destination: route[step] });
+            const visit = read().ruinsState?.floors[0];
+            if (
+              policy === "optional" &&
+              floorTwo &&
+              visit &&
+              getRuinsSpecialEncounter(floorTwo, visit.enemies, route[step])
+            ) {
+              result = act({ kind: "engage" });
+            }
             last = step;
             if (result.battle) {
               encounterGold += result.battle.goldEarned;
@@ -586,10 +652,13 @@ function main() {
               if (!replayed) {
                 const snapshot = read();
                 const stacks = supplies();
-                const stale = actInRuins(before.id, result.revision! - 1, {
-                  kind: "move",
-                  destination: route[step],
-                });
+                const stale = actInRuins(
+                  before.id,
+                  result.revision! - 1,
+                  result.battle.enemyName === "The Containment Architect"
+                    ? { kind: "engage" }
+                    : { kind: "move", destination: route[step] },
+                );
                 assert.match(stale.message ?? "", /moved on/);
                 assert.deepEqual(read(), snapshot);
                 assert.deepEqual(supplies(), stacks);
@@ -671,6 +740,9 @@ function main() {
             remaining,
             recovery,
             cashNet: summary.goldAcquired - recovery,
+            ...(specials && {
+              replacementCost: Math.max(0, supply - remaining) * lesser.price!,
+            }),
             replacementNet:
               summary.goldAcquired -
               recovery -
@@ -678,9 +750,80 @@ function main() {
             ...record,
             ...(floorTwo && { encounters }),
           });
+          if (
+            policy === "optional" &&
+            build.level === 10 &&
+            build.loadout === "shared" &&
+            summary.specialVictories?.includes("The Containment Architect") &&
+            !rematches.some(({ id }) => id === build.id)
+          ) {
+            assert.ok(floorTwo);
+            db.update(users)
+              .set({ gold: 1000 })
+              .where(eq(users.id, before.id))
+              .run();
+            healPlayer(before.id);
+            db.insert(inventory)
+              .values({ userId: before.id, itemId: lesser.id, quantity: 20 })
+              .onConflictDoUpdate({
+                target: [inventory.userId, inventory.itemId],
+                set: { quantity: 20 },
+              })
+              .run();
+            Math.random = seededRandom(seed + 100_000);
+            act({ kind: "enter", floorId: floorTwo.id });
+            let bossReport;
+            for (const tile of route.slice(1)) {
+              assert.ok(!act({ kind: "move", destination: tile }).left);
+              while (read().hp < getEffectiveLoadout(read(), db).stats.maxHp) {
+                assert.ok(useInventoryItem(before.id, lesser.id));
+              }
+              if (tile !== floorTwo.boss?.tile) continue;
+              bossReport = act({ kind: "engage" }).battle;
+              break;
+            }
+            assert.equal(bossReport?.outcome, "win");
+            assert.equal(
+              db
+                .select()
+                .from(ruinsBossVictories)
+                .where(eq(ruinsBossVictories.userId, before.id))
+                .all().length,
+              1,
+            );
+            rematches.push({
+              id: build.id,
+              seed: seed + 100_000,
+              report: bossReport,
+            });
+          }
         }
       }
     }
+    const population =
+      specials && floorTwo
+        ? Array.from({ length: 10_000 }, (_, index) => {
+            const enemies = generateRuinsEnemies(
+              seededRandom(seedBase + index),
+              floorTwo,
+            );
+            return (
+              Number(
+                enemies.some(({ enemyId }) => enemyId === "phasebound-wraith"),
+              ) +
+              2 *
+                Number(
+                  enemies.some(({ enemyId }) => enemyId === "ferrite-overseer"),
+                )
+            );
+          }).reduce(
+            (counts, mask) => {
+              counts[mask]++;
+              return counts;
+            },
+            [0, 0, 0, 0],
+          )
+        : undefined;
     console.log(
       JSON.stringify({
         seedBase,
@@ -692,6 +835,7 @@ function main() {
         aptitudes,
         fishing,
         expeditions,
+        ...(specials && { population, rematches }),
       }),
     );
   } finally {

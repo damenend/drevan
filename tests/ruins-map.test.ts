@@ -90,7 +90,7 @@ test("Ruins generation uses the configured relative weight cutoffs", () => {
 });
 
 test("Floor 2 topology reserves checkpoints and fixed interactions from every population", () => {
-  const floor = getRuinsFloor("floor-2")!;
+  const floor = getRuinsFloor("floor-2", 3)!;
   assert.equal(floor.version, 3);
   assert.equal(ruinsPopulationTiles(floor).length, 35);
   assert.equal(
@@ -255,4 +255,40 @@ test("Ruins encounter validation rejects inconsistent IDs and invalid combat or 
       }),
     /Invalid Ruins encounter/,
   );
+});
+
+test("Floor 2 v4 reserves the boss and rolls each optional encounter independently", () => {
+  const floor = getRuinsFloor("floor-2")!;
+  assert.equal(floor.version, 4);
+  assert.equal(ruinsPopulationTiles(floor).length, 34);
+  for (const [rare, elite, expected] of [
+    [0.099, 0.349, ["phasebound-wraith", "ferrite-overseer"]],
+    [0.099, 0.35, ["phasebound-wraith"]],
+    [0.1, 0.349, ["ferrite-overseer"]],
+    [0.1, 0.35, []],
+  ] as const) {
+    const rolls = [...Array<number>(16).fill(0.999), rare, elite];
+    const enemies = generateRuinsEnemies(() => rolls.shift() ?? 0.999, floor);
+    assert.equal(new Set(enemies.map(({ tile }) => tile)).size, enemies.length);
+    assert.deepEqual(
+      enemies.find(({ tile }) => tile === 48),
+      {
+        tile: 48,
+        enemyId: "containment-architect",
+      },
+    );
+    assert.ok(
+      enemies
+        .slice(0, 8)
+        .every(
+          ({ tile, enemyId }) =>
+            !floor.reserved.has(tile) &&
+            Object.hasOwn(floor.population.weights, enemyId),
+        ),
+    );
+    assert.deepEqual(
+      enemies.slice(9).map(({ enemyId }) => enemyId),
+      expected,
+    );
+  }
 });

@@ -14,6 +14,7 @@ type EquipmentModifier = Pick<
 const directModifiers = {
   attack_power: "attackPower",
   defense: "defense",
+  speed: "speed",
   max_hp: "maxHp",
 } as const;
 export type DirectModifier = keyof typeof directModifiers;

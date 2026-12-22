@@ -75,3 +75,29 @@ test("Scavenger equipment is limited to the +2 and +3 tiers", () => {
     })),
   );
 });
+
+test("Special drops use exclusive tables and respect the established Luck cap", () => {
+  assert.deepEqual(
+    rollRuinsLoot("phasebound-wraith", () => 0.999),
+    [{ item: "Phaseglass Shard", quantity: 1 }],
+  );
+  assert.deepEqual(
+    rollRuinsLoot("ferrite-overseer", () => 0.499),
+    [{ item: "Overseer's Ferrite", quantity: 1 }],
+  );
+  assert.deepEqual(
+    rollRuinsLoot("ferrite-overseer", () => 0.5, 1),
+    [],
+  );
+  assert.deepEqual(
+    rollRuinsLoot("containment-architect", () => 0.149),
+    [
+      { item: "Architect's Core", quantity: 1 },
+      { item: "Architect's Signet", quantity: 1 },
+    ],
+  );
+  assert.deepEqual(
+    rollRuinsLoot("containment-architect", () => 0.15, 1),
+    [{ item: "Architect's Core", quantity: 1 }],
+  );
+});
