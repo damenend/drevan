@@ -170,6 +170,8 @@ The previous release cannot interpret Floor 2 version 4 visits. To roll back, st
 
 R2.6 writes Floor 1 definition version 2 and Floor 2 definition version 5 for newly generated visits. The existing discovery entries store mineral IDs and depletion. The current release can resume prior definitions, and existing summaries remain readable. The persistence change requires a controlled update. Stop writes, take matching game and session backups, and run `yarn db:seed` against the intended game database before startup. Seeding adds the Shovel and four material rows by stable names, retaining existing item IDs. R2.6 needs no new SQL migration, backfill, or session reset when upgrading from R2.5.
 
+Production startup lists missing or invalid mining items and directs operators to run `yarn db:seed` against `DATABASE_URL`.
+
 R2.5 cannot interpret the new floor versions. To roll back, stop writes and restore the matching pre-update game backup and release. The restore discards progress since that backup, including mining and Shovel purchases. Follow the session recovery procedure for a fresh or paired session store. [Update and recovery procedure](deployment-updates.md)
 
 ### Persistent Ruins population migration

@@ -19,6 +19,7 @@ import { pathToFileURL } from "node:url";
 import argon2 from "argon2";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
+import { mineralDeposits, shovel } from "../src/db/ruins-mining-catalog";
 import { getGameDate } from "../src/utils/game-date";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
@@ -284,6 +285,30 @@ test("production binds to loopback and preserves an isolated character and sessi
       req.end(payload);
     });
   }
+
+  const miningItemNames = [
+    shovel.name,
+    ...Object.values(mineralDeposits).map(({ material }) => material.name),
+  ];
+  // R2.5 uses the same schema and catalog apart from these new items.
+  const deleteItem = game.prepare("DELETE FROM items WHERE name = ?");
+  for (const name of miningItemNames) {
+    assert.equal(deleteItem.run(name).changes, 1);
+  }
+  const staleMiningCatalog = spawnSync(process.execPath, appArgs, {
+    cwd: directory,
+    env,
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  assert.equal(staleMiningCatalog.status, 1, staleMiningCatalog.stderr);
+  assert.ok(
+    staleMiningCatalog.stderr.includes(
+      `Required game catalog items are missing or invalid (${miningItemNames.join(", ")}). Run yarn db:seed against DATABASE_URL.`,
+    ),
+    staleMiningCatalog.stderr,
+  );
+  refreshCatalog();
 
   child = startApplication(appArgs, env);
   const startup = await waitForListening(child, base);

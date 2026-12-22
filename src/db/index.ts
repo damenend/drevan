@@ -17,6 +17,7 @@ import {
   users,
 } from "./schema";
 import { architectsSignet, specialMaterials } from "./ruins-loot-catalog";
+import { mineralDeposits, shovel } from "./ruins-mining-catalog";
 import { starterSupplies } from "./starter-supplies";
 
 function openGameDatabase() {
@@ -80,9 +81,15 @@ const requiredCatalogItems = [
     effect: null,
   })),
   architectsSignet,
+  { name: shovel.name, type: shovel.type, effect: null },
+  ...Object.values(mineralDeposits).map(({ material }) => ({
+    name: material.name,
+    type: "material",
+    effect: null,
+  })),
 ];
 
-/** Checks that production can grant starter supplies, award fish, and enter The Ruins. */
+/** Verifies the catalog entries required for starter supplies, fishing, and Ruins rewards. */
 export function verifyGameCatalog() {
   const catalog = db
     .select({
