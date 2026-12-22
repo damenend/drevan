@@ -184,6 +184,14 @@ Use the [controlled update procedure](deployment-updates.md). Stop writes, take 
 
 The previous build can read migrated rows but ignores their protection, so a code-only rollback can sell protected stacks. Stop writes and restore the matching pre-update game backup and release together, then follow the session recovery procedure. Restoring the backup returns game progress to backup time and discards protection choices made after the update. Review these consequences before rollback.
 
+### Multi-stat equipment migration
+
+[Migration 0030](../../drizzle/0030_equipment_modifiers.sql) adds a nullable JSON list in `items.equipment_modifiers` without rebuilding the table. A SQL NULL falls back to the equipment's `effect` and `effect_value`. A list describes the entire equipment profile, including an empty list. Consumables still use their single effect. Modifier values are nonnegative safe integers. Each type may appear once per piece. Direct stats and aptitude ranks use whole units, and probability or capacity bonuses use basis points (100 basis points equal one percentage point).
+
+Storing the list on the catalog item keeps the existing IDs and equipment queries and avoids a join per modifier. The application validates the list shape and supported types. A catalog refresh updates managed rows by their existing keys and leaves inventory stack IDs, quantities, protection, and equipped references in place when requirements still apply.
+
+For a later rollout, follow the [controlled update procedure](deployment-updates.md). Stop writes, back up the game and session databases, and apply the migration before starting the candidate. This milestone requires no catalog refresh or session reset of its own. Earlier builds can still use the legacy fields, so code rollback preserves the shipped profiles. Once catalog rows use explicit lists, older code will omit those bonuses. Review the actual catalog before choosing a rollback target and keep a compatible build or the matching backup available.
+
 ### Persistent Ruins population migration
 
 [Migration 0015](../../drizzle/0015_eager_peter_quill.sql) adds JSON columns for an expedition's enemy instances and explored tile IDs. New expeditions fill both columns on entry. An active expedition from an older version retains its position, rewards, discoveries, and revision. It resumes with its current square treated as explored and an empty legacy population; the next successful in-expedition action saves that compatibility state, while leaving clears it with the rest of the expedition. Its next expedition receives the normal randomized population. Apply the migration before starting the updated app.

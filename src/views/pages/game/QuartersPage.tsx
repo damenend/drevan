@@ -162,7 +162,7 @@ export function QuartersPage({
   effectiveStats: ReturnType<typeof getEffectiveStats>;
   baseStats: Pick<
     ReturnType<typeof getNaturalStats>,
-    "attackPower" | "defense" | "maxHp"
+    "attackPower" | "defense" | "maxHp" | "speed"
   >;
   progression: ReturnType<typeof getProgression>;
   message?: string;
@@ -312,7 +312,12 @@ export function QuartersPage({
 
               <div className="character-stat">
                 <dt>Speed</dt>
-                <dd>{formatNumber(effectiveStats.speed)}</dd>
+                <dd>
+                  <StatTotal
+                    total={effectiveStats.speed}
+                    base={baseStats.speed}
+                  />
+                </dd>
               </div>
 
               <div className="character-stat">

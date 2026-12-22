@@ -4,11 +4,12 @@ import {
   getAptitudeEffects,
   getPotionCapacity,
 } from "../services/aptitude-effects";
+import { getEquipmentColumn } from "../services/equipment";
 import {
-  getEquipmentColumn,
   isAptitudeEquipmentEffect,
-  isDirectModifier,
-} from "../services/equipment";
+  normalizeEquipmentModifiers,
+  type EquipmentEffects,
+} from "../services/equipment-stats";
 import { formatNumber } from "../utils/format-number";
 
 export const inventoryCategories = {
@@ -97,17 +98,12 @@ const itemEffectLabels = {
   max_hp: "Maximum HP",
 } as const;
 
-/**
- * Formats a catalog effect and supplies its signed stat modifier for styling.
- * Consumable effects have no stat modifier. Unset or unsupported effects
- * return null.
- */
-export function describeItemEffect(
-  effect: string | null,
-  value: number | null,
+function describeConsumableEffect(
+  effect: string | null | undefined,
+  value: number | null | undefined,
   healingCapacity?: number,
 ) {
-  if (value === null) return null;
+  if (value == null) return null;
   if (effect === "heal") {
     return {
       text:
@@ -120,6 +116,28 @@ export function describeItemEffect(
   if (effect === "revive" && value === 1) {
     return { text: "Revives with 1 HP (requires 0 HP)", modifier: 0 };
   }
+  return null;
+}
+
+/** Describes validated equipment modifiers or the item's single consumable effect. */
+export function describeItemEffects(
+  item: EquipmentEffects & { type?: string; healingCapacity?: number },
+) {
+  if (item.type && getEquipmentColumn(item.type)) {
+    return normalizeEquipmentModifiers(item).map(describeEquipmentModifier);
+  }
+  const effect = describeConsumableEffect(
+    item.effect,
+    item.effectValue,
+    item.healingCapacity,
+  );
+  return effect ? [effect] : [];
+}
+
+function describeEquipmentModifier({
+  effect,
+  value,
+}: ReturnType<typeof normalizeEquipmentModifiers>[number]) {
   if (isAptitudeEquipmentEffect(effect)) {
     const isRank = effect.endsWith("_rank");
     const unit = isRank ? "" : effect === "critical_chance_bonus" ? " pp" : "%";
@@ -129,12 +147,10 @@ export function describeItemEffect(
       modifier: value,
     };
   }
-  if (!isDirectModifier(effect)) return null;
-
   const label = itemEffectLabels[effect];
-  const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+  const sign = value > 0 ? "+" : "";
   return {
-    text: `${sign}${formatNumber(Math.abs(value))} ${label}`,
+    text: `${sign}${formatNumber(value)} ${label}`,
     modifier: value,
   };
 }

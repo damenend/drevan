@@ -1,12 +1,11 @@
 import cx from "classnames";
-import type { describeItemEffect } from "../../presentation/items";
+import type { describeItemEffects } from "../../presentation/items";
 
 export function ItemEffect({
   effect,
 }: {
-  effect: ReturnType<typeof describeItemEffect>;
+  effect: ReturnType<typeof describeItemEffects>[number];
 }) {
-  if (!effect) return null;
   const blockClass = "stat-change";
   const modifierClass =
     effect.modifier === 0

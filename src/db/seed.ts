@@ -12,6 +12,7 @@ import {
   getEquipmentColumn,
   reconcileEquipment,
 } from "../services/equipment";
+import { normalizeEquipmentModifiers } from "../services/equipment-stats";
 import { RECALL_BEACON } from "../services/ruins-map";
 import {
   architectsSignet,
@@ -220,6 +221,16 @@ function seed() {
     })),
   ];
 
+  for (const item of catalog) {
+    if (getEquipmentColumn(item.type)) {
+      normalizeEquipmentModifiers(item);
+    } else if (item.equipmentModifiers != null) {
+      throw new RangeError(
+        "Equipment modifiers require a combat equipment slot",
+      );
+    }
+  }
+
   db.transaction((tx) => {
     tx.insert(items)
       .values(
@@ -242,6 +253,7 @@ function seed() {
           type: sql`excluded.type`,
           effect: sql`excluded.effect`,
           effectValue: sql`excluded.effect_value`,
+          equipmentModifiers: sql`excluded.equipment_modifiers`,
           image: sql`excluded.image`,
           level: sql`excluded.level`,
           requiredClass: sql`excluded.required_class`,
@@ -293,6 +305,7 @@ function seed() {
         rarity,
         effect: null,
         effectValue: null,
+        equipmentModifiers: null,
         level: null,
         requiredClass: null,
       };
@@ -309,6 +322,7 @@ function seed() {
     } of aquaticSignatures) {
       const stock = {
         ...definition,
+        equipmentModifiers: null,
         price: null,
         sellPrice: null,
         requiredClass: null,
