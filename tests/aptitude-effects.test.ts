@@ -80,7 +80,7 @@ test("only eligible Rare rolls change and keep their quantity and exact threshol
   );
   assert.deepEqual(
     rollRuinsLoot("fractured-sentinel", () => 0.04, bonus),
-    [],
+    [{ item: "Vault Runner's Buckle", quantity: 1 }],
   );
   assert.equal(getRareDropChance(0.08, 20), 0.1);
   assert.equal(getRareDropChance(0.03, 20), 0.06);

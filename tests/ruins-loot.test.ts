@@ -49,7 +49,7 @@ test("Warden can drop every material and its weapons, armor, and seal", () => {
 });
 
 test("Sentinel weapon rolls are independent and the Scavenger charm has its own cutoff", () => {
-  const rolls = [0.039, 0.04, 0.039];
+  const rolls = [0.039, 0.04, 0.039, 0.06];
   assert.deepEqual(
     rollRuinsLoot("fractured-sentinel", () => rolls.shift()!),
     [classWeapons[0], classWeapons[2]].map(({ name }) => ({
@@ -100,4 +100,25 @@ test("Special drops use exclusive tables and respect the established Luck cap", 
     rollRuinsLoot("containment-architect", () => 0.15, 1),
     [{ item: "Architect's Core", quantity: 1 }],
   );
+});
+
+test("Named gear rolls independently at fixed cutoffs on every eligible victory", () => {
+  for (const [enemy, gear, chance, earlier] of [
+    ["fractured-sentinel", "Vault Runner's Buckle", 0.06, 3],
+    ["ferrite-sentinel", "Containment Vest", 0.08, 1],
+    ["phasebound-wraith", "Phasewalker Mantle", 0.5, 1],
+    ["ferrite-overseer", "Overseer's Counterweight", 0.2, 1],
+  ] as const) {
+    const roll = (value: number) => {
+      const rolls = [...Array<number>(earlier).fill(0), value];
+      const rewards = rollRuinsLoot(enemy, () => rolls.shift()!, 1);
+      assert.equal(rolls.length, 0);
+      assert.ok(rewards.length >= earlier);
+      return rewards.filter(({ item }) => item === gear);
+    };
+    assert.deepEqual(roll(chance), []);
+    const victory = [{ item: gear, quantity: 1 }];
+    assert.deepEqual(roll(chance - 0.001), victory);
+    assert.deepEqual(roll(chance - 0.001), victory);
+  }
 });

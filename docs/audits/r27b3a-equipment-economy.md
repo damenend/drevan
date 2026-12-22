@@ -1,6 +1,6 @@
 # R2.7b.3a equipment catalog and economy audit
 
-**Status.** Proposal for maintainer review on the [PR #89](https://github.com/damenend/drevan/pull/89) merge, `f18f624ca3f8ee11ce6c526c6ca93726c46cc92f`. The [fixtures](../../scripts/r27b3a-catalog.ts) load only in a disposable audit database. [R2.7b.3b](../planning/ruins-v2-implementation-roadmap.md) owns implementation after approval.
+**Status.** Historical proposal accepted in [PR #90](https://github.com/damenend/drevan/pull/90) at `74e3938fd8f0e5e99f039fdbe211d924b76a2878`, based on the [PR #89](https://github.com/damenend/drevan/pull/89) merge. The proposal fixtures are preserved at the PR #90 revision. The [implementation audit](r27b3b-equipment-catalog.md) records the final catalog and tuning decisions.
 
 ## Current progression and rewards
 
@@ -39,7 +39,7 @@ The first specialization budgets reach 15% Iron Resolve, 38% Piercing Shot and 3
 
 ## Reproduce
 
-Run these commands from the repository root with Node 26.13.1 and pinned Yarn. Each command migrates and seeds a new temporary SQLite database, inserts proposal fixtures there, and removes the database after the run. Add `--combat-only` to the Floor 1 command to skip expeditions. The final line of each output is JSON.
+Run these commands in a separate checkout of `74e3938fd8f0e5e99f039fdbe211d924b76a2878` with Node 26.13.1 and pinned Yarn. Each command migrates and seeds a new temporary SQLite database, inserts proposal fixtures there, and removes the database after the run. Add `--combat-only` to the Floor 1 command to skip expeditions. The final line of each output is JSON.
 
 ```sh
 yarn node --import tsx scripts/playtest-v28-balance.ts --equipment-audit > /tmp/drevan-r27b3a-floor1.jsonl

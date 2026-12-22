@@ -61,12 +61,11 @@ import type { RuinsBattle } from "../src/services/ruins";
 import { aquaticProfiles } from "../src/db/fishing-v2-encounters";
 import { getRuinsEncounter } from "../src/services/ruins-encounters";
 import {
-  candidateEquipment,
   equipmentAuditBuilds,
   equipmentAuditLevels,
   includesEquipmentAuditTrip,
-  proposedBuyback,
 } from "./r27b3a-catalog";
+import { namedEquipment } from "../src/db/ruins-equipment-catalog";
 import { seededRandom } from "./seeded-random";
 
 function progressionCheckpoints() {
@@ -332,10 +331,20 @@ function main() {
       .digest("hex");
     const byName = new Map(catalog.map((item) => [item.name, item]));
     if (equipmentAudit) {
-      for (const { drop: _drop, ...item } of candidateEquipment) {
+      // Only the historical Attack Power delta is reconstructed in this database.
+      for (const name of ["Breach Bow", "Pulse Rod"]) {
+        const { id: _id, ...item } = byName.get(name)!;
         const row = db
           .insert(items)
-          .values({ ...item, description: "Audit fixture" })
+          .values({
+            ...item,
+            name: `${name} (proposal)`,
+            equipmentModifiers: item.equipmentModifiers!.map((modifier) =>
+              modifier.effect === "attack_power"
+                ? { ...modifier, value: 2 }
+                : modifier,
+            ),
+          })
           .returning()
           .get();
         byName.set(row.name, row);
@@ -351,67 +360,105 @@ function main() {
     );
     const reference = [];
     if (equipmentAudit && !floorTwo) {
-      const gear = ["Sword +7", "Armor +7", "Architect's Signet"].map((name) =>
-        byName.get(name)!,
-      );
-      const fixture = db
-        .insert(users)
-        .values({
-          name: "Maintainer reference",
-          email: "reference@example.test",
-          passwordHash: "fixture",
-          exp: progression[26].exp,
-          characterClass: "caster",
-          equippedWeaponId: gear[0].id,
-          equippedArmorId: gear[1].id,
-          equippedAccessoryId: gear[2].id,
-        })
-        .returning()
-        .get();
-      db.insert(inventory)
-        .values(
-          gear.map(({ id }) => ({
-            userId: fixture.id,
-            itemId: id,
-            quantity: 1,
-          })),
-        )
-        .run();
-      const { stats, passive, aptitudeGear } = getEffectiveLoadout(fixture, db);
-      assert.deepEqual(stats, {
-        maxHp: 103,
-        attackPower: 45,
-        defense: 10,
-        speed: 7,
-      });
-      for (const allocation of ["luck", "dexterity"] as const) {
-        const effects = getAptitudeEffects(ranks(27, allocation), aptitudeGear);
-        for (const speed of [7, 10]) {
-          const player = {
-            ...stats,
-            name: fixture.name,
-            hp: stats.maxHp,
-            speed,
-            passive,
-            criticalChanceBonus: effects.criticalBonus,
-          };
-          reference.push({
-            allocation,
-            player,
-            dummyLevel: 25,
-            ...matchup(
-              player,
-              stats.maxHp,
-              createTrainingDummy(25),
-              250,
-              250,
-              1000,
-              10,
-              5,
-              REVIVAL_FEE,
-              true,
-            ),
+      const loadouts = [
+        ["original", "Sword +7", "Armor +7", "Architect's Signet"],
+        ["sabre", "Quicksteel Sabre", "Armor +7", "Architect's Signet"],
+        [
+          "sabre-plate",
+          "Quicksteel Sabre",
+          "Anchor Plate",
+          "Architect's Signet",
+        ],
+        [
+          "sabre-weave",
+          "Quicksteel Sabre",
+          "Scout Weave",
+          "Architect's Signet",
+        ],
+        ["plate", "Sword +7", "Anchor Plate", "Architect's Signet"],
+        ["weave", "Sword +7", "Scout Weave", "Architect's Signet"],
+        ["mantle", "Sword +7", "Phasewalker Mantle", "Architect's Signet"],
+        [
+          "counterweight",
+          "Overseer's Counterweight",
+          "Armor +7",
+          "Architect's Signet",
+        ],
+        ["lens", "Sword +7", "Armor +7", "Surveyor Lens"],
+        ["pin", "Sword +7", "Armor +7", "Duelist Pin"],
+      ];
+      for (const [loadout, ...names] of loadouts) {
+        const gear = names.map((name) => byName.get(name)!);
+        assert.ok(
+          gear.every((item) => !getEquipmentRequirement(item, 27, "caster")),
+        );
+        const fixture = db
+          .insert(users)
+          .values({
+            name: `Maintainer reference ${loadout}`,
+            email: `reference-${loadout}@example.test`,
+            passwordHash: "fixture",
+            exp: progression[26].exp,
+            characterClass: "caster",
+            equippedWeaponId: gear[0].id,
+            equippedArmorId: gear[1].id,
+            equippedAccessoryId: gear[2].id,
+          })
+          .returning()
+          .get();
+        db.insert(inventory)
+          .values(
+            gear.map(({ id }) => ({
+              userId: fixture.id,
+              itemId: id,
+              quantity: 1,
+            })),
+          )
+          .run();
+        const { stats, passive, aptitudeGear } = getEffectiveLoadout(
+          fixture,
+          db,
+        );
+        if (loadout === "original") {
+          assert.deepEqual(stats, {
+            maxHp: 103,
+            attackPower: 45,
+            defense: 10,
+            speed: 7,
           });
+        }
+        for (const allocation of ["luck", "dexterity"] as const) {
+          const effects = getAptitudeEffects(
+            ranks(27, allocation),
+            aptitudeGear,
+          );
+          for (const dummyLevel of [25, 27]) {
+            const player = {
+              ...stats,
+              name: fixture.name,
+              hp: stats.maxHp,
+              passive,
+              criticalChanceBonus: effects.criticalBonus,
+            };
+            reference.push({
+              loadout,
+              allocation,
+              player,
+              dummyLevel,
+              ...matchup(
+                player,
+                stats.maxHp,
+                createTrainingDummy(dummyLevel),
+                250,
+                250,
+                1000,
+                10,
+                5,
+                REVIVAL_FEE,
+                true,
+              ),
+            });
+          }
         }
       }
     }
@@ -882,6 +929,7 @@ function main() {
             name: string;
             outcome: RuinsBattle["outcome"];
             hpLost: number;
+            damageDealt: number;
           } & ReturnType<typeof combatMetrics>)[] = [];
           let last = 0,
             consumed = 0,
@@ -905,6 +953,14 @@ function main() {
                 encounters.push({
                   name: result.battle.enemyName,
                   outcome: result.battle.outcome,
+                  damageDealt: result.battle.battleLog.reduce(
+                    (total, event) =>
+                      total +
+                      (event.type === "attack" && event.actor === "player"
+                        ? event.damage
+                        : 0),
+                    0,
+                  ),
                   hpLost:
                     result.battle.startingPlayerHp - result.battle.playerHp,
                   ...combatMetrics(result.battle.battleLog),
@@ -998,8 +1054,7 @@ function main() {
             ? (() => {
                 let material = 0;
                 let equipment = 0;
-                let priceDelta = 0;
-                const opportunities = candidateEquipment.flatMap(
+                const opportunities = namedEquipment.flatMap(
                   ({ name, drop, sellPrice }) => {
                     if (!drop) return [];
                     const enemy = getRuinsEncounter(drop.enemyId).enemy.name;
@@ -1026,10 +1081,8 @@ function main() {
                   if (item.type === "material") material += quantity * value;
                   if (["weapon", "armor", "accessory"].includes(item.type))
                     equipment += quantity * value;
-                  priceDelta +=
-                    quantity * ((proposedBuyback.get(name) ?? value) - value);
                 }
-                return { material, equipment, priceDelta, opportunities };
+                return { material, equipment, opportunities };
               })()
             : undefined;
           expeditions.push({
@@ -1145,7 +1198,7 @@ function main() {
         fishing,
         expeditions,
         ...(specials && { population, rematches }),
-        ...(equipmentAudit && { candidateEquipment, reference }),
+        ...(equipmentAudit && { namedEquipment, reference }),
       }),
     );
   } finally {

@@ -3520,7 +3520,7 @@ test("equipment renaming preserves IDs and owned copies when tier names overlap"
     assert.equal(
       legacy
         .prepare(
-          "SELECT count(*) FROM items WHERE type IN ('weapon', 'armor') AND required_class IS NULL AND fishing_key IS NULL",
+          "SELECT count(*) FROM items WHERE type IN ('weapon', 'armor') AND required_class IS NULL AND fishing_key IS NULL AND equipment_modifiers IS NULL",
         )
         .pluck()
         .get(),
@@ -3556,7 +3556,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
   assert.deepEqual(
     sqlite
       .prepare(
-        "SELECT DISTINCT type, description FROM items WHERE fishing_key IS NULL ORDER BY type, description",
+        "SELECT DISTINCT type, description FROM items WHERE fishing_key IS NULL AND equipment_modifiers IS NULL ORDER BY type, description",
       )
       .all(),
     [
@@ -3626,7 +3626,7 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
 
   const addedGearSql = `
     SELECT name, type, level, effect, effect_value, price, sell_price, image
-    FROM items WHERE level > 10 AND fishing_key IS NULL ORDER BY level, type DESC
+    FROM items WHERE level > 10 AND fishing_key IS NULL AND equipment_modifiers IS NULL ORDER BY level, type DESC
   `;
   const expectedGear = Array.from({ length: 9 }, (_, index) => {
     const tier = index + 1;
@@ -4171,11 +4171,90 @@ test("early class weapons are stocked, enforce eligibility, and survive catalog 
   assert.deepEqual(ownedItems(), kept);
 });
 
+test("Named merchant gear specializes the active class and uses normal trade safeguards", async () => {
+  seedCatalog();
+  const rod = gearId("Pulse Rod");
+  const lens = gearId("Surveyor Lens");
+  const chip = gearId("Dormant Microchip");
+  const ferrite = gearId("Overseer's Ferrite");
+  const get = (route: string) => request(route, { headers: { cookie } });
+  const equip = (itemId: number) => post("/game/inventory/equip", { itemId });
+  sqlite.exec("UPDATE users SET gold = 500, character_class = 'caster'");
+
+  const stock = await get("/game/store?category=weapon");
+  assert.match(stock.html, /Pulse Rod/);
+  assert.match(stock.html, /\+5 pp Arcane Surge/);
+  assert.match(
+    (await equip(rod)).headers.get("location") ?? "",
+    /do%20not%20have/,
+  );
+  assert.equal(
+    (
+      await post("/game/store", {
+        items: { [`item-${rod}`]: 2, [`item-${lens}`]: 1 },
+      })
+    ).status,
+    303,
+  );
+  assert.equal(player().gold, 250);
+  assert.match(
+    (await equip(rod)).headers.get("location") ?? "",
+    /level%20is%20too%20low/,
+  );
+
+  sqlite.exec("UPDATE users SET exp = 6300, character_class = 'ranged'");
+  assert.match(
+    (await equip(rod)).headers.get("location") ?? "",
+    /class%20cannot%20equip/,
+  );
+  await post("/game/conclave", { characterClass: "arcanist" });
+  await equip(rod);
+  await equip(lens);
+  assert.equal(player().equipped_weapon_id, rod);
+  assert.equal(equippedAccessory(), lens);
+  const equipment = await get("/game?view=equipment");
+  assert.match(equipment.html, /\+3 Attack Power/);
+  assert.match(equipment.html, /\+5 pp Arcane Surge/);
+  assert.match(equipment.html, /\+4 Luck/);
+  assert.match((await get("/game")).html, /25%/);
+
+  await post("/game/inventory/protect", { itemId: rod });
+  assert.equal(
+    (await post("/game/store/sell", { items: { [`item-${rod}`]: 1 } })).status,
+    409,
+  );
+  await post("/game/conclave", { characterClass: "ranger" });
+  assert.equal(player().equipped_weapon_id, null);
+  assert.equal(equippedAccessory(), lens);
+  assert.ok(
+    ownedItems().some(
+      ({ item_id, quantity }) => item_id === rod && quantity === 2,
+    ),
+  );
+
+  sqlite
+    .prepare(
+      "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 2), (1, ?, 1)",
+    )
+    .run(chip, ferrite);
+  const balance = player().gold;
+  assert.equal(
+    (
+      await post("/game/store/sell", {
+        items: { [`item-${chip}`]: 2, [`item-${ferrite}`]: 1 },
+      })
+    ).status,
+    303,
+  );
+  assert.equal(player().gold, balance + 37);
+});
+
 test("Floor 1 class and accessory drops survive replay, equip, and buyback", async (t) => {
   seedCatalog();
   const bow = gearId("Patrol Longbow");
   const hammer = gearId("Bulwark Hammer");
   const charm = gearId(salvagerCharm.name);
+  const buckle = gearId("Vault Runner's Buckle");
   const sword = gearId("Sword +2");
   const armor = gearId("Armor +2");
   sqlite
@@ -4185,9 +4264,9 @@ test("Floor 1 class and accessory drops survive replay, equip, and buyback", asy
     .run(sword, armor);
   sqlite
     .prepare(
-      "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 1), (1, ?, 1)",
+      "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 1), (1, ?, 1), (1, ?, 1)",
     )
-    .run(sword, armor);
+    .run(sword, armor, buckle);
   t.mock.method(Math, "random", () => 0);
   await reachScavenger();
   sqlite
@@ -4209,6 +4288,11 @@ test("Floor 1 class and accessory drops survive replay, equip, and buyback", asy
     ownedItems().some(
       ({ item_id, quantity }) => item_id === bow && quantity === 1,
     ),
+  );
+  assert.match(report, /Vault Runner&#x27;s Buckle ×1/);
+  assert.equal(
+    ownedItems().find(({ item_id }) => item_id === buckle)?.quantity,
+    2,
   );
   await explore("move", 10);
   assert.match(
