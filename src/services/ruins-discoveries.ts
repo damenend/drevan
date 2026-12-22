@@ -1,3 +1,7 @@
+import { and, eq, gt } from "drizzle-orm";
+import type { db } from "../db";
+import { mineralDeposits, shovel } from "../db/ruins-mining-catalog";
+import { inventory, items } from "../db/schema";
 import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import { floorOne, ruinsPopulationTiles } from "./ruins-floors";
 
@@ -15,7 +19,38 @@ export const discoveryDefinitions = {
   },
 } as const;
 
-type DiscoveryId = keyof typeof discoveryDefinitions;
+type CacheId = keyof typeof discoveryDefinitions;
+type MineralDepositId = keyof typeof mineralDeposits;
+type DiscoveryId = CacheId | MineralDepositId;
+
+export const MISSING_SHOVEL =
+  "A Shovel is required to extract this deposit. Shovels are available at Curious Emporium.";
+export const DEPLETED_DEPOSIT = "This deposit has already been excavated.";
+
+export function isMineralDeposit(id: DiscoveryId): id is MineralDepositId {
+  return Object.hasOwn(mineralDeposits, id);
+}
+
+export function ownsShovel(
+  database: Pick<typeof db, "select">,
+  userId: number,
+) {
+  return Boolean(
+    database
+      .select({ id: inventory.id })
+      .from(inventory)
+      .innerJoin(items, eq(inventory.itemId, items.id))
+      .where(
+        and(
+          eq(inventory.userId, userId),
+          gt(inventory.quantity, 0),
+          eq(items.name, shovel.name),
+          eq(items.type, shovel.type),
+        ),
+      )
+      .get(),
+  );
+}
 
 export type RuinsDiscovery = {
   id: DiscoveryId;
@@ -47,6 +82,9 @@ export function getRuinsDiscovery(
 }
 
 export function describeRuinsDiscovery(discovery: RuinsDiscovery) {
+  if (isMineralDeposit(discovery.id)) {
+    return mineralDeposits[discovery.id].description;
+  }
   const { description } = discoveryDefinitions[discovery.id];
   const status = discovery.claimed
     ? "You already collected this cache."

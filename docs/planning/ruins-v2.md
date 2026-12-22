@@ -1,6 +1,6 @@
 # Ruins V2 design specification
 
-**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at merge commit `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at merge commit `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 was accepted in [PR #82](https://github.com/damenend/drevan/pull/82) at merge commit `d3749a9941f8cd5ce4029e7e3b7ce0b3deabf309`. R2.4 was accepted in [PR #83](https://github.com/damenend/drevan/pull/83) at `6884a22e3479c6651db26ffe261098aee3d8fbd1`. R2.5 is implemented for maintainer review. Later proposals still require approval and playtesting. [Implemented Ruins rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
+**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at merge commit `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at merge commit `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 was accepted in [PR #82](https://github.com/damenend/drevan/pull/82) at merge commit `d3749a9941f8cd5ce4029e7e3b7ce0b3deabf309`. R2.4 was accepted in [PR #83](https://github.com/damenend/drevan/pull/83) at `6884a22e3479c6651db26ffe261098aee3d8fbd1`. R2.5 was accepted in [PR #84](https://github.com/damenend/drevan/pull/84) at `b582a3bc366fdee0e1d689f19b7b4acd6bf9daea`. R2.6 is implemented for maintainer review. Later proposals still require approval and playtesting. [Implemented Ruins rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
 
 ## Established scope and rules
 
@@ -32,6 +32,13 @@ The Ruins remains Drevan's primary PvE exploration activity. Players prepare in 
 - Ordinary encounters stay concealed and resolve automatically on movement. The shared simulator records Frenzy and Regeneration in chronological order, including actual healing. Containment Wraith uses the existing critical rules. See [combat rules](../gameplay/combat.md#enemy-abilities) and [balance evidence](../audits/2026-12-21-r24-floor-2-balance.md).
 - Ordinary victories grant provisional gold, XP, and chances at existing common materials. R2.7 reviews equipment and rewards. R2.9 reviews the trip economy and integrated difficulty.
 
+## R2.6 mining contracts
+
+- Curious Emporium stocks one permanent Shovel per character for 30 gold. Mining uses inventory ownership and has no skill, durability, or resource cost.
+- New Floor 1 version 2 and Floor 2 version 5 visits each add two concealed, floor-specific deposits after existing population placement. Existing visits retain their definition and recorded population.
+- Mining is an explicit action on the current tile. The complete stack grant, depletion, summary accounting, and revision advance save together. Full stacks leave deposits available. Harvests use the existing discovery count and acquired-item list.
+- See [implemented rules](../gameplay/ruins.md#mining-deposits), [material values](../gameplay/economy.md#ruins-materials), and [balance evidence](../audits/r26-mining.md).
+
 ## R2.5 contracts
 
 - Floor 2 version 4 reserves the Architect's chamber and keeps the eight mandatory ordinary encounters. Rare and elite rolls are independent. The player discovers a special encounter on its square and can fight, heal, move on, or retreat. Completion counts ordinary victories and all 39 walkable squares.
@@ -47,5 +54,5 @@ The Ruins remains Drevan's primary PvE exploration activity. Players prepare in 
 
 ## Decisions awaiting review
 
-- **R2.6–R2.7.** Decide how shovels are obtained, what happens when a mining grant cannot fit, which stacks can be protected from bulk sale, and which rewards make each floor worth returning to.
+- **R2.7.** Decide which stacks players can protect from bulk sale, and review material valuation and the rewards that make each floor worth revisiting.
 - **R2.8–R2.9.** Approve creative names and canonical details, select reference builds and trip goals for Floor 2, and validate the experience with first-time players and assistive technology.

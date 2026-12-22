@@ -1,6 +1,5 @@
 import { and, asc, eq, gt, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db";
-import { getFishingGearSlot } from "../db/fishing-v2-catalog";
 import { inventory, items, users } from "../db/schema";
 import {
   equipmentOwnerFields,
@@ -13,7 +12,7 @@ import {
   matchesItemCategory,
   type ItemCategory,
 } from "../presentation/items";
-import { grantInventoryItem } from "./inventory";
+import { grantInventoryItem, isPermanentInventoryItem } from "./inventory";
 
 export type ItemSelection = { itemId: number; quantity: number };
 
@@ -114,7 +113,7 @@ export function getEmporiumPurchaseItems(userId: number, database = db) {
     )
     .all()
     .flatMap(({ price, owned, ...item }) => {
-      const permanent = getFishingGearSlot(item.type) !== null;
+      const permanent = isPermanentInventoryItem(item.type);
       return price === null
         ? []
         : [
@@ -204,7 +203,7 @@ export function buyEmporiumItems(
           return "invalid";
         }
 
-        if (getFishingGearSlot(item.type)) {
+        if (isPermanentInventoryItem(item.type)) {
           if ((item.owned ?? 0) > 0) return "owned";
           if (purchase.quantity !== 1) return "invalid";
         }

@@ -3,6 +3,7 @@ import { aptitudeRankFields } from "./aptitudes";
 import type { ItemRarity } from "../db/schema";
 import { and, eq, gt, or } from "drizzle-orm";
 import { db } from "../db";
+import { mineralDeposits } from "../db/ruins-mining-catalog";
 import {
   inventory,
   items,
@@ -11,9 +12,17 @@ import {
   users,
 } from "../db/schema";
 import { equipmentPlayerFields, getEffectiveStats } from "./equipment";
+import { formatNumber } from "../utils/format-number";
 import { getGameDate } from "../utils/game-date";
 import { resolvePlayerBattle, type PlayerBattleReport } from "./player-battle";
-import { generateRuinsDiscoveries } from "./ruins-discoveries";
+import {
+  DEPLETED_DEPOSIT,
+  generateRuinsDiscoveries,
+  getRuinsDiscovery,
+  isMineralDeposit,
+  MISSING_SHOVEL,
+  ownsShovel,
+} from "./ruins-discoveries";
 import { clampCurrentHp } from "./character-stats";
 import {
   canMoveInRuins,
@@ -55,7 +64,7 @@ import { getRuinsVisit, type RuinsFloorState } from "./ruins-state";
 export type RuinsAction =
   | { kind: "move"; destination: number }
   | { kind: "enter"; floorId?: string }
-  | { kind: "exit" | "recall" | "interact" | "engage" | RuinsTravel };
+  | { kind: "exit" | "recall" | "interact" | "engage" | "mine" | RuinsTravel };
 
 export type RuinsBattle = PlayerBattleReport & {
   enemyName: string;
@@ -444,6 +453,43 @@ function resolveAction(
         completeFloor(database, player, floor, visit, result.changes);
       return result;
     }
+    case "mine": {
+      if (player.hp <= 0) return { message: "Recover HP before mining." };
+      const deposit = getRuinsDiscovery(visit.discoveries, position);
+      if (
+        !deposit ||
+        !isMineralDeposit(deposit.id) ||
+        !floor.population.discoveries.includes(deposit.id)
+      ) {
+        return { message: "There is no mineral deposit here." };
+      }
+      if (deposit.claimed) return { message: DEPLETED_DEPOSIT };
+      if (!ownsShovel(database, player.id)) return { message: MISSING_SHOVEL };
+
+      const { material, quantity } = mineralDeposits[deposit.id];
+      const award = awardNamedItem(database, player.id, {
+        item: material.name,
+        quantity,
+      });
+      if (!award.awardedItem) return { message: award.message };
+
+      deposit.claimed = true;
+      const stats = player.ruinsStats ?? emptyRuinsStats();
+      return {
+        changes: {
+          ruinsState: state,
+          ruinsStats: {
+            ...stats,
+            discoveriesMade: stats.discoveriesMade + 1,
+            itemsAcquired: addSummaryItem(
+              stats.itemsAcquired,
+              award.awardedItem,
+            ),
+          },
+        },
+        message: `You recover ${formatNumber(quantity)} × ${material.name}.`,
+      };
+    }
     case "interact": {
       const interaction = getRuinsInteraction(floor, position);
       if (!interaction)
@@ -571,7 +617,8 @@ export function actInRuins(
       if (
         action.kind !== "ascend" &&
         action.kind !== "descend" &&
-        action.kind !== "interact"
+        action.kind !== "interact" &&
+        action.kind !== "mine"
       ) {
         const { maxHp } = getEffectiveStats(
           { ...player, exp: changes.exp ?? player.exp },
@@ -631,10 +678,13 @@ export function actInRuins(
           changes.ruinsStats = null;
         }
       }
-      tx.update(users)
+      const saved = tx
+        .update(users)
         .set({ ...changes, ruinsRevision: revision + 1 })
         .where(playerFilter)
         .run();
+      if (saved.changes !== 1)
+        throw new Error("Expedition action could not be saved");
       return { ...result, revision: revision + 1 };
     },
     { behavior: "immediate" },

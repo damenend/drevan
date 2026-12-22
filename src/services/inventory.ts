@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { getFishingGearSlot } from "../db/fishing-v2-catalog";
+import { shovel } from "../db/ruins-mining-catalog";
 import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import { inventory, items, users } from "../db/schema";
 import {
@@ -76,6 +77,10 @@ export function getInventoryQuantity(
   );
 }
 
+export function isPermanentInventoryItem(type: string) {
+  return type === shovel.type || getFishingGearSlot(type) !== null;
+}
+
 /** Removes one available unit and clears an empty stack within the caller's transaction. */
 export function consumeInventoryUnit(
   database: Pick<typeof db, "select" | "update" | "delete">,
@@ -87,7 +92,7 @@ export function consumeInventoryUnit(
     .from(items)
     .where(eq(items.id, itemId))
     .get();
-  if (!item || getFishingGearSlot(item.type)) return false;
+  if (!item || isPermanentInventoryItem(item.type)) return false;
   const stack = inventoryStack(userId, itemId);
   const consumed = database
     .update(inventory)

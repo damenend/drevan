@@ -25,6 +25,12 @@ type Expedition = {
   floorName: string;
   staircase?: { action: RuinsTravel; name: string };
   interaction?: { description: string; actionLabel?: string };
+  deposit?: {
+    name: string;
+    description: string;
+    depleted: boolean;
+    requirement?: string;
+  };
   encounter?: {
     name: string;
     classification: RuinsEncounterClass;
@@ -245,6 +251,7 @@ function RuinsExploration({
     atEntrance,
     staircase,
     interaction,
+    deposit,
     encounter,
     focusEncounter,
     floorName,
@@ -294,6 +301,13 @@ function RuinsExploration({
           >
             {message && <RuinsNotice message={message} discovery={discovery} />}
             {interaction && <p>{interaction.description}</p>}
+            {deposit && (
+              <>
+                <h3>{deposit.name}</h3>
+                <p>{deposit.description}</p>
+                {deposit.requirement && <p>{deposit.requirement}</p>}
+              </>
+            )}
             {encounter && (
               <>
                 <h3
@@ -323,6 +337,7 @@ function RuinsExploration({
           {(atEntrance ||
             staircase ||
             interaction?.actionLabel ||
+            (deposit && !deposit.depleted) ||
             encounter) && (
             <form
               className="ruins-actions"
@@ -352,6 +367,16 @@ function RuinsExploration({
                   disabled={player.hp <= 0}
                 >
                   Engage
+                </button>
+              )}
+              {deposit && !deposit.depleted && (
+                <button
+                  type="submit"
+                  name="action"
+                  value="mine"
+                  disabled={Boolean(deposit.requirement)}
+                >
+                  Mine deposit
                 </button>
               )}
               {staircase && (

@@ -23,6 +23,7 @@ import {
   specialMaterials,
   WARDEN_SEAL,
 } from "./ruins-loot-catalog";
+import { mineralDeposits, shovel } from "./ruins-mining-catalog";
 import { items, users } from "./schema";
 import { REVIVAL_POTION } from "./starter-supplies";
 
@@ -32,6 +33,7 @@ const itemDescriptions = {
   accessory: "",
   consumable: "A standard potion.",
   material: "A material from The Ruins.",
+  "gathering-tool": "A tool for gathering materials.",
   utility: "A reusable tool for returning from The Ruins.",
 } as const;
 
@@ -211,6 +213,12 @@ function seed() {
     },
     ...baselineEquipment,
     ...largerPotions,
+    shovel,
+    ...Object.values(mineralDeposits).map<CatalogItem>(({ material }) => ({
+      ...material,
+      type: "material",
+      image: "/images/material-placeholder.webp",
+    })),
   ];
 
   db.transaction((tx) => {

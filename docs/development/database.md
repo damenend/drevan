@@ -166,6 +166,14 @@ An earlier release cannot read active visits that reference the new definition. 
 
 The previous release cannot interpret Floor 2 version 4 visits. To roll back, stop writes and restore the matching pre-update release and game backup. Follow the session recovery procedure for a fresh or paired session store. Restoring the backup also reverts subsequent character progress, loot, and boss victories. [Update and recovery procedure](deployment-updates.md)
 
+### Ruins mining compatibility
+
+R2.6 writes Floor 1 definition version 2 and Floor 2 definition version 5 for newly generated visits. The existing discovery entries store mineral IDs and depletion. The current release can resume prior definitions, and existing summaries remain readable. The persistence change requires a controlled update. Stop writes, take matching game and session backups, and run `yarn db:seed` against the intended game database before startup. Seeding adds the Shovel and four material rows by stable names, retaining existing item IDs. R2.6 needs no new SQL migration, backfill, or session reset when upgrading from R2.5.
+
+Production startup lists missing or invalid mining items and directs operators to run `yarn db:seed` against `DATABASE_URL`.
+
+R2.5 cannot interpret the new floor versions. To roll back, stop writes and restore the matching pre-update game backup and release. The restore discards progress since that backup, including mining and Shovel purchases. Follow the session recovery procedure for a fresh or paired session store. [Update and recovery procedure](deployment-updates.md)
+
 ### Persistent Ruins population migration
 
 [Migration 0015](../../drizzle/0015_eager_peter_quill.sql) adds JSON columns for an expedition's enemy instances and explored tile IDs. New expeditions fill both columns on entry. An active expedition from an older version retains its position, rewards, discoveries, and revision. It resumes with its current square treated as explored and an empty legacy population; the next successful in-expedition action saves that compatibility state, while leaving clears it with the rest of the expedition. Its next expedition receives the normal randomized population. Apply the migration before starting the updated app.

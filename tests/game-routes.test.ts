@@ -28,6 +28,7 @@ import {
   type RuinsClearBonus,
   type RuinsSummaryItem,
 } from "../src/services/ruins-summary";
+import { mineralDeposits, shovel } from "../src/db/ruins-mining-catalog";
 import type { RuinsState } from "../src/services/ruins-state";
 import type { RuinsDiscovery } from "../src/services/ruins-discoveries";
 import { getRuinsFloor } from "../src/services/ruins-floors";
@@ -2101,7 +2102,7 @@ test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit
   ]);
   await explore("enter", undefined, 0);
   assert.deepEqual(placedCaches(), originalCaches);
-  assert.equal(random.mock.callCount(), 26);
+  assert.equal(random.mock.callCount(), 28);
   assert.doesNotMatch(
     start.html,
     /ruins-tile--enemy|>X<|X: Enemy|enemy encounter/i,
@@ -2401,7 +2402,7 @@ test("an expedition already underway before migration receives no caches until r
   assert.deepEqual(placedCaches(), []);
   await explore("exit");
   await explore("enter");
-  assert.equal(placedCaches()?.length, 2);
+  assert.equal(placedCaches()?.length, 4);
 });
 
 test("entering an occupied Ruins tile fights and clears the enemy once", async (t) => {
@@ -2902,7 +2903,10 @@ test("Ruins unlocks direct entry and restores independent floor visits and share
   const second = savedRuinsMap()!.floors[1];
   assert.deepEqual(second.explored, [1]);
   assert.equal(second.enemies.length, 11);
-  assert.deepEqual(second.discoveries, []);
+  assert.deepEqual(
+    second.discoveries.map(({ id }) => id),
+    ["cobalt-deposit", "quartz-deposit"],
+  );
   assert.doesNotMatch((await viewRuins()).html, /Resonance Drone|potion-cache/);
   await explore("exit");
   assert.equal(ruinsState().ruins_revision, revision + 1);
@@ -3257,7 +3261,7 @@ test("Floor 2 terrain and optional interactions are enforced by the current save
     { id: 1, name: "Lesser Potion", image: null, quantity: 1 },
   ]);
   await enterFloor("floor-2");
-  assert.equal(savedRuinsMap()!.floors[0].definitionVersion, 4);
+  assert.equal(savedRuinsMap()!.floors[0].definitionVersion, 5);
   assert.equal(savedRuinsMap()!.floors[0].claimedInteractions, undefined);
   sqlite.exec(
     `UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[0].enemies', json('[]'))`,
@@ -3268,7 +3272,7 @@ test("Floor 2 terrain and optional interactions are enforced by the current save
   assert.equal(ownedItems().find(({ item_id }) => item_id === 1)?.quantity, 3);
 });
 
-for (const version of [1, 2, 3]) {
+for (const version of [1, 2, 3, 4]) {
   test(`an existing Floor 2 v${version} visit keeps its geometry, population and summary denominator`, async () => {
     await reachScavenger();
     await explore("descend");
@@ -3276,6 +3280,7 @@ for (const version of [1, 2, 3]) {
     const previous = saved.floors[1];
     Object.assign(previous, {
       definitionVersion: version,
+      discoveries: [],
       explored: version === 1 ? [1, 2, 3] : [1, 2],
       enemies: [{ tile: 20, enemyId: "vault-scavenger" }],
     });
@@ -3518,7 +3523,24 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       },
       { type: "armor", description: "A standard Emporium armor set." },
       { type: "consumable", description: "A standard potion." },
+      { type: shovel.type, description: shovel.description },
+      {
+        type: "material",
+        description: mineralDeposits["quartz-deposit"].material.description,
+      },
+      {
+        type: "material",
+        description: mineralDeposits["cobalt-deposit"].material.description,
+      },
+      {
+        type: "material",
+        description: mineralDeposits["ferrite-deposit"].material.description,
+      },
       { type: "material", description: "A material from The Ruins." },
+      {
+        type: "material",
+        description: mineralDeposits["copper-deposit"].material.description,
+      },
       {
         type: "utility",
         description: "A reusable tool for returning from The Ruins.",
@@ -6228,4 +6250,251 @@ test("The Architect's Signet grants two Speed when equipped and requires level 1
   assert.match(quarters.html, /\+2 Speed/);
   const dominion = await request("/game/arena", { headers: { cookie } });
   assert.match(dominion.html, /<dt>Speed<\/dt><dd>7<\/dd>/);
+});
+
+test("the Shovel is a permanent Emporium purchase and minerals are buyback only", async () => {
+  seedCatalog();
+  const playerId = sqlite
+    .prepare<[string], number>("SELECT id FROM users WHERE email = ?")
+    .pluck()
+    .get(account.email)!;
+  const lookup = sqlite
+    .prepare<[string], number>("SELECT id FROM items WHERE name = ?")
+    .pluck();
+  const shovelId = lookup.get("Shovel")!;
+  const copperId = lookup.get("Copper Ore")!;
+  const buy = (itemId: number, quantity: number) =>
+    post("/game/store?category=other", {
+      items: { [`item-${itemId}`]: quantity },
+    });
+  assert.match(
+    (await buy(shovelId, 2)).headers.get("location")!,
+    /err=invalid/,
+  );
+  assert.match(
+    (await buy(copperId, 1)).headers.get("location")!,
+    /err=invalid/,
+  );
+  const purchases = await Promise.all([buy(shovelId, 1), buy(shovelId, 1)]);
+  assert.equal(
+    purchases.filter((result) =>
+      /purchased=1/.test(result.headers.get("location")!),
+    ).length,
+    1,
+  );
+  assert.equal(
+    purchases.filter((result) =>
+      /err=owned/.test(result.headers.get("location")!),
+    ).length,
+    1,
+  );
+  assert.equal(player().gold, 70);
+  const store = await request("/game/store?category=other", {
+    headers: { cookie },
+  });
+  assert.match(store.html, /Shovel[\s\S]*>Owned<\/strong>/);
+  assert.equal(
+    (await post("/game/store/sell", { items: { [`item-${shovelId}`]: 1 } }))
+      .status,
+    409,
+  );
+  sqlite
+    .prepare(
+      "INSERT INTO inventory (user_id, item_id, quantity) VALUES (?, ?, 2)",
+    )
+    .run(playerId, copperId);
+  await post("/game/store/sell-all");
+  assert.equal(player().gold, 76);
+  assert.deepEqual(ownedItems(), [{ item_id: shovelId, quantity: 1 }]);
+});
+
+test("mining validates the current visit and saves the full grant and depletion together", async () => {
+  seedCatalog();
+  const playerId = sqlite
+    .prepare<[string], number>("SELECT id FROM users WHERE email = ?")
+    .pluck()
+    .get(account.email)!;
+  const lookup = sqlite
+    .prepare<[string], number>("SELECT id FROM items WHERE name = ?")
+    .pluck();
+  const shovelId = lookup.get("Shovel")!;
+  const copperId = lookup.get("Copper Ore")!;
+  const setQuantity = sqlite.prepare(`
+    INSERT INTO inventory (user_id, item_id, quantity) VALUES (?, ?, ?)
+    ON CONFLICT (user_id, item_id) DO UPDATE SET quantity = excluded.quantity
+  `);
+  assert.match(
+    (await followAction(await explore("mine"))).html,
+    /Enter The Ruins to begin/,
+  );
+  await explore("enter");
+  const place = sqlite.prepare(`
+    UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[0].enemies', json('[]'),
+      '$.floors[0].discoveries', json(?)) WHERE id = ?
+  `);
+  place.run(
+    JSON.stringify([{ id: "copper-deposit", tile: 1, claimed: false }]),
+    playerId,
+  );
+  assert.doesNotMatch((await viewRuins()).html, /Copper Ore|Mine deposit/);
+  assert.match(
+    (await followAction(await explore("mine", 1))).html,
+    /no mineral deposit here/,
+  );
+  await explore("move", 1);
+  const before = ruinsState();
+  assert.match(
+    (await viewRuins()).html,
+    /Copper Ore deposit[\s\S]*A Shovel is required/,
+  );
+  assert.match(
+    (await followAction(await explore("mine"))).html,
+    /A Shovel is required/,
+  );
+  assert.deepEqual(ruinsState(), before);
+  assert.deepEqual(ownedItems(), [{ item_id: 4, quantity: 1 }]);
+
+  setQuantity.run(playerId, shovelId, 1);
+  sqlite.exec("UPDATE users SET hp = 0");
+  assert.match(
+    (await followAction(await explore("mine"))).html,
+    /Recover HP before mining/,
+  );
+  sqlite.exec("UPDATE users SET hp = 25");
+  sqlite
+    .prepare("UPDATE items SET name = 'Unavailable Ore' WHERE id = ?")
+    .run(copperId);
+  try {
+    assert.match(
+      (await followAction(await explore("mine"))).html,
+      /currently unavailable/,
+    );
+    assert.deepEqual(ruinsState(), before);
+  } finally {
+    sqlite
+      .prepare("UPDATE items SET name = 'Copper Ore' WHERE id = ?")
+      .run(copperId);
+  }
+
+  setQuantity.run(playerId, copperId, Number.MAX_SAFE_INTEGER - 1);
+  assert.match(
+    (await followAction(await explore("mine"))).html,
+    /cannot carry any more/,
+  );
+  assert.deepEqual(ruinsState(), before);
+  assert.equal(
+    ownedItems().find(({ item_id }) => item_id === copperId)?.quantity,
+    Number.MAX_SAFE_INTEGER - 1,
+  );
+
+  setQuantity.run(playerId, copperId, 1);
+  const beforeGrant = ownedItems();
+  const balances = player();
+  for (const failure of [
+    "RAISE(ABORT, 'mining write failed')",
+    "RAISE(IGNORE)",
+  ]) {
+    sqlite.exec(`CREATE TRIGGER fail_mine BEFORE UPDATE OF ruins_revision ON users
+      BEGIN SELECT ${failure}; END`);
+    try {
+      assert.equal((await explore("mine")).status, 500);
+      assert.deepEqual(ruinsState(), before);
+      assert.deepEqual(ownedItems(), beforeGrant);
+    } finally {
+      sqlite.exec("DROP TRIGGER fail_mine");
+    }
+  }
+
+  const requests = await Promise.all([
+    post(ruinsPage + "/action", {
+      action: "mine",
+      revision: before.ruins_revision,
+      item: "Resonant Quartz",
+      quantity: 99,
+      floorId: "floor-2",
+    }),
+    explore("mine", undefined, before.ruins_revision),
+  ]);
+  const results = await Promise.all(requests.map(followAction));
+  assert.equal(
+    results.filter(({ html }) => /You recover 2 × Copper Ore/.test(html))
+      .length,
+    1,
+  );
+  assert.equal(
+    results.filter(({ html }) => /expedition has moved on/.test(html)).length,
+    1,
+  );
+  assert.equal(ruinsState().ruins_revision, before.ruins_revision + 1);
+  assert.equal(
+    ownedItems().find(({ item_id }) => item_id === copperId)?.quantity,
+    3,
+  );
+  assert.equal(
+    ownedItems().find(({ item_id }) => item_id === shovelId)?.quantity,
+    1,
+  );
+  assert.equal(expeditionStats().discoveriesMade, 1);
+  assert.equal(player().hp, balances.hp);
+  assert.equal(player().gold, balances.gold);
+  assert.equal(ruinsState().exp, before.exp);
+  const depleted = ruinsState();
+  assert.match(
+    (await followAction(await explore("mine"))).html,
+    /already been excavated/,
+  );
+  assert.deepEqual(ruinsState(), depleted);
+
+  await explore("move", 2);
+  await explore("descend");
+  assert.match(
+    (await followAction(await explore("mine", 1))).html,
+    /no mineral deposit here/,
+  );
+  await explore("ascend");
+  await explore("move", 1);
+  await post("/logout");
+  const login = await post("/login", account, "");
+  cookie = sessionCookie(login);
+  assert.match((await viewRuins()).html, /already been excavated/);
+  await explore("recall");
+  assert.deepEqual(
+    expeditionSummary().itemsAcquired.map(
+      ({ name, quantity }: RuinsSummaryItem) => [name, quantity],
+    ),
+    [["Copper Ore", 2]],
+  );
+  await explore("enter");
+  assert.equal(savedRuinsMap()!.floors[0].definitionVersion, 2);
+  assert.equal(
+    placedCaches()!.filter(
+      ({ id, claimed }) => id.endsWith("-deposit") && !claimed,
+    ).length,
+    2,
+  );
+});
+
+test("an active Floor 1 v1 visit keeps its discoveries when first descending to Floor 2 v5", async () => {
+  await reachScavenger();
+  const state = savedRuinsMap()!;
+  const original = state.floors[0];
+  original.definitionVersion = 1;
+  assert.ok(
+    original.discoveries.some(
+      ({ id, claimed }) => id === "gold-cache" && claimed,
+    ),
+  );
+  sqlite.prepare("UPDATE users SET ruins_state = ?").run(JSON.stringify(state));
+
+  await explore("descend");
+  const mixed = savedRuinsMap()!;
+  assert.deepEqual(mixed.floors[0], original);
+  assert.equal(mixed.floors[1].definitionVersion, 5);
+  assert.deepEqual(
+    mixed.floors[1].discoveries.map(({ id }) => id),
+    ["cobalt-deposit", "quartz-deposit"],
+  );
+  await explore("ascend");
+  assert.deepEqual(savedRuinsMap()!.floors[0], original);
+  assert.doesNotMatch((await viewRuins()).html, /Mine deposit/);
 });

@@ -1,6 +1,6 @@
 # Ruins V2 implementation roadmap
 
-**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 was accepted in [PR #82](https://github.com/damenend/drevan/pull/82) at `d3749a9941f8cd5ce4029e7e3b7ce0b3deabf309`. R2.4 was accepted in [PR #83](https://github.com/damenend/drevan/pull/83) at `6884a22e3479c6651db26ffe261098aee3d8fbd1`. R2.5 is implemented for maintainer review. R2.6–R2.9 are planned. The [design specification](ruins-v2.md) owns scope and design questions. The [R2.1 audit](../audits/2026-12-21-r21-ruins-baseline.md) records the implemented Floor 1 baseline and architecture recommendations.
+**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 was accepted in [PR #82](https://github.com/damenend/drevan/pull/82) at `d3749a9941f8cd5ce4029e7e3b7ce0b3deabf309`. R2.4 was accepted in [PR #83](https://github.com/damenend/drevan/pull/83) at `6884a22e3479c6651db26ffe261098aee3d8fbd1`. R2.5 was accepted in [PR #84](https://github.com/damenend/drevan/pull/84) at `b582a3bc366fdee0e1d689f19b7b4acd6bf9daea`. R2.6 is implemented for maintainer review. R2.7–R2.9 are planned. The [design specification](ruins-v2.md) owns scope and design questions. The [R2.1 audit](../audits/2026-12-21-r21-ruins-baseline.md) records the implemented Floor 1 baseline and architecture recommendations.
 
 ## Integration and approval
 
@@ -36,7 +36,11 @@ R2.4 adds the weighted ordinary roster and two abilities to the shared simulator
 
 ## R2.5 verification and handoff to R2.6
 
-R2.5 adds optional special encounters to version 4 visits. Encounter discovery and engagement leave ordinary completion and retreat routes available. The Architect saves a permanent prerequisite independently of loot ownership. See the [balance audit](../audits/r25-special-encounters.md) and [migration guidance](../development/database.md#ruins-special-encounters-migration). R2.6 can add mining interactions while preserving the boss reservation. R2.7 owns equipment tradeoffs and material valuation.
+R2.5 adds optional special encounters to version 4 visits. Encounter discovery and engagement leave ordinary completion and retreat routes available. The Architect saves a permanent prerequisite independently of loot ownership. See the [balance audit](../audits/r25-special-encounters.md) and [migration guidance](../development/database.md#ruins-special-encounters-migration).
+
+## R2.6 verification and handoff to R2.7
+
+R2.6 uses the existing discovery record for finite deposits, keeps all earlier floor definitions, and records successfully mined materials in the existing summary. The [audit](../audits/r26-mining.md) records seeded population and economic checks. Any later rollout needs a [controlled catalog refresh](../development/database.md#ruins-mining-compatibility). R2.7 owns equipment tradeoffs, material valuation, and inventory protection.
 
 ## R2.9 gates
 

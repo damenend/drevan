@@ -77,6 +77,7 @@ const fullGrid = {
   exits: [RUINS_ENTRANCE],
 };
 
+/** Original Floor 1 definition for saved visits and historical simulations. */
 export const floorOne: RuinsFloor = {
   ...fullGrid,
   id: "floor-1",
@@ -193,7 +194,7 @@ const floorTwoV3: RuinsFloor = {
   },
 };
 
-const floorTwo: RuinsFloor = {
+const floorTwoV4: RuinsFloor = {
   ...floorTwoV3,
   version: 4,
   boss: { enemyId: "containment-architect", tile: 48 },
@@ -204,8 +205,41 @@ const floorTwo: RuinsFloor = {
   ],
 };
 
-export const ruinsFloors = [floorOne, floorTwo] as const;
-const floorDefinitions = [...ruinsFloors, floorTwoV1, floorTwoV2, floorTwoV3];
+const floorOneV2: RuinsFloor = {
+  ...floorOne,
+  version: 2,
+  population: {
+    ...floorOne.population,
+    discoveries: [
+      ...floorOne.population.discoveries,
+      "copper-deposit",
+      "ferrite-deposit",
+    ],
+  },
+};
+
+const floorTwoV5: RuinsFloor = {
+  ...floorTwoV4,
+  version: 5,
+  population: {
+    ...floorTwoV4.population,
+    discoveries: [
+      ...floorTwoV4.population.discoveries,
+      "cobalt-deposit",
+      "quartz-deposit",
+    ],
+  },
+};
+
+export const ruinsFloors = [floorOneV2, floorTwoV5] as const;
+const floorDefinitions = [
+  ...ruinsFloors,
+  floorOne,
+  floorTwoV1,
+  floorTwoV2,
+  floorTwoV3,
+  floorTwoV4,
+];
 
 export function getRuinsFloor(id: unknown, version?: number) {
   return (version === undefined ? ruinsFloors : floorDefinitions).find(

@@ -1,2 +1,2 @@
-ruins-v2-floor-2-special-encounters
-New Floor 2 visits store definition version 4 and special enemy IDs. Apply migration 0028 and refresh the catalog in a controlled update. For rollback, restore the matching pre-update game backup and release.
+ruins-v2-floor-mining
+New visits store Floor 1 version 2 and Floor 2 version 5 with mineral discovery IDs. Refresh the catalog in a controlled update. For rollback, restore the matching pre-update game backup and release.

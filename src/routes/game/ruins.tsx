@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
+import { mineralDeposits } from "../../db/ruins-mining-catalog";
 import { users } from "../../db/schema";
 import { renderError } from "../../middleware/errors";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
@@ -12,6 +13,10 @@ import { getProgression } from "../../services/progression";
 import {
   describeRuinsDiscovery,
   getRuinsDiscovery,
+  DEPLETED_DEPOSIT,
+  isMineralDeposit,
+  MISSING_SHOVEL,
+  ownsShovel,
 } from "../../services/ruins-discoveries";
 import {
   actInRuins,
@@ -111,6 +116,25 @@ router.get("/", (req, res) => {
   }
   const discovery =
     current && getRuinsDiscovery(current.visit.discoveries, position);
+  const mineral =
+    discovery && isMineralDeposit(discovery.id)
+      ? mineralDeposits[discovery.id]
+      : undefined;
+  const deposit =
+    mineral && discovery
+      ? {
+          name: `${mineral.material.name} deposit`,
+          description: describeRuinsDiscovery(discovery),
+          depleted: discovery.claimed,
+          requirement: discovery.claimed
+            ? DEPLETED_DEPOSIT
+            : !ownsShovel(db, player.id)
+              ? MISSING_SHOVEL
+              : player.hp <= 0
+                ? "Recover HP before mining."
+                : undefined,
+        }
+      : undefined;
   const message =
     typeof req.query.message === "string" ? req.query.message : undefined;
   const pendingBattle = req.session.ruinsBattle;
@@ -162,6 +186,7 @@ router.get("/", (req, res) => {
                 ? { action: stair.action, name: destination.name }
                 : undefined,
             interaction,
+            deposit,
             encounter,
             focusEncounter:
               Boolean(encounter) && req.query.focus === "encounter",
@@ -189,7 +214,10 @@ router.get("/", (req, res) => {
         entryFloors={expedition ? [] : getRuinsEntryFloors(player.id)}
         discovery={Boolean(discovery)}
         message={
-          message ?? (discovery ? describeRuinsDiscovery(discovery) : undefined)
+          message ??
+          (discovery && !deposit
+            ? describeRuinsDiscovery(discovery)
+            : undefined)
         }
       />
     ),
@@ -211,6 +239,7 @@ function parseRuinsAction(
     case "exit":
     case "recall":
     case "engage":
+    case "mine":
     case "interact":
       return { kind };
     case "move": {
@@ -251,6 +280,7 @@ router.post("/action", (req, res) => {
     result.revision !== undefined &&
     action.kind !== "recall" &&
     action.kind !== "interact" &&
+    action.kind !== "mine" &&
     !result.unlockedFloor
   )
     query.set("focus", result.revealedEncounter ? "encounter" : "map");
