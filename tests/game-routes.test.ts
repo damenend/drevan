@@ -23,7 +23,11 @@ import {
   ruinsEquipment,
   salvagerCharm,
 } from "../src/db/ruins-loot-catalog";
-import type { RuinsSummaryItem } from "../src/services/ruins-summary";
+import {
+  emptyRuinsStats,
+  type RuinsClearBonus,
+  type RuinsSummaryItem,
+} from "../src/services/ruins-summary";
 import type { RuinsState } from "../src/services/ruins-state";
 import type { RuinsDiscovery } from "../src/services/ruins-discoveries";
 import { getRuinsEncounter } from "../src/services/ruins-map";
@@ -1706,18 +1710,33 @@ test("R2.2 migrates active Floor 1 saves and grants only evidenced unlocks", () 
       VALUES (?, ?, ?, 'fixture', 19, 212, 127, '2026-12-20', '2026-12-19',
         11, ?, ?, ?, ?, ?, ?)
     `);
+    const potion = {
+      id: 1,
+      name: "Lesser Potion",
+      image: null,
+      quantity: 1,
+      rarity: "common",
+    } satisfies RuinsSummaryItem;
     const counters = {
       goldAcquired: 58,
       xpGained: 60,
-      itemsAcquired: [],
+      itemsAcquired: [potion],
       levelsGained: 1,
       enemiesEncountered: 5,
       enemiesDefeated: 5,
       discoveriesMade: 1,
       hpLost: 7,
-      consumablesUsed: [],
+      consumablesUsed: [
+        { id: 1, name: "Lesser Potion", image: null, quantity: 2 },
+        {
+          id: 4,
+          name: "Recall Beacon",
+          image: "/images/recall-beacon.webp",
+          quantity: 1,
+        },
+      ],
     };
-    const bonus = { gold: 50, xp: 60 };
+    const bonus = { gold: 50, xp: 60, potion } satisfies RuinsClearBonus;
     const explored = Array.from({ length: 49 }, (_, tile) => tile);
     const claims = [
       { id: "gold-cache", tile: 1, claimed: true },
@@ -1829,6 +1848,8 @@ test("R2.2 migrates active Floor 1 saves and grants only evidenced unlocks", () 
     assert.deepEqual(visit(4).explored, [0, 7, 2]);
     assert.deepEqual(visit(5).enemies, remaining);
     assert.deepEqual(visit(5).discoveries, claims);
+    assert.equal(visit(5).clearBonus, undefined);
+    assert.deepEqual(JSON.parse(read.get(5)!.ruins_stats!), counters);
     legacy.exec("DELETE FROM users WHERE id = 2");
     assert.deepEqual(
       legacy
@@ -1856,8 +1877,30 @@ test("R2.2 rejects malformed active saves transactionally", () => {
       VALUES (1, 'At stairs', 'stairs@example.test', 'fixture', 2, '[0,1,2]'),
              (2, 'Malformed', 'malformed@example.test', 'fixture', 7, '[0,7]');
     `);
-    const snapshot = () =>
-      legacy.prepare("SELECT * FROM users ORDER BY id").all();
+    const snapshot = () => ({
+      users: legacy.prepare("SELECT * FROM users ORDER BY id").all(),
+      schema: legacy.prepare("SELECT * FROM sqlite_schema ORDER BY name").all(),
+      temporarySchema: legacy
+        .prepare("SELECT * FROM sqlite_temp_schema ORDER BY name")
+        .all(),
+      migrations: legacy
+        .prepare("SELECT * FROM __drizzle_migrations ORDER BY id")
+        .all(),
+    });
+    const expectRollback = (fixture: string) => {
+      const before = snapshot();
+      assert.throws(
+        () => migrate(database, { migrationsFolder }),
+        (error: unknown) =>
+          error instanceof Error &&
+          error.cause instanceof Error &&
+          /ruins_upgrade_requires_valid_floor_one_save/.test(
+            error.cause.message,
+          ),
+        fixture,
+      );
+      assert.deepEqual(snapshot(), before, fixture);
+    };
     for (const [corruption, reset] of [
       ["ruins_tile = -1", "ruins_tile = 7"],
       ["ruins_explored_tiles = '[0,49]'", "ruins_explored_tiles = '[0,7]'"],
@@ -1873,33 +1916,59 @@ test("R2.2 rejects malformed active saves transactionally", () => {
       ["ruins_stats = '{}'", "ruins_stats = NULL"],
     ]) {
       legacy.exec(`UPDATE users SET ${corruption} WHERE id = 2`);
-      const before = snapshot();
-      assert.throws(
-        () => migrate(database, { migrationsFolder }),
-        (error: unknown) =>
-          error instanceof Error &&
-          error.cause instanceof Error &&
-          /ruins_upgrade_requires_valid_floor_one_save/.test(
-            error.cause.message,
-          ),
-      );
-      assert.deepEqual(snapshot(), before);
-      assert.equal(
-        legacy
-          .prepare(
-            "SELECT count(*) FROM sqlite_schema WHERE name = 'ruins_floor_unlocks'",
-          )
-          .pluck()
-          .get(),
-        0,
-      );
+      expectRollback(corruption);
       legacy.exec(`UPDATE users SET ${reset} WHERE id = 2`);
     }
+
+    const stats = emptyRuinsStats();
+    const item: RuinsSummaryItem = {
+      id: 1,
+      name: "Lesser Potion",
+      image: null,
+      quantity: 1,
+    };
+    const setStats = legacy.prepare(
+      "UPDATE users SET ruins_stats = ? WHERE id = 2",
+    );
+    for (const nested of [
+      { itemsAcquired: [null] },
+      { itemsAcquired: ["Lesser Potion"] },
+      { itemsAcquired: [{ ...item, id: 0 }] },
+      { itemsAcquired: [{ ...item, id: Number.MAX_SAFE_INTEGER + 1 }] },
+      { itemsAcquired: [{ ...item, name: true }] },
+      { itemsAcquired: [{ ...item, image: undefined }] },
+      { itemsAcquired: [{ ...item, image: {} }] },
+      { itemsAcquired: [{ ...item, rarity: null }] },
+      { consumablesUsed: [null] },
+      { consumablesUsed: [{ ...item, quantity: 0 }] },
+      { consumablesUsed: [{ ...item, quantity: 1.5 }] },
+      { consumablesUsed: [{ ...item, rarity: "alchemical" }] },
+      { clearBonus: { gold: 50 } },
+      { clearBonus: { gold: -1, xp: 60 } },
+      { clearBonus: { gold: 50, xp: "60" } },
+      { clearBonus: { gold: 50, xp: 60, potion: null } },
+      { clearBonus: { gold: 50, xp: 60, potion: { name: "Lesser Potion" } } },
+    ]) {
+      const malformed = JSON.stringify({ ...stats, ...nested });
+      setStats.run(malformed);
+      expectRollback(malformed);
+    }
+
+    // A valid clear bonus can have capped rewards and no potion.
+    const bonus = { gold: 0, xp: 0 };
+    setStats.run(JSON.stringify({ ...stats, clearBonus: bonus }));
     migrate(database, { migrationsFolder });
     assert.equal(
       legacy.prepare("SELECT count(*) FROM ruins_floor_unlocks").pluck().get(),
       1,
     );
+    const migratedBonus = legacy
+      .prepare(
+        "SELECT json_extract(ruins_state, '$.floors[0].clearBonus') FROM users WHERE id = 2",
+      )
+      .pluck()
+      .get();
+    assert.equal(migratedBonus, JSON.stringify(bonus));
   } finally {
     legacy.close();
   }

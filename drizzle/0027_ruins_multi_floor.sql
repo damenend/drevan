@@ -86,6 +86,37 @@ SELECT 0 FROM users AS u WHERE u.ruins_tile IS NOT NULL AND (
   ))
 );
 --> statement-breakpoint
+-- Validate each saved item snapshot against the legacy RuinsSummaryItem shape.
+INSERT INTO ruins_upgrade_guard
+SELECT 0 FROM users AS u WHERE u.ruins_tile IS NOT NULL AND (
+  (json_type(u.ruins_stats, '$.clearBonus') = 'object' AND (
+    json_type(u.ruins_stats, '$.clearBonus.gold') IS NOT 'integer'
+    OR json_extract(u.ruins_stats, '$.clearBonus.gold') NOT BETWEEN 0 AND 9007199254740991
+    OR json_type(u.ruins_stats, '$.clearBonus.xp') IS NOT 'integer'
+    OR json_extract(u.ruins_stats, '$.clearBonus.xp') NOT BETWEEN 0 AND 9007199254740991
+  ))
+  OR EXISTS (
+    SELECT 1 FROM (
+      SELECT type, value FROM json_each(u.ruins_stats, '$.itemsAcquired')
+      UNION ALL
+      SELECT type, value FROM json_each(u.ruins_stats, '$.consumablesUsed')
+      UNION ALL
+      SELECT type, value FROM json_each(u.ruins_stats, '$.clearBonus') WHERE key = 'potion'
+    ) AS item
+    WHERE CASE WHEN item.type <> 'object' THEN 1 ELSE
+      json_type(item.value, '$.id') IS NOT 'integer'
+      OR json_extract(item.value, '$.id') NOT BETWEEN 1 AND 9007199254740991
+      OR json_type(item.value, '$.name') IS NOT 'text'
+      OR COALESCE(json_type(item.value, '$.image'), '') NOT IN ('text', 'null')
+      OR json_type(item.value, '$.quantity') IS NOT 'integer'
+      OR json_extract(item.value, '$.quantity') NOT BETWEEN 1 AND 9007199254740991
+      OR (json_type(item.value, '$.rarity') IS NOT NULL AND
+        COALESCE(json_extract(item.value, '$.rarity'), '') NOT IN
+          ('common', 'uncommon', 'rare', 'epic', 'legendary'))
+    END
+  )
+);
+--> statement-breakpoint
 DROP TABLE ruins_upgrade_guard;
 --> statement-breakpoint
 ALTER TABLE users ADD COLUMN ruins_state text;
@@ -102,7 +133,7 @@ UPDATE users
 SET ruins_state = json_object(
   'version', 1,
   'currentFloor', 'floor-1',
-  'floors', json_array(json_patch(json_object(
+  'floors', json_array(json_object(
     'floorId', 'floor-1',
     'definitionVersion', 1,
     'explored', json(CASE
@@ -117,8 +148,15 @@ SET ruins_state = json_object(
       THEN ruins_discoveries ELSE '[]' END),
     'completed', json(CASE WHEN json_type(ruins_stats, '$.clearBonus') = 'object'
       THEN 'true' ELSE 'false' END)
-  ), json_object('clearBonus', json_extract(ruins_stats, '$.clearBonus'))))
-),
+  ))
+)
+WHERE ruins_tile IS NOT NULL;
+--> statement-breakpoint
+-- A saved bonus can contain explicit nulls, such as a potion without an image.
+UPDATE users
+SET ruins_state = CASE WHEN json_type(ruins_stats, '$.clearBonus') = 'object'
+  THEN json_set(ruins_state, '$.floors[0].clearBonus', json_extract(ruins_stats, '$.clearBonus'))
+  ELSE ruins_state END,
 ruins_stats = CASE WHEN json_type(ruins_stats) = 'object'
   THEN json_remove(ruins_stats, '$.clearBonus') ELSE NULL END
 WHERE ruins_tile IS NOT NULL;
