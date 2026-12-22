@@ -183,6 +183,12 @@ export function RuinsSummaryPage({
           <dd>{formatNumber(summary.enemiesEncountered)}</dd>
           <dt>Enemies defeated</dt>
           <dd>{formatNumber(summary.enemiesDefeated)}</dd>
+          {summary.specialVictories?.length ? (
+            <>
+              <dt>Special encounters defeated</dt>
+              <dd>{summary.specialVictories.join(", ")}</dd>
+            </>
+          ) : null}
           <dt>Tiles explored</dt>
           <dd>
             {formatNumber(summary.tilesExplored)} /{" "}

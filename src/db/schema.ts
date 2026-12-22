@@ -125,6 +125,17 @@ export const ruinsFloorUnlocks = sqliteTable(
   (table) => [primaryKey({ columns: [table.userId, table.floorId] })],
 );
 
+export const ruinsBossVictories = sqliteTable(
+  "ruins_boss_victories",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    bossId: text("boss_id").notNull().$type<"containment-architect">(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.bossId] })],
+);
+
 export const items = sqliteTable("items", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull().unique(),

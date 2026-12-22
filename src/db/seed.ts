@@ -14,11 +14,13 @@ import {
 } from "../services/equipment";
 import { RECALL_BEACON } from "../services/ruins-map";
 import {
+  architectsSignet,
   classWeapons,
   LESSER_POTION,
   materials,
   ruinsEquipment,
   salvagerCharm,
+  specialMaterials,
   WARDEN_SEAL,
 } from "./ruins-loot-catalog";
 import { items, users } from "./schema";
@@ -193,7 +195,8 @@ function seed() {
       image: equipmentImages.weapon,
     })),
     salvagerCharm,
-    ...materials.map<CatalogItem>((material) => ({
+    architectsSignet,
+    ...[...materials, ...specialMaterials].map<CatalogItem>((material) => ({
       type: "material",
       price: null,
       effect: null,

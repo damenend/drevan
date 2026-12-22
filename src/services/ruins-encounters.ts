@@ -9,12 +9,18 @@ export type RuinsEnemyId =
   | "ferrite-sentinel"
   | "ruptured-specimen"
   | "containment-wraith"
-  | "hemovore";
+  | "hemovore"
+  | "phasebound-wraith"
+  | "ferrite-overseer"
+  | "containment-architect";
+
+export type RuinsEncounterClass = "Rare" | "Elite" | "Boss";
 
 export type RuinsEncounter = {
   enemyId: RuinsEnemyId;
   enemy: EnemyCombatant;
   portrait?: string;
+  classification?: RuinsEncounterClass;
   goldReward: { min: number; max: number };
   xpReward: number;
   trainingLevel: number;
@@ -159,6 +165,56 @@ export const ruinsEncounterDefinitions: Readonly<
     trainingLevel: 10,
     description:
       "A pale creature crouches beside a bank of shattered sample tubes.",
+  },
+  "phasebound-wraith": {
+    enemyId: "phasebound-wraith",
+    classification: "Rare",
+    enemy: {
+      name: "Phasebound Wraith",
+      hp: 30,
+      attackPower: 10,
+      speed: 10,
+      defense: 3,
+      criticalChanceBonus: 0.15,
+    },
+    xpReward: 80,
+    goldReward: { min: 65, max: 80 },
+    trainingLevel: 10,
+    description:
+      "A translucent figure flickers in and out of the passage, scattering glassy fragments as it moves.",
+  },
+  "ferrite-overseer": {
+    enemyId: "ferrite-overseer",
+    classification: "Elite",
+    enemy: {
+      name: "Ferrite Overseer",
+      hp: 48,
+      attackPower: 10,
+      speed: 5,
+      defense: 12,
+    },
+    xpReward: 90,
+    goldReward: { min: 75, max: 90 },
+    trainingLevel: 10,
+    description:
+      "The overseer braces its ferrite plating across a scarred chassis and waits for you to approach.",
+  },
+  "containment-architect": {
+    enemyId: "containment-architect",
+    classification: "Boss",
+    enemy: {
+      name: "The Containment Architect",
+      hp: 65,
+      attackPower: 13,
+      speed: 5,
+      defense: 6,
+      ability: "frenzy",
+    },
+    xpReward: 150,
+    goldReward: { min: 120, max: 150 },
+    trainingLevel: 10,
+    description:
+      "The facility’s custodian stands amid shattered containment rings. Their runes pulse through its frame.",
   },
 };
 

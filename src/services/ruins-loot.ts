@@ -1,20 +1,24 @@
 import type { RuinsEnemyId } from "./ruins-encounters";
 import { getRareDropChance } from "./aptitude-effects";
 import {
+  architectsSignet,
   classWeapons,
   LESSER_POTION,
   salvagerCharm,
   WARDEN_SEAL,
   type materials,
   type ruinsEquipment,
+  type specialMaterials,
 } from "../db/ruins-loot-catalog";
 
 type LootItem =
   | typeof LESSER_POTION
   | typeof WARDEN_SEAL
+  | typeof architectsSignet.name
   | typeof salvagerCharm.name
   | (typeof classWeapons)[number]["name"]
   | (typeof materials)[number]["name"]
+  | (typeof specialMaterials)[number]["name"]
   | (typeof ruinsEquipment)[number]["name"];
 type LootEntry = {
   item: LootItem;
@@ -26,6 +30,7 @@ const luckEligibleItems = new Set<LootItem>([
   "Crystallized Aether",
   "Fractured Energy Core",
   "Voidstone Fragment",
+  architectsSignet.name,
 ]);
 
 const WARDEN_AETHER_CHANCE = 0.03;
@@ -79,6 +84,14 @@ const lootTables: Record<RuinsEnemyId, readonly LootEntry[]> = {
     { item: "Frayed Circuitry", chance: 0.3, quantity: 1 },
   ],
   hemovore: [{ item: "Metal Scraps", chance: 0.3, quantity: 1 }],
+  "phasebound-wraith": [{ item: "Phaseglass Shard", chance: 1, quantity: 1 }],
+  "ferrite-overseer": [
+    { item: "Overseer's Ferrite", chance: 0.5, quantity: 1 },
+  ],
+  "containment-architect": [
+    { item: "Architect's Core", chance: 1, quantity: 1 },
+    { item: architectsSignet.name, chance: 0.15, quantity: 1 },
+  ],
 };
 
 for (const entries of Object.values(lootTables)) {

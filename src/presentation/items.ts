@@ -93,6 +93,7 @@ export function formatHealingCapacity(
 const itemEffectLabels = {
   attack_power: "Attack Power",
   defense: "Defense",
+  speed: "Speed",
   max_hp: "Maximum HP",
 } as const;
 

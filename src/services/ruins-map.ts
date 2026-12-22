@@ -1,4 +1,8 @@
-import { ruinsEnemies, type RuinsEnemyId } from "./ruins-encounters";
+import {
+  getRuinsEncounter,
+  ruinsEnemies,
+  type RuinsEnemyId,
+} from "./ruins-encounters";
 export {
   getRuinsEncounter,
   ruinsEnemies,
@@ -33,6 +37,26 @@ export function getRuinsEnemy(enemies: RuinsEnemy[] | null, position: number) {
   return enemies?.find(({ tile }) => tile === position);
 }
 
+/** Special encounters are revealed only when the player occupies their tile. */
+export function getRuinsSpecialEncounter(
+  floor: RuinsFloor,
+  enemies: RuinsEnemy[],
+  position: number,
+) {
+  const instance = getRuinsEnemy(enemies, position);
+  if (!instance) return;
+  const encounter = getRuinsEncounter(instance.enemyId);
+  const classification = encounter.classification;
+  if (!classification) return;
+  const available =
+    classification === "Boss"
+      ? floor.boss?.enemyId === instance.enemyId && floor.boss.tile === position
+      : floor.optionalEncounters?.some(
+          ({ enemyId }) => enemyId === instance.enemyId,
+        ) && !floor.reserved.has(position);
+  if (available) return { instance, encounter, classification };
+}
+
 function weightedEnemy(random: () => number, floor: RuinsFloor): RuinsEnemyId {
   const entries = (
     Object.entries(floor.population.weights) as [RuinsEnemyId, number][]
@@ -53,13 +77,18 @@ export function generateRuinsEnemies(
 ): RuinsEnemy[] {
   const available = ruinsPopulationTiles(floor);
   const count = ruinsPopulationCount(floor, available.length);
-  return Array.from({ length: count }, () => {
-    const [position] = available.splice(
-      Math.floor(random() * available.length),
-      1,
-    );
-    return { tile: position, enemyId: weightedEnemy(random, floor) };
-  });
+  const takeTile = () =>
+    available.splice(Math.floor(random() * available.length), 1)[0];
+  const enemies = Array.from({ length: count }, () => ({
+    tile: takeTile(),
+    enemyId: weightedEnemy(random, floor),
+  }));
+  if (floor.boss) enemies.push({ ...floor.boss });
+  const spawned =
+    floor.optionalEncounters?.filter(({ chance }) => random() < chance) ?? [];
+  for (const { enemyId } of spawned)
+    enemies.push({ tile: takeTile(), enemyId });
+  return enemies;
 }
 
 /** Checks that both tiles are traversable cardinal neighbors on this floor. */

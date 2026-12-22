@@ -715,14 +715,45 @@ test("production binds to loopback and preserves an isolated character and sessi
   game
     .prepare(
       `
-    UPDATE users SET hp = 1, ruins_state = json_set(ruins_state, '$.floors[1].enemies', json(?))
+    UPDATE users SET exp = 5148000, hp = 100, ruins_tile = 47,
+      ruins_state = json_set(ruins_state, '$.floors[1].enemies', json('[{"enemyId":"containment-architect","tile":48}]'))
+    WHERE id = ?
+  `,
+    )
+    .run(row.id);
+  const discovery = await request("/game/ruins/action", {
+    cookie: resumedCookie,
+    body: { action: "move", destination: 48, revision: 4 },
+  });
+  assert.equal(discovery.status, 303);
+  assert.match(
+    (await request("/game/ruins", { cookie: resumedCookie })).html,
+    /Boss · The Containment Architect/,
+  );
+  const engage = await request("/game/ruins/action", {
+    cookie: resumedCookie,
+    body: { action: "engage", revision: 5 },
+  });
+  assert.equal(engage.status, 303);
+  assert.match(
+    (await request("/game/ruins", { cookie: resumedCookie })).html,
+    /Architect&#x27;s Core/,
+  );
+  assert.doesNotMatch(
+    (await request("/game/ruins", { cookie: resumedCookie })).html,
+    />Engage</,
+  );
+  game
+    .prepare(
+      `
+    UPDATE users SET hp = 1, exp = 0, ruins_tile = 1, ruins_state = json_set(ruins_state, '$.floors[1].enemies', json(?))
     WHERE id = ?
   `,
     )
     .run(JSON.stringify([{ enemyId: "resonance-drone", tile: 2 }]), row.id);
   const defeat = await request("/game/ruins/action", {
     cookie: resumedCookie,
-    body: { action: "move", destination: 2, revision: 4 },
+    body: { action: "move", destination: 2, revision: 6 },
   });
   assert.equal(defeat.headers.get("location"), "/game/ruins/summary");
   const terminalSave = readPlayer.get(player.email);
@@ -741,6 +772,14 @@ test("production binds to loopback and preserves an isolated character and sessi
   assert.match(terminal.html, /Final encounter on Floor 2/);
   assert.match(terminal.html, /Resonance Drone/);
   assert.deepEqual(readPlayer.get(player.email), terminalSave);
+  assert.deepEqual(
+    game.prepare("SELECT user_id, boss_id FROM ruins_boss_victories").all(),
+    [{ user_id: row.id, boss_id: "containment-architect" }],
+  );
+  assert.match(
+    terminal.html,
+    /Special encounters defeated[\s\S]*The Containment Architect/,
+  );
   assert.deepEqual(
     game
       .prepare("SELECT floor_id FROM ruins_floor_unlocks WHERE user_id = ?")

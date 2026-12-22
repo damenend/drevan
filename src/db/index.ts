@@ -13,8 +13,10 @@ import {
   inventory,
   items,
   ruinsFloorUnlocks,
+  ruinsBossVictories,
   users,
 } from "./schema";
+import { architectsSignet, specialMaterials } from "./ruins-loot-catalog";
 import { starterSupplies } from "./starter-supplies";
 
 function openGameDatabase() {
@@ -44,6 +46,7 @@ export function verifyGameSchema() {
       items,
       inventory,
       ruinsFloorUnlocks,
+      ruinsBossVictories,
       fishingState,
       fishingAbundance,
       fishingCatchObservations,
@@ -71,6 +74,12 @@ const requiredCatalogItems = [
     effect: null,
   })),
   { name: RECALL_BEACON, type: "utility", effect: null },
+  ...specialMaterials.map(({ name }) => ({
+    name,
+    type: "material",
+    effect: null,
+  })),
+  architectsSignet,
 ];
 
 /** Checks that production can grant starter supplies, award fish, and enter The Ruins. */

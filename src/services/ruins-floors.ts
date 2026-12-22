@@ -52,6 +52,8 @@ export type RuinsFloor = {
     weights: Readonly<Partial<Record<RuinsEnemyId, number>>>;
     discoveries: readonly RuinsDiscovery["id"][];
   } & ({ density: number; count?: never } | { count: number; density?: never });
+  boss?: { enemyId: RuinsEnemyId; tile: number };
+  optionalEncounters?: readonly { enemyId: RuinsEnemyId; chance: number }[];
   completionReward: boolean;
 };
 
@@ -174,7 +176,7 @@ const floorTwoV2: RuinsFloor = {
   ]),
 };
 
-const floorTwo: RuinsFloor = {
+const floorTwoV3: RuinsFloor = {
   ...floorTwoV2,
   version: 3,
   population: {
@@ -191,8 +193,19 @@ const floorTwo: RuinsFloor = {
   },
 };
 
+const floorTwo: RuinsFloor = {
+  ...floorTwoV3,
+  version: 4,
+  boss: { enemyId: "containment-architect", tile: 48 },
+  reserved: new Set([...floorTwoV3.reserved, 48]),
+  optionalEncounters: [
+    { enemyId: "phasebound-wraith", chance: 0.1 },
+    { enemyId: "ferrite-overseer", chance: 0.35 },
+  ],
+};
+
 export const ruinsFloors = [floorOne, floorTwo] as const;
-const floorDefinitions = [...ruinsFloors, floorTwoV1, floorTwoV2];
+const floorDefinitions = [...ruinsFloors, floorTwoV1, floorTwoV2, floorTwoV3];
 
 export function getRuinsFloor(id: unknown, version?: number) {
   return (version === undefined ? ruinsFloors : floorDefinitions).find(
@@ -289,6 +302,7 @@ export function validateRuinsFloors(
       ...checkpoints,
       ...floor.stairs.map(({ tile }) => tile),
       ...floor.interactions.map(({ tile }) => tile),
+      ...(floor.boss ? [floor.boss.tile] : []),
     ];
     if (
       !floor.exits.includes(floor.entrance) ||
@@ -321,6 +335,23 @@ export function validateRuinsFloors(
     const eligible = ruinsPopulationTiles(floor).length;
     const { density, weights, discoveries } = floor.population;
     const count = ruinsPopulationCount(floor, eligible);
+    const optional = floor.optionalEncounters ?? [];
+    if (
+      (floor.boss &&
+        ruinsEncounterDefinitions[floor.boss.enemyId]?.classification !==
+          "Boss") ||
+      new Set(optional.map(({ enemyId }) => enemyId)).size !==
+        optional.length ||
+      optional.some(({ enemyId, chance }) => {
+        const classification =
+          ruinsEncounterDefinitions[enemyId]?.classification;
+        return (
+          (classification !== "Rare" && classification !== "Elite") ||
+          !(chance >= 0 && chance <= 1)
+        );
+      })
+    )
+      fail("invalid special encounters");
     const entries = Object.entries(weights);
     const totalWeight = entries.reduce(
       (total, [, weight]) => total + weight,
@@ -330,13 +361,15 @@ export function validateRuinsFloors(
       (density !== undefined && !(density >= 0 && density <= 1)) ||
       !Number.isSafeInteger(count) ||
       count < 0 ||
-      count + discoveries.length > eligible
+      count + discoveries.length + optional.length > eligible
     )
       fail("invalid population capacity");
     if (
       entries.some(
         ([id, weight]) =>
           !Object.hasOwn(ruinsEncounterDefinitions, id) ||
+          ruinsEncounterDefinitions[id as RuinsEnemyId].classification !==
+            undefined ||
           !Number.isSafeInteger(weight) ||
           weight < 0,
       ) ||

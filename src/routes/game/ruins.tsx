@@ -19,6 +19,10 @@ import {
   getRuinsEntryFloors,
   type RuinsAction,
 } from "../../services/ruins";
+import {
+  getRuinsEnemyPortrait,
+  getRuinsSpecialEncounter,
+} from "../../services/ruins-map";
 import { getRuinsVisit } from "../../services/ruins-state";
 import {
   getRuinsFloor,
@@ -138,6 +142,17 @@ router.get("/", (req, res) => {
               }
             : undefined;
           const atEntrance = floor.exits.includes(position);
+          const special = getRuinsSpecialEncounter(
+            floor,
+            visit.enemies,
+            position,
+          );
+          const encounter = special && {
+            name: special.encounter.enemy.name,
+            classification: special.classification,
+            description: special.encounter.description,
+            portrait: getRuinsEnemyPortrait(special.encounter.enemy.name),
+          };
           return {
             map: getRuinsMap(position, visit.explored, floor),
             floorName: floor.name,
@@ -147,7 +162,11 @@ router.get("/", (req, res) => {
                 ? { action: stair.action, name: destination.name }
                 : undefined,
             interaction,
-            emptySquare: !atEntrance && !stair && !discovery && !interaction,
+            encounter,
+            focusEncounter:
+              Boolean(encounter) && req.query.focus === "encounter",
+            emptySquare:
+              !atEntrance && !stair && !discovery && !interaction && !encounter,
             restoreMapFocus: req.query.focus === "map",
             supplies: getExplorerSupplies(player),
             recalledToday: player.recallDate === getGameDate(),
@@ -191,6 +210,7 @@ function parseRuinsAction(
     case "descend":
     case "exit":
     case "recall":
+    case "engage":
     case "interact":
       return { kind };
     case "move": {
@@ -233,7 +253,7 @@ router.post("/action", (req, res) => {
     action.kind !== "interact" &&
     !result.unlockedFloor
   )
-    query.set("focus", "map");
+    query.set("focus", result.revealedEncounter ? "encounter" : "map");
   return res.redirect(303, query.size ? `${path}?${query}` : path);
 });
 

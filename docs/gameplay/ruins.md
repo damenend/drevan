@@ -1,11 +1,11 @@
 # The Ruins
 
-The Ruins is Drevan’s first playable dungeon. Players leave Nexaris, explore a grid one step at a time, survive hidden mandatory encounters, and decide when to use supplies or retreat.
+The Ruins is Drevan’s first playable dungeon. Players leave Nexaris, explore a grid one step at a time, survive hidden ordinary encounters and choose whether to fight special enemies, and decide when to use supplies or retreat.
 
 ## Expedition loop
 
 1. **Prepare in Nexaris.** Set equipment and bring healing potions. During the expedition, Consumables shows each potion's current capacity, including Endurance and gear. The result shows the HP actually restored. Entry requires positive HP. The first entry grants a permanent Recall Beacon.
-2. **Explore your chosen floor.** Floor 1 is available immediately. Choose an unlocked floor before entering. Each floor starts at its own entrance at `(0, 0)`. Move one square north, south, east, or west on a fixed 7×7 grid. Unexplored walkable squares conceal enemies, caches, and fixed interactions. The entered square becomes explored. A Floor 1 cache resolves on arrival, and an undefeated enemy immediately starts combat.
+2. **Explore your chosen floor.** Floor 1 is available immediately. Choose an unlocked floor before entering. Each floor starts at its own entrance at `(0, 0)`. Move one square north, south, east, or west on a fixed 7×7 grid. Unexplored walkable squares conceal enemies, caches, and fixed interactions. The entered square becomes explored. A Floor 1 cache resolves on arrival, and an undefeated ordinary enemy immediately starts combat.
 3. **Decide how much farther to go.** Current HP carries between mandatory fights. A victory permanently clears that enemy from the expedition. Players can safely retrace cleared squares, or use an owned healing potion while alive. Changing equipment, healing at Sanctum, and selling items require a return to Nexaris.
 4. **Leave or resume later.** Walk back to your current floor’s entrance to use **Return to Nexaris**, or use the Recall Beacon from any square. The Beacon works once per Central calendar day and resets at midnight in America/Chicago. Logging out preserves the expedition position and login resumes it there.
 
@@ -26,11 +26,11 @@ Floor 2 has 39 walkable squares on a 7×7 map. Walls use `#` and flooded squares
 - **Supply locker.** Enter its tile to reveal the locker. Choose **Open supply locker** to receive one Lesser Potion. If the stack cannot accept the potion, the unopened locker remains available. A successful claim appears in the expedition summary and stays claimed when you return. A new expedition supplies a fresh locker.
 - **Research apparatus.** Choose **Examine research apparatus** for a short description of the facility. You can examine it again whenever you return to its tile. The response changes no resources or character stats and needs no saved claim.
 
-Explore all 39 walkable squares and defeat all ordinary enemies to clear the floor. Opening the locker and examining the apparatus are optional. Clearing Floor 2 grants no completion bonus. Older active visits keep their saved enemies and map. Version 1 has 49 walkable squares and version 2 has 39.
+Explore all 39 walkable squares and defeat all ordinary enemies to clear the floor. Opening the locker and examining the apparatus are optional. Clearing Floor 2 grants no completion bonus. Older active visits keep their saved enemies and map. Version 1 has 49 walkable squares. Versions 2–4 have 39.
 
 ## Floor 2 ordinary enemies
 
-New Floor 2 visits place eight ordinary encounters across 35 eligible squares. Each encounter draws from the same weighted roster, so a trip can feature several of the same enemy. Stepping onto its square starts combat immediately. The map conceals enemy identities and abilities until the encounter.
+New Floor 2 visits place eight ordinary encounters across 34 eligible squares in version 4. Version 3 uses 35. Each encounter draws from the same weighted roster, so a trip can feature several of the same enemy. Stepping onto its square starts combat immediately. The map conceals enemy identities and abilities until the encounter.
 
 | Enemy                | Weight | Combat profile            |  Gold |  XP | Possible drop     |
 | -------------------- | -----: | ------------------------- | ----: | --: | ----------------- |
@@ -43,6 +43,22 @@ New Floor 2 visits place eight ordinary encounters across 35 eligible squares. E
 
 Each victory rolls a 30% chance to grant one copy of the listed common material. Rewards are provisional pending equipment and economy review. See [enemy abilities](combat.md#enemy-abilities) for their timing and effects.
 
+## Floor 2 special encounters
+
+Version 4 reserves the boss chamber at `(6, 6)` and independently rolls a 10% chance to place one rare enemy and a 35% chance to place one elite. Each encounter occupies its own square. The map and movement labels conceal their presence. Stepping onto an occupied square reveals the enemy’s name, portrait, classification, and description in **Surroundings**.
+
+Use **Engage** on the encounter square to start combat. You can drink a healing potion, walk away, or use Recall before engaging. Your current HP carries into the fight. Exploring the chamber counts toward the 39 squares even if you skip the fight. Special victories are optional for floor completion, ascent, and retreat.
+
+| Enemy                     | Class |  HP | Attack Power | Speed | Defense | Ability             |    Gold |  XP | Exclusive loot                                    |
+| ------------------------- | ----- | --: | -----------: | ----: | ------: | ------------------- | ------: | --: | ------------------------------------------------- |
+| Phasebound Wraith         | Rare  |  30 |           10 |    10 |       3 | 20% critical chance |   65–80 |  80 | Phaseglass Shard (100%)                           |
+| Ferrite Overseer          | Elite |  48 |           10 |     5 |      12 | —                   |   75–90 |  90 | Overseer's Ferrite (50%)                          |
+| The Containment Architect | Boss  |  65 |           13 |     5 |       6 | Frenzy              | 120–150 | 150 | Architect's Core (100%), Architect's Signet (15%) |
+
+The Signet is a rare accessory that grants +2 Speed at level 10 for any class. The existing Luck formula leaves its 15% base rate intact because it already exceeds the 10% cap for Luck bonuses. The three materials use their listed rates. A full stack skips that drop and the victory still consumes the encounter.
+
+A defeated special stays cleared until the expedition ends. The Architect returns in each new expedition, with normal rewards on every victory. The first victory also saves a permanent character prerequisite for future deeper access. It survives any expedition outcome and remains credited if you sell the rewards. Active visits on versions 1–3 keep their original saved populations.
+
 ## Completion bonus
 
 Explore all 49 squares and defeat every enemy on Floor 1 to earn one Lesser Potion, 50 gold, and 60 XP. The entrance counts on entry, and you must visit the descending stairs. Claiming caches is optional.
@@ -51,13 +67,13 @@ The bonus is awarded once per expedition, on the move that satisfies both condit
 
 ## Expedition summary
 
-Walking out, Recall, defeat, and a combat draw each finalize a durable expedition summary. The summary records successfully awarded gold, XP, and grouped items; levels crossed by that XP; encounters and victories; claimed discoveries; unique explored tiles; cumulative actual HP lost; successful consumable use; and final HP. Recall is included in consumption even though the permanent Beacon remains in inventory. New summaries show floors in the order first visited, each floor’s exploration and completion, the deepest floor reached, and the floor of the final fight after defeat or draw. Earlier summaries retain their recorded exploration totals.
+Walking out, Recall, defeat, and a combat draw each finalize a durable expedition summary. The summary records successfully awarded gold, XP, and grouped items; levels crossed by that XP; encounters and victories, including special victories by name; claimed discoveries; unique explored tiles; cumulative actual HP lost; successful consumable use; and final HP. Recall is included in consumption even though the permanent Beacon remains in inventory. New summaries show floors in the order first visited, each floor’s exploration and completion, the deepest floor reached, and the floor of the final fight after defeat or draw. Earlier summaries retain their recorded exploration totals.
 
 Counters describe events rather than the difference between starting and ending inventory or HP. Healing therefore does not reduce HP lost, and acquiring then consuming an item reports both events. Failed awards, blocked item use, revisited tiles, rejected actions, and stale revisions do not increment counters.
 
 Active counters live with the expedition and survive refresh, logout, and resume. Completion snapshots them in the same transaction that clears the active map; refreshing the summary is read-only. When defeat or a draw ends the expedition, its final battle log remains available with the latest summary after sign-in or a restart. Only the latest completed summary is retained. Beginning another expedition clears it and initializes clean active counters. Expeditions already active when summary storage is added begin counting new events only; their persisted explored tiles still provide the final unique-tile count.
 
-Enemy instances, cleared enemies, explored squares, and cache claims persist for the expedition. Entering, moving (including its combat), taking stairs, using a fixed interaction successfully, walking out, and recalling each advance the form revision when successful. That prevents an old form from repeating a move, fight, or reward. Potion use leaves the expedition revision unchanged.
+Enemy instances, cleared enemies, explored squares, and cache claims persist for the expedition. Entering, moving (including its combat), engaging an optional encounter, taking stairs, using a fixed interaction successfully, walking out, and recalling each advance the form revision when successful. That prevents an old form from repeating a move, fight, or reward. Potion use leaves the expedition revision unchanged.
 
 ## Floor 1 population
 
@@ -125,6 +141,6 @@ At the provisional [Emporium prices](economy.md#ruins-materials), the theoretica
 
 The map shows `P` for the player and `E` for the exit. Markers can combine, as in `PE` at the exit. Unexplored and explored squares have distinct surfaces. A staircase marker appears after reaching the stairs and shows the destination floor number. Enemy locations and identities never appear in map markup, movement labels, or the marker list; entering one resolves combat and shows the normal battle report. A cleared square remains visibly explored. See the [design system](../design/design-system.md#ruins-map) for layout and the [accessibility guide](../design/accessibility.md#maps-and-combat-reports) for keyboard behavior.
 
-The player record stores the current tile (null outside), revision, shared counters, and a versioned record of visited floors. Permanent floor access is stored separately from the trip. See the [database guide](../development/database.md#ruins-multi-floor-migration) for existing expeditions. Movement, discovery rewards, automatic combat, enemy removal, and exits save with the corresponding expedition state. The game router redirects other gameplay pages to The Ruins while the player is inside. It allows potion use.
+The player record stores the current tile (null outside), revision, shared counters, and a versioned record of visited floors. Permanent floor access and boss victories are stored separately from the trip. See the [database guide](../development/database.md#ruins-multi-floor-migration) for existing expeditions. Movement, discovery rewards, automatic combat, enemy removal, and exits save with the corresponding expedition state. The game router redirects other gameplay pages to The Ruins while the player is inside. It allows potion use.
 
 [Map and encounter values](../../src/services/ruins-map.ts) · [Discovery placement](../../src/services/ruins-discoveries.ts) · [Loot tables](../../src/services/ruins-loot.ts) · [Cache and loot grants](../../src/services/ruins-rewards.ts) · [Expedition service](../../src/services/ruins.ts) · [Route tests](../../tests/game-routes.test.ts)
