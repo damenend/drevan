@@ -1,3 +1,4 @@
+import { GoldAmount } from "../../../components/GoldAmount";
 import { Notification } from "../../../components/Notification";
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
 import type {
@@ -181,7 +182,7 @@ function RuinsControls({
             </>
           )}
           <dt>Gold</dt>
-          <dd className="currency">{formatNumber(player.gold)}</dd>
+          <GoldAmount as="dd" amount={player.gold} />
         </dl>
       </section>
 

@@ -1,3 +1,4 @@
+import { GoldAmount } from "../../components/GoldAmount";
 import { matchesItemCategory } from "../../../presentation/items";
 import {
   Notification,
@@ -233,8 +234,7 @@ export function EmporiumPage({
             </h3>
             {buy && (
               <p>
-                Available gold:{" "}
-                <span className="currency">{formatNumber(gold)}</span>
+                Available gold: <GoldAmount amount={gold} />
               </p>
             )}
             <ul data-cart-lines="" />
@@ -295,12 +295,11 @@ export function EmporiumPage({
                   requirements={item.requirements}
                 >
                   <span>
-                    <strong className="currency">
-                      {formatNumber(
-                        "price" in item ? item.price : item.sellPrice,
-                      )}{" "}
-                      gold
-                    </strong>{" "}
+                    <GoldAmount
+                      as="strong"
+                      amount={"price" in item ? item.price : item.sellPrice}
+                      showUnit
+                    />{" "}
                     each
                   </span>
                   {"quantity" in item && (

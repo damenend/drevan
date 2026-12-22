@@ -1,3 +1,4 @@
+import { GoldAmount } from "../../../components/GoldAmount";
 import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
 import type { RuinsFloor } from "../../../../services/ruins-floors";
@@ -140,9 +141,7 @@ export function RuinsSummaryPage({
         <h2 id="ruins-summary-rewards">Rewards acquired</h2>
         {summary.clearBonus && <RuinsClearBonus bonus={summary.clearBonus} />}
         <p className={`${blockClass}__rewards`}>
-          <strong className="currency">
-            {formatNumber(summary.goldAcquired)} gold
-          </strong>
+          <GoldAmount as="strong" amount={summary.goldAcquired} showUnit />
           <span aria-hidden="true"> · </span>
           <strong>{formatNumber(summary.xpGained)} XP</strong>
         </p>

@@ -1,9 +1,9 @@
+import { GoldAmount } from "../../components/GoldAmount";
 import {
   characterStatsBlockClass,
   characterStatClass,
   characterStatBreakdownClass,
 } from "../../components/character-stats-classes";
-import cx from "classnames";
 import {
   Notification,
   type NotificationVariant,
@@ -41,7 +41,7 @@ import {
   ItemCollectionControls,
   ItemCollectionEmpty,
 } from "../../components/ItemCollectionControls";
-import { statChangeBlockClass } from "../../components/ItemEffect";
+import { StatChange } from "../../components/StatChange";
 import { ItemFigure } from "../../components/ItemFigure";
 import { ItemList, ItemListEntry } from "../../components/ItemList";
 import { EquipmentModifierHelp } from "../../components/EquipmentModifierHelp";
@@ -106,15 +106,7 @@ function InventoryProtection({
 function StatBreakdown({ base, bonus }: { base: number; bonus: number }) {
   return (
     <>
-      {formatNumber(base)}{" "}
-      <span
-        className={cx(statChangeBlockClass, {
-          [`${statChangeBlockClass}--positive`]: bonus > 0,
-          [`${statChangeBlockClass}--negative`]: bonus <= 0,
-        })}
-      >
-        {bonus > 0 ? "+" : "−"} {formatNumber(Math.abs(bonus))}
-      </span>
+      {formatNumber(base)} <StatChange value={bonus} />
     </>
   );
 }
@@ -238,7 +230,7 @@ export function QuartersPage({
           <dl className={balancesClass}>
             <div>
               <dt>Gold</dt>
-              <dd className="currency">{formatNumber(user.gold)}</dd>
+              <GoldAmount as="dd" amount={user.gold} />
             </div>
             <div>
               <dt>
