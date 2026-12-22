@@ -182,10 +182,10 @@ export function getEquippedAptitudeBonuses(
 
 export function getEffectiveLoadout(
   player: EquippedPlayer,
-  database: EquipmentDatabase,
+  database: EquipmentDatabase = db,
 ) {
   const gear = getEquippedItems(player, database);
-  return calculateEquipmentLoadout(player.exp, gear);
+  return calculateEquipmentLoadout(player.exp, gear, player.characterClass);
 }
 
 /**

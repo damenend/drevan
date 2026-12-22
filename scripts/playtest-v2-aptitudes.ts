@@ -1,13 +1,9 @@
 // Phase A balance experiment. The game does not import these candidates.
 import assert from "node:assert/strict";
 import { materials, ruinsEquipment } from "../src/db/ruins-loot-catalog";
-import {
-  createTrainingDummy,
-  simulateBattle,
-  type Combatant,
-} from "../src/services/battle";
+import { createTrainingDummy, type Combatant } from "../src/services/battle";
 import { getNaturalStats } from "../src/services/character-stats";
-import { classPassives } from "../src/services/class-passives";
+import { classPassives, simulateBattle } from "./r27b1-combat";
 import {
   DAILY_CAST_LIMIT,
   fishingSpecies,

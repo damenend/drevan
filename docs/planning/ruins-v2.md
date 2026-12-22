@@ -57,7 +57,7 @@ The protected-only filter is deferred. Both Inventory and Equipment expose state
 - **Ranger** replaces Precision with Piercing Shot and gains gear that specializes in armor penetration. The initial proposal ignores 25% of the opponent's Defense.
 - **Arcanist** retains Arcane Surge and gains gear that specializes in activation chance. Evaluate a 20% base chance with the proposed 25% additional damage.
 
-The proposed values remain provisional until the R2.7b.2 balance audit. Poison, evasion, Last Shot, Suppression, and other unique abilities are future design candidates.
+The candidate implements those values with provisional specialization caps of 20% mitigation, 50% penetration, and 40% activation chance. The [balance audit](../audits/r27b2-class-balance.md) records the findings and recommendations for maintainer review. Poison, evasion, Last Shot, Suppression, and other unique abilities are future design candidates.
 
 ## Working proposals
 

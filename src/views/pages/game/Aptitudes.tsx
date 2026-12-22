@@ -2,7 +2,6 @@ import {
   Notification,
   type NotificationVariant,
 } from "../../components/Notification";
-import type { CharacterClass } from "../../../db/schema";
 import { formatHealingCapacity } from "../../../presentation/items";
 import {
   APTITUDE_RANK_CAP,
@@ -16,7 +15,6 @@ import {
 } from "../../../services/aptitude-effects";
 import type { AptitudeChange } from "../../../services/aptitudes";
 import { getCriticalThresholds } from "../../../services/battle";
-import { classPassives } from "../../../services/class-passives";
 import { getWardenAetherChance } from "../../../services/ruins-loot";
 import { formatNumber } from "../../../utils/format-number";
 
@@ -29,7 +27,7 @@ const labels = {
 const descriptions = {
   luck: "Favors certain rare ordinary creatures when they are eligible to bite. Also improves the odds of rare materials from Ruins victories.",
   dexterity:
-    "Raises your critical-hit chance in combat. Your total includes the base chance and any bonuses from your class, Dexterity rank, and gear.",
+    "Raises your critical-hit chance in combat. Your total includes the base chance and bonuses from your Dexterity rank and gear.",
   endurance: "Restores more HP with healing potions, up to your missing HP.",
 } satisfies Record<Aptitude, string>;
 
@@ -47,16 +45,12 @@ const percent = new Intl.NumberFormat("en-US", {
 function describeEffects(
   ranks: AptitudeRanks,
   gear: AptitudeGear,
-  characterClass: CharacterClass,
   potions: AptitudePanelProps["potions"],
 ) {
   const effects = getAptitudeEffects(ranks, gear);
-  const passive = classPassives[characterClass];
-  const precision =
-    passive?.id === "precision" ? passive.criticalChanceBonus : 0;
   return {
     luck: `${percent.format(effects.rareRewardBonus)} more selection weight for eligible Luck-sensitive fish · ${percent.format(getWardenAetherChance(effects.rareRewardBonus))} chance of Crystallized Aether per Warden win`,
-    dexterity: `${percent.format(getCriticalThresholds(effects.criticalBonus, precision).withPrecision)} critical-hit chance`,
+    dexterity: `${percent.format(getCriticalThresholds(effects.criticalBonus, 0).ordinary)} critical-hit chance`,
     endurance: potions
       .flatMap(({ name, capacity }) =>
         capacity === null
@@ -79,7 +73,6 @@ export type AptitudePanelProps = {
   ranks: AptitudeRanks;
   gear: AptitudeGear;
   revision: number;
-  characterClass: CharacterClass;
   potions: { name: string; capacity: number | null }[];
   variant?: NotificationVariant;
   message?: string;
@@ -93,7 +86,6 @@ export function AptitudePanel({
   ranks,
   gear,
   revision,
-  characterClass,
   potions,
   message,
   variant,
@@ -101,9 +93,8 @@ export function AptitudePanel({
   review,
 }: AptitudePanelProps) {
   const locked = level < APTITUDE_UNLOCK_LEVEL;
-  const current = describeEffects(ranks, gear, characterClass, potions);
-  const pending =
-    review && describeEffects(review.ranks, gear, characterClass, potions);
+  const current = describeEffects(ranks, gear, potions);
+  const pending = review && describeEffects(review.ranks, gear, potions);
   const hasInvestments = aptitudeNames.some((key) => ranks[key] > 0);
 
   return (

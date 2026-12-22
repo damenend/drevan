@@ -5,6 +5,14 @@ import {
   type AptitudeGear,
 } from "./aptitude-effects";
 
+import {
+  classPassiveModifiers,
+  getClassPassive,
+  isClassPassiveModifier,
+  type ClassPassiveModifier,
+} from "./class-passives";
+import type { CharacterClass } from "../db/schema";
+
 const directModifiers = {
   attack_power: "attackPower",
   defense: "defense",
@@ -35,7 +43,10 @@ export function isAptitudeEquipmentEffect(
 }
 
 export type EquipmentModifier = {
-  effect: DirectModifier | keyof typeof aptitudeEquipmentEffects;
+  effect:
+    | DirectModifier
+    | keyof typeof aptitudeEquipmentEffects
+    | ClassPassiveModifier;
   value: number;
 };
 
@@ -77,7 +88,9 @@ export function normalizeEquipmentModifiers({
     const { effect, value } = entry as Record<string, unknown>;
     if (
       typeof effect !== "string" ||
-      (!isDirectModifier(effect) && !isAptitudeEquipmentEffect(effect)) ||
+      (!isDirectModifier(effect) &&
+        !isAptitudeEquipmentEffect(effect) &&
+        !isClassPassiveModifier(effect)) ||
       !isModifierValue(value)
     ) {
       throw new RangeError("Invalid equipment modifier");
@@ -92,12 +105,14 @@ export function normalizeEquipmentModifiers({
 export function calculateEquipmentLoadout(
   exp: number,
   equipment: readonly EquipmentEffects[],
+  characterClass: CharacterClass = "unaligned",
 ) {
   const stats = getNaturalStats(exp);
   const aptitudeGear: AptitudeGear = {
     ranks: { ...emptyAptitudeRanks },
     direct: { ...emptyAptitudeRanks },
   };
+  const passiveGear: Partial<Record<ClassPassiveModifier, number>> = {};
   for (const item of equipment) {
     for (const { effect, value } of normalizeEquipmentModifiers(item)) {
       if (isDirectModifier(effect)) {
@@ -105,6 +120,10 @@ export function calculateEquipmentLoadout(
         const limit =
           stat === "attackPower" ? MAX_ATTACK_POWER : Number.MAX_SAFE_INTEGER;
         stats[stat] += Math.min(value, limit - stats[stat]);
+      } else if (isClassPassiveModifier(effect)) {
+        const { base, cap } = classPassiveModifiers[effect];
+        const current = passiveGear[effect] ?? 0;
+        passiveGear[effect] = current + Math.min(value, cap - base - current);
       } else {
         const [kind, aptitude] = aptitudeEquipmentEffects[effect];
         const limit = kind === "ranks" ? APTITUDE_RANK_CAP : 10_000;
@@ -113,5 +132,9 @@ export function calculateEquipmentLoadout(
       }
     }
   }
-  return { stats, aptitudeGear };
+  return {
+    stats,
+    aptitudeGear,
+    passive: getClassPassive(characterClass, passiveGear),
+  };
 }

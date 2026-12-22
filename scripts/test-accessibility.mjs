@@ -1712,7 +1712,7 @@ try {
   await page.waitForURL("**/game/conclave?update=true");
   await scan("conclave-selected");
   await scan("profile-with-passive", "/game/users/1");
-  await page.getByText(/Precision/).waitFor();
+  await page.getByText(/Piercing Shot/).waitFor();
 
   await scan("ranger-weapon-stock", "/game/store?category=weapon&eligible=1");
   const patrolBow = page.getByRole("listitem").filter({

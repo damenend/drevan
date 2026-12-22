@@ -10,7 +10,7 @@ import {
   type AptitudeGear,
 } from "../src/services/aptitude-effects";
 import { getCriticalThresholds, simulateBattle } from "../src/services/battle";
-import { classPassives } from "../src/services/class-passives";
+import { classPassives } from "../scripts/r27b1-combat";
 import { fishingSpecies, rollFishingCatch } from "../src/services/fishing";
 import { rollRuinsLoot } from "../src/services/ruins-loot";
 

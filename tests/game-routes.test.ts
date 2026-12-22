@@ -470,11 +470,8 @@ test("The Conclave opens at level 3 and permits free class changes outside exped
   assert.match(available.html, />Ranger</);
   assert.match(available.html, />Arcanist</);
   assert.match(available.html, /Reduces incoming attack damage by 10%/);
-  assert.match(
-    available.html,
-    /Increases critical strike chance by 5 percentage points/,
-  );
-  assert.match(available.html, /10% chance to deal 25% additional damage/);
+  assert.match(available.html, /Ignores 25% of the target/);
+  assert.match(available.html, /20% chance to deal 25% additional damage/);
   assert.doesNotMatch(available.html, />Melee<|>Ranged<|>Caster</);
 
   for (const characterClass of [undefined, "unaligned", "melee", "invalid"]) {
@@ -583,6 +580,26 @@ test("equipment reconciliation clamps HP to the prospective level and preserves 
 
 test("profiles and encounters follow the current class after changes", async (t) => {
   sqlite.exec("UPDATE users SET exp = 210, hp = 31");
+  sqlite.exec(`
+    INSERT INTO items (id, name, description, type, level, equipment_modifiers)
+      VALUES (800, 'Surge Fixture', 'Fixture', 'accessory', 3,
+        '[{"effect":"arcane_surge_chance_bonus","value":500}]'),
+             (801, 'Greater Surge Fixture', 'Fixture', 'accessory', 3,
+        '[{"effect":"arcane_surge_chance_bonus","value":1000}]');
+    INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 800, 3), (1, 801, 1);
+  `);
+  t.after(() =>
+    sqlite.exec(`
+    UPDATE users SET equipped_accessory_id = NULL WHERE equipped_accessory_id IN (800, 801);
+    DELETE FROM inventory WHERE item_id IN (800, 801);
+    DELETE FROM items WHERE id IN (800, 801);
+  `),
+  );
+  await post("/game/inventory/equip", { itemId: 800 });
+  assert.match(
+    (await request("/game?view=equipment", { headers: { cookie } })).html,
+    /\+5 pp Arcane Surge activation chance/,
+  );
   const random = t.mock.method(Math, "random", () => 0.99);
   const profile = async () =>
     (await request("/game/users/1", { headers: { cookie } })).html;
@@ -600,18 +617,37 @@ test("profiles and encounters follow the current class after changes", async (t)
 
   random.mock.mockImplementation(() => 0.075);
   await post("/game/conclave", { characterClass: "ranger" });
-  assert.match(await profile(), /<dt>Class passive<\/dt>\s*<dd>\s*Precision/);
-  const rangerBattle = await train();
   assert.match(
-    rangerBattle,
-    /Critical hit · Precision \(made this hit critical\)/,
+    await profile(),
+    /<dt>Class passive<\/dt>\s*<dd>\s*Piercing Shot/,
   );
+  const rangerBattle = await train();
+  assert.doesNotMatch(rangerBattle, /Critical hit|Precision/);
 
   await post("/game/conclave", { characterClass: "arcanist" });
   assert.match(
     await profile(),
     /<dt>Class passive<\/dt>\s*<dd>\s*Arcane Surge/,
   );
+  assert.match(
+    await profile(),
+    /25% chance \(20% base \+ 5 pp from equipment\)/,
+  );
+  assert.match(
+    (await request("/game", { headers: { cookie } })).html,
+    /25% chance/,
+  );
+  assert.match(
+    (await request("/game/conclave", { headers: { cookie } })).html,
+    /25% chance/,
+  );
+  await post("/game/inventory/equip", { itemId: 801 });
+  assert.match(await profile(), /30% chance/);
+  await post("/game/inventory/unequip", { itemId: 801 });
+  assert.match(await profile(), /20% chance to deal/);
+  random.mock.mockImplementation(() => 0.22);
+  assert.doesNotMatch(await train(), /Arcane Surge \(\+/);
+  await post("/game/inventory/equip", { itemId: 800 });
   const arcanistBattle = await train();
   const surge = /Arcane Surge \(\+\d+ damage\)/;
   assert.match(arcanistBattle, surge);
@@ -619,9 +655,10 @@ test("profiles and encounters follow the current class after changes", async (t)
 
   sqlite.exec("UPDATE users SET character_class = 'unaligned'");
   assert.match(await profile(), /<dt>Class passive<\/dt>\s*<dd>None/);
-  assert.doesNotMatch(await train(), /Arcane Surge|Precision|Iron Resolve/);
+  assert.doesNotMatch(await train(), /Arcane Surge|Piercing Shot|Iron Resolve/);
 
   await post("/game/conclave", { characterClass: "arcanist" });
+  sqlite.exec("UPDATE users SET hp = 31");
   await reachScavenger();
   await explore("move", 9);
   assert.match((await viewRuins()).html, surge);
@@ -4860,14 +4897,14 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   assert.equal(playerClass(), "ranged");
   assert.equal(player().gold, 100);
 
-  // Rank 25 with Precision displays the entire critical-hit chance.
+  // At rank 25, Ranger uses the same ordinary critical chance as other classes.
   sqlite
     .prepare("UPDATE users SET exp = ? WHERE email = ?")
     .run(97_500, account.email);
   await post(aptitudeApply, aptitudeChange(2, 0, 25));
   assert.match(
     (await quarters()).html,
-    /Current total<\/strong> · 20% critical-hit chance/,
+    /Current total<\/strong> · 15% critical-hit chance/,
   );
 });
 
@@ -6837,7 +6874,7 @@ test("multi-stat equipment flows through Quarters, Emporium, healing and shared 
   const { resolvePlayerBattle } =
     await import("../src/services/player-battle.js");
   const { simulateBattle } = await import("../src/services/battle.js");
-  const { classPassives } = await import("../src/services/class-passives.js");
+  const { getClassPassive } = await import("../src/services/class-passives.js");
   const weapon = JSON.stringify([
     { effect: "attack_power", value: 4 },
     { effect: "defense", value: 3 },
@@ -6930,7 +6967,7 @@ test("multi-stat equipment flows through Quarters, Emporium, healing and shared 
             defense: 3,
             speed: 7,
             criticalChanceBonus: 0.03,
-            passive: classPassives.melee,
+            passive: getClassPassive("melee"),
           },
           enemy,
           0,

@@ -1449,14 +1449,35 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
       equippedWeaponId: sword.id,
     })
     .run();
+  game.db
+    .update(items)
+    .set({
+      equipmentModifiers: [
+        { effect: "attack_power", value: sword.effectValue! },
+        { effect: "arcane_surge_chance_bonus", value: 500 },
+      ],
+    })
+    .where(eq(items.id, sword.id))
+    .run();
+  game.db.update(users).set({ characterClass: "caster" }).run();
   const stats = equipment.getEffectiveStats(player(game), game.db);
-  const opts = { random: () => 0 };
+  const enhancedRoll = () => {
+    const rolls = [0, 0, 0, 0.22];
+    return { random: () => rolls.shift() ?? 0 };
+  };
   game.sqlite.exec(
     "CREATE TRIGGER reject_aquatic_resolution BEFORE UPDATE ON fishing_observations BEGIN SELECT RAISE(IGNORE); END",
   );
   const before = player(game);
   assert.throws(
-    () => encounters.resolveAquaticEncounter(game.db, 1, 2, "engage", opts),
+    () =>
+      encounters.resolveAquaticEncounter(
+        game.db,
+        1,
+        2,
+        "engage",
+        enhancedRoll(),
+      ),
     /Could not save/,
   );
   assert.deepEqual(player(game), before);
@@ -1469,11 +1490,15 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
     1,
     2,
     "engage",
-    opts,
+    enhancedRoll(),
   );
   assert.equal(result.status, "resolved");
   assert.equal(result.outcome, "win");
   assert.equal(result.reward.battle?.startingPlayerHp, 195);
+  const firstHit = result.reward.battle?.battleLog.find(
+    (entry) => entry.type === "attack",
+  );
+  assert.ok(firstHit?.passiveEffects?.some(({ id }) => id === "arcane-surge"));
   assert.equal(result.reward.xp, 170);
   assert.equal(result.reward.firstBonusXp, 15);
   assert.equal(getFishingJournal(game.db, 1).defeated, 1);
@@ -1490,7 +1515,8 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
   assert.equal(player(game).exp, Number.MAX_SAFE_INTEGER);
   assert.deepEqual(equipment.getEffectiveStats(player(game), game.db), stats);
   assert.equal(
-    encounters.resolveAquaticEncounter(game.db, 1, 2, "release", opts).status,
+    encounters.resolveAquaticEncounter(game.db, 1, 2, "release", enhancedRoll())
+      .status,
     "replay",
   );
   game.db
@@ -1508,7 +1534,7 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
     1,
     3,
     "engage",
-    opts,
+    enhancedRoll(),
   );
   assert.equal(repeat.status, "resolved");
   assert.equal(repeat.outcome, "win");

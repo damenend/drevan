@@ -17,10 +17,9 @@ import {
 import {
   createTrainingDummy,
   MAX_TRAINING_LEVEL,
-  simulateBattle,
   type Combatant,
 } from "../src/services/battle";
-import { classPassives } from "../src/services/class-passives";
+import { classPassives, simulateBattle } from "./r27b1-combat";
 import { getProgression } from "../src/services/progression";
 import { seededRandom } from "./seeded-random";
 

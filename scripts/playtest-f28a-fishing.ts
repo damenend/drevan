@@ -9,9 +9,9 @@ import {
   getAptitudeEffects,
   getPotionCapacity,
 } from "../src/services/aptitude-effects";
-import { createTrainingDummy, simulateBattle } from "../src/services/battle";
+import { createTrainingDummy } from "../src/services/battle";
 import { applyBattleModifiers } from "../src/services/character-stats";
-import { classPassives } from "../src/services/class-passives";
+import { classPassives, simulateBattle } from "./r27b1-combat";
 import { calculateEquipmentLoadout } from "../src/services/equipment-stats";
 import { firstFishingCatchXp } from "../src/services/fishing-discovery";
 import {
