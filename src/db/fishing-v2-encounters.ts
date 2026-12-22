@@ -1,5 +1,5 @@
 import type { Combatant } from "../services/battle";
-import type { DirectModifier } from "../services/equipment";
+import type { DirectModifier } from "../services/equipment-stats";
 import type { ItemRarity } from "./schema";
 
 function profile(

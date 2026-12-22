@@ -4,7 +4,7 @@ Prepare in The Quarters, trade at Curious Emporium, and restore missing HP at Sa
 
 ## Items and equipment
 
-Inventory keeps one stack per player and item. Equipping reserves one owned copy in the matching weapon, armor, or accessory slot. The Quarters shows the equipped copy under Equipment. Stacks with spares also appear in Inventory with the owned and spare counts and the equipped status. Each equipped piece contributes its catalog modifier once. Sword +1 grants +1 Attack Power and Armor +1 grants +3 Defense.
+Inventory keeps one stack per player and item. Equipping reserves one owned copy in the matching weapon, armor, or accessory slot. The Quarters shows the equipped copy under Equipment. Stacks with spares also appear in Inventory with the owned and spare counts and the equipped status. Each equipped piece contributes each of its listed modifiers once, even when the stack contains spare copies. Sword +1 grants +1 Attack Power and Armor +1 grants +3 Defense.
 
 Equipment can require both level and class. Item entries show whether the character meets each requirement. Level and class govern equipping. Players of any level or class can buy gear the Emporium stocks, keep gear they loot, and sell gear that qualifies for buyback. A class change or catalog refresh that makes equipped gear ineligible clears its slot and leaves the copy in inventory. A higher maximum HP preserves current HP, and a lower maximum caps it. For example, replacing a +8 maximum HP accessory with a +5 accessory on a level-3 character at 39 HP leaves them at 36 HP.
 

@@ -1,2 +1,2 @@
-inventory-stack-protection
-Migration 0029 stores sales protection on inventory stacks. Use a controlled update. Earlier builds ignore protection. Restore the matching pre-update game backup and release to roll back.
+equipment-modifiers
+Migration 0030 adds an optional equipment modifier list. Use a controlled update. Earlier builds read the legacy fields and omit explicit lists. Code rollback preserves existing equipment behavior while explicit lists are unused. For a later release that uses lists, review compatibility and retain the matching backup and release.

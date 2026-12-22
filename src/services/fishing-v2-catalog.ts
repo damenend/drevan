@@ -136,7 +136,8 @@ export function loadFishingInventoryCatalog(
       item.level !== null ||
       item.requiredClass !== null ||
       item.effect !== null ||
-      item.effectValue !== null
+      item.effectValue !== null ||
+      item.equipmentModifiers !== null
     ) {
       throw new Error(`Invalid fishing item category or scope for ${key}.`);
     }

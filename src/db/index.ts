@@ -3,6 +3,7 @@ import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { getGameDatabasePath } from "../config/database";
 import { validateProductionFishingCatalog } from "../services/fishing-v2-catalog";
+import { normalizeEquipmentModifiers } from "../services/equipment-stats";
 import { fishingSpecies } from "../services/fishing";
 import { RECALL_BEACON } from "../services/ruins-map";
 import {
@@ -96,7 +97,8 @@ export function verifyGameCatalog() {
       name: items.name,
       type: items.type,
       effect: items.effect,
-      value: items.effectValue,
+      effectValue: items.effectValue,
+      equipmentModifiers: items.equipmentModifiers,
     })
     .from(items)
     .where(
@@ -109,12 +111,18 @@ export function verifyGameCatalog() {
   const byName = new Map(catalog.map((item) => [item.name, item]));
   const unavailable = requiredCatalogItems.filter(({ name, type, effect }) => {
     const item = byName.get(name);
+    if (!item || item.type !== type) return true;
+    if (type === architectsSignet.type) {
+      return !normalizeEquipmentModifiers(item).some(
+        (modifier) => modifier.effect === effect,
+      );
+    }
     return (
-      !item ||
-      item.type !== type ||
+      item.equipmentModifiers !== null ||
       item.effect !== effect ||
-      (effect === "heal" && (item.value === null || item.value <= 0)) ||
-      (effect === "revive" && item.value !== 1)
+      (effect === "heal" &&
+        (item.effectValue === null || item.effectValue <= 0)) ||
+      (effect === "revive" && item.effectValue !== 1)
     );
   });
   if (unavailable.length > 0) {

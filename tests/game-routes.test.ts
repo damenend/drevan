@@ -6828,3 +6828,187 @@ test("one concurrent request wins when protection races a sale of the entire sta
     );
   }
 });
+
+test("multi-stat equipment flows through Quarters, Emporium, healing and shared combat", async () => {
+  const get = (url: string) => request(url, { headers: { cookie } });
+  const { db } = await import("../src/db/index.js");
+  const { users } = await import("../src/db/schema.js");
+  const { getEffectiveLoadout } = await import("../src/services/equipment.js");
+  const { resolvePlayerBattle } =
+    await import("../src/services/player-battle.js");
+  const { simulateBattle } = await import("../src/services/battle.js");
+  const { classPassives } = await import("../src/services/class-passives.js");
+  const weapon = JSON.stringify([
+    { effect: "attack_power", value: 4 },
+    { effect: "defense", value: 3 },
+    { effect: "speed", value: 2 },
+  ]);
+  const accessory = JSON.stringify([
+    { effect: "max_hp", value: 5 },
+    { effect: "endurance_rank", value: 4 },
+    { effect: "critical_chance_bonus", value: 300 },
+    { effect: "potion_healing_bonus", value: 800 },
+  ]);
+
+  sqlite
+    .prepare(
+      `
+    INSERT INTO items (name, description, type, level, required_class, effect,
+      effect_value, equipment_modifiers, price, sell_price)
+    VALUES ('Test Multi Sword', 'Fixture', 'weapon', 3, 'melee', 'attack_power', 4, ?, 20, 10),
+           ('Test Multi Band', 'Fixture', 'accessory', NULL, NULL, NULL, NULL, ?, 20, 10)
+  `,
+    )
+    .run(weapon, accessory);
+  try {
+    const sword = gearId("Test Multi Sword");
+    const band = gearId("Test Multi Band");
+    sqlite.exec(`
+      INSERT INTO inventory (user_id, item_id, quantity, protected)
+        SELECT users.id, items.id, 3, 1 FROM users CROSS JOIN items
+        WHERE items.name IN ('Test Multi Sword', 'Test Multi Band', 'Sword +1', 'Lesser Potion');
+      UPDATE users SET character_class = 'melee';
+    `);
+    const current = () =>
+      getEffectiveLoadout(db.select().from(users).get()!, db);
+    await post("/game/inventory/equip", { itemId: sword });
+    assert.equal(player().equipped_weapon_id, null);
+    sqlite.exec("UPDATE users SET exp = 210, character_class = 'ranged'");
+    await post("/game/inventory/equip", { itemId: sword });
+    assert.equal(player().equipped_weapon_id, null);
+    sqlite.exec("UPDATE users SET character_class = 'melee', hp = 5");
+    for (const url of [
+      "/game?view=inventory&category=weapon",
+      "/game/store?category=weapon",
+    ]) {
+      const { html } = await get(url);
+      for (const label of [/\+4 Attack Power/, /\+3 Defense/, /\+2 Speed/]) {
+        assert.match(html, label);
+      }
+    }
+    await post("/game/inventory/equip", { itemId: sword });
+    await post("/game/inventory/equip", { itemId: band });
+    const expectedStats = { attackPower: 16, defense: 3, speed: 7, maxHp: 36 };
+    assert.deepEqual(current().stats, expectedStats);
+    assert.deepEqual(current().aptitudeGear, {
+      ranks: { luck: 0, dexterity: 0, endurance: 4 },
+      direct: { luck: 0, dexterity: 300, endurance: 800 },
+    });
+    assert.match(
+      (await get("/game?view=equipment")).html,
+      /\+5 Maximum HP[\s\S]*\+4 Endurance rank[\s\S]*\+3 pp critical chance[\s\S]*\+8% potion capacity/,
+    );
+    assert.match(
+      (await get("/game")).html,
+      /Speed<\/dt>\s*<dd>7<span class="character-stat-breakdown">\(5[\s\S]*?\+ 2/,
+    );
+
+    await post("/game/inventory/use", { itemId: 1 });
+    assert.equal(player().hp, 17);
+    const equipped = db.select().from(users).get()!;
+    const enemy = {
+      name: "Fixture",
+      hp: 45,
+      attackPower: 12,
+      defense: 3,
+      speed: 6,
+    };
+    for (const roll of [0.07, 0.53, 0.8]) {
+      const result = resolvePlayerBattle(
+        equipped,
+        enemy,
+        { xp: 0, gold: 0 },
+        db,
+        { random: () => roll },
+      );
+      assert.deepEqual(result.battle, {
+        ...simulateBattle(
+          {
+            name: "Test-Adventurer",
+            hp: equipped.hp,
+            attackPower: 16,
+            defense: 3,
+            speed: 7,
+            criticalChanceBonus: 0.03,
+            passive: classPassives.melee,
+          },
+          enemy,
+          0,
+          { random: () => roll },
+        ),
+        xpEarned: 0,
+      });
+    }
+
+    await post("/game/hospital");
+    assert.equal(player().hp, 36);
+    const stack = () =>
+      sqlite.prepare("SELECT * FROM inventory WHERE item_id = ?").get(sword);
+    const owned = stack();
+    await post("/game/inventory/equip", { itemId: gearId("Sword +1") });
+    assert.deepEqual(current().stats, {
+      attackPower: 13,
+      defense: 0,
+      speed: 5,
+      maxHp: 36,
+    });
+    assert.match((await get("/game")).html, /Speed<\/dt>\s*<dd>5<\/dd>/);
+    await post("/game/inventory/unequip", { itemId: band });
+    assert.equal(player().hp, 31);
+    assert.equal(current().aptitudeGear.ranks.endurance, 0);
+    seedCatalog();
+    assert.deepEqual(stack(), owned);
+    assert.equal(gearId("Test Multi Sword"), sword);
+    assert.equal(
+      sqlite
+        .prepare("SELECT equipment_modifiers FROM items WHERE id = ?")
+        .pluck()
+        .get(sword),
+      weapon,
+    );
+  } finally {
+    sqlite.exec(
+      "DELETE FROM items WHERE name IN ('Test Multi Sword', 'Test Multi Band')",
+    );
+  }
+});
+
+test("multi-stat migration preserves protected loadouts, fishing state, and active saves", () => {
+  const { migrationsFolder, legacyFolder } = copyLegacyMigrations(
+    "0030_equipment_modifiers",
+  );
+  const legacy = new Database(":memory:");
+  try {
+    legacy.pragma("foreign_keys = ON");
+    const database = drizzle(legacy);
+    migrate(database, { migrationsFolder: legacyFolder });
+    legacy.exec(`
+      INSERT INTO items (id, name, description, type, effect, effect_value)
+        VALUES (33, 'Legacy Sword', 'Fixture', 'weapon', 'attack_power', 4);
+      INSERT INTO users (id, name, email, password_hash, equipped_weapon_id, ruins_tile, ruins_revision)
+        VALUES (1, 'Legacy Explorer', 'explorer@example.test', 'fixture', 33, 9, 42);
+      INSERT INTO inventory (id, user_id, item_id, quantity, protected)
+        VALUES (42, 1, 33, 3, 1);
+      INSERT INTO fishing_state (user_id, rod_id, hook_id)
+        VALUES (1, 'reed-rod', 'iron-hook');
+    `);
+    const saved = ["users", "inventory", "fishing_state"].map((table) =>
+      legacy.prepare(`SELECT * FROM ${table}`).all(),
+    );
+    const previousItem = legacy.prepare("SELECT * FROM items").get();
+    migrate(database, { migrationsFolder });
+    assert.deepEqual(
+      ["users", "inventory", "fishing_state"].map((table) =>
+        legacy.prepare(`SELECT * FROM ${table}`).all(),
+      ),
+      saved,
+    );
+    assert.deepEqual(legacy.prepare("SELECT * FROM items").get(), {
+      ...(previousItem as object),
+      equipment_modifiers: null,
+    });
+    assert.deepEqual(legacy.prepare("PRAGMA foreign_key_check").all(), []);
+  } finally {
+    legacy.close();
+  }
+});

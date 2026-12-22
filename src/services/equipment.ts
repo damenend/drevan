@@ -9,17 +9,7 @@ import {
   type CharacterClass,
 } from "../db/schema";
 import { clampCurrentHp } from "./character-stats";
-import {
-  applyEquipmentBonuses,
-  calculateEquipmentLoadout,
-  collectAptitudeGear,
-} from "./equipment-stats";
-export {
-  aptitudeEquipmentEffects,
-  isAptitudeEquipmentEffect,
-  isDirectModifier,
-  type DirectModifier,
-} from "./equipment-stats";
+import { calculateEquipmentLoadout } from "./equipment-stats";
 import { getProgression } from "./progression";
 
 export const equipmentSlots = {
@@ -51,7 +41,7 @@ type EquippedPlayer = Pick<
 >;
 type Gear = Pick<
   typeof items.$inferSelect,
-  "id" | "type" | "effect" | "effectValue" | "requiredClass" | "level"
+  "id" | "type" | "requiredClass" | "level"
 >;
 type EquipmentDatabase = Pick<typeof db, "select">;
 
@@ -152,6 +142,7 @@ function getEquippedItems(player: EquippedPlayer, database: EquipmentDatabase) {
       type: items.type,
       effect: items.effect,
       effectValue: items.effectValue,
+      equipmentModifiers: items.equipmentModifiers,
       level: items.level,
       requiredClass: items.requiredClass,
     })
@@ -179,14 +170,14 @@ export function getEffectiveStats(
   player: EquippedPlayer,
   database: EquipmentDatabase = db,
 ) {
-  return applyEquipmentBonuses(player.exp, getEquippedItems(player, database));
+  return getEffectiveLoadout(player, database).stats;
 }
 
 export function getEquippedAptitudeBonuses(
   player: EquippedPlayer,
   database: EquipmentDatabase = db,
 ) {
-  return collectAptitudeGear(getEquippedItems(player, database));
+  return getEffectiveLoadout(player, database).aptitudeGear;
 }
 
 export function getEffectiveLoadout(
@@ -211,6 +202,8 @@ export function reconcileEquipment(
     if (player[column] !== null && !equipped.some((item) => item.type === slot))
       changes[column] = null;
   }
-  const { maxHp } = applyEquipmentBonuses(player.exp, equipped);
+  const {
+    stats: { maxHp },
+  } = calculateEquipmentLoadout(player.exp, equipped);
   return { ...changes, hp: clampCurrentHp(player.hp, maxHp) };
 }

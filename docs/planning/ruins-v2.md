@@ -1,6 +1,6 @@
 # Ruins V2 design specification
 
-**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at merge commit `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at merge commit `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 was accepted in [PR #82](https://github.com/damenend/drevan/pull/82) at merge commit `d3749a9941f8cd5ce4029e7e3b7ce0b3deabf309`. R2.4 was accepted in [PR #83](https://github.com/damenend/drevan/pull/83) at `6884a22e3479c6651db26ffe261098aee3d8fbd1`. R2.5 was accepted in [PR #84](https://github.com/damenend/drevan/pull/84) at `b582a3bc366fdee0e1d689f19b7b4acd6bf9daea`. R2.6 was accepted in [PR #85](https://github.com/damenend/drevan/pull/85) at `193d6e615fb2aa938f3d75ccfe50e2ef0d5b77b2`. R2.6a was accepted in [PR #86](https://github.com/damenend/drevan/pull/86) at `a866c19f09983b0da068657456d3e02dc762e2e9`. R2.7a is implemented for maintainer review. Later proposals still require approval and playtesting. [Implemented Ruins rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
+**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at merge commit `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at merge commit `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 was accepted in [PR #82](https://github.com/damenend/drevan/pull/82) at merge commit `d3749a9941f8cd5ce4029e7e3b7ce0b3deabf309`. R2.4 was accepted in [PR #83](https://github.com/damenend/drevan/pull/83) at `6884a22e3479c6651db26ffe261098aee3d8fbd1`. R2.5 was accepted in [PR #84](https://github.com/damenend/drevan/pull/84) at `b582a3bc366fdee0e1d689f19b7b4acd6bf9daea`. R2.6 was accepted in [PR #85](https://github.com/damenend/drevan/pull/85) at `193d6e615fb2aa938f3d75ccfe50e2ef0d5b77b2`. R2.6a was accepted in [PR #86](https://github.com/damenend/drevan/pull/86) at `a866c19f09983b0da068657456d3e02dc762e2e9`. R2.7a was accepted in [PR #87](https://github.com/damenend/drevan/pull/87) at `59574d189255682be56e7f6dcd179e3b2b2f6dca`. Later proposals still require approval and playtesting. [Implemented Ruins rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
 
 ## Established scope and rules
 
@@ -30,7 +30,7 @@ The Ruins remains Drevan's primary PvE exploration activity. Players prepare in 
 
 - Floor 2 version 3 uses the R2.3 topology and generates eight ordinary enemies in 35 eligible squares. Draw each enemy independently from the weighted roster. Saved versions 1 and 2 keep their saved population and terrain. The [gameplay reference](../gameplay/ruins.md#floor-2-ordinary-enemies) owns the current roster and rewards.
 - Ordinary encounters stay concealed and resolve automatically on movement. The shared simulator records Frenzy and Regeneration in chronological order, including actual healing. Containment Wraith uses the existing critical rules. See [combat rules](../gameplay/combat.md#enemy-abilities) and [balance evidence](../audits/2026-12-21-r24-floor-2-balance.md).
-- Ordinary victories grant provisional gold, XP, and chances at existing common materials. R2.7b reviews equipment and rewards. R2.9 reviews the trip economy and integrated difficulty.
+- Ordinary victories grant provisional gold, XP, and chances at existing common materials. R2.7b.3 reviews equipment and rewards. R2.9 reviews the trip economy and integrated difficulty.
 
 ## R2.7a inventory protection
 
@@ -51,6 +51,14 @@ The protected-only filter is deferred. Both Inventory and Equipment expose state
 - The boss returns in every new expedition. A unique character and boss record saves the permanent prerequisite in the same transaction as rewards and encounter removal. Later victories still award the usual fight rewards.
 - The [gameplay reference](../gameplay/ruins.md#floor-2-special-encounters) owns current rates and profiles. The [R2.5 audit](../audits/r25-special-encounters.md) records the seeded balance evidence.
 
+## Approved R2.7b.2 class direction
+
+- **Vanguard** retains Iron Resolve and gains gear that specializes in damage mitigation.
+- **Ranger** replaces Precision with Piercing Shot and gains gear that specializes in armor penetration. The initial proposal ignores 25% of the opponent's Defense.
+- **Arcanist** retains Arcane Surge and gains gear that specializes in activation chance. Evaluate a 20% base chance with the proposed 25% additional damage.
+
+The proposed values remain provisional until the R2.7b.2 balance audit. Poison, evasion, Last Shot, Suppression, and other unique abilities are future design candidates.
+
 ## Working proposals
 
 - Reserve fixed interaction points before distributing ordinary encounters. Validate connectivity from every allowed entry. The optional boss must leave a viable path for exploration and safe retreat without engagement.
@@ -60,5 +68,5 @@ The protected-only filter is deferred. Both Inventory and Equipment expose state
 
 ## Decisions awaiting review
 
-- **R2.7b.** Review material valuation, equipment profiles and the rewards that make each floor worth revisiting.
+- **R2.7b.3.** Review material valuation, equipment profiles and the rewards that make each floor worth revisiting.
 - **R2.8–R2.9.** Approve creative names and canonical details, select reference builds and trip goals for Floor 2, and validate the experience with first-time players and assistive technology.

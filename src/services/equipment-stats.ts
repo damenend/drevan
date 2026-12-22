@@ -1,15 +1,9 @@
-import type { items } from "../db/schema";
 import { getNaturalStats, MAX_ATTACK_POWER } from "./character-stats";
 import {
   APTITUDE_RANK_CAP,
   emptyAptitudeRanks,
   type AptitudeGear,
 } from "./aptitude-effects";
-
-type EquipmentModifier = Pick<
-  typeof items.$inferSelect,
-  "effect" | "effectValue"
->;
 
 const directModifiers = {
   attack_power: "attackPower",
@@ -40,62 +34,84 @@ export function isAptitudeEquipmentEffect(
   return effect !== null && Object.hasOwn(aptitudeEquipmentEffects, effect);
 }
 
-export function collectAptitudeGear(
-  equipment: readonly EquipmentModifier[],
-): AptitudeGear {
-  const result = {
+export type EquipmentModifier = {
+  effect: DirectModifier | keyof typeof aptitudeEquipmentEffects;
+  value: number;
+};
+
+export type EquipmentEffects = {
+  effect?: string | null;
+  effectValue?: number | null;
+  equipmentModifiers?: unknown;
+};
+
+function isModifierValue(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+/**
+ * A non-null list is the item's complete modifier set. Legacy equipment uses
+ * the single effect only when the list is absent. Duplicate types on one
+ * item and malformed catalog values fail closed.
+ */
+export function normalizeEquipmentModifiers({
+  effect = null,
+  effectValue,
+  equipmentModifiers,
+}: EquipmentEffects): EquipmentModifier[] {
+  if (equipmentModifiers == null) {
+    if (!isDirectModifier(effect) && !isAptitudeEquipmentEffect(effect))
+      return [];
+    if (!isModifierValue(effectValue))
+      throw new RangeError("Invalid legacy equipment modifier");
+    return [{ effect, value: effectValue }];
+  }
+
+  if (!Array.isArray(equipmentModifiers))
+    throw new RangeError("Invalid equipment modifier list");
+
+  const seen = new Set<EquipmentModifier["effect"]>();
+  return equipmentModifiers.map((entry: unknown) => {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry))
+      throw new RangeError("Invalid equipment modifier");
+    const { effect, value } = entry as Record<string, unknown>;
+    if (
+      typeof effect !== "string" ||
+      (!isDirectModifier(effect) && !isAptitudeEquipmentEffect(effect)) ||
+      !isModifierValue(value)
+    ) {
+      throw new RangeError("Invalid equipment modifier");
+    }
+    if (seen.has(effect)) throw new RangeError("Duplicate equipment modifier");
+    seen.add(effect);
+    return { effect, value };
+  });
+}
+
+/** Computes battle stats and aptitude bonuses once per eligible equipped piece. */
+export function calculateEquipmentLoadout(
+  exp: number,
+  equipment: readonly EquipmentEffects[],
+) {
+  const stats = getNaturalStats(exp);
+  const aptitudeGear: AptitudeGear = {
     ranks: { ...emptyAptitudeRanks },
     direct: { ...emptyAptitudeRanks },
   };
-  for (const { effect, effectValue } of equipment) {
-    if (!isAptitudeEquipmentEffect(effect)) continue;
-    if (
-      effectValue === null ||
-      !Number.isSafeInteger(effectValue) ||
-      effectValue < 0
-    ) {
-      throw new RangeError("Invalid equipped aptitude modifier");
+  for (const item of equipment) {
+    for (const { effect, value } of normalizeEquipmentModifiers(item)) {
+      if (isDirectModifier(effect)) {
+        const stat = directModifiers[effect];
+        const limit =
+          stat === "attackPower" ? MAX_ATTACK_POWER : Number.MAX_SAFE_INTEGER;
+        stats[stat] += Math.min(value, limit - stats[stat]);
+      } else {
+        const [kind, aptitude] = aptitudeEquipmentEffects[effect];
+        const limit = kind === "ranks" ? APTITUDE_RANK_CAP : 10_000;
+        const bonuses = aptitudeGear[kind];
+        bonuses[aptitude] += Math.min(value, limit - bonuses[aptitude]);
+      }
     }
-    const [kind, aptitude] = aptitudeEquipmentEffects[effect];
-    const limit = kind === "ranks" ? APTITUDE_RANK_CAP : 10_000;
-    result[kind][aptitude] += Math.min(
-      effectValue,
-      limit - result[kind][aptitude],
-    );
   }
-  return result;
-}
-
-/** Adds each eligible item's direct modifier once to the shared level stats. */
-export function applyEquipmentBonuses(
-  exp: number,
-  equipment: readonly EquipmentModifier[],
-) {
-  const stats = getNaturalStats(exp);
-  for (const { effect, effectValue } of equipment) {
-    if (!isDirectModifier(effect)) continue;
-    if (
-      effectValue === null ||
-      !Number.isSafeInteger(effectValue) ||
-      effectValue < 0
-    ) {
-      throw new RangeError("Invalid equipped item modifier");
-    }
-    const stat = directModifiers[effect];
-    const limit =
-      stat === "attackPower" ? MAX_ATTACK_POWER : Number.MAX_SAFE_INTEGER;
-    stats[stat] += Math.min(effectValue, limit - stats[stat]);
-  }
-  return stats;
-}
-
-/** Computes stats and aptitude bonuses for equipment already selected and eligible. */
-export function calculateEquipmentLoadout(
-  exp: number,
-  equipment: readonly EquipmentModifier[],
-) {
-  return {
-    stats: applyEquipmentBonuses(exp, equipment),
-    aptitudeGear: collectAptitudeGear(equipment),
-  };
+  return { stats, aptitudeGear };
 }

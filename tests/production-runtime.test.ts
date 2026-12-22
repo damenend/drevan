@@ -781,7 +781,12 @@ test("production binds to loopback and preserves an isolated character and sessi
     migrate(drizzle(upgrade), { migrationsFolder: legacyFolder });
     upgrade.prepare("ATTACH DATABASE ? AS fixture").run(env.DATABASE_URL);
     upgrade.exec(`
-      INSERT INTO items SELECT * FROM fixture.items;
+      INSERT INTO items (
+        id, name, description, price, sell_price, type, effect, effect_value,
+        image, level, required_class, rarity, fishing_key
+      )
+      SELECT id, name, description, price, sell_price, type, effect, effect_value,
+        image, level, required_class, rarity, fishing_key FROM fixture.items;
       INSERT INTO users SELECT * FROM fixture.users;
       INSERT INTO inventory (id, user_id, item_id, quantity)
         SELECT id, user_id, item_id, quantity FROM fixture.inventory;

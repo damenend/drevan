@@ -211,6 +211,13 @@
       "when": 1797956820342,
       "tag": "0029_inventory_protection",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797970985541,
+      "tag": "0030_equipment_modifiers",
+      "breakpoints": true
     }
   ]
 }

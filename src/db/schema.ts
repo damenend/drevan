@@ -1,3 +1,4 @@
+import type { EquipmentModifier } from "../services/equipment-stats";
 import type {
   AquaticCommitment,
   AquaticReward,
@@ -145,6 +146,9 @@ export const items = sqliteTable("items", {
   type: text("type").notNull().default("consumable"),
   effect: text("effect"),
   effectValue: integer("effect_value"),
+  equipmentModifiers: text("equipment_modifiers", { mode: "json" }).$type<
+    EquipmentModifier[]
+  >(),
   image: text("image"),
   level: integer("level"),
   requiredClass: text("required_class", { enum: equipmentClasses }),

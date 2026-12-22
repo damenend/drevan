@@ -687,6 +687,35 @@ try {
     );
   }
 
+  // Temporarily give the existing protection fixture a three-stat catalog profile.
+  const swordModifiers = applicationDatabase.prepare(
+    "UPDATE items SET equipment_modifiers = ? WHERE name = 'Sword +1'",
+  );
+  swordModifiers.run(
+    JSON.stringify([
+      { effect: "attack_power", value: 4 },
+      { effect: "defense", value: 3 },
+      { effect: "speed", value: 2 },
+    ]),
+  );
+  await page.setViewportSize({ width: 320, height: 768 });
+  const multiStatLabels = ["+4 Attack Power", "+3 Defense", "+2 Speed"];
+  const assertMultiStatLabels = async () => {
+    const sword = page.locator(".item-group").filter({
+      has: page.getByText("Sword +1", { exact: true }),
+    });
+    for (const label of multiStatLabels) {
+      assert.equal(
+        await sword.getByText(label, { exact: true }).isVisible(),
+        true,
+      );
+    }
+  };
+  await scan("multi-stat-emporium", "/game/store?category=weapon");
+  await assertMultiStatLabels();
+  await scan("multi-stat-inventory", "/game?view=inventory&category=weapon");
+  await assertMultiStatLabels();
+
   await page.goto(base + "/game?view=inventory");
   await chooseCategory(
     page.getByRole("navigation", { name: "Inventory categories" }),
@@ -699,7 +728,8 @@ try {
     .getByRole("link", { name: "Equipment", exact: true })
     .click();
   await page.getByRole("button", { name: "Unequip Sword +1" }).waitFor();
-  await scan("equipped");
+  await scan("multi-stat-equipment");
+  await assertMultiStatLabels();
   const protectSword = page.getByRole("button", {
     name: "Protect Sword +1",
     exact: true,
@@ -721,6 +751,26 @@ try {
   );
   await scan("protected-equipment");
   await page.emulateMedia({ forcedColors: "active" });
+  await assertMultiStatLabels();
+  // Axe compares author foregrounds to the forced canvas. Check the resolved system colors directly.
+  assert.deepEqual(
+    await page.locator("#slot-weapon .stat-change").evaluateAll((bonuses) => {
+      const reference = document.createElement("span");
+      reference.style.color = "CanvasText";
+      document.body.append(reference);
+      const expected = getComputedStyle(reference).color;
+      const matches = bonuses.map(
+        (bonus) => getComputedStyle(bonus).color === expected,
+      );
+      reference.remove();
+      return matches;
+    }),
+    [true, true, true],
+  );
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    320,
+  );
   const protectionLabel = page
     .getByText("Protected", { exact: false })
     .filter({ hasText: /^🔒 Protected$/ });
@@ -772,6 +822,7 @@ try {
     .filter({ hasText: /^🔒 Protected$/ })
     .waitFor();
   await scan("protected-inventory");
+  swordModifiers.run(null);
   await page.getByRole("button", { name: "Unprotect Sword +1" }).press("Enter");
   await page
     .getByText("Sword +1 is no longer protected from sales.", { exact: true })

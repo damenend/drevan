@@ -34,6 +34,7 @@ const itemDetails = {
   description: items.description,
   effect: items.effect,
   effectValue: items.effectValue,
+  equipmentModifiers: items.equipmentModifiers,
   level: items.level,
 };
 

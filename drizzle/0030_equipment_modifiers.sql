@@ -1,0 +1,1 @@
+ALTER TABLE `items` ADD `equipment_modifiers` text;

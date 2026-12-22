@@ -397,7 +397,11 @@ test("upgrading migration 0022 preserves existing characters, equipment, activit
     items: game.sqlite
       .prepare<[], object>("SELECT * FROM items ORDER BY id")
       .all()
-      .map((item) => ({ ...item, fishing_key: null })),
+      .map((item) => ({
+        ...item,
+        fishing_key: null,
+        equipment_modifiers: null,
+      })),
     inventory: game.sqlite
       .prepare<
         [],
