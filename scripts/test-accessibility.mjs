@@ -261,6 +261,7 @@ try {
       "page",
     );
     await sections.getByRole("link", { name: "Inventory" }).click();
+    await nativePage.waitForURL("**/game?view=inventory");
     await nativePage.goBack();
     await nativePage.waitForURL("**/game?view=equipment");
     await nativePage.goForward();
