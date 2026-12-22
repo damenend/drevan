@@ -142,6 +142,16 @@ WHERE effect IN ('attack_power', 'defense')
   AND (typeof(effect_value) <> 'integer' OR effect_value < 0 OR effect_value > 9007199254740991);
 ```
 
+### Ruins multi-floor migration
+
+[Migration 0027](../../drizzle/0027_ruins_multi_floor.sql) stores a versioned visit for each active Floor 1 trip and adds permanent unlocks keyed by character ID and floor key. It keeps the current tile, revision, balances, inventory, daily claim dates, and historical summaries. It transfers a saved clear bonus into the Floor 1 visit and keeps its credited rewards in the trip totals.
+
+A missing visited-tile list uses the saved position and the historically implicit entrance. A known list keeps its original IDs and includes that entrance if needed. Missing enemy or cache lists become empty so legacy expeditions resume without surprise encounters or caches. The obsolete pending flag already had no effect under the legacy fallback. A saved stair tile in the explored list or the current position earns the permanent unlock. Historical summary totals alone never grant it.
+
+The migration aborts in one transaction for malformed active JSON, invalid coordinates, unknown or overlapping saved placements, or invalid active statistics. Each recorded item, including an optional clear bonus potion, requires a positive safe-integer ID and quantity, a text name, and a text or null image. An optional rarity must be a recognized item rarity. A saved clear bonus requires nonnegative safe-integer gold and XP values. The migration preserves explicit null images and missing optional fields. An invalid record leaves the original schema and data intact. Review and resolve the failing row on a disposable copy with maintainer approval before attempting the migration again. Keep the original backup intact. The migration leaves inactive summaries as written and does not try to reconstruct their maps.
+
+This is a controlled persistence transition. Stop writes and back up the game and session databases before applying the migration with the matching new app. To roll back, stop the app and restore the **matching pre-migration game backup** and its app release together, then follow the session recovery procedure. The old app requires the removed Floor 1 columns. Restoring the backup returns all game data to backup time, including progress outside The Ruins. No catalog or session schema change is required by R2.2. The integration milestone uses disposable saves. [Update and recovery procedure](deployment-updates.md)
+
 ### Persistent Ruins population migration
 
 [Migration 0015](../../drizzle/0015_eager_peter_quill.sql) adds JSON columns for an expedition's enemy instances and explored tile IDs. New expeditions fill both columns on entry. An active expedition from an older version retains its position, rewards, discoveries, and revision. It resumes with its current square treated as explored and an empty legacy population; the next successful in-expedition action saves that compatibility state, while leaving clears it with the rest of the expedition. Its next expedition receives the normal randomized population. Apply the migration before starting the updated app.

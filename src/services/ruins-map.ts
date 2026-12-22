@@ -1,8 +1,19 @@
 import type { Combatant } from "./battle";
 import type { RuinsEnemyId } from "./ruins-loot";
 
-export const RUINS_SIZE = 7;
-export const RUINS_ENTRANCE = 0;
+import {
+  floorOne,
+  isRuinsTile,
+  ruinsPopulationTiles,
+  type RuinsFloor,
+} from "./ruins-floors";
+export {
+  RUINS_SIZE,
+  RUINS_ENTRANCE,
+  RUINS_NEXT_FLOOR,
+  RUINS_ENEMY_DENSITY,
+  RUINS_ENCOUNTER_WEIGHTS,
+} from "./ruins-floors";
 export const RECALL_BEACON = "Recall Beacon";
 
 export type RuinsEncounter = {
@@ -16,12 +27,6 @@ export type RuinsEncounter = {
 };
 
 export type RuinsEnemy = { enemyId: RuinsEnemyId; tile: number };
-
-function tile(x: number, y: number) {
-  return y * RUINS_SIZE + x;
-}
-
-export const RUINS_NEXT_FLOOR = tile(2, 0);
 
 export const ruinsEncounterDefinitions: Readonly<
   Record<RuinsEnemyId, RuinsEncounter>
@@ -74,15 +79,6 @@ export const ruinsEncounterDefinitions: Readonly<
 };
 
 export const ruinsEnemies = Object.values(ruinsEncounterDefinitions);
-export const RUINS_ENEMY_DENSITY = 0.25;
-
-/** Floor-specific relative weights; dangerous enemies are progressively rarer. */
-export const RUINS_ENCOUNTER_WEIGHTS: Readonly<Record<RuinsEnemyId, number>> = {
-  "vault-scavenger": 6,
-  "fractured-sentinel": 3,
-  "alloy-warden": 1,
-};
-
 export function getRuinsEncounter(enemyId: RuinsEnemyId) {
   return ruinsEncounterDefinitions[enemyId];
 }
@@ -97,8 +93,8 @@ export function getRuinsEnemy(enemies: RuinsEnemy[] | null, position: number) {
   return enemies?.find(({ tile }) => tile === position);
 }
 
-function weightedEnemy(random: () => number): RuinsEnemyId {
-  const entries = Object.entries(RUINS_ENCOUNTER_WEIGHTS) as [
+function weightedEnemy(random: () => number, floor: RuinsFloor): RuinsEnemyId {
+  const entries = Object.entries(floor.population.weights) as [
     RuinsEnemyId,
     number,
   ][];
@@ -111,30 +107,32 @@ function weightedEnemy(random: () => number): RuinsEnemyId {
   return entries.at(-1)![0];
 }
 
-/** Generates a finite Floor 1 population on distinct, traversable tiles. */
-export function generateRuinsEnemies(random = Math.random): RuinsEnemy[] {
-  const available = Array.from(
-    { length: RUINS_SIZE ** 2 },
-    (_, position) => position,
-  ).filter(
-    (position) => position !== RUINS_ENTRANCE && position !== RUINS_NEXT_FLOOR,
-  );
-  const count = Math.round(available.length * RUINS_ENEMY_DENSITY);
+/** Generates a finite population on distinct eligible tiles. */
+export function generateRuinsEnemies(
+  random = Math.random,
+  floor = floorOne,
+): RuinsEnemy[] {
+  const available = ruinsPopulationTiles(floor);
+  const count = Math.round(available.length * floor.population.density);
   return Array.from({ length: count }, () => {
     const [position] = available.splice(
       Math.floor(random() * available.length),
       1,
     );
-    return { tile: position, enemyId: weightedEnemy(random) };
+    return { tile: position, enemyId: weightedEnemy(random, floor) };
   });
 }
 
-/** Checks whether a destination is inside the grid and next to a valid saved tile. */
-export function canMoveInRuins(from: number, to: number): boolean {
-  if (!Number.isInteger(to) || to < 0 || to >= RUINS_SIZE ** 2) return false;
-  const dx = Math.abs((from % RUINS_SIZE) - (to % RUINS_SIZE));
+/** Checks that both tiles are traversable cardinal neighbors on this floor. */
+export function canMoveInRuins(
+  from: number,
+  to: number,
+  floor = floorOne,
+): boolean {
+  if (!isRuinsTile(floor, from) || !isRuinsTile(floor, to)) return false;
+  const dx = Math.abs((from % floor.width) - (to % floor.width));
   const dy = Math.abs(
-    Math.floor(from / RUINS_SIZE) - Math.floor(to / RUINS_SIZE),
+    Math.floor(from / floor.width) - Math.floor(to / floor.width),
   );
   return dx + dy === 1;
 }

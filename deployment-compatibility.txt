@@ -1,2 +1,2 @@
-fishing-v2-0026
-Fishing V2 adds habitat abundance, revisioned setups and receipts, keyed fishing items, and persistent encounter and Journal observations.
+ruins-v2-0027
+Ruins state stores per-floor visits, adds permanent floor unlocks, and writes versioned summaries. Restoring the earlier app requires its matching pre-migration game backup.

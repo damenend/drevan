@@ -1,5 +1,5 @@
 import { LESSER_POTION } from "../db/ruins-loot-catalog";
-import { RUINS_ENTRANCE, RUINS_NEXT_FLOOR, RUINS_SIZE } from "./ruins-map";
+import { floorOne, ruinsPopulationTiles } from "./ruins-floors";
 
 export const discoveryDefinitions = {
   "gold-cache": {
@@ -23,24 +23,16 @@ export type RuinsDiscovery = {
   claimed: boolean;
 };
 
-const floorDiscoveries: readonly DiscoveryId[] = ["gold-cache", "potion-cache"];
-
-/** Samples distinct tiles from Floor 1's fully connected, walkable grid. */
+/** Samples distinct eligible tiles that have no enemy. */
 export function generateRuinsDiscoveries(
   random = Math.random,
-  reservedTiles: ReadonlySet<number> = new Set(),
+  occupiedTiles: ReadonlySet<number> = new Set(),
+  floor = floorOne,
 ): RuinsDiscovery[] {
-  const available = Array.from(
-    { length: RUINS_SIZE ** 2 },
-    (_, tile) => tile,
-  ).filter(
-    (tile) =>
-      tile !== RUINS_ENTRANCE &&
-      tile !== RUINS_NEXT_FLOOR &&
-      !reservedTiles.has(tile),
+  const available = ruinsPopulationTiles(floor).filter(
+    (tile) => !occupiedTiles.has(tile),
   );
-
-  return floorDiscoveries.map((id) => {
+  return floor.population.discoveries.map((id) => {
     const [tile] = available.splice(Math.floor(random() * available.length), 1);
     return { id, tile, claimed: false };
   });

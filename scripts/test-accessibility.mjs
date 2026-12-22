@@ -1221,9 +1221,10 @@ try {
   }
   applicationDatabase.exec(`
     UPDATE users
-    SET ruins_discoveries = '[{"id":"gold-cache","tile":1,"claimed":false},{"id":"potion-cache","tile":14,"claimed":false}]',
-        ruins_enemies = '[{"enemyId":"vault-scavenger","tile":9}]',
-        ruins_explored_tiles = '[0]'
+    SET ruins_state = json_set(ruins_state,
+      '$.floors[0].discoveries', json('[{"id":"gold-cache","tile":1,"claimed":false},{"id":"potion-cache","tile":14,"claimed":false}]'),
+      '$.floors[0].enemies', json('[{"enemyId":"vault-scavenger","tile":9}]'),
+      '$.floors[0].explored', json('[0]'))
     WHERE email = 'audit@example.test'
   `);
   assert.equal(
@@ -1364,7 +1365,9 @@ try {
   await page.locator('[data-position="9"]').waitFor();
 
   applicationDatabase
-    .prepare("UPDATE users SET ruins_explored_tiles = ? WHERE id = 1")
+    .prepare(
+      "UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[0].explored', json(?)) WHERE id = 1",
+    )
     .run(
       JSON.stringify(
         Array.from({ length: 49 }, (_, tile) => tile).filter(
@@ -1638,20 +1641,51 @@ try {
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();
   await nativePage.locator("[data-player-tile]").waitFor();
-  // Keep this native movement check independent of random encounters and loot.
+  // Start this disposable native-form scenario with an undiscovered staircase.
   applicationDatabase.exec(`
-    UPDATE users SET ruins_enemies = '[]', ruins_discoveries = '[]' WHERE id = 1;
+    DELETE FROM ruins_floor_unlocks WHERE user_id = 1;
+    UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[0].enemies', json('[]'), '$.floors[0].discoveries', json('[]')) WHERE id = 1;
   `);
   await nativePage.locator("[data-player-tile]").focus();
   await nativePage.keyboard.press("Tab");
   assert.equal(await nativePage.locator(":focus").getAttribute("value"), "1");
   await nativePage.keyboard.press("Space");
   await nativePage.locator('[data-position="1"]').waitFor();
+  await nativePage.locator('button[name="destination"][value="2"]').click();
+  await nativePage.getByText(/Floor 2 permanently unlocked/).waitFor();
+  await nativePage.getByRole("button", { name: "Descend to Floor 2" }).click();
+  await nativePage
+    .getByRole("heading", { name: "Floor 2", exact: true })
+    .waitFor();
+  await scan("ruins-floor-two", "/game/ruins");
+  await nativePage.getByRole("button", { name: "Ascend to Floor 1" }).click();
+  await nativePage
+    .getByRole("heading", { name: "Floor 1", exact: true })
+    .waitFor();
+  for (const tile of [1, 0]) {
+    await nativePage
+      .locator(`button[name="destination"][value="${tile}"]`)
+      .click();
+  }
+  await nativePage.getByRole("button", { name: "Return to Nexaris" }).click();
+  await nativePage.getByRole("heading", { name: "Floors visited" }).waitFor();
+  await scan("ruins-unlocked-entry", "/game/ruins");
+  await nativePage.getByLabel("Entry floor").selectOption("floor-2");
+  await nativePage
+    .getByRole("button", { name: "Begin another expedition" })
+    .click();
+  await nativePage.locator('[data-position="0"]').waitFor();
+  await nativePage
+    .getByRole("heading", { name: "Floor 2", exact: true })
+    .waitFor();
+  await nativePage.locator('button[name="destination"][value="1"]').click();
   await nativeContext.close();
 
   // Use the active expedition from the no-JavaScript check to verify defeat.
   applicationDatabase
-    .prepare("UPDATE users SET hp = 1, ruins_enemies = ? WHERE id = 1")
+    .prepare(
+      "UPDATE users SET hp = 1, ruins_state = json_set(ruins_state, '$.floors[0].enemies', json(?)) WHERE id = 1",
+    )
     .run(JSON.stringify([{ enemyId: "vault-scavenger", tile: 2 }]));
   await page.goto(base + "/game/ruins");
   try {

@@ -1,7 +1,8 @@
 import type { ItemRarity } from "../db/schema";
+import type { RuinsFloorId } from "./ruins-floors";
 import type { RuinsBattle } from "./ruins";
 import { getProgression } from "./progression";
-import { RECALL_BEACON, RUINS_ENTRANCE, RUINS_SIZE } from "./ruins-map";
+import { RECALL_BEACON } from "./ruins-map";
 
 export type RuinsSummaryItem = {
   id: number;
@@ -27,21 +28,36 @@ export type RuinsExpeditionStats = {
   discoveriesMade: number;
   hpLost: number;
   consumablesUsed: RuinsSummaryItem[];
-  clearBonus?: RuinsClearBonus;
 };
 
 export type RuinsExpeditionOutcome = "exit" | "recall" | "defeat" | "draw";
 
+export type RuinsFloorSummary = {
+  floorId: RuinsFloorId;
+  name: string;
+  tilesExplored: number;
+  totalTiles: number;
+  completed: boolean;
+  clearBonus?: RuinsClearBonus;
+};
+
 export type RuinsExpeditionSummary = RuinsExpeditionStats & {
+  clearBonus?: RuinsClearBonus;
   outcome: RuinsExpeditionOutcome;
   tilesExplored: number;
   totalTiles: number;
   remainingHp: number;
   maximumHp: number;
   terminalBattle?: RuinsBattle;
-};
-
-export const RUINS_EXPLORABLE_TILES = RUINS_SIZE ** 2;
+} & (
+    | { version?: undefined }
+    | {
+        version: 2;
+        floors: RuinsFloorSummary[];
+        deepestFloor: RuinsFloorId;
+        terminalFloor?: RuinsFloorId;
+      }
+  );
 
 export function emptyRuinsStats(): RuinsExpeditionStats {
   return {
@@ -78,11 +94,6 @@ export function levelsGained(startingXp: number, xpGained: number) {
     getProgression(startingXp + xpGained).level -
     getProgression(startingXp).level
   );
-}
-
-/** Counts unique Floor 1 squares, including the entrance explored on entry. */
-export function countExploredRuinsTiles(tiles: number[] | null) {
-  return new Set([RUINS_ENTRANCE, ...(tiles ?? [])]).size;
 }
 
 export const recallBeaconSummaryItem = (id: number, image: string | null) => ({

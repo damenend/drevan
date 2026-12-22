@@ -42,9 +42,7 @@ export function findPlayer(userId: number) {
       hp: users.hp,
       ruinsTile: users.ruinsTile,
       ruinsRevision: users.ruinsRevision,
-      ruinsDiscoveries: users.ruinsDiscoveries,
-      ruinsExploredTiles: users.ruinsExploredTiles,
-      ruinsStats: users.ruinsStats,
+      ruinsState: users.ruinsState,
       recallDate: users.recallDate,
     })
     .from(users)

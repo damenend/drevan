@@ -366,7 +366,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   };
   const other = getCookie(await request("/signup", { body: secondPlayer }));
   const readPlayer = game.prepare(
-    "SELECT id, gold, hp, exp, character_class, equipped_weapon_id, aptitude_luck, aptitude_revision, ruins_tile, ruins_revision, ruins_stats, ruins_enemies, ruins_discoveries, ruins_explored_tiles FROM users WHERE email = ?",
+    "SELECT id, gold, hp, exp, character_class, equipped_weapon_id, aptitude_luck, aptitude_revision, ruins_tile, ruins_revision, ruins_stats, ruins_state, ruins_summary FROM users WHERE email = ?",
   );
   const initial = readPlayer.get(player.email);
   const otherBefore = readPlayer.get(secondPlayer.email);
@@ -605,13 +605,37 @@ test("production binds to loopback and preserves an isolated character and sessi
     cookie,
     body: { revision: 0, action: "enter" },
   });
+  game
+    .prepare(
+      `
+    UPDATE users SET ruins_state = json_set(ruins_state,
+      '$.floors[0].enemies', json('[]'), '$.floors[0].discoveries', json('[]'))
+    WHERE id = ?
+  `,
+    )
+    .run(row.id);
+  for (const [destination, revision] of [
+    [1, 1],
+    [2, 2],
+  ]) {
+    const move = await request("/game/ruins/action", {
+      cookie,
+      body: { action: "move", destination, revision },
+    });
+    assert.equal(move.status, 303);
+  }
+  const descent = await request("/game/ruins/action", {
+    cookie,
+    body: { action: "descend", revision: 3 },
+  });
+  assert.equal(descent.status, 303);
   const beforeRestart = readPlayer.get(player.email);
   assert.partialDeepStrictEqual(beforeRestart, {
     equipped_weapon_id: sword.id,
     aptitude_luck: 1,
     aptitude_revision: 1,
-    ruins_tile: 0,
-    ruins_revision: 1,
+    ruins_tile: 1,
+    ruins_revision: 4,
     character_class: "ranged",
   });
   const inventoryBefore = game
@@ -647,7 +671,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   );
   assert.match(
     (await request("/game/ruins", { cookie })).html,
-    /data-position="0"/,
+    /id="ruins-floor">Floor 2[\s\S]*data-position="1"/,
   );
   assert.equal((await request("/game", { cookie: other })).status, 200);
 
@@ -688,6 +712,41 @@ test("production binds to loopback and preserves an isolated character and sessi
   const resumed = await request("/login", { body: player });
   assert.equal(resumed.headers.get("location"), "/game/ruins");
   const resumedCookie = getCookie(resumed);
+  game
+    .prepare(
+      `
+    UPDATE users SET hp = 1, ruins_state = json_set(ruins_state, '$.floors[1].enemies', json(?))
+    WHERE id = ?
+  `,
+    )
+    .run(JSON.stringify([{ enemyId: "alloy-warden", tile: 2 }]), row.id);
+  const defeat = await request("/game/ruins/action", {
+    cookie: resumedCookie,
+    body: { action: "move", destination: 2, revision: 4 },
+  });
+  assert.equal(defeat.headers.get("location"), "/game/ruins/summary");
+  const terminalSave = readPlayer.get(player.email);
+  assert.partialDeepStrictEqual(terminalSave, {
+    ruins_tile: null,
+    ruins_state: null,
+    ruins_stats: null,
+  });
+  await stopApplication(child);
+  child = startApplication(appArgs, env);
+  await waitForListening(child, base);
+  const terminal = await request("/game/ruins/summary", {
+    cookie: resumedCookie,
+  });
+  assert.match(terminal.html, /Expedition ended in defeat/);
+  assert.match(terminal.html, /Final encounter on Floor 2/);
+  assert.match(terminal.html, /Alloy Warden/);
+  assert.deepEqual(readPlayer.get(player.email), terminalSave);
+  assert.deepEqual(
+    game
+      .prepare("SELECT floor_id FROM ruins_floor_unlocks WHERE user_id = ?")
+      .all(row.id),
+    [{ floor_id: "floor-2" }],
+  );
   game.prepare("DELETE FROM users WHERE id = ?").run(row.id);
   const replacement = await request("/login", {
     cookie: resumedCookie,

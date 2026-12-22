@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { users } from "../../db/schema";
+import { renderError } from "../../middleware/errors";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { getAptitudeEffects } from "../../services/aptitude-effects";
 import { getEquippedAptitudeBonuses } from "../../services/equipment";
@@ -15,9 +16,11 @@ import {
 import {
   actInRuins,
   getRuinsSupplies,
+  getRuinsEntryFloors,
   type RuinsAction,
 } from "../../services/ruins";
-import { RUINS_ENTRANCE, RUINS_NEXT_FLOOR } from "../../services/ruins-map";
+import { getRuinsVisit } from "../../services/ruins-state";
+import { getRuinsFloor, isRuinsTile } from "../../services/ruins-floors";
 import { getGameDate } from "../../utils/game-date";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 
@@ -62,6 +65,7 @@ router.get("/summary", (_req, res) => {
       <RuinsSummaryPage
         player={player}
         summary={summary}
+        entryFloors={getRuinsEntryFloors(player.id)}
         outcome={
           summary.outcome === "exit" && summary.clearBonus
             ? { ...outcome, heading: "Expedition complete" }
@@ -89,8 +93,15 @@ function getExplorerSupplies(
 router.get("/", (req, res) => {
   const player = getAuthenticatedPlayer(res);
   const position = player.ruinsTile;
-  const atNextFloor = position === RUINS_NEXT_FLOOR;
-  const discovery = getRuinsDiscovery(player.ruinsDiscoveries, position);
+  const current = player.ruinsState && getRuinsVisit(player.ruinsState);
+  if (
+    position !== null &&
+    (!current || !isRuinsTile(current.floor, position))
+  ) {
+    return renderError(res, 500);
+  }
+  const discovery =
+    current && getRuinsDiscovery(current.visit.discoveries, position);
   const message =
     typeof req.query.message === "string" ? req.query.message : undefined;
   const pendingBattle = req.session.ruinsBattle;
@@ -101,21 +112,32 @@ router.get("/", (req, res) => {
   if (pendingBattle) delete req.session.ruinsBattle;
 
   const expedition =
-    position === null
-      ? undefined
-      : {
-          map: getRuinsMap(position, player.ruinsExploredTiles ?? [position]),
-          atEntrance: position === RUINS_ENTRANCE,
-          atNextFloor,
-          emptySquare:
-            position !== RUINS_ENTRANCE && !atNextFloor && !discovery,
-          restoreMapFocus: req.query.focus === "map",
-          supplies: getExplorerSupplies(player),
-          recalledToday: player.recallDate === getGameDate(),
-          progression: getProgression(player.exp),
-          battle,
-          clearBonus: player.ruinsStats?.clearBonus,
-        };
+    position !== null && current
+      ? (() => {
+          const { floor, visit } = current;
+          const stair = floor.stairs.find(({ tile }) => tile === position);
+          const destination = stair && getRuinsFloor(stair.destination);
+          const atEntrance = floor.exits.includes(position);
+          return {
+            map: getRuinsMap(position, visit.explored, floor),
+            floorName: floor.name,
+            atEntrance,
+            staircase:
+              stair && destination
+                ? { action: stair.action, name: destination.name }
+                : undefined,
+            emptySquare: !atEntrance && !stair && !discovery,
+            restoreMapFocus: req.query.focus === "map",
+            supplies: getExplorerSupplies(player),
+            recalledToday: player.recallDate === getGameDate(),
+            progression: getProgression(player.exp),
+            battle,
+            completed: visit.completed,
+            hasCompletionReward: floor.completionReward,
+            clearBonus: visit.clearBonus,
+          };
+        })()
+      : undefined;
 
   return renderPage(res, {
     title: "The Ruins",
@@ -124,8 +146,11 @@ router.get("/", (req, res) => {
       <RuinsPage
         player={player}
         expedition={expedition}
+        entryFloors={expedition ? [] : getRuinsEntryFloors(player.id)}
         discovery={Boolean(discovery)}
-        message={message ?? (discovery && describeRuinsDiscovery(discovery))}
+        message={
+          message ?? (discovery ? describeRuinsDiscovery(discovery) : undefined)
+        }
       />
     ),
   });
@@ -134,9 +159,15 @@ router.get("/", (req, res) => {
 function parseRuinsAction(
   kind: unknown,
   rawDestination: unknown,
+  rawFloor: unknown,
 ): RuinsAction | null {
   switch (kind) {
     case "enter":
+      return rawFloor === undefined || typeof rawFloor === "string"
+        ? { kind, floorId: rawFloor }
+        : null;
+    case "ascend":
+    case "descend":
     case "exit":
     case "recall":
       return { kind };
@@ -151,7 +182,11 @@ function parseRuinsAction(
 
 router.post("/action", (req, res) => {
   const revision = parseFormInteger(req.body?.revision);
-  const action = parseRuinsAction(req.body?.action, req.body?.destination);
+  const action = parseRuinsAction(
+    req.body?.action,
+    req.body?.destination,
+    req.body?.floorId,
+  );
   if (revision === null || !action) return res.redirect(303, "/game/ruins");
 
   const result = actInRuins(getAuthenticatedPlayer(res).id, revision, action);
@@ -171,7 +206,9 @@ router.post("/action", (req, res) => {
   if (
     !result.left &&
     !result.battle &&
-    (action.kind === "enter" || action.kind === "move")
+    result.revision !== undefined &&
+    action.kind !== "recall" &&
+    !result.unlockedFloor
   )
     query.set("focus", "map");
   return res.redirect(303, query.size ? `${path}?${query}` : path);
