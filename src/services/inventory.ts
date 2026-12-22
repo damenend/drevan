@@ -46,6 +46,7 @@ export function getPlayerInventory(userId: number) {
       sellPrice: items.sellPrice,
       type: items.type,
       quantity: inventory.quantity,
+      protected: inventory.protected,
       effect: items.effect,
       effectValue: items.effectValue,
       level: items.level,
@@ -61,6 +62,58 @@ export function getPlayerInventory(userId: number) {
 
 function inventoryStack(userId: number, itemId: number) {
   return and(eq(inventory.userId, userId), eq(inventory.itemId, itemId));
+}
+
+/** Catalog eligibility for Curious Emporium buyback, independent of stack state. */
+export function isEmporiumBuybackItem({
+  type,
+  sellPrice,
+}: {
+  type: string;
+  sellPrice: number | null;
+}) {
+  return (
+    sellPrice !== null &&
+    Number.isSafeInteger(sellPrice) &&
+    sellPrice > 0 &&
+    (Object.hasOwn(equipmentSlots, type) ||
+      type === "fish" ||
+      type === "material")
+  );
+}
+
+/** Sets the desired state on one owned stack under the same write lock used by sales. */
+export function setInventoryProtection(
+  userId: number,
+  itemId: number,
+  protectedStack: boolean,
+  database = db,
+) {
+  return database.transaction(
+    (tx) => {
+      const stack = tx
+        .select({
+          name: items.name,
+          type: items.type,
+          sellPrice: items.sellPrice,
+          ruinsTile: users.ruinsTile,
+        })
+        .from(inventory)
+        .innerJoin(items, eq(items.id, inventory.itemId))
+        .innerJoin(users, eq(users.id, inventory.userId))
+        .where(and(inventoryStack(userId, itemId), gt(inventory.quantity, 0)))
+        .get();
+      if (!stack || !isEmporiumBuybackItem(stack))
+        return { kind: "unavailable" } as const;
+      if (stack.ruinsTile !== null) return { kind: "in-expedition" } as const;
+      tx.update(inventory)
+        .set({ protected: protectedStack })
+        .where(inventoryStack(userId, itemId))
+        .run();
+      return { kind: "saved", name: stack.name } as const;
+    },
+    { behavior: "immediate" },
+  );
 }
 
 export function getInventoryQuantity(

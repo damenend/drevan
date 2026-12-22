@@ -113,7 +113,7 @@ The Quarters and The Ruins share a labeled HP meter with a red fill and a Critic
 
 Show equipment modifiers alongside the stats they affect. Use muted text for the base value and the established blue bonus treatment for positive modifiers, with a visible sign so color is optional. For a resource such as maximum HP, use the existing meter and right-align the base and total bonus directly beneath it. Show the breakdown only when the modifier is nonzero.
 
-Use a named unordered list for collections in The Quarters and Curious Emporium. Each entry groups one item and its optional properties, with a subtle separator between entries. Use semantic tables for data players read by column, such as the combat ledger and Registry directory.
+Use a named unordered list for collections in The Quarters and Curious Emporium. Show a lock with visible **Protected** text in Inventory and Equipment. Use native **Protect** or **Unprotect** buttons beside the affected stack or equipped item. Return the player to the same section and filters with the shared result notification. Each entry groups one item and its optional properties, with a subtle separator between entries. Use semantic tables for data players read by column, such as the combat ledger and Registry directory.
 
 Category navigation uses a native GET select and Apply category button below `44rem`, with a link row at wider widths. The narrower control retains the active workflow and eligibility filter. A category change starts on the first page, and each category, filter and pagination state can still be linked directly. Keep only the visible variant in the keyboard and accessibility trees.
 

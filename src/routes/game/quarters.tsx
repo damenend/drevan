@@ -222,9 +222,10 @@ function showQuarters(
         : undefined,
     review,
   };
+  const inventoryQuery = readItemCollectionQuery(req.query);
   const inventory = getItemCollection(
     playerInventory.filter((item) => item.available > 0),
-    readItemCollectionQuery(req.query),
+    inventoryQuery,
     progression.level,
     player.characterClass,
   );
@@ -259,10 +260,18 @@ function showQuarters(
             action: getInventoryAction(item),
           })),
         }}
+        protectionQuery={
+          section === "equipment" ? inventoryQuery : inventory.query
+        }
         inventoryEmpty={playerInventory.length === 0}
         effectiveStats={player.effectiveStats}
         baseStats={getNaturalStats(player.exp)}
         progression={progression}
+        messageVariant={
+          req.query.protection === "success" || req.query.protection === "error"
+            ? req.query.protection
+            : undefined
+        }
         messageSection={
           section === "equipment" || section === "inventory"
             ? section

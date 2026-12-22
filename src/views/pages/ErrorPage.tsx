@@ -4,6 +4,7 @@ export type RecoveryLink = {
     | "/"
     | "/game"
     | "/game?view=equipment#equipped"
+    | "/game?view=inventory#inventory-heading"
     | "/game/users"
     | "/?view=register";
   label: string;

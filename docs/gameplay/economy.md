@@ -20,7 +20,7 @@ In the Inventory view of The Quarters, use category links to find an item. **Onl
 
 The Salvager Charm trades the Wayfarer Band's extra HP for stronger attacks. It can be equipped by Unaligned characters and every class.
 
-The catalog has five rarity tiers from Common through Legendary. Rarity describes scarcity and appears as visible text alongside the item. Each equipped copy is protected from ordinary and bulk sales until it is unequipped. [Rarity design](../planning/character-progression-and-itemization-v2.md#rarity-presentation)
+The catalog has five rarity tiers from Common through Legendary. Rarity describes scarcity and appears as visible text alongside the item. Each equipped copy is reserved from ordinary and bulk sales until it is unequipped. [Rarity design](../planning/character-progression-and-itemization-v2.md#rarity-presentation)
 
 ### Class weapons
 
@@ -67,6 +67,12 @@ Curious Emporium stocks one weapon and armor pair at each ten-level milestone fr
 
 Starting at level 20, each subsequent ten-level step adds 3 Attack Power to the weapon, 2 Defense to the armor, and 120 gold to each purchase price. Buyback for these tiers stays at half the purchase price. These fixed increments give the solo alpha a predictable upgrade path. Their combat impact and affordability are provisional.
 
+## Protect inventory
+
+Select **Protect** beside an item in The Quarters. A lock and the **Protected** label identify the stack. **Unprotect** makes its spare copies available to sell again. Equipment also offers protection for equipped items, including when the equipped copy is the only one you own.
+
+Protection covers every copy in a stack. It applies to the weapons, armor, accessories, fish, and materials the Emporium buys. Copies added by purchases, fishing, mining, or other rewards inherit the stack’s setting. Protection persists between visits and sessions. Existing and newly acquired stacks start unprotected. If a stack is deleted and later reacquired, its protection starts over. Equip and unequip work normally. Fish can still be used as bait.
+
 ## Buy and sell
 
 Curious Emporium opens on **Buy items**. Choose **Sell items** to see what the merchant buys from your inventory. Both views show up to 15 entries per page and return to the active collection after checkout. Purchase stock is ordered by required level and then price, with items that have no required level listed first. Sale stock is ordered by name. Use **Only show equipment I can use** on Buy to find gear the character can equip now. Affordability is checked at purchase.
@@ -75,11 +81,11 @@ The Emporium uses server-side catalog prices. A null purchase price keeps the it
 
 With JavaScript enabled, the transaction bar shows selected units and the expected total. **Review items** shows selections from every page and category and lets you remove individual entries. Buying and selling keep independent selections across navigation and refresh in the same tab and sign-in session. A completed transaction clears its own selection. Without JavaScript, submit the quantities on the current page. The server checks current prices, quantities, and gold at checkout.
 
-Buyback has its own catalog sell price. The Emporium accepts owned weapons, armor, accessories, fish, and materials with positive sell prices. The Sell tab shows only stacks with at least one sellable copy. An equipped copy stays reserved. Fishing rods and hooks are permanent and cannot be sold, even after unequipping. Buy shows **Owned** when you already have the rod or hook. You can own one of each distinct piece. Selling checks current quantities, equipped slots, and available gold balance capacity before reducing stacks and crediting the payout together.
+Buyback has its own catalog sell price. The Emporium accepts owned weapons, armor, accessories, fish, and materials with positive sell prices. The Sell tab shows only stacks with at least one sellable copy. An equipped copy stays reserved, and a protected stack is excluded entirely. If a stack becomes protected after you select it, the Emporium declines the entire manual sale and pays no gold. Remove it from **Review items** or unprotect it in The Quarters before trying again. Fishing rods and hooks are permanent and cannot be sold, even after unequipping. Buy shows **Owned** when you already have the rod or hook. You can own one of each distinct piece. Selling checks current quantities, equipped slots, and available gold balance capacity before reducing stacks and crediting the payout together.
 
 Curious Emporium sells a Common Shovel for 30 gold in **Other**. It has no level or class requirement and the Buy view shows **Owned** after purchase. Keep your single permanent Shovel in the Quarters inventory under **Other**. It works from your inventory, with no equipment slot, use action, or durability. It is excluded from individual and bulk buyback. [Mining deposits](ruins.md#mining-deposits)
 
-Use **Sell all** to sell every eligible spare copy in the selected category, across all its pages. For example, **Sell all fish** leaves materials and equipment in your inventory. **All items** includes every eligible category. The button shows the payout for the current category and is omitted when the category has no sellable copies. Manual sale selections are independent of this action. The Emporium checks the current inventory and prices again at submission and credits one payout. The button is disabled when the payout would exceed the gold limit. If the balance changes before submission and the payout no longer fits, the entire sale is declined.
+Use **Sell all** to sell every eligible spare copy from unprotected stacks in the selected category, across all its pages. The preview excludes protected stacks and checkout uses the protection state at the time of sale. For example, **Sell all fish** leaves materials and equipment in your inventory. **All items** includes every eligible category. The button shows the payout for the current category and is omitted when the category has no sellable copies. Manual sale selections are independent of this action. The Emporium checks the current inventory and prices again at submission and credits one payout. The button is disabled when the payout would exceed the gold limit. If the balance changes before submission and the payout no longer fits, the entire sale is declined.
 
 ## Ruins materials
 

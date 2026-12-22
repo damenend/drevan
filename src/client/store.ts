@@ -183,6 +183,9 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     ),
   );
   const lines = new Map<string, CartLine>();
+  const protectedItems = new Set(
+    (store.dataset.protectedItems ?? "").split(" "),
+  );
   let receipt: string | undefined;
   let announcement = 0;
   let previouslySelected = false;
@@ -199,7 +202,12 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     let quantity = 0n;
     let gold = 0n;
     let issue = "";
+    let hasProtectedItems = false;
     for (const line of lines.values()) {
+      if (protectedItems.has(line.id)) {
+        hasProtectedItems = true;
+        continue;
+      }
       quantity += BigInt(line.quantity);
       gold += BigInt(line.quantity) * BigInt(line.price);
     }
@@ -217,6 +225,10 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
       issue = form.dataset.cartLimitMessage ?? "";
     }
 
+    if (hasProtectedItems) {
+      issue =
+        "Review your selection and remove protected items, or unprotect them in The Quarters.";
+    }
     const hasSelection = lines.size > 0;
     const countText = `${formatter.format(quantity)} ${quantity === 1n ? "item" : "items"}`;
     const totalText = gold > maximumGold ? "—" : formatter.format(gold);
@@ -224,7 +236,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     total.textContent = totalText;
     message.textContent = issue;
     notice.hidden = !issue;
-    totals.hidden = !hasSelection;
+    totals.hidden = !hasSelection || hasProtectedItems;
     open.hidden = !hasSelection;
     submit.disabled = !hasSelection || Boolean(issue);
     summary.hidden = !hasSelection;
@@ -263,7 +275,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     for (const line of lines.values()) {
       const row = document.createElement("li");
       const label = document.createElement("span");
-      label.textContent = `${line.name} × ${formatter.format(line.quantity)} · ${formatter.format(BigInt(line.price) * BigInt(line.quantity))} gold`;
+      label.textContent = `${line.name} × ${formatter.format(line.quantity)} · ${protectedItems.has(line.id) ? "Protected" : `${formatter.format(BigInt(line.price) * BigInt(line.quantity))} gold`}`;
       const button = document.createElement("button");
       button.type = "button";
       button.className = "button--secondary";

@@ -167,16 +167,14 @@ function seedFixture(game: Game, { setup = true }: { setup?: boolean } = {}) {
   const insertUser = game.sqlite.prepare(
     "INSERT INTO users (id, name, email, password_hash, exp, hp, gold) VALUES (?, ?, ?, 'fixture', 58, 18, 135)",
   );
+  const insertInventory = game.sqlite.prepare(
+    "INSERT INTO inventory (user_id, item_id, quantity) VALUES (?, ?, ?)",
+  );
   for (const id of [1, 2]) {
     insertUser.run(id, `Fixture ${id}`, `fixture-${id}@example.test`);
-    game.db
-      .insert(inventory)
-      .values([
-        { userId: id, itemId: ROD },
-        { userId: id, itemId: HOOK },
-        { userId: id, itemId: BAIT, quantity: 2 },
-      ])
-      .run();
+    insertInventory.run(id, ROD, 1);
+    insertInventory.run(id, HOOK, 1);
+    insertInventory.run(id, BAIT, 2);
     if (setup) {
       game.db
         .insert(fishingState)
@@ -259,14 +257,14 @@ function quantity(game: Game, itemId: number, userId = 1) {
 }
 
 function setQuantity(game: Game, itemId: number, amount: number, userId = 1) {
-  game.db
-    .insert(inventory)
-    .values({ userId, itemId, quantity: amount })
-    .onConflictDoUpdate({
-      target: [inventory.userId, inventory.itemId],
-      set: { quantity: amount },
-    })
-    .run();
+  game.sqlite
+    .prepare(
+      `
+    INSERT INTO inventory (user_id, item_id, quantity) VALUES (?, ?, ?)
+    ON CONFLICT (user_id, item_id) DO UPDATE SET quantity = excluded.quantity
+  `,
+    )
+    .run(userId, itemId, amount);
 }
 
 function snapshot(game: Game) {
@@ -400,7 +398,15 @@ test("upgrading migration 0022 preserves existing characters, equipment, activit
       .prepare<[], object>("SELECT * FROM items ORDER BY id")
       .all()
       .map((item) => ({ ...item, fishing_key: null })),
-    inventory: game.db.select().from(inventory).orderBy(inventory.id).all(),
+    inventory: game.sqlite
+      .prepare<
+        [],
+        { id: number; userId: number; itemId: number; quantity: number }
+      >(
+        "SELECT id, user_id AS userId, item_id AS itemId, quantity FROM inventory ORDER BY id",
+      )
+      .all()
+      .map((stack) => ({ ...stack, protected: false })),
   };
   migrate(game.db, { migrationsFolder: migrations });
   migrate(game.db, { migrationsFolder: migrations });

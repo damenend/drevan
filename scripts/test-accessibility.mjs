@@ -572,6 +572,49 @@ try {
     await page.getByLabel("Quantity of Murkfin to sell").inputValue(),
     "1",
   );
+  const protectionTab = await context.newPage();
+  try {
+    await protectionTab.goto(base + "/game?view=inventory&category=fish");
+    await protectionTab
+      .getByRole("button", { name: "Protect Murkfin", exact: true })
+      .click();
+    await protectionTab
+      .getByText("Murkfin is now protected from sales.", { exact: true })
+      .waitFor();
+    // The original tab still has the old sale form. Checkout must reject it whole.
+    await page.getByRole("button", { name: "Sell", exact: true }).click();
+    await page
+      .locator("#sale-result")
+      .getByText(/unprotect it in The Quarters/)
+      .waitFor();
+    assert.equal(
+      await page.getByLabel("Quantity of Murkfin to sell").count(),
+      0,
+    );
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Sell", exact: true })
+        .isDisabled(),
+      true,
+    );
+    await reviewSelection.click();
+    await page
+      .locator("[data-cart-lines]")
+      .getByText(/Murkfin.*Protected/)
+      .waitFor();
+    await page.getByRole("button", { name: "Remove Murkfin" }).click();
+    assert.equal(await checkoutBar.isHidden(), true);
+    await protectionTab
+      .getByRole("button", { name: "Unprotect Murkfin" })
+      .click();
+    await protectionTab
+      .getByText("Murkfin is no longer protected from sales.", { exact: true })
+      .waitFor();
+  } finally {
+    await protectionTab.close();
+  }
+  await page.reload();
+  await page.getByLabel("Quantity of Murkfin to sell").fill("1");
   await reviewSelection.click();
   await page.getByRole("button", { name: "Remove Murkfin" }).click();
   assert.equal(await checkoutBar.isHidden(), true);
@@ -598,6 +641,52 @@ try {
   await page.getByLabel("Quantity of Sword +1", { exact: true }).waitFor();
   await scan("purchase-weapons");
 
+  applicationDatabase.exec(`
+    WITH RECURSIVE pages(n) AS (
+      SELECT 1 UNION ALL SELECT n + 1 FROM pages WHERE n < 16
+    )
+    INSERT INTO items (name, description, type, sell_price, level)
+      SELECT printf('ZZ Protection Fixture %02d', n), 'Test gear', 'weapon', 1, 1 FROM pages;
+    INSERT INTO inventory (user_id, item_id)
+      SELECT 1, id FROM items WHERE name LIKE 'ZZ Protection Fixture %';
+  `);
+  try {
+    const secondPage = "/game?view=inventory&category=weapon&eligible=1&page=2";
+    await page.goto(base + secondPage);
+    await page
+      .getByRole("button", {
+        name: "Protect ZZ Protection Fixture 16",
+        exact: true,
+      })
+      .press("Enter");
+    await page.waitForURL(
+      /category=weapon&eligible=1&page=2#inventory-result$/,
+    );
+    await page
+      .getByRole("button", { name: "Unprotect ZZ Protection Fixture 16" })
+      .waitFor();
+    assert.equal(
+      await page.locator(":focus").getAttribute("id"),
+      "inventory-result",
+    );
+    await page
+      .getByRole("button", { name: "Unprotect ZZ Protection Fixture 16" })
+      .press("Enter");
+    await page.waitForURL(
+      /category=weapon&eligible=1&page=2#inventory-result$/,
+    );
+    await page
+      .getByText(
+        "ZZ Protection Fixture 16 is no longer protected from sales.",
+        { exact: true },
+      )
+      .waitFor();
+  } finally {
+    applicationDatabase.exec(
+      "DELETE FROM items WHERE name LIKE 'ZZ Protection Fixture %'",
+    );
+  }
+
   await page.goto(base + "/game?view=inventory");
   await chooseCategory(
     page.getByRole("navigation", { name: "Inventory categories" }),
@@ -611,10 +700,82 @@ try {
     .click();
   await page.getByRole("button", { name: "Unequip Sword +1" }).waitFor();
   await scan("equipped");
+  const protectSword = page.getByRole("button", {
+    name: "Protect Sword +1",
+    exact: true,
+  });
+  await protectSword.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(
+    await protectSword.evaluate((button) => button.matches(":focus-visible")),
+    true,
+  );
+  await page.keyboard.press("Enter");
+  await page
+    .getByText("Sword +1 is now protected from sales.", { exact: true })
+    .waitFor();
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "inventory-result",
+  );
+  await scan("protected-equipment");
+  await page.emulateMedia({ forcedColors: "active" });
+  const protectionLabel = page
+    .getByText("Protected", { exact: false })
+    .filter({ hasText: /^🔒 Protected$/ });
+  await protectionLabel.waitFor();
+  assert.equal(
+    await protectionLabel.evaluate((label) => {
+      const reference = document.createElement("span");
+      reference.style.color = "CanvasText";
+      document.body.append(reference);
+      const matches =
+        getComputedStyle(label).color === getComputedStyle(reference).color;
+      reference.remove();
+      return matches;
+    }),
+    true,
+  );
+  await page.emulateMedia({ forcedColors: "none" });
+
+  const nativeProtection = await browser.newContext({
+    storageState: await context.storageState(),
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 568 },
+  });
+  try {
+    const nativePage = await nativeProtection.newPage();
+    await nativePage.goto(base + "/game?view=equipment");
+    await nativePage
+      .getByRole("button", { name: "Unprotect Sword +1" })
+      .press("Space");
+    await nativePage
+      .getByText("Sword +1 is no longer protected from sales.", { exact: true })
+      .waitFor();
+    await nativePage
+      .getByRole("button", { name: "Protect Sword +1", exact: true })
+      .press("Enter");
+    await nativePage
+      .getByText("Sword +1 is now protected from sales.", { exact: true })
+      .waitFor();
+  } finally {
+    await nativeProtection.close();
+  }
+
   await page.getByRole("button", { name: "Unequip Sword +1" }).click();
   await page.getByText("Item unequipped.", { exact: true }).waitFor();
   await page.goto(base + "/game?view=inventory");
   await page.getByRole("button", { name: "Equip Sword +1" }).waitFor();
+  await page
+    .getByText("Protected", { exact: false })
+    .filter({ hasText: /^🔒 Protected$/ })
+    .waitFor();
+  await scan("protected-inventory");
+  await page.getByRole("button", { name: "Unprotect Sword +1" }).press("Enter");
+  await page
+    .getByText("Sword +1 is no longer protected from sales.", { exact: true })
+    .waitFor();
   await page.goto(base + "/game/store?view=sell");
   const sell = page.getByRole("button", { name: "Sell", exact: true });
   const saleEntry = page
@@ -1456,7 +1617,10 @@ try {
       has: page.getByText("Metal Scraps", { exact: true }),
     });
   await material.waitFor();
-  assert.equal(await material.getByRole("button").count(), 0);
+  await material
+    .getByRole("button", { name: "Protect Metal Scraps" })
+    .waitFor();
+  assert.equal(await material.getByRole("button").count(), 1);
   assert.equal(
     await material
       .getByRole("list", { name: "Equipment requirements" })
@@ -2134,10 +2298,13 @@ try {
       has: page.getByText("Unmarked Relic", { exact: true }),
     });
     await minimal.getByText("Quantity: 2", { exact: true }).waitFor();
+    await minimal
+      .getByRole("button", { name: "Protect Unmarked Relic" })
+      .waitFor();
     assert.equal(
       await minimal
         .locator(
-          "img, .item-rarity, .item-description, .item-group__effects, .item-requirements, button",
+          "img, .item-rarity, .item-description, .item-group__effects, .item-requirements",
         )
         .count(),
       0,

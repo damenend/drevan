@@ -204,6 +204,13 @@
       "when": 1797902238304,
       "tag": "0028_ruins_boss_victories",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797956820342,
+      "tag": "0029_inventory_protection",
+      "breakpoints": true
     }
   ]
 }

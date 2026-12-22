@@ -1,11 +1,15 @@
 import cx from "classnames";
-import { Notification } from "../../components/Notification";
+import {
+  Notification,
+  type NotificationVariant,
+} from "../../components/Notification";
 import { AptitudePanel, type AptitudePanelProps } from "./Aptitudes";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
 import {
   itemCollectionSearch,
   type ItemCollection,
+  type ItemCollectionQuery,
 } from "../../../presentation/item-collections";
 import { inventoryCategories } from "../../../presentation/items";
 import type { getNaturalStats } from "../../../services/character-stats";
@@ -13,7 +17,10 @@ import {
   getEquipmentRequirements,
   type getEffectiveStats,
 } from "../../../services/equipment";
-import type { getPlayerInventory } from "../../../services/inventory";
+import {
+  isEmporiumBuybackItem,
+  type getPlayerInventory,
+} from "../../../services/inventory";
 import {
   CLASS_SELECTION_LEVEL,
   type getProgression,
@@ -44,7 +51,7 @@ function InventoryAction({
   actionQuery,
 }: {
   item: CatalogItem;
-  action: NonNullable<InventoryItem["action"]>;
+  action: NonNullable<InventoryItem["action"]> | "Protect" | "Unprotect";
   actionQuery: string;
 }) {
   return (
@@ -57,6 +64,31 @@ function InventoryAction({
         {action}
       </button>
     </form>
+  );
+}
+
+function InventoryProtection({
+  item,
+  actionQuery,
+}: {
+  item: CatalogItem;
+  actionQuery: string;
+}) {
+  return (
+    <>
+      {item.protected && (
+        <span>
+          <span aria-hidden="true">🔒</span> Protected
+        </span>
+      )}
+      {isEmporiumBuybackItem(item) && (
+        <InventoryAction
+          item={item}
+          action={item.protected ? "Unprotect" : "Protect"}
+          actionQuery={actionQuery}
+        />
+      )}
+    </>
   );
 }
 
@@ -108,11 +140,13 @@ export function QuartersPage({
   tackle,
   inventory,
   inventoryEmpty,
+  protectionQuery,
   effectiveStats,
   baseStats,
   progression,
   message,
   messageSection,
+  messageVariant,
 }: {
   section: QuartersSection;
   user: Pick<
@@ -124,6 +158,7 @@ export function QuartersPage({
   tackle: { slot: string; name?: string }[];
   inventory: ItemCollection<InventoryItem>;
   inventoryEmpty: boolean;
+  protectionQuery: ItemCollectionQuery;
   effectiveStats: ReturnType<typeof getEffectiveStats>;
   baseStats: Pick<
     ReturnType<typeof getNaturalStats>,
@@ -131,16 +166,24 @@ export function QuartersPage({
   >;
   progression: ReturnType<typeof getProgression>;
   message?: string;
+  messageVariant?: NotificationVariant;
   messageSection?: "inventory" | "equipment";
 }) {
   const maxHpBonus = user.maxHp - baseStats.maxHp;
   const hpBreakdownId =
     maxHpBonus !== 0 ? "quarters-max-hp-breakdown" : undefined;
   const actionQuery = itemCollectionSearch(inventory.query);
+  const protectionActionQuery = itemCollectionSearch(protectionQuery, {
+    view: section,
+  });
   const inventoryHref = (query: typeof inventory.query) =>
     `/game${itemCollectionSearch(query, { view: "inventory" })}#inventory-heading`;
   const feedback = message && (
-    <Notification id={messageSection ? "inventory-result" : undefined} focus>
+    <Notification
+      id={messageSection ? "inventory-result" : undefined}
+      variant={messageVariant}
+      focus
+    >
       {message}
     </Notification>
   );
@@ -338,6 +381,10 @@ export function QuartersPage({
                         Unequip
                       </button>
                     </form>
+                    <InventoryProtection
+                      item={item}
+                      actionQuery={protectionActionQuery}
+                    />
                   </>
                 ) : (
                   <p className="support-text support-text--spaced">
@@ -416,6 +463,10 @@ export function QuartersPage({
                         Sells for {formatNumber(item.sellPrice)} gold each
                       </span>
                     )}
+                  <InventoryProtection
+                    item={item}
+                    actionQuery={protectionActionQuery}
+                  />
                   {item.action && (
                     <InventoryAction
                       item={item}
