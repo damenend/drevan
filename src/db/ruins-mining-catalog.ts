@@ -5,13 +5,14 @@ export const shovel = {
   price: 30,
   description:
     "A sturdy excavation tool suitable for recovering loose minerals and exposed deposits.",
-  image: "/images/material-placeholder.webp",
+  image: "/images/shovel.webp",
 } as const;
 
 export const mineralDeposits = {
   "copper-deposit": {
     material: {
       name: "Copper Ore",
+      image: "/images/copper-ore.webp",
       rarity: "common",
       sellPrice: 3,
       description:
@@ -23,6 +24,7 @@ export const mineralDeposits = {
   "ferrite-deposit": {
     material: {
       name: "Ferrite Ore",
+      image: "/images/ferrite-ore.webp",
       rarity: "common",
       sellPrice: 4,
       description:
@@ -34,6 +36,7 @@ export const mineralDeposits = {
   "cobalt-deposit": {
     material: {
       name: "Primal Cobalt",
+      image: "/images/primal-cobalt.webp",
       rarity: "uncommon",
       sellPrice: 8,
       description:
@@ -45,6 +48,7 @@ export const mineralDeposits = {
   "quartz-deposit": {
     material: {
       name: "Resonant Quartz",
+      image: "/images/resonant-quartz.webp",
       rarity: "uncommon",
       sellPrice: 12,
       description:

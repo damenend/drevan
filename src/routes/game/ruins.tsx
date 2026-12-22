@@ -24,10 +24,7 @@ import {
   getRuinsEntryFloors,
   type RuinsAction,
 } from "../../services/ruins";
-import {
-  getRuinsEnemyPortrait,
-  getRuinsSpecialEncounter,
-} from "../../services/ruins-map";
+import { getRuinsSpecialEncounter } from "../../services/ruins-map";
 import { getRuinsVisit } from "../../services/ruins-state";
 import {
   getRuinsFloor,
@@ -43,6 +40,16 @@ import { RuinsSummaryPage } from "../../views/pages/game/ruins/RuinsSummaryPage"
 import { renderPage } from "../../views/render";
 
 const router = Router();
+
+const cacheImages = {
+  "gold-cache": "/images/treasure-cache.webp",
+  "potion-cache": "/images/potion-cache.webp",
+};
+
+const interactionImages = {
+  "supply-locker": "/images/supply-locker.webp",
+  "research-apparatus": "/images/research-apparatus.webp",
+};
 
 const summaryOutcomes = {
   exit: {
@@ -124,6 +131,7 @@ router.get("/", (req, res) => {
     mineral && discovery
       ? {
           name: `${mineral.material.name} deposit`,
+          image: mineral.material.image,
           description: describeRuinsDiscovery(discovery),
           depleted: discovery.claimed,
           requirement: discovery.claimed
@@ -134,6 +142,10 @@ router.get("/", (req, res) => {
                 ? "Recover HP before mining."
                 : undefined,
         }
+      : undefined;
+  const cacheImage =
+    discovery && !isMineralDeposit(discovery.id)
+      ? cacheImages[discovery.id]
       : undefined;
   const message =
     typeof req.query.message === "string" ? req.query.message : undefined;
@@ -157,14 +169,16 @@ router.get("/", (req, res) => {
             definition &&
             "claimedDescription" in definition &&
             visit.claimedInteractions?.includes(fixed.id);
-          const interaction = definition
-            ? {
-                description: claimed
-                  ? definition.claimedDescription
-                  : definition.description,
-                actionLabel: claimed ? undefined : definition.actionLabel,
-              }
-            : undefined;
+          const interaction =
+            fixed && definition
+              ? {
+                  image: interactionImages[fixed.id],
+                  description: claimed
+                    ? definition.claimedDescription
+                    : definition.description,
+                  actionLabel: claimed ? undefined : definition.actionLabel,
+                }
+              : undefined;
           const atEntrance = floor.exits.includes(position);
           const special = getRuinsSpecialEncounter(
             floor,
@@ -175,7 +189,6 @@ router.get("/", (req, res) => {
             name: special.encounter.enemy.name,
             classification: special.classification,
             description: special.encounter.description,
-            portrait: getRuinsEnemyPortrait(special.encounter.enemy.name),
           };
           return {
             map: getRuinsMap(position, visit.explored, floor),
@@ -187,6 +200,7 @@ router.get("/", (req, res) => {
                 : undefined,
             interaction,
             deposit,
+            cacheImage,
             encounter,
             focusEncounter:
               Boolean(encounter) && req.query.focus === "encounter",

@@ -157,6 +157,8 @@ Put discovery feedback and exit or stair actions in Surroundings. Mandatory enco
 
 On completion, replace exploration with the expedition summary. Lead with a text-labeled outcome, emphasize gold and XP, then show grouped item figures, compact definition lists for exploration and resource statistics, and next actions. Outcome borders may use semantic color but the heading must carry the meaning. Keep the summary as a readable single-column report rather than a dashboard; its native progress element supplements the numeric explored-tile fraction.
 
+Use a compact illustrated key alongside the textual Map markers disclosure. A player standing on a checkpoint or discovered stair keeps both markers visible, and stairs retain their destination floor number. Surroundings pairs square artwork with the existing text for discoveries and optional encounters. Encounter emblems identify the classification, while the battle introduction continues to use the enemy portrait.
+
 See [The Ruins](../gameplay/ruins.md) for event visibility and [keyboard and reporting requirements](accessibility.md#maps-and-combat-reports) for accessible interaction.
 
 ## Accessibility

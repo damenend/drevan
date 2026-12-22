@@ -174,6 +174,8 @@ Production startup lists missing or invalid mining items and directs operators t
 
 R2.5 cannot interpret the new floor versions. To roll back, stop writes and restore the matching pre-update game backup and release. The restore discards progress since that backup, including mining and Shovel purchases. Follow the session recovery procedure for a fresh or paired session store. [Update and recovery procedure](deployment-updates.md)
 
+R2.6a refreshes the Shovel and four mineral image paths through the same seed. Existing databases need `yarn db:seed` to display the new artwork in inventory, trade, and future item receipts. Use the existing [controlled update procedure](deployment-updates.md) for a release containing this refresh. The seed updates the existing rows in place, preserving item IDs and inventory. The artwork refresh adds no SQL migration or session change. Previously finalized summaries retain their saved image paths, and the prior release can still read summaries written by R2.6a.
+
 ### Persistent Ruins population migration
 
 [Migration 0015](../../drizzle/0015_eager_peter_quill.sql) adds JSON columns for an expedition's enemy instances and explored tile IDs. New expeditions fill both columns on entry. An active expedition from an older version retains its position, rewards, discoveries, and revision. It resumes with its current square treated as explored and an empty legacy population; the next successful in-expedition action saves that compatibility state, while leaving clears it with the rest of the expedition. Its next expedition receives the normal randomized population. Apply the migration before starting the updated app.

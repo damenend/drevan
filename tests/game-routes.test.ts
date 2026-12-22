@@ -2159,6 +2159,7 @@ test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit
     itemPage.html,
     /notification--success[\s\S]*You collect 1 × Lesser Potion/,
   );
+  assert.match(itemPage.html, /src="\/images\/potion-cache\.webp"/);
   assert.deepEqual(ownedItems(), [
     { item_id: 1, quantity: 1 },
     { item_id: 4, quantity: 1 },
@@ -2821,7 +2822,10 @@ test("Ruins permit healing but block the retired allocation route", async () => 
 test("Ruins marks the discovered stairs and shows descent only on the stairs", async () => {
   await enterWithFixtureCaches();
   const entrance = (await viewRuins()).html;
-  assert.doesNotMatch(entrance, /ruins-tile--stairs/);
+  assert.doesNotMatch(
+    entrance,
+    /ruins-tile--stairs|ruins-descend-stairs\.webp/,
+  );
   assert.doesNotMatch(entrance, /Descend to Floor 2/);
 
   await explore("move", 1);
@@ -2829,7 +2833,7 @@ test("Ruins marks the discovered stairs and shows descent only on the stairs", a
   assert.match(discovered, /Floor 2 permanently unlocked/);
   assert.match(
     discovered,
-    /ruins-tile--explored ruins-tile--stairs ruins-tile--player" data-player-tile(?:="")? role="img" aria-label="Your position \(2, 0\), stairs to Floor 2"[^>]*>P2</,
+    /ruins-tile--explored ruins-tile--stairs ruins-tile--player" data-player-tile(?:="")? role="img" aria-label="Your position \(2, 0\), stairs to Floor 2"[^>]*><img[^>]*ruins-descend-stairs\.webp[^>]*\/><span class="ruins-tile__depth">2<\/span><img[^>]*ruins-player-marker\.webp/,
   );
   assert.match(discovered, /id="ruins-floor">Floor 1</);
   assert.match(
@@ -2841,7 +2845,7 @@ test("Ruins marks the discovered stairs and shows descent only on the stairs", a
   const nearby = (await viewRuins()).html;
   assert.match(
     nearby,
-    /aria-label="Move east to \(2, 0\), stairs to Floor 2"[^>]*>2</,
+    /aria-label="Move east to \(2, 0\), stairs to Floor 2"[^>]*><img[^>]*ruins-descend-stairs\.webp[^>]*\/><span class="ruins-tile__depth">2</,
   );
   assert.doesNotMatch(nearby, /Descend to Floor 2/);
 });
@@ -3243,7 +3247,9 @@ test("Floor 2 terrain and optional interactions are enforced by the current save
   for (const tile of [2, 9, 10, 17, 24, 23, 22, 29, 28, 35, 42])
     await explore("move", tile);
   assert.equal(ruinsState().ruins_tile, 42);
-  assert.match((await viewRuins()).html, /Examine research apparatus/);
+  const research = (await viewRuins()).html;
+  assert.match(research, /Examine research apparatus/);
+  assert.match(research, /src="\/images\/research-apparatus\.webp"/);
   const stats = expeditionStats();
   const hp = player().hp;
   const examined = await followAction(await explore("interact"));
@@ -6081,7 +6087,8 @@ test("Boss discovery, concurrent engagement, rollback and rematch preserve a sin
   assert.deepEqual(ruinsState(), invalid);
   const discovery = await followAction(await explore("move", 48));
   assert.match(discovery.html, /Boss · The Containment Architect/);
-  assert.match(discovery.html, /enemy-placeholder.webp/);
+  assert.match(discovery.html, /src="\/images\/ruins-boss-encounter\.webp"/);
+  assert.doesNotMatch(discovery.html, /enemy-placeholder\.webp/);
   assert.equal(player().hp, 40);
   await explore("move", 47);
   assert.doesNotMatch(
@@ -6127,7 +6134,8 @@ test("Boss discovery, concurrent engagement, rollback and rematch preserve a sin
     ownedItems().find(({ item_id }) => item_id === core)?.quantity,
     1,
   );
-  await viewRuins();
+  const report = await viewRuins();
+  assert.match(report.html, /src="\/images\/enemy-placeholder\.webp"/);
   assert.doesNotMatch((await viewRuins()).html, />Engage</);
   await explore("engage");
   assert.equal(ruinsState().ruins_revision, revision + 1);
@@ -6186,11 +6194,11 @@ test("Rare and elite encounters remain optional and award loot after healing on 
   await explore("move", 1);
   assert.doesNotMatch(
     (await viewRuins()).html,
-    /Phasebound Wraith|Ferrite Overseer/,
+    /Phasebound Wraith|Ferrite Overseer|ruins-(?:rare|elite)-encounter\.webp/,
   );
   assert.match(
     (await followAction(await explore("move", 2))).html,
-    /Rare · Phasebound Wraith/,
+    /src="\/images\/ruins-rare-encounter\.webp"[\s\S]*Rare · Phasebound Wraith/,
   );
   assert.equal(player().hp, 40);
   const revision = ruinsState().ruins_revision;
@@ -6202,7 +6210,7 @@ test("Rare and elite encounters remain optional and award loot after healing on 
   assert.doesNotMatch(rare.html, />Engage</);
   assert.match(
     (await followAction(await explore("move", 9))).html,
-    /Elite · Ferrite Overseer/,
+    /src="\/images\/ruins-elite-encounter\.webp"[\s\S]*Elite · Ferrite Overseer/,
   );
   await explore("move", 2);
   assert.doesNotMatch((await viewRuins()).html, /Ferrite Overseer/);
