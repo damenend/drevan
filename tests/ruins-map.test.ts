@@ -258,7 +258,7 @@ test("Ruins encounter validation rejects inconsistent IDs and invalid combat or 
 });
 
 test("Floor 2 v4 reserves the boss and rolls each optional encounter independently", () => {
-  const floor = getRuinsFloor("floor-2")!;
+  const floor = getRuinsFloor("floor-2", 4)!;
   assert.equal(floor.version, 4);
   assert.equal(ruinsPopulationTiles(floor).length, 34);
   for (const [rare, elite, expected] of [

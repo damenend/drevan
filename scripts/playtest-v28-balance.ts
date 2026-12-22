@@ -49,6 +49,11 @@ import {
   RUINS_SIZE,
   ruinsEnemies,
 } from "../src/services/ruins-map";
+import {
+  generateRuinsDiscoveries,
+  isMineralDeposit,
+} from "../src/services/ruins-discoveries";
+import { shovel } from "../src/db/ruins-mining-catalog";
 import { getNaturalStats } from "../src/services/character-stats";
 import { getProgression, MAX_PLAYER_LEVEL } from "../src/services/progression";
 import { seededRandom } from "./seeded-random";
@@ -77,10 +82,18 @@ function progressionCheckpoints() {
 const seedBase = 28_000;
 const signetOnly = process.argv.includes("--signet-only");
 const specials = signetOnly || process.argv.includes("--specials");
+const currentRuins = process.argv.includes("--mining-current");
+const gatherMinerals = process.argv.includes("--gather");
+assert.ok(
+  !gatherMinerals || currentRuins,
+  "--gather requires --mining-current",
+);
 const floorTwo =
   specials || process.argv.includes("--floor-2")
-    ? getRuinsFloor("floor-2", specials ? undefined : 3)!
+    ? getRuinsFloor("floor-2", currentRuins ? undefined : specials ? 4 : 3)!
     : undefined;
+const expeditionFloor =
+  floorTwo ?? (currentRuins ? getRuinsFloor("floor-1")! : floorOne);
 const ruinsOnly = !!floorTwo || process.argv.includes("--ruins-only");
 const expeditionLevels = floorTwo ? [5, 10] : [3, 5, 10];
 const expeditionSamples = ruinsOnly && !floorTwo ? 25 : 100;
@@ -587,6 +600,13 @@ function main() {
             itemId: byName.get(name)!.id,
             quantity: 1,
           }));
+          if (gatherMinerals) {
+            owned.push({
+              userId: before.id,
+              itemId: byName.get(shovel.name)!.id,
+              quantity: 1,
+            });
+          }
           if (supply)
             owned.push({
               userId: before.id,
@@ -607,20 +627,33 @@ function main() {
               .values({ userId: before.id, floorId: floorTwo.id })
               .run();
           }
-          act({ kind: "enter", ...(floorTwo && { floorId: floorTwo.id }) });
-          if (floorTwo && !specials) {
-            Math.random = seededRandom(seed);
+          const enter = (visitSeed: number) => {
+            Math.random = seededRandom(visitSeed);
+            act({ kind: "enter", ...(floorTwo && { floorId: floorTwo.id }) });
+
+            // The runtime opens current visits. Replay an older definition by
+            // seeding its saved visit and leaving the RNG at its first move.
             const state = read().ruinsState!;
-            state.floors[0].definitionVersion = floorTwo.version;
-            state.floors[0].enemies = generateRuinsEnemies(
-              Math.random,
-              floorTwo,
-            );
-            db.update(users)
-              .set({ ruinsState: state })
-              .where(eq(users.id, before.id))
-              .run();
-          }
+            const initialVisit = state.floors[0];
+            if (initialVisit.definitionVersion !== expeditionFloor.version) {
+              Math.random = seededRandom(visitSeed);
+              initialVisit.definitionVersion = expeditionFloor.version;
+              initialVisit.enemies = generateRuinsEnemies(
+                Math.random,
+                expeditionFloor,
+              );
+              initialVisit.discoveries = generateRuinsDiscoveries(
+                Math.random,
+                new Set(initialVisit.enemies.map(({ tile }) => tile)),
+                expeditionFloor,
+              );
+              db.update(users)
+                .set({ ruinsState: state })
+                .where(eq(users.id, before.id))
+                .run();
+            }
+          };
+          enter(seed);
           const encounters = [];
           let last = 0,
             consumed = 0,
@@ -666,6 +699,15 @@ function main() {
               }
             }
             if (result.left) break;
+            if (
+              gatherMinerals &&
+              visit?.discoveries.some(
+                ({ id, tile, claimed }) =>
+                  tile === route[step] && !claimed && isMineralDeposit(id),
+              )
+            ) {
+              act({ kind: "mine" });
+            }
             if (
               floorTwo &&
               route.indexOf(route[step]) === step &&
@@ -770,8 +812,7 @@ function main() {
                 set: { quantity: 20 },
               })
               .run();
-            Math.random = seededRandom(seed + 100_000);
-            act({ kind: "enter", floorId: floorTwo.id });
+            enter(seed + 100_000);
             let bossReport;
             for (const tile of route.slice(1)) {
               assert.ok(!act({ kind: "move", destination: tile }).left);

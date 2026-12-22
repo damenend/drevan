@@ -77,13 +77,24 @@ With JavaScript enabled, the transaction bar shows selected units and the expect
 
 Buyback has its own catalog sell price. The Emporium accepts owned weapons, armor, accessories, fish, and materials with positive sell prices. The Sell tab shows only stacks with at least one sellable copy. An equipped copy stays reserved. Fishing rods and hooks are permanent and cannot be sold, even after unequipping. Buy shows **Owned** when you already have the rod or hook. You can own one of each distinct piece. Selling checks current quantities, equipped slots, and available gold balance capacity before reducing stacks and crediting the payout together.
 
+Curious Emporium sells a Common Shovel for 30 gold in **Other**. It has no level or class requirement and the Buy view shows **Owned** after purchase. Keep your single permanent Shovel in the Quarters inventory under **Other**. It works from your inventory, with no equipment slot, use action, or durability. It is excluded from individual and bulk buyback. [Mining deposits](ruins.md#mining-deposits)
+
 Use **Sell all** to sell every eligible spare copy in the selected category, across all its pages. For example, **Sell all fish** leaves materials and equipment in your inventory. **All items** includes every eligible category. The button shows the payout for the current category and is omitted when the category has no sellable copies. Manual sale selections are independent of this action. The Emporium checks the current inventory and prices again at submission and credits one payout. The button is disabled when the payout would exceed the gold limit. If the balance changes before submission and the payout no longer fits, the entire sale is declined.
 
 ## Ruins materials
 
 [Floor 1 victories](ruins.md#victory-loot) can award stackable materials. In The Quarters, use the **Materials** filter to see each stack, its description, and its sale price. Materials have no equipment or use actions. The Emporium buys them at the listed price per unit and keeps them out of purchase stock. For example, three Metal Scraps sell for six gold.
 
-Materials share the same inventory rules and placeholder icon. Individual icons can be assigned in the [material catalog](../../src/db/ruins-loot-catalog.ts). Fractured Energy Core currently serves as a sellable material.
+The following materials come exclusively from [mineral deposits](ruins.md#mining-deposits). Their prices are provisional.
+
+| Material        | Floor | Rarity   | Yield per deposit | Buyback per unit (gold) |
+| --------------- | ----: | -------- | ----------------: | ----------------------: |
+| Copper Ore      |     1 | Common   |                 2 |                       3 |
+| Ferrite Ore     |     1 | Common   |                 2 |                       4 |
+| Primal Cobalt   |     2 | Uncommon |                 2 |                       8 |
+| Resonant Quartz |     2 | Uncommon |                 1 |                      12 |
+
+Materials share the same inventory rules and placeholder icon. [Mining catalog](../../src/db/ruins-mining-catalog.ts) Individual icons can be assigned in the [material catalog](../../src/db/ruins-loot-catalog.ts). Fractured Energy Core currently serves as a sellable material.
 
 | Material              | Rarity   | Buyback (gold) |
 | --------------------- | -------- | -------------: |

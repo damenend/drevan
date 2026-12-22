@@ -5,7 +5,7 @@ The Ruins is Drevan’s first playable dungeon. Players leave Nexaris, explore a
 ## Expedition loop
 
 1. **Prepare in Nexaris.** Set equipment and bring healing potions. During the expedition, Consumables shows each potion's current capacity, including Endurance and gear. The result shows the HP actually restored. Entry requires positive HP. The first entry grants a permanent Recall Beacon.
-2. **Explore your chosen floor.** Floor 1 is available immediately. Choose an unlocked floor before entering. Each floor starts at its own entrance at `(0, 0)`. Move one square north, south, east, or west on a fixed 7×7 grid. Unexplored walkable squares conceal enemies, caches, and fixed interactions. The entered square becomes explored. A Floor 1 cache resolves on arrival, and an undefeated ordinary enemy immediately starts combat.
+2. **Explore your chosen floor.** Floor 1 is available immediately. Choose an unlocked floor before entering. Each floor starts at its own entrance at `(0, 0)`. Move one square north, south, east, or west on a fixed 7×7 grid. Unexplored walkable squares conceal enemies, caches, mineral deposits, and fixed interactions. The entered square becomes explored. A Floor 1 cache resolves on arrival, and an undefeated ordinary enemy immediately starts combat.
 3. **Decide how much farther to go.** Current HP carries between mandatory fights. A victory permanently clears that enemy from the expedition. Players can safely retrace cleared squares, or use an owned healing potion while alive. Changing equipment, healing at Sanctum, and selling items require a return to Nexaris.
 4. **Leave or resume later.** Walk back to your current floor’s entrance to use **Return to Nexaris**, or use the Recall Beacon from any square. The Beacon works once per Central calendar day and resets at midnight in America/Chicago. Logging out preserves the expedition position and login resumes it there.
 
@@ -30,7 +30,7 @@ Explore all 39 walkable squares and defeat all ordinary enemies to clear the flo
 
 ## Floor 2 ordinary enemies
 
-New Floor 2 visits place eight ordinary encounters across 34 eligible squares in version 4. Version 3 uses 35. Each encounter draws from the same weighted roster, so a trip can feature several of the same enemy. Stepping onto its square starts combat immediately. The map conceals enemy identities and abilities until the encounter.
+New Floor 2 visits place eight ordinary encounters across 34 eligible squares in versions 4 and 5. Version 3 uses 35. Each encounter draws from the same weighted roster, so a trip can feature several of the same enemy. Stepping onto its square starts combat immediately. The map conceals enemy identities and abilities until the encounter.
 
 | Enemy                | Weight | Combat profile            |  Gold |  XP | Possible drop     |
 | -------------------- | -----: | ------------------------- | ----: | --: | ----------------- |
@@ -61,7 +61,7 @@ A defeated special stays cleared until the expedition ends. The Architect return
 
 ## Completion bonus
 
-Explore all 49 squares and defeat every enemy on Floor 1 to earn one Lesser Potion, 50 gold, and 60 XP. The entrance counts on entry, and you must visit the descending stairs. Claiming caches is optional.
+Explore all 49 squares and defeat every enemy on Floor 1 to earn one Lesser Potion, 50 gold, and 60 XP. The entrance counts on entry, and you must visit the descending stairs. Claiming caches and mining deposits are optional.
 
 The bonus is awarded once per expedition, on the move that satisfies both conditions. When the final fight and the completion bonus both grant XP, the encounter XP is counted first and the bonus XP second. The page shows the final level and maximum HP, with current HP carried forward from the fight. The floor stays open for movement, and you can leave by walking out or using Recall. The map shows the bonus and the expedition summary includes it in the reward totals. Gold and XP are limited by available balance capacity. A full potion stack or missing catalog item skips the potion.
 
@@ -73,7 +73,7 @@ Counters describe events rather than the difference between starting and ending 
 
 Active counters live with the expedition and survive refresh, logout, and resume. Completion snapshots them in the same transaction that clears the active map; refreshing the summary is read-only. When defeat or a draw ends the expedition, its final battle log remains available with the latest summary after sign-in or a restart. Only the latest completed summary is retained. Beginning another expedition clears it and initializes clean active counters. Expeditions already active when summary storage is added begin counting new events only; their persisted explored tiles still provide the final unique-tile count.
 
-Enemy instances, cleared enemies, explored squares, and cache claims persist for the expedition. Entering, moving (including its combat), engaging an optional encounter, taking stairs, using a fixed interaction successfully, walking out, and recalling each advance the form revision when successful. That prevents an old form from repeating a move, fight, or reward. Potion use leaves the expedition revision unchanged.
+Enemy instances, cleared enemies, explored squares, and cache claims persist for the expedition. Entering, moving (including its combat), engaging an optional encounter, taking stairs, using a fixed interaction successfully, mining a deposit, walking out, and recalling each advance the form revision when successful. That prevents an old form from repeating a move, fight, or reward. Potion use leaves the expedition revision unchanged.
 
 ## Floor 1 population
 
@@ -96,7 +96,7 @@ On the first visit to Floor 1, the server places one gold cache and one potion c
 
 Placement and claims survive reloads, logout, movement, and combat. Rewards, claims, and movement revisions save together. Walking out, Recall, defeat, and draw clear the expedition's caches and preserve the player's daily gold claim. A new expedition draws two new locations.
 
-Discovery definitions hold the reward and description. An expedition stores which definitions were placed, their tiles, and whether they were claimed. Future discoveries can use gold or item rewards, including stacks of materials, equipment, or relics, without changing the fixed map. These sources and their balance remain future work.
+Discovery definitions hold the reward and description. An expedition stores which definitions were placed, their tiles, and whether they were claimed. Caches and deposits use the same placement and claim record. Caches attempt their award on arrival. Deposits require an explicit mining action.
 
 ### Victory loot
 
@@ -137,9 +137,17 @@ The expedition checks the submitted revision before rolling. Drops create or inc
 
 At the provisional [Emporium prices](economy.md#ruins-materials), the theoretical material sale value per victory is 4.32 gold for Vault Scavenger and 8.96 for Alloy Warden. Each total adds the drop probability times the sale price for each material. These figures exclude ordinary gold, potions, healing costs, and the chance of winning. Economic balancing remains open.
 
+## Mining deposits
+
+Buy a permanent [Shovel](economy.md#buy-and-sell) for 30 gold at Curious Emporium before entering. Carrying it in inventory lets you mine. When you step onto a deposit, **Surroundings** describes it and offers **Mine deposit**. You can keep exploring without a Shovel. When your inventory stack cannot hold the full yield, the deposit stays available.
+
+Each new Floor 1 version 2 visit places one Copper Ore deposit and one Ferrite Ore deposit. Floor 2 version 5 places one Primal Cobalt deposit and one Resonant Quartz deposit. Each deposit is placed on a distinct walkable tile after enemies, fixed interactions, and caches are accounted for. Positions stay concealed until you stand on the deposit. Earlier floor versions retain the populations they already generated.
+
+Mining awards the [listed materials](economy.md#ruins-materials) without spending HP or supplies. A successful award counts as a discovery, appears under acquired items in the expedition summary, and leaves the deposit depleted through revisits and sign-ins. Each new expedition starts with fresh deposits. Mining is optional for completing floors and for travelling, retreating, or using Recall.
+
 ## Map visibility and persistence
 
-The map shows `P` for the player and `E` for the exit. Markers can combine, as in `PE` at the exit. Unexplored and explored squares have distinct surfaces. A staircase marker appears after reaching the stairs and shows the destination floor number. Enemy locations and identities never appear in map markup, movement labels, or the marker list; entering one resolves combat and shows the normal battle report. A cleared square remains visibly explored. See the [design system](../design/design-system.md#ruins-map) for layout and the [accessibility guide](../design/accessibility.md#maps-and-combat-reports) for keyboard behavior.
+The map shows `P` for the player and `E` for the exit. Markers can combine, as in `PE` at the exit. Unexplored and explored squares have distinct surfaces. A staircase marker appears after reaching the stairs and shows the destination floor number. Enemy and deposit locations and identities are concealed in map markup, movement labels, and the marker list. Ordinary enemies initiate combat when entered. Special encounters are revealed in **Surroundings**, where you can choose **Engage**. Deposits are revealed there too. A cleared square remains visibly explored. See the [design system](../design/design-system.md#ruins-map) for layout and the [accessibility guide](../design/accessibility.md#maps-and-combat-reports) for keyboard behavior.
 
 The player record stores the current tile (null outside), revision, shared counters, and a versioned record of visited floors. Permanent floor access and boss victories are stored separately from the trip. See the [database guide](../development/database.md#ruins-multi-floor-migration) for existing expeditions. Movement, discovery rewards, automatic combat, enemy removal, and exits save with the corresponding expedition state. The game router redirects other gameplay pages to The Ruins while the player is inside. It allows potion use.
 

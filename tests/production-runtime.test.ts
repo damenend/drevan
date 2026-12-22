@@ -601,6 +601,20 @@ test("production binds to loopback and preserves an isolated character and sessi
     );
   }
 
+  const shovelId = game
+    .prepare("SELECT id FROM items WHERE name = 'Shovel'")
+    .pluck()
+    .get();
+  game.prepare("UPDATE users SET gold = gold + 30 WHERE id = ?").run(row.id);
+  assert.match(
+    (
+      await request("/game/store", {
+        cookie,
+        body: { items: { [`item-${shovelId}`]: 1 } },
+      })
+    ).headers.get("location") ?? "",
+    /purchased=1/,
+  );
   await request("/game/ruins/action", {
     cookie,
     body: { revision: 0, action: "enter" },
@@ -608,34 +622,63 @@ test("production binds to loopback and preserves an isolated character and sessi
   game
     .prepare(
       `
-    UPDATE users SET ruins_state = json_set(ruins_state,
-      '$.floors[0].enemies', json('[]'), '$.floors[0].discoveries', json('[]'))
-    WHERE id = ?
-  `,
+      UPDATE users SET ruins_state = json_set(ruins_state,
+        '$.floors[0].enemies', json('[]'),
+        '$.floors[0].discoveries', json('[{"id":"copper-deposit","tile":1,"claimed":false}]'))
+      WHERE id = ?
+    `,
     )
     .run(row.id);
-  for (const [destination, revision] of [
-    [1, 1],
-    [2, 2],
-  ]) {
-    const move = await request("/game/ruins/action", {
+  for (const [action, destination, revision] of [
+    ["move", 1, 1],
+    ["mine", undefined, 2],
+    ["move", 2, 3],
+    ["descend", undefined, 4],
+  ] as const) {
+    const response = await request("/game/ruins/action", {
       cookie,
-      body: { action: "move", destination, revision },
+      body: {
+        action,
+        ...(destination !== undefined && { destination }),
+        revision,
+      },
     });
-    assert.equal(move.status, 303);
+    assert.equal(response.status, 303);
+    if (action === "mine") {
+      assert.match(response.headers.get("location") ?? "", /You\+recover/);
+    }
   }
-  const descent = await request("/game/ruins/action", {
-    cookie,
-    body: { action: "descend", revision: 3 },
-  });
-  assert.equal(descent.status, 303);
+  assert.equal(
+    game
+      .prepare(
+        `
+    SELECT quantity FROM inventory JOIN items ON items.id = inventory.item_id
+    WHERE user_id = ? AND items.name = 'Copper Ore'
+  `,
+      )
+      .pluck()
+      .get(row.id),
+    2,
+  );
+  assert.equal(
+    game
+      .prepare(
+        `
+    SELECT json_extract(ruins_state, '$.floors[0].discoveries[0].claimed')
+    FROM users WHERE id = ?
+  `,
+      )
+      .pluck()
+      .get(row.id),
+    1,
+  );
   const beforeRestart = readPlayer.get(player.email);
   assert.partialDeepStrictEqual(beforeRestart, {
     equipped_weapon_id: sword.id,
     aptitude_luck: 1,
     aptitude_revision: 1,
     ruins_tile: 1,
-    ruins_revision: 4,
+    ruins_revision: 5,
     character_class: "ranged",
   });
   const inventoryBefore = game
@@ -723,7 +766,7 @@ test("production binds to loopback and preserves an isolated character and sessi
     .run(row.id);
   const discovery = await request("/game/ruins/action", {
     cookie: resumedCookie,
-    body: { action: "move", destination: 48, revision: 4 },
+    body: { action: "move", destination: 48, revision: 5 },
   });
   assert.equal(discovery.status, 303);
   assert.match(
@@ -732,7 +775,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   );
   const engage = await request("/game/ruins/action", {
     cookie: resumedCookie,
-    body: { action: "engage", revision: 5 },
+    body: { action: "engage", revision: 6 },
   });
   assert.equal(engage.status, 303);
   assert.match(
@@ -753,7 +796,7 @@ test("production binds to loopback and preserves an isolated character and sessi
     .run(JSON.stringify([{ enemyId: "resonance-drone", tile: 2 }]), row.id);
   const defeat = await request("/game/ruins/action", {
     cookie: resumedCookie,
-    body: { action: "move", destination: 2, revision: 6 },
+    body: { action: "move", destination: 2, revision: 7 },
   });
   assert.equal(defeat.headers.get("location"), "/game/ruins/summary");
   const terminalSave = readPlayer.get(player.email);

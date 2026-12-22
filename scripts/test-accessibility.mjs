@@ -1639,6 +1639,14 @@ try {
     0,
   );
 
+  applicationDatabase.exec("UPDATE users SET gold = 100 WHERE id = 1");
+  await nativePage.goto(base + "/game/store?category=other");
+  await nativePage.getByLabel("Quantity of Shovel").fill("1");
+  await nativePage
+    .getByRole("button", { name: "Purchase", exact: true })
+    .click();
+  await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
+
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();
   await nativePage.locator("[data-player-tile]").waitFor();
@@ -1659,12 +1667,41 @@ try {
     .getByRole("heading", { name: "Floor 2", exact: true })
     .waitFor();
   applicationDatabase.exec(`
-    UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[1].enemies', json('[]')) WHERE id = 1;
+    UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[1].enemies', json('[]'),
+      '$.floors[1].discoveries', json('[{"id":"cobalt-deposit","tile":2,"claimed":false}]')) WHERE id = 1;
   `);
   await scan("ruins-floor-two", "/game/ruins");
   const nativeMove = (tile) =>
     nativePage.locator(`button[name="destination"][value="${tile}"]`).click();
+  assert.doesNotMatch(await nativePage.content(), /Primal Cobalt|Mine deposit/);
   await nativeMove(2);
+  await scan("ruins-mineral-deposit", "/game/ruins");
+  const mine = nativePage.getByRole("button", { name: "Mine deposit" });
+  await mine.focus();
+  await nativePage.keyboard.press("Space");
+  await nativePage
+    .getByText("You recover 2 × Primal Cobalt.", { exact: false })
+    .waitFor();
+  await nativePage.reload();
+  await nativePage
+    .getByText("This deposit has already been excavated.", { exact: true })
+    .waitFor();
+  assert.equal(await mine.count(), 0);
+
+  // Exercise the same deposit with JavaScript to check feedback focus.
+  applicationDatabase.exec(`
+    UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[1].discoveries[0].claimed', json('false')) WHERE id = 1;
+  `);
+  await page.goto(base + "/game/ruins");
+  await page.getByRole("button", { name: "Mine deposit" }).click();
+  await page
+    .getByText("You recover 2 × Primal Cobalt.", { exact: false })
+    .waitFor();
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "ruins-tile-feedback",
+  );
+  await scan("ruins-mineral-depleted", "/game/ruins");
   await page.goto(base + "/game/ruins");
   const floorTwoMap = page.locator("[data-ruins-map]");
   assert.doesNotMatch(
@@ -1683,6 +1720,7 @@ try {
   await page.keyboard.press("ArrowDown");
   assert.equal(await page.locator(":focus").getAttribute("value"), "9");
 
+  await nativePage.reload();
   for (const tile of [9, 10, 11, 4, 5, 6]) await nativeMove(tile);
   const locker = nativePage.getByRole("button", { name: "Open supply locker" });
   await locker.waitFor();

@@ -9,6 +9,7 @@ import {
   describeRuinsDiscovery,
   discoveryDefinitions,
   getRuinsDiscovery,
+  isMineralDeposit,
   type RuinsDiscovery,
 } from "./ruins-discoveries";
 import type { RuinsEnemyId } from "./ruins-encounters";
@@ -99,7 +100,7 @@ export function claimRuinsDiscovery(
   destination: number,
 ) {
   const discovery = getRuinsDiscovery(discoveries, destination);
-  if (!discovery) return;
+  if (!discovery || isMineralDeposit(discovery.id)) return;
   if (discovery.claimed) return { message: describeRuinsDiscovery(discovery) };
 
   const definition = discoveryDefinitions[discovery.id];
