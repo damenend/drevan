@@ -20,7 +20,12 @@ import {
   type RuinsAction,
 } from "../../services/ruins";
 import { getRuinsVisit } from "../../services/ruins-state";
-import { getRuinsFloor, isRuinsTile } from "../../services/ruins-floors";
+import {
+  getRuinsFloor,
+  getRuinsInteraction,
+  isRuinsTile,
+  ruinsInteractionDefinitions,
+} from "../../services/ruins-floors";
 import { getGameDate } from "../../utils/game-date";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 
@@ -117,6 +122,21 @@ router.get("/", (req, res) => {
           const { floor, visit } = current;
           const stair = floor.stairs.find(({ tile }) => tile === position);
           const destination = stair && getRuinsFloor(stair.destination);
+          const fixed = getRuinsInteraction(floor, position);
+          const definition = fixed && ruinsInteractionDefinitions[fixed.id];
+          const claimed =
+            fixed &&
+            definition &&
+            "claimedDescription" in definition &&
+            visit.claimedInteractions?.includes(fixed.id);
+          const interaction = definition
+            ? {
+                description: claimed
+                  ? definition.claimedDescription
+                  : definition.description,
+                actionLabel: claimed ? undefined : definition.actionLabel,
+              }
+            : undefined;
           const atEntrance = floor.exits.includes(position);
           return {
             map: getRuinsMap(position, visit.explored, floor),
@@ -126,7 +146,8 @@ router.get("/", (req, res) => {
               stair && destination
                 ? { action: stair.action, name: destination.name }
                 : undefined,
-            emptySquare: !atEntrance && !stair && !discovery,
+            interaction,
+            emptySquare: !atEntrance && !stair && !discovery && !interaction,
             restoreMapFocus: req.query.focus === "map",
             supplies: getExplorerSupplies(player),
             recalledToday: player.recallDate === getGameDate(),
@@ -170,6 +191,7 @@ function parseRuinsAction(
     case "descend":
     case "exit":
     case "recall":
+    case "interact":
       return { kind };
     case "move": {
       const destination = parseFormInteger(rawDestination);
@@ -208,6 +230,7 @@ router.post("/action", (req, res) => {
     !result.battle &&
     result.revision !== undefined &&
     action.kind !== "recall" &&
+    action.kind !== "interact" &&
     !result.unlockedFloor
   )
     query.set("focus", "map");

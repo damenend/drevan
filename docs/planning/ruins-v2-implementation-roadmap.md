@@ -1,6 +1,6 @@
 # Ruins V2 implementation roadmap
 
-**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 is implemented for maintainer review. R2.3–R2.9 are planned. The [design specification](ruins-v2.md) owns scope and design questions. The [R2.1 audit](../audits/2026-12-21-r21-ruins-baseline.md) records the implemented Floor 1 baseline and architecture recommendations.
+**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 is implemented for maintainer review. R2.4–R2.9 are planned. The [design specification](ruins-v2.md) owns scope and design questions. The [R2.1 audit](../audits/2026-12-21-r21-ruins-baseline.md) records the implemented Floor 1 baseline and architecture recommendations.
 
 ## Integration and approval
 
@@ -24,9 +24,11 @@ Use `epic/ruins-v2` as the integration branch. Open focused milestone PRs agains
 
 The accepted R2.1 commit and the R2.2 candidate both ran `yarn node --import tsx scripts/playtest-v28-balance.ts --ruins-only` with Node 26.13.1. All 1,500 Floor 1 trips matched for the existing output fields using the same 12 builds, five policies, and seeds 28000–28024. The catalog fingerprint and isolated combat results also matched. The comparison checked the new version, floor list, deepest floor, and terminal floor separately. [Baseline command and fixture details](../audits/2026-12-21-r21-ruins-baseline.md#reproduce-the-balance-baseline)
 
-## R2.2 handoff to R2.3
+## R2.3 verification and handoff to R2.4
 
-The [floor catalog](../../src/services/ruins-floors.ts) defines geometry, checkpoints, staircase pairs, placement, and completion-reward eligibility. The [versioned visit](../../src/services/ruins-state.ts) stores the progress needed to interpret that geometry. For R2.3, decide how in-flight visits on the provisional grid will be preserved when topology changes. Retain the version 1 definition or supply a tested migration for its active visits. With blocked terrain, verify reachability from both entry and stair landings and use reachable tiles for exploration totals and completion. Expand the visible map and placement tests for walls and fixed interactions while preserving the Floor 1 baseline and concealed map data.
+The R2.3 Ruins-only balance run matched the accepted R2.2 output across all 1,500 Floor 1 trips and matched R2.1 on the original fields using the same seeds, builds, and policies. The catalog fingerprint and isolated combat results also matched. Manual screen-reader, touch, and cross-browser checks remain open.
+
+New Floor 2 visits use the approved 39-square layout. The catalog keeps the original definition for active visits, validates connectivity and paired stairs, and reserves the locker and research apparatus from randomized placement. The [gameplay reference](../gameplay/ruins.md#floor-2-terrain-and-interactions) covers the current provisional rewards and completion rules. R2.4 should tune ordinary Floor 2 profiles against this topology and verify access and retreat using the agreed level 10 builds.
 
 ## R2.9 gates
 

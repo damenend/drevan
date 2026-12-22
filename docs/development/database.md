@@ -152,6 +152,12 @@ The migration aborts in one transaction for malformed active JSON, invalid coord
 
 This is a controlled persistence transition. Stop writes and back up the game and session databases before applying the migration with the matching new app. To roll back, stop the app and restore the **matching pre-migration game backup** and its app release together, then follow the session recovery procedure. The old app requires the removed Floor 1 columns. Restoring the backup returns all game data to backup time, including progress outside The Ruins. No catalog or session schema change is required by R2.2. The integration milestone uses disposable saves. [Update and recovery procedure](deployment-updates.md)
 
+### Ruins topology save compatibility
+
+R2.3 adds Floor 2 definition version 2 and optional fixed interaction claims to active visit JSON. It requires no SQL migration, catalog refresh, or session schema change. Existing version 1 visits use their original definition until conclusion. A new visit uses version 2 and keeps its claims with the rest of the floor state. Historical summary rows remain as written.
+
+An earlier release cannot read active visits that reference the new definition. Treat this as a controlled persistence transition. Stop writes and take a matching game and session backup for any later rollout. Restore the earlier app and its matching game backup together if reverting, then follow the session recovery procedure. [Update and recovery procedure](deployment-updates.md)
+
 ### Persistent Ruins population migration
 
 [Migration 0015](../../drizzle/0015_eager_peter_quill.sql) adds JSON columns for an expedition's enemy instances and explored tile IDs. New expeditions fill both columns on entry. An active expedition from an older version retains its position, rewards, discoveries, and revision. It resumes with its current square treated as explored and an empty legacy population; the next successful in-expedition action saves that compatibility state, while leaving clears it with the rest of the expedition. Its next expedition receives the normal randomized population. Apply the migration before starting the updated app.

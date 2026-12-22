@@ -23,6 +23,7 @@ type Expedition = {
   atEntrance: boolean;
   floorName: string;
   staircase?: { action: RuinsTravel; name: string };
+  interaction?: { description: string; actionLabel?: string };
   completed: boolean;
   hasCompletionReward: boolean;
   emptySquare: boolean;
@@ -235,6 +236,7 @@ function RuinsExploration({
     clearBonus,
     atEntrance,
     staircase,
+    interaction,
     floorName,
     completed,
     hasCompletionReward,
@@ -281,11 +283,12 @@ function RuinsExploration({
             data-result-focus={focusFeedback ? "" : undefined}
           >
             {message && <RuinsNotice message={message} discovery={discovery} />}
+            {interaction && <p>{interaction.description}</p>}
             {emptySquare && !message && (
               <p className="ruins-empty">There’s nothing to do here.</p>
             )}
           </div>
-          {(atEntrance || staircase) && (
+          {(atEntrance || staircase || interaction?.actionLabel) && (
             <form
               className="ruins-actions"
               action="/game/ruins/action"
@@ -299,6 +302,11 @@ function RuinsExploration({
               {atEntrance && (
                 <button type="submit" name="action" value="exit">
                   Return to Nexaris
+                </button>
+              )}
+              {interaction?.actionLabel && (
+                <button type="submit" name="action" value="interact">
+                  {interaction.actionLabel}
                 </button>
               )}
               {staircase && (

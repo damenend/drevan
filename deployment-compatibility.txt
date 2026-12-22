@@ -1,2 +1,2 @@
-ruins-v2-0027
-Ruins state stores per-floor visits, adds permanent floor unlocks, and writes versioned summaries. Restoring the earlier app requires its matching pre-migration game backup.
+ruins-v2-floor-2-topology
+New Floor 2 visits store definition version 2 and fixed interaction claims. Earlier code cannot read those visits. Restore the matching pre-update game backup when reverting to R2.2.

@@ -22,24 +22,33 @@ export function getRuinsMap(
     const x = tile % size;
     const y = Math.floor(tile / size);
     const coordinates = `(${x}, ${y})`;
+    const obstacle = floor.obstacles.get(tile);
     const entrance = floor.exits.includes(tile);
     const stairs =
       explored.has(tile) && floor.stairs.find((link) => link.tile === tile);
     const destination = stairs ? getRuinsFloor(stairs.destination) : undefined;
-    const marker = entrance
-      ? "entrance and exit"
-      : destination
-        ? `stairs to ${destination.name}`
-        : undefined;
-    const symbol = entrance
-      ? "E"
-      : destination
-        ? String(destination.depth)
-        : "";
+    const marker =
+      obstacle ??
+      (entrance
+        ? "entrance and exit"
+        : destination
+          ? `stairs to ${destination.name}`
+          : undefined);
+    const symbol = obstacle
+      ? obstacle === "wall"
+        ? "#"
+        : "~"
+      : entrance
+        ? "E"
+        : destination
+          ? String(destination.depth)
+          : "";
     const isExplored = explored.has(tile);
     const className = cx(tileBlockClass, {
-      [`${tileBlockClass}--explored`]: isExplored,
-      [`${tileBlockClass}--unexplored`]: !isExplored,
+      [`${tileBlockClass}--explored`]: !obstacle && isExplored,
+      [`${tileBlockClass}--unexplored`]: !obstacle && !isExplored,
+      [`${tileBlockClass}--wall`]: obstacle === "wall",
+      [`${tileBlockClass}--flooded`]: obstacle === "flooded terrain",
       [`${tileBlockClass}--exit`]: entrance,
       [`${tileBlockClass}--stairs`]: !entrance && stairs,
     });
@@ -68,6 +77,7 @@ export function getRuinsMap(
         explored.has(link.tile) && getRuinsFloor(link.destination);
       return destination ? [destination] : [];
     }),
+    hasObstacles: floor.obstacles.size > 0,
     visibleMarkers: tiles.flatMap(({ coordinates, marker }) =>
       marker ? [`${coordinates}, ${marker}`] : [],
     ),

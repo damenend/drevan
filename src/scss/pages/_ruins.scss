@@ -138,6 +138,14 @@ $unexplored-color: #151a20;
     color: vars.$color-muted;
   }
 
+  &--wall {
+    background: vars.$color-background;
+  }
+
+  &--flooded {
+    background: color-mix(in srgb, vars.$color-surface, vars.$color-blue 22%);
+  }
+
   &--explored {
     background: color-mix(in srgb, vars.$color-surface, vars.$color-blue 8%);
   }

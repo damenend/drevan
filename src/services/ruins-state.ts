@@ -1,5 +1,9 @@
 import type { RuinsDiscovery } from "./ruins-discoveries";
-import { getRuinsFloor, type RuinsFloorId } from "./ruins-floors";
+import {
+  getRuinsFloor,
+  type RuinsFloorId,
+  type RuinsInteractionId,
+} from "./ruins-floors";
 import type { RuinsEnemy } from "./ruins-map";
 import type { RuinsClearBonus } from "./ruins-summary";
 
@@ -10,6 +14,7 @@ export type RuinsFloorState = {
   enemies: RuinsEnemy[];
   discoveries: RuinsDiscovery[];
   completed: boolean;
+  claimedInteractions?: RuinsInteractionId[];
   clearBonus?: RuinsClearBonus;
 };
 

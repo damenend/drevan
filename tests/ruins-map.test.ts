@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { generateRuinsDiscoveries } from "../src/services/ruins-discoveries";
+import {
+  floorOne,
+  getRuinsFloor,
+  ruinsPopulationTiles,
+  validateRuinsFloors,
+  type RuinsFloor,
+} from "../src/services/ruins-floors";
 import {
   canMoveInRuins,
   generateRuinsEnemies,
@@ -78,4 +86,113 @@ test("Ruins generation uses the configured relative weight cutoffs", () => {
     "fractured-sentinel": 3,
     "alloy-warden": 1,
   });
+});
+
+test("Floor 2 topology reserves checkpoints and fixed interactions from every population", () => {
+  const floor = getRuinsFloor("floor-2")!;
+  assert.equal(floor.version, 2);
+  assert.equal(floor.walkable.size, 39);
+  assert.equal(floor.obstacles.size, 10);
+  assert.equal(getRuinsFloor("floor-2", 1)?.walkable.size, 49);
+  assert.doesNotThrow(() => validateRuinsFloors());
+  for (const [from, blocked] of [
+    [2, 3],
+    [18, 25],
+  ]) {
+    assert.equal(canMoveInRuins(from, blocked, floor), false);
+    assert.equal(canMoveInRuins(blocked, from, floor), false);
+  }
+
+  const withCaches = {
+    ...floor,
+    population: {
+      ...floor.population,
+      discoveries: floorOne.population.discoveries,
+    },
+  };
+  const eligible = ruinsPopulationTiles(floor);
+  for (let index = 0; index < eligible.length; index++) {
+    const random = () => index / eligible.length;
+    const enemies = generateRuinsEnemies(random, floor);
+    assert.equal(enemies.length, 1);
+    const occupied = new Set(enemies.map(({ tile }) => tile));
+    const caches = generateRuinsDiscoveries(random, occupied, withCaches);
+    assert.ok(caches.every(({ tile }) => !occupied.has(tile)));
+    for (const { tile } of [...enemies, ...caches]) {
+      assert.ok(floor.walkable.has(tile));
+      assert.ok(!floor.reserved.has(tile));
+    }
+  }
+});
+
+test("Ruins catalog validation rejects unreachable tiles and invalid fixed definitions", () => {
+  const floor = getRuinsFloor("floor-2")!;
+  const definitions = (candidate: RuinsFloor) => [floorOne, candidate];
+  const isolated = [5, 13];
+  const blocked = {
+    ...floor,
+    walkable: new Set(
+      [...floor.walkable].filter((tile) => !isolated.includes(tile)),
+    ),
+    obstacles: new Map([
+      ...floor.obstacles,
+      ...isolated.map((tile) => [tile, "wall"] as const),
+    ]),
+  };
+  assert.throws(
+    () => validateRuinsFloors(definitions(blocked)),
+    /unreachable terrain/,
+  );
+  assert.throws(
+    () => validateRuinsFloors(definitions({ ...floor, height: 0 })),
+    /invalid dimensions/,
+  );
+  assert.throws(
+    () => validateRuinsFloors([floorOne, floorOne, floor]),
+    /invalid identity/,
+  );
+  assert.throws(
+    () =>
+      validateRuinsFloors(
+        definitions({
+          ...floor,
+          interactions: [{ id: "supply-locker", tile: 1 }],
+        }),
+      ),
+    /invalid fixed placement/,
+  );
+  assert.throws(
+    () =>
+      validateRuinsFloors(
+        definitions({
+          ...floor,
+          reserved: new Set([0, 1, 42]),
+        }),
+      ),
+    /invalid fixed placement/,
+  );
+  assert.throws(
+    () =>
+      validateRuinsFloors(
+        definitions({
+          ...floor,
+          stairs: [{ ...floor.stairs[0], arrival: 0 }],
+        }),
+      ),
+    /invalid staircase pair/,
+  );
+  assert.throws(
+    () =>
+      validateRuinsFloors(
+        definitions({
+          ...floor,
+          population: {
+            ...floor.population,
+            density: 1,
+            discoveries: ["gold-cache"],
+          },
+        }),
+      ),
+    /invalid population capacity/,
+  );
 });

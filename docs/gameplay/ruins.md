@@ -5,7 +5,7 @@ The Ruins is Drevan’s first playable dungeon. Players leave Nexaris, explore a
 ## Expedition loop
 
 1. **Prepare in Nexaris.** Set equipment and bring healing potions. During the expedition, Consumables shows each potion's current capacity, including Endurance and gear. The result shows the HP actually restored. Entry requires positive HP. The first entry grants a permanent Recall Beacon.
-2. **Explore your chosen floor.** Floor 1 is available immediately. Choose an unlocked floor before entering. Each floor starts at its own entrance at `(0, 0)`. Move one square north, south, east, or west on a fixed 7×7 grid. Unexplored squares conceal enemies and caches. The entered square becomes explored, its cache resolves once if present, and an undefeated enemy immediately starts combat.
+2. **Explore your chosen floor.** Floor 1 is available immediately. Choose an unlocked floor before entering. Each floor starts at its own entrance at `(0, 0)`. Move one square north, south, east, or west on a fixed 7×7 grid. Unexplored walkable squares conceal enemies, caches, and fixed interactions. The entered square becomes explored. A Floor 1 cache resolves on arrival, and an undefeated enemy immediately starts combat.
 3. **Decide how much farther to go.** Current HP carries between mandatory fights. A victory permanently clears that enemy from the expedition. Players can safely retrace cleared squares, or use an owned healing potion while alive. Changing equipment, healing at Sanctum, and selling items require a return to Nexaris.
 4. **Leave or resume later.** Walk back to your current floor’s entrance to use **Return to Nexaris**, or use the Recall Beacon from any square. The Beacon works once per Central calendar day and resets at midnight in America/Chicago. Logging out preserves the expedition position and login resumes it there.
 
@@ -19,7 +19,14 @@ Step onto the Floor 1 stairs at `(2, 0)` to unlock Floor 2 permanently. Select *
 
 Travel carries your HP, supplies, and earned rewards across floors. Each floor generates its contents when you first arrive during a trip. Its explored squares, surviving enemies, discoveries, and completion stay in place when you return. Walking out, Recall, defeat, and draw end the whole expedition. Permanent access survives each outcome.
 
-The Floor 2 map on the integration branch is a provisional 7×7 grid with one Vault Scavenger, no caches, and no clear reward. Its summary marks the floor cleared after exploring all 49 squares and defeating the enemy.
+## Floor 2 terrain and interactions
+
+Floor 2 has 39 walkable squares on a 7×7 map. Walls use `#` and flooded squares use `~`. Both appear on entry and block movement. **Map markers** lists the coordinates and terrain of each obstruction. Checkpoints, stair landings, and fixed interactions are reserved from random placement. The provisional population remains one Vault Scavenger, with no randomized caches.
+
+- **Supply locker.** Enter its tile to reveal the locker. Choose **Open supply locker** to receive one Lesser Potion. If the stack cannot accept the potion, the unopened locker remains available. A successful claim appears in the expedition summary and stays claimed when you return. A new expedition supplies a fresh locker.
+- **Research apparatus.** Choose **Examine research apparatus** for a short description of the facility. You can examine it again whenever you return to its tile. The response changes no resources or character stats and needs no saved claim.
+
+Explore all 39 walkable squares and defeat the surviving ordinary enemy to clear the floor. Opening the locker and examining the apparatus are optional. Clearing Floor 2 grants no completion bonus. An active trip on the original 49-square Floor 2 keeps that map and its denominator until the trip ends.
 
 ## Completion bonus
 
@@ -35,7 +42,7 @@ Counters describe events rather than the difference between starting and ending 
 
 Active counters live with the expedition and survive refresh, logout, and resume. Completion snapshots them in the same transaction that clears the active map; refreshing the summary is read-only. When defeat or a draw ends the expedition, its final battle log remains available with the latest summary after sign-in or a restart. Only the latest completed summary is retained. Beginning another expedition clears it and initializes clean active counters. Expeditions already active when summary storage is added begin counting new events only; their persisted explored tiles still provide the final unique-tile count.
 
-Enemy instances, cleared enemies, explored squares, and cache claims persist for the expedition. Entering, moving (including its combat), taking stairs, walking out, and recalling each advance the form revision when successful. That prevents an old form from repeating a move, fight, or reward. Potion use leaves the expedition revision unchanged.
+Enemy instances, cleared enemies, explored squares, and cache claims persist for the expedition. Entering, moving (including its combat), taking stairs, using a fixed interaction successfully, walking out, and recalling each advance the form revision when successful. That prevents an old form from repeating a move, fight, or reward. Potion use leaves the expedition revision unchanged.
 
 ## Floor 1 population
 
