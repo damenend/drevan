@@ -12,7 +12,7 @@ export function RuinsMap({
   restoreFocus: boolean;
   hasClearBonus: boolean;
 }) {
-  const { position, size, current, tiles, visibleMarkers } = map;
+  const { position, size, current, tiles, visibleMarkers, visibleStairs } = map;
   return (
     <div className="ruins-navigation">
       <form
@@ -64,7 +64,15 @@ export function RuinsMap({
             ),
         )}
       </form>
-      <p className="ruins-map-legend">P: Player · E: Exit · 2: Floor 2</p>
+      <p className="ruins-map-legend">
+        P: Player · E: Entrance and exit
+        {visibleStairs.map((floor) => (
+          <span key={floor.id}>
+            {" "}
+            · {floor.depth}: Stairs to {floor.name}
+          </span>
+        ))}
+      </p>
       <p id="ruins-map-keys" className="ruins-map-legend">
         Use Tab to choose a move. Press Enter or Space to move.
       </p>

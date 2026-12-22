@@ -1,5 +1,7 @@
 import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
+import type { RuinsFloor } from "../../../../services/ruins-floors";
+import { RuinsEntryFloor } from "./RuinsEntryFloor";
 import { getRuinsEnemyPortrait } from "../../../../services/ruins-map";
 import type {
   RuinsExpeditionSummary,
@@ -43,6 +45,7 @@ function SummaryItems({
 export function RuinsSummaryPage({
   player,
   summary,
+  entryFloors,
   outcome,
 }: {
   player: Pick<
@@ -50,11 +53,19 @@ export function RuinsSummaryPage({
     "name" | "hp" | "ruinsRevision" | "ruinsTile"
   >;
   summary: RuinsExpeditionSummary;
+  entryFloors: readonly RuinsFloor[];
   outcome: { heading: string; text: string };
 }) {
   const blockClass = "ruins-summary";
   const defeated = player.hp <= 0;
   const battle = summary.terminalBattle;
+  const floors = summary.version === 2 ? summary.floors : [];
+  const deepest =
+    summary.version === 2 &&
+    floors.find(({ floorId }) => floorId === summary.deepestFloor);
+  const terminal =
+    summary.version === 2 &&
+    floors.find(({ floorId }) => floorId === summary.terminalFloor);
   return (
     <article
       className={cx(blockClass, `${blockClass}--${summary.outcome}`)}
@@ -103,6 +114,7 @@ export function RuinsSummaryPage({
                 name="revision"
                 value={player.ruinsRevision}
               />
+              <RuinsEntryFloor floors={entryFloors} />
               <button
                 className="button--secondary"
                 type="submit"
@@ -117,6 +129,7 @@ export function RuinsSummaryPage({
       </nav>
       {battle && (
         <section aria-label="Final encounter">
+          {terminal && <p>Final encounter on {terminal.name}.</p>}
           <BattleLog
             report={battle}
             playerName={player.name}
@@ -150,6 +163,21 @@ export function RuinsSummaryPage({
       </section>
       <section aria-labelledby="ruins-summary-exploration">
         <h2 id="ruins-summary-exploration">Expedition statistics</h2>
+        {deepest && (
+          <>
+            <p>Deepest floor reached: {deepest.name}</p>
+            <h3>Floors visited</h3>
+            <ol>
+              {floors.map((floor) => (
+                <li key={floor.floorId}>
+                  {floor.name} · {formatNumber(floor.tilesExplored)} /{" "}
+                  {formatNumber(floor.totalTiles)} squares explored
+                  {floor.completed ? " · Cleared" : " · Incomplete"}
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
         <dl className="data-list">
           <dt>Enemies encountered</dt>
           <dd>{formatNumber(summary.enemiesEncountered)}</dd>

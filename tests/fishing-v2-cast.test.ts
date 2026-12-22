@@ -164,20 +164,11 @@ function seedFixture(game: Game, { setup = true }: { setup?: boolean } = {}) {
     "luck_rank",
     5,
   );
+  const insertUser = game.sqlite.prepare(
+    "INSERT INTO users (id, name, email, password_hash, exp, hp, gold) VALUES (?, ?, ?, 'fixture', 58, 18, 135)",
+  );
   for (const id of [1, 2]) {
-    game.db
-      .insert(users)
-      .values({
-        id,
-        name: `Fixture ${id}`,
-        email: `fixture-${id}@example.test`,
-        passwordHash: "fixture",
-        exp: 58,
-        hp: 18,
-        gold: 135,
-        luck: 0,
-      })
-      .run();
+    insertUser.run(id, `Fixture ${id}`, `fixture-${id}@example.test`);
     game.db
       .insert(inventory)
       .values([
@@ -395,12 +386,16 @@ test("upgrading migration 0022 preserves existing characters, equipment, activit
       recallDate: "2026-12-14",
       ruinsTile: 10,
       ruinsRevision: 4,
-      ruinsExploredTiles: [0, 10],
     })
     .where(eq(users.id, 1))
     .run();
+  game.sqlite.exec(
+    "UPDATE users SET ruins_explored_tiles = '[0,10]' WHERE id = 1",
+  );
   const before = {
-    users: game.db.select().from(users).orderBy(users.id).all(),
+    users: game.sqlite
+      .prepare<[], Record<string, unknown>>("SELECT * FROM users ORDER BY id")
+      .all(),
     items: game.sqlite
       .prepare<[], object>("SELECT * FROM items ORDER BY id")
       .all()
@@ -411,10 +406,21 @@ test("upgrading migration 0022 preserves existing characters, equipment, activit
   migrate(game.db, { migrationsFolder: migrations });
   assert.deepEqual(snapshot(game), {
     ...before,
+    users: game.db.select().from(users).orderBy(users.id).all(),
     catches: [],
     abundance: [],
     state: [],
   });
+  const migrated = game.sqlite
+    .prepare<[], Record<string, unknown>>("SELECT * FROM users ORDER BY id")
+    .all();
+  for (const [index, row] of before.users.entries()) {
+    for (const [column, value] of Object.entries(row)) {
+      if (column in migrated[index])
+        assert.deepEqual(migrated[index][column], value, column);
+    }
+  }
+  assert.deepEqual(player(game).ruinsState?.floors[0].explored, [0, 10]);
   assert.equal(casting.getFishingCastState(game.db, 1), undefined);
   assert.deepEqual(cast(game, { rolls: [] }), { status: "setup-missing" });
   assert.equal(getProgression(player(game).exp).level, 3);

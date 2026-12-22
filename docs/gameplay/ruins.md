@@ -5,33 +5,41 @@ The Ruins is Drevan’s first playable dungeon. Players leave Nexaris, explore a
 ## Expedition loop
 
 1. **Prepare in Nexaris.** Set equipment and bring healing potions. During the expedition, Consumables shows each potion's current capacity, including Endurance and gear. The result shows the HP actually restored. Entry requires positive HP. The first entry grants a permanent Recall Beacon.
-2. **Explore Floor 1.** Start at the entrance at `(0, 0)`. Move one square north, south, east, or west on a fixed 7×7 grid. Unexplored squares conceal enemies and caches. The entered square becomes explored, its cache resolves once if present, and an undefeated enemy immediately starts combat.
+2. **Explore your chosen floor.** Floor 1 is available immediately. Choose an unlocked floor before entering. Each floor starts at its own entrance at `(0, 0)`. Move one square north, south, east, or west on a fixed 7×7 grid. Unexplored squares conceal enemies and caches. The entered square becomes explored, its cache resolves once if present, and an undefeated enemy immediately starts combat.
 3. **Decide how much farther to go.** Current HP carries between mandatory fights. A victory permanently clears that enemy from the expedition. Players can safely retrace cleared squares, or use an owned healing potion while alive. Changing equipment, healing at Sanctum, and selling items require a return to Nexaris.
-4. **Leave or resume later.** Walk back to the entrance to use **Return to Nexaris**, or use the Recall Beacon from any square. The Beacon works once per Central calendar day and resets at midnight in America/Chicago. Logging out preserves the expedition position and login resumes it there.
+4. **Leave or resume later.** Walk back to your current floor’s entrance to use **Return to Nexaris**, or use the Recall Beacon from any square. The Beacon works once per Central calendar day and resets at midnight in America/Chicago. Logging out preserves the expedition position and login resumes it there.
 
 A victory awards gold, XP, and any loot that reaches inventory, saves remaining HP, and leaves the player on the same square. The battle report appears once in The Ruins. Defeat and draw save remaining HP and rewards from earlier actions, award nothing for that fight, and conclude the expedition with its summary and final battle log. A player at zero HP must recover before entering again.
 
 The encounter introduction shows a small portrait beside the enemy's name. Current Floor 1 enemies share the default portrait, which also appears in saved reports of final encounters.
 
+## Unlocking and travelling between floors
+
+Step onto the Floor 1 stairs at `(2, 0)` to unlock Floor 2 permanently. Select **Descend to Floor 2** when ready. It leads to the return stairs at `(1, 0)` on Floor 2. Select **Ascend to Floor 1** there to return to the original stair square. Walk one space west from the Floor 2 stairs to its exit. Direct entry on a later trip starts at that floor’s exit checkpoint. There is no character-level gate.
+
+Travel carries your HP, supplies, and earned rewards across floors. Each floor generates its contents when you first arrive during a trip. Its explored squares, surviving enemies, discoveries, and completion stay in place when you return. Walking out, Recall, defeat, and draw end the whole expedition. Permanent access survives each outcome.
+
+The Floor 2 map on the integration branch is a provisional 7×7 grid with one Vault Scavenger, no caches, and no clear reward. Its summary marks the floor cleared after exploring all 49 squares and defeating the enemy.
+
 ## Completion bonus
 
-Explore all 49 squares and defeat every enemy on Floor 1 to earn one Lesser Potion, 50 gold, and 60 XP. The entrance counts on entry, and you must visit the sealed stairs. Claiming caches is optional.
+Explore all 49 squares and defeat every enemy on Floor 1 to earn one Lesser Potion, 50 gold, and 60 XP. The entrance counts on entry, and you must visit the descending stairs. Claiming caches is optional.
 
 The bonus is awarded once per expedition, on the move that satisfies both conditions. When the final fight and the completion bonus both grant XP, the encounter XP is counted first and the bonus XP second. The page shows the final level and maximum HP, with current HP carried forward from the fight. The floor stays open for movement, and you can leave by walking out or using Recall. The map shows the bonus and the expedition summary includes it in the reward totals. Gold and XP are limited by available balance capacity. A full potion stack or missing catalog item skips the potion.
 
 ## Expedition summary
 
-Walking out, Recall, defeat, and a combat draw each finalize a durable expedition summary. The summary records successfully awarded gold, XP, and grouped items; levels crossed by that XP; encounters and victories; claimed discoveries; unique explored tiles; cumulative actual HP lost; successful consumable use; and final HP. Recall is included in consumption even though the permanent Beacon remains in inventory. New Floor 1 summaries count all 49 squares. Earlier summaries retain their recorded exploration totals.
+Walking out, Recall, defeat, and a combat draw each finalize a durable expedition summary. The summary records successfully awarded gold, XP, and grouped items; levels crossed by that XP; encounters and victories; claimed discoveries; unique explored tiles; cumulative actual HP lost; successful consumable use; and final HP. Recall is included in consumption even though the permanent Beacon remains in inventory. New summaries show floors in the order first visited, each floor’s exploration and completion, the deepest floor reached, and the floor of the final fight after defeat or draw. Earlier summaries retain their recorded exploration totals.
 
 Counters describe events rather than the difference between starting and ending inventory or HP. Healing therefore does not reduce HP lost, and acquiring then consuming an item reports both events. Failed awards, blocked item use, revisited tiles, rejected actions, and stale revisions do not increment counters.
 
 Active counters live with the expedition and survive refresh, logout, and resume. Completion snapshots them in the same transaction that clears the active map; refreshing the summary is read-only. When defeat or a draw ends the expedition, its final battle log remains available with the latest summary after sign-in or a restart. Only the latest completed summary is retained. Beginning another expedition clears it and initializes clean active counters. Expeditions already active when summary storage is added begin counting new events only; their persisted explored tiles still provide the final unique-tile count.
 
-Enemy instances, cleared enemies, explored squares, and cache claims persist for the expedition. Entering, moving (including its combat), walking out, and recalling each advance the form revision when successful. That prevents an old form from repeating a move, fight, or reward. Potion use leaves the expedition revision unchanged.
+Enemy instances, cleared enemies, explored squares, and cache claims persist for the expedition. Entering, moving (including its combat), taking stairs, walking out, and recalling each advance the form revision when successful. That prevents an old form from repeating a move, fight, or reward. Potion use leaves the expedition revision unchanged.
 
 ## Floor 1 population
 
-Coordinates start at the upper left. X increases to the right and Y increases downward. Each new expedition creates a finite population equal to 25% of eligible squares, rounded to a whole enemy. Floor 1 has 47 eligible squares after reserving the entrance and sealed stairs, so it places 12 enemies on distinct squares.
+Coordinates start at the upper left. X increases to the right and Y increases downward. The first visit to Floor 1 during an expedition creates a finite population equal to 25% of eligible squares, rounded to a whole enemy. Floor 1 has 47 eligible squares after reserving the entrance and descending stairs, so it places 12 enemies on distinct squares.
 
 | Enemy              | Weight | Win reward                                 |
 | ------------------ | -----: | ------------------------------------------ |
@@ -43,7 +51,7 @@ Weights select each identity independently, so an expedition can contain several
 
 ### Exploration discoveries
 
-On entry, the server places one gold cache and one potion cache on distinct, reachable tiles. The entrance, sealed stairs, and generated enemy tiles are reserved. The map, movement controls, and marker list omit cache locations. **Surroundings** reveals the cache and its result when the player arrives.
+On the first visit to Floor 1, the server places one gold cache and one potion cache on distinct, reachable tiles. The entrance, descending stairs, and generated enemy tiles are reserved. The map, movement controls, and marker list omit cache locations. **Surroundings** reveals the cache and its result when the player arrives.
 
 - **Gold cache.** Awards up to 8 gold, limited by how much the player can carry. Any positive payout uses the player's gold claim for that Central calendar day. A full balance leaves the cache unclaimed. An unclaimed cache blocked by the daily limit can be retried after midnight by leaving the tile and returning. A cache already collected during the expedition stays empty after midnight.
 - **Potion cache.** Awards one Lesser Potion per expedition. A full stack or unavailable item leaves it unclaimed, so the player can return and try again.
@@ -93,8 +101,8 @@ At the provisional [Emporium prices](economy.md#ruins-materials), the theoretica
 
 ## Map visibility and persistence
 
-The map shows `P` for the player and `E` for the exit. Markers can combine, as in `PE` at the exit. Unexplored and explored squares have distinct surfaces. The sealed stairs marker appears after entering that square. Enemy locations and identities never appear in map markup, movement labels, or the marker list; entering one resolves combat and shows the normal battle report. A cleared square remains visibly explored. See the [design system](../design/design-system.md#ruins-map) for layout and the [accessibility guide](../design/accessibility.md#maps-and-combat-reports) for keyboard behavior.
+The map shows `P` for the player and `E` for the exit. Markers can combine, as in `PE` at the exit. Unexplored and explored squares have distinct surfaces. A staircase marker appears after reaching the stairs and shows the destination floor number. Enemy locations and identities never appear in map markup, movement labels, or the marker list; entering one resolves combat and shows the normal battle report. A cleared square remains visibly explored. See the [design system](../design/design-system.md#ruins-map) for layout and the [accessibility guide](../design/accessibility.md#maps-and-combat-reports) for keyboard behavior.
 
-The player record stores the current tile (null outside), revision, generated enemy instances, explored tile IDs, placed discoveries, and last gold claim date. See the [database guide](../development/database.md#persistent-ruins-population-migration) for existing expeditions. Movement, discovery rewards, automatic combat, enemy removal, and exits save with the corresponding expedition state. The game router redirects other gameplay pages to The Ruins while the player is inside. It allows potion use.
+The player record stores the current tile (null outside), revision, shared counters, and a versioned record of visited floors. Permanent floor access is stored separately from the trip. See the [database guide](../development/database.md#ruins-multi-floor-migration) for existing expeditions. Movement, discovery rewards, automatic combat, enemy removal, and exits save with the corresponding expedition state. The game router redirects other gameplay pages to The Ruins while the player is inside. It allows potion use.
 
 [Map and encounter values](../../src/services/ruins-map.ts) · [Discovery placement](../../src/services/ruins-discoveries.ts) · [Loot tables](../../src/services/ruins-loot.ts) · [Cache and loot grants](../../src/services/ruins-rewards.ts) · [Expedition service](../../src/services/ruins.ts) · [Route tests](../../tests/game-routes.test.ts)

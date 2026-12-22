@@ -1,6 +1,6 @@
 # Ruins V2 design specification
 
-**Status.** R2.1 specification submitted for maintainer review. The scope decisions below come from the expansion brief. Working proposals need playtesting or design approval before they become rules. [Implemented Floor 1 rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
+**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at merge commit `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. The approved R2.2 contracts below are implemented on the review branch. Later proposals still require approval and playtesting. [Implemented Floor 1 rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
 
 ## Established scope and rules
 
@@ -13,17 +13,22 @@ The Ruins remains Drevan's primary PvE exploration activity. Players prepare in 
 - **Discoveries.** Add rewards beyond gold and potion caches, with explicit interaction for selected discoveries. Basic mining uses a shovel and a small set of mineral deposits that deplete within a trip. Distribute materials across floors. Establish inventory protection before materials gain meaningful crafting uses. Advanced tools, professions, extraction efficiency and comprehensive crafting integration are separate work.
 - **Equipment.** Handcraft profiles with build tradeoffs for Vanguard, Ranger, and Arcanist. Rare drops reward exploration and remain optional for ordinary progression. Preserve Floor 1 economy and combat values unless a later test establishes a specific reason to change them.
 
+## R2.2 contracts
+
+- Floor keys persist independently of display names. Each visit stores the definition version that interprets its local tile IDs. Floor 1 keeps its 7×7 grid, entry at `(0, 0)`, and stairs at `(2, 0)`. Provisional Floor 2 is also 7×7, with direct entry and exit at `(0, 0)` and paired stairs at `(1, 0)`. The two stair landings and both checkpoints are safe from random population.
+- The move onto Floor 1’s stairs saves the permanent unlock. Descent and ascent require separate actions from the corresponding stair. Direct entry checks the selected floor against permanent character unlocks. Each floor allows a walkout from its entrance checkpoint. Recall retains its character-wide Central-day allowance.
+- A trip generates each floor on first visit and keeps its population, exploration, claims, and completion until the trip ends. Floor 2 uses one existing Scavenger as a provisional encounter, with no caches or clear reward. Full exploration and defeating its surviving ordinary enemy records completion.
+- The upgrade credits an active save with a valid position or explored tile at the first staircase. New reports store floors in first-visit order, floor completion, deepest floor, and the terminal encounter’s floor. Historical reports retain their saved totals. A return to older code requires its matching game backup. [Migration and recovery](../development/database.md#ruins-multi-floor-migration)
+
 ## Working proposals
 
-- Start Floor 2 at 7×7. Reserve arrival tiles, stairs and fixed interaction points before distributing ordinary encounters. Validate connectivity from every allowed entry. The optional boss must leave a viable path for exploration and safe retreat without engagement.
+- Reserve fixed interaction points before distributing ordinary encounters. Validate connectivity from every allowed entry. The optional boss must leave a viable path for exploration and safe retreat without engagement.
 - Use merchant stock for reliable progression and dungeon rewards for specialized builds. Test accessibility of the merchant loadout separately from class-specific or rare dungeon drops.
 - Pilot a small number of explainable abilities such as regeneration, frenzy, or retaliation. Start with distinct attack, defense, HP and timing profiles, then test each ability's activation, counterplay and reporting before adding another.
-- Report floor visits, reached versus reachable squares, encounters and completion alongside trip-wide rewards and supplies. Keep historical totals readable.
 - Build on a former research facility. Magic grows stronger nearer the planet's magically attuned core. Reveal that history through environments, enemies, relics, gear descriptions and discoveries. Working names are **The Outer Complex** for Floor 1, **The Resonance Labs** for Floor 2, and **The Containment Architect** for its boss. Candidate inhabitants include Resonance Drones, Ferrite Sentinels, Ruptured Specimens, Containment Wraiths, Hemovores and Corrupted Researchers. Names, exact lore, stats, reward tables and content quantities are provisional.
 
 ## Decisions awaiting review
 
-- **R2.2.** Choose the direct-entry checkpoint, staircase action and visibility after unlock, paired arrival squares, normal exit and shortcut rules. Decide how to treat staircase exploration saved before the expansion. Approve the migration, rollback and summary contracts in the [architecture audit](../audits/2026-12-21-r21-ruins-baseline.md#r22-recommendations).
 - **R2.3–R2.5.** Decide how terrain becomes visible, which interactions count toward completion, how rare enemies and elites are signaled, and whether a boss rematch is always available per trip. Keep ordinary completion achievable while skipping the boss.
 - **R2.6–R2.7.** Decide how shovels are obtained, what happens when a mining grant cannot fit, which stacks can be protected from bulk sale, and which rewards make each floor worth returning to.
 - **R2.8–R2.9.** Approve creative names and canonical details, select reference builds and trip goals for Floor 2, and validate the experience with first-time players and assistive technology.

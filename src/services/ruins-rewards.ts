@@ -9,6 +9,7 @@ import {
   describeRuinsDiscovery,
   discoveryDefinitions,
   getRuinsDiscovery,
+  type RuinsDiscovery,
 } from "./ruins-discoveries";
 import { rollRuinsLoot, type RuinsEnemyId } from "./ruins-loot";
 import type { RuinsClearBonus, RuinsSummaryItem } from "./ruins-summary";
@@ -18,8 +19,7 @@ type GoldCacheState = Pick<
   typeof users.$inferSelect,
   "gold" | "ruinsGoldClaimDate"
 >;
-type DiscoveryPlayer = GoldCacheState &
-  Pick<typeof users.$inferSelect, "id" | "ruinsDiscoveries">;
+type DiscoveryPlayer = GoldCacheState & Pick<typeof users.$inferSelect, "id">;
 type CacheAward = {
   message: string;
   granted: boolean;
@@ -93,9 +93,10 @@ function awardNamedItem(
 export function claimRuinsDiscovery(
   database: RewardDatabase,
   player: DiscoveryPlayer,
+  discoveries: RuinsDiscovery[],
   destination: number,
 ) {
-  const discovery = getRuinsDiscovery(player.ruinsDiscoveries, destination);
+  const discovery = getRuinsDiscovery(discoveries, destination);
   if (!discovery) return;
   if (discovery.claimed) return { message: describeRuinsDiscovery(discovery) };
 
@@ -109,12 +110,10 @@ export function claimRuinsDiscovery(
 
   return {
     message,
-    changes: {
-      ...award.goldChanges,
-      ruinsDiscoveries: player.ruinsDiscoveries?.map((entry) =>
-        entry === discovery ? { ...entry, claimed: true } : entry,
-      ),
-    },
+    changes: award.goldChanges ?? {},
+    discoveries: discoveries.map((entry) =>
+      entry === discovery ? { ...entry, claimed: true } : entry,
+    ),
     awardedGold: award.awardedGold,
     awardedItem: award.awardedItem,
   };

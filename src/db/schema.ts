@@ -6,8 +6,8 @@ import type {
   FishingSetup,
   StoredFishingCastReceipt,
 } from "../services/fishing-v2-receipt";
-import type { RuinsDiscovery } from "../services/ruins-discoveries";
-import type { RuinsEnemy } from "../services/ruins-map";
+import type { RuinsFloorId } from "../services/ruins-floors";
+import type { RuinsState } from "../services/ruins-state";
 import type {
   RuinsExpeditionStats,
   RuinsExpeditionSummary,
@@ -79,19 +79,9 @@ export const users = sqliteTable(
     fishing_cast_date: text("fishing_cast_date"),
     ruinsTile: integer("ruins_tile"),
     ruinsRevision: integer("ruins_revision").notNull().default(0),
-    // Retained for migration compatibility; randomized encounters use ruinsEnemies.
-    ruinsEnemyPending: integer("ruins_enemy_pending", { mode: "boolean" })
-      .notNull()
-      .default(false),
     recallDate: text("recall_date"),
-    ruinsDiscoveries: text("ruins_discoveries", { mode: "json" }).$type<
-      RuinsDiscovery[]
-    >(),
     ruinsGoldClaimDate: text("ruins_gold_claim_date"),
-    ruinsEnemies: text("ruins_enemies", { mode: "json" }).$type<RuinsEnemy[]>(),
-    ruinsExploredTiles: text("ruins_explored_tiles", { mode: "json" }).$type<
-      number[]
-    >(),
+    ruinsState: text("ruins_state", { mode: "json" }).$type<RuinsState>(),
     ruinsStats: text("ruins_stats", {
       mode: "json",
     }).$type<RuinsExpeditionStats>(),
@@ -122,6 +112,17 @@ export const users = sqliteTable(
     ),
     uniqueIndex("users_name_lower_unique").on(sql`lower(${table.name})`),
   ],
+);
+
+export const ruinsFloorUnlocks = sqliteTable(
+  "ruins_floor_unlocks",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    floorId: text("floor_id").notNull().$type<RuinsFloorId>(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.floorId] })],
 );
 
 export const items = sqliteTable("items", {

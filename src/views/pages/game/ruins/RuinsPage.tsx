@@ -1,5 +1,10 @@
 import { Notification } from "../../../components/Notification";
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
+import type {
+  RuinsFloor,
+  RuinsTravel,
+} from "../../../../services/ruins-floors";
+import { RuinsEntryFloor } from "./RuinsEntryFloor";
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
 import type { getProgression } from "../../../../services/progression";
 import { getRuinsEnemyPortrait } from "../../../../services/ruins-map";
@@ -16,7 +21,10 @@ import { RuinsMap } from "./RuinsMap";
 type Expedition = {
   map: ReturnType<typeof getRuinsMap>;
   atEntrance: boolean;
-  atNextFloor: boolean;
+  floorName: string;
+  staircase?: { action: RuinsTravel; name: string };
+  completed: boolean;
+  hasCompletionReward: boolean;
   emptySquare: boolean;
   restoreMapFocus: boolean;
   supplies: {
@@ -169,10 +177,12 @@ function RuinsNotice({
 
 function RuinsEntrance({
   player,
+  entryFloors,
   message,
   discovery,
 }: {
   player: Explorer;
+  entryFloors: readonly RuinsFloor[];
   message?: string;
   discovery: boolean;
 }) {
@@ -194,6 +204,7 @@ function RuinsEntrance({
       {player.hp > 0 ? (
         <form action="/game/ruins/action" method="post">
           <input type="hidden" name="revision" value={player.ruinsRevision} />
+          <RuinsEntryFloor floors={entryFloors} />
           <button type="submit" name="action" value="enter">
             Enter The Ruins
           </button>
@@ -223,7 +234,10 @@ function RuinsExploration({
     restoreMapFocus,
     clearBonus,
     atEntrance,
-    atNextFloor,
+    staircase,
+    floorName,
+    completed,
+    hasCompletionReward,
     emptySquare,
     battle,
   } = expedition;
@@ -233,17 +247,21 @@ function RuinsExploration({
     <div className="activity-layout activity-layout--ruins">
       <div className="ruins-exploration">
         <div className="ruins-floor">
-          <h2 id="ruins-floor">Floor 1</h2>
+          <h2 id="ruins-floor">{floorName}</h2>
           <p>Position {map.current.coordinates}</p>
           {clearBonus ? (
             <div id="ruins-clear-bonus">
               <RuinsClearBonus bonus={clearBonus} />
             </div>
+          ) : completed ? (
+            <p>{floorName} cleared.</p>
           ) : (
-            <p>
-              Explore every square and defeat every enemy to earn a completion
-              bonus.
-            </p>
+            hasCompletionReward && (
+              <p>
+                Explore every square and defeat every enemy to earn a completion
+                bonus.
+              </p>
+            )
           )}
         </div>
         <RuinsMap
@@ -263,19 +281,11 @@ function RuinsExploration({
             data-result-focus={focusFeedback ? "" : undefined}
           >
             {message && <RuinsNotice message={message} discovery={discovery} />}
-            {atNextFloor ? (
-              <Notification variant="success">
-                <strong>Floor 2 entrance discovered.</strong> The way down is
-                sealed.
-              </Notification>
-            ) : (
-              emptySquare &&
-              !message && (
-                <p className="ruins-empty">There’s nothing to do here.</p>
-              )
+            {emptySquare && !message && (
+              <p className="ruins-empty">There’s nothing to do here.</p>
             )}
           </div>
-          {(atEntrance || atNextFloor) && (
+          {(atEntrance || staircase) && (
             <form
               className="ruins-actions"
               action="/game/ruins/action"
@@ -286,13 +296,15 @@ function RuinsExploration({
                 name="revision"
                 value={player.ruinsRevision}
               />
-              {atEntrance ? (
+              {atEntrance && (
                 <button type="submit" name="action" value="exit">
                   Return to Nexaris
                 </button>
-              ) : (
-                <button type="button" disabled>
-                  Descend to Floor 2
+              )}
+              {staircase && (
+                <button type="submit" name="action" value={staircase.action}>
+                  {staircase.action === "ascend" ? "Ascend" : "Descend"} to{" "}
+                  {staircase.name}
                 </button>
               )}
             </form>
@@ -317,11 +329,13 @@ function RuinsExploration({
 export function RuinsPage({
   player,
   expedition,
+  entryFloors,
   message,
   discovery,
 }: {
   player: Explorer;
   expedition?: Expedition;
+  entryFloors: readonly RuinsFloor[];
   message?: string;
   discovery: boolean;
 }) {
@@ -338,6 +352,7 @@ export function RuinsPage({
       ) : (
         <RuinsEntrance
           player={player}
+          entryFloors={entryFloors}
           message={message}
           discovery={discovery}
         />

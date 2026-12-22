@@ -12,6 +12,7 @@ import {
   fishingState,
   inventory,
   items,
+  ruinsFloorUnlocks,
   users,
 } from "./schema";
 import { starterSupplies } from "./starter-supplies";
@@ -42,6 +43,7 @@ export function verifyGameSchema() {
       users,
       items,
       inventory,
+      ruinsFloorUnlocks,
       fishingState,
       fishingAbundance,
       fishingCatchObservations,

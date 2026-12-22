@@ -1,19 +1,16 @@
 import cx from "classnames";
-import {
-  canMoveInRuins,
-  RUINS_ENTRANCE,
-  RUINS_NEXT_FLOOR,
-  RUINS_SIZE,
-} from "../services/ruins-map";
+import { canMoveInRuins } from "../services/ruins-map";
+import { floorOne, getRuinsFloor } from "../services/ruins-floors";
 
 /** Prepares the visible map and legal movement controls without encounter data. */
 export function getRuinsMap(
   position: number,
   exploredTiles: readonly number[],
+  floor = floorOne,
 ) {
   const tileBlockClass = "ruins-tile";
-  const size = RUINS_SIZE;
-  const explored = new Set([...exploredTiles, RUINS_ENTRANCE, position]);
+  const size = floor.width;
+  const explored = new Set([...exploredTiles, position]);
   const directions = new Map([
     [position - size, "north"],
     [position + size, "south"],
@@ -25,14 +22,20 @@ export function getRuinsMap(
     const x = tile % size;
     const y = Math.floor(tile / size);
     const coordinates = `(${x}, ${y})`;
-    const entrance = tile === RUINS_ENTRANCE;
-    const stairs = tile === RUINS_NEXT_FLOOR && explored.has(tile);
+    const entrance = floor.exits.includes(tile);
+    const stairs =
+      explored.has(tile) && floor.stairs.find((link) => link.tile === tile);
+    const destination = stairs ? getRuinsFloor(stairs.destination) : undefined;
     const marker = entrance
       ? "entrance and exit"
-      : stairs
-        ? "Floor 2 entrance"
+      : destination
+        ? `stairs to ${destination.name}`
         : undefined;
-    const symbol = entrance ? "E" : stairs ? "2" : "";
+    const symbol = entrance
+      ? "E"
+      : destination
+        ? String(destination.depth)
+        : "";
     const isExplored = explored.has(tile);
     const className = cx(tileBlockClass, {
       [`${tileBlockClass}--explored`]: isExplored,
@@ -45,13 +48,13 @@ export function getRuinsMap(
   }
 
   const current = tileDetails(position);
-  const tiles = Array.from({ length: size ** 2 }, (_, tile) =>
+  const tiles = Array.from({ length: size * floor.height }, (_, tile) =>
     tileDetails(tile),
   )
     .filter(({ tile }) => tile !== position)
     .map((tile) => ({
       ...tile,
-      direction: canMoveInRuins(position, tile.tile)
+      direction: canMoveInRuins(position, tile.tile, floor)
         ? directions.get(tile.tile)
         : undefined,
     }));
@@ -60,6 +63,11 @@ export function getRuinsMap(
     size,
     current,
     tiles,
+    visibleStairs: floor.stairs.flatMap((link) => {
+      const destination =
+        explored.has(link.tile) && getRuinsFloor(link.destination);
+      return destination ? [destination] : [];
+    }),
     visibleMarkers: tiles.flatMap(({ coordinates, marker }) =>
       marker ? [`${coordinates}, ${marker}`] : [],
     ),

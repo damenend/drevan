@@ -30,6 +30,7 @@ test("Floor 1 movement stays inside the seven-by-seven grid without wrapping row
     );
     for (const invalid of [-1, 0.5, 49, Infinity, NaN]) {
       assert.equal(canMoveInRuins(from, invalid), false);
+      assert.equal(canMoveInRuins(invalid, from), false);
     }
   }
 });

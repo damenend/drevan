@@ -1,6 +1,6 @@
 # Ruins V2 implementation roadmap
 
-**Status.** R2.1 awaits maintainer review. R2.2–R2.9 are planned. The [design specification](ruins-v2.md) owns scope and design questions. The [R2.1 audit](../audits/2026-12-21-r21-ruins-baseline.md) records the implemented Floor 1 baseline and architecture recommendations.
+**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 is implemented for maintainer review. R2.3–R2.9 are planned. The [design specification](ruins-v2.md) owns scope and design questions. The [R2.1 audit](../audits/2026-12-21-r21-ruins-baseline.md) records the implemented Floor 1 baseline and architecture recommendations.
 
 ## Integration and approval
 
@@ -19,6 +19,14 @@ Use `epic/ruins-v2` as the integration branch. Open focused milestone PRs agains
 | R2.7 — Equipment and protection              | R2.4–R2.6 and approved economy             | Merchant and dungeon profiles, curated drops, valuable-stack protection and sale safeguards                         | Class requirements, equipped and protected copies, single and bulk sale, reward bounds and comparable seeded trips                                               | Each class has a reliable route and worthwhile optional drops, protected inventory survives bulk actions, Floor 1 remains at baseline |
 | R2.8 — Artwork and story                     | Stable R2.3 topology and R2.4–R2.7 content | Environment art, portraits, descriptions and discovery text                                                         | Writing and lore review, alt text and contrast, narrow layout and concealed-content review                                                                       | Art and copy communicate the facility's history without revealing hidden encounters                                                   |
 | R2.9 — Integrated verification and readiness | Accepted R2.2–R2.8                         | Candidate and evidence from the gates below                                                                         | Full candidate workflow on disposable saves                                                                                                                      | Maintainer accepts the candidate and records remaining limitations and release disposition                                            |
+
+## R2.2 verification
+
+The accepted R2.1 commit and the R2.2 candidate both ran `yarn node --import tsx scripts/playtest-v28-balance.ts --ruins-only` with Node 26.13.1. All 1,500 Floor 1 trips matched for the existing output fields using the same 12 builds, five policies, and seeds 28000–28024. The catalog fingerprint and isolated combat results also matched. The comparison checked the new version, floor list, deepest floor, and terminal floor separately. [Baseline command and fixture details](../audits/2026-12-21-r21-ruins-baseline.md#reproduce-the-balance-baseline)
+
+## R2.2 handoff to R2.3
+
+The [floor catalog](../../src/services/ruins-floors.ts) defines geometry, checkpoints, staircase pairs, placement, and completion-reward eligibility. The [versioned visit](../../src/services/ruins-state.ts) stores the progress needed to interpret that geometry. For R2.3, decide how in-flight visits on the provisional grid will be preserved when topology changes. Retain the version 1 definition or supply a tested migration for its active visits. With blocked terrain, verify reachability from both entry and stair landings and use reachable tiles for exploration totals and completion. Expand the visible map and placement tests for walls and fixed interactions while preserving the Floor 1 baseline and concealed map data.
 
 ## R2.9 gates
 
