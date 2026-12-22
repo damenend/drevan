@@ -108,6 +108,30 @@ try {
     }
   }
 
+  async function assertRuinsIcon(scope, name) {
+    const icon = scope.locator(`img[src="/images/${name}.webp"]`).first();
+    await icon.waitFor();
+    assert.equal(await icon.getAttribute("alt"), "", name);
+    assert.equal(
+      await icon.evaluate((image) =>
+        image.decode().then(() => image.naturalWidth),
+      ),
+      256,
+      name,
+    );
+  }
+
+  const ruinsScreenshotDir = process.env.DREVAN_RUINS_SCREENSHOTS;
+  if (ruinsScreenshotDir) mkdirSync(ruinsScreenshotDir, { recursive: true });
+  async function captureRuins(name) {
+    if (ruinsScreenshotDir) {
+      await page.screenshot({
+        path: path.join(ruinsScreenshotDir, `${name}.png`),
+        fullPage: true,
+      });
+    }
+  }
+
   async function chooseCategory(scope, label) {
     const selector = scope.getByRole("combobox", { name: "Category" });
     if (await selector.isVisible()) {
@@ -1211,6 +1235,7 @@ try {
     await scan(`${name}-endurance-enlarged-text`);
   }
   await page.goto(base + "/game/ruins");
+  await assertRuinsIcon(page, "ruins-entrance-icon");
   const originalRandom = Math.random;
   const playerTile = page.locator("[data-player-tile]");
   try {
@@ -1239,6 +1264,12 @@ try {
     /gold-cache|potion-cache|gold discovery|item discovery/,
   );
   await scan("expedition");
+  assert.doesNotMatch(
+    await page.content(),
+    /treasure-cache\.webp|potion-cache\.webp|ruins-descend-stairs\.webp/,
+  );
+  await assertRuinsIcon(playerTile, "ruins-player-marker");
+  await assertRuinsIcon(playerTile, "ruins-exit-icon");
   assert.equal(await enemyPortrait.count(), 0);
   for (
     let step = 0;
@@ -1255,6 +1286,7 @@ try {
   await page.keyboard.press("Enter");
   await page.locator('[data-position="1"]').waitFor();
   await scan("discovery");
+  await assertRuinsIcon(page, "treasure-cache");
   await page.getByText(/You collect 8 gold/).waitFor();
   assert.equal(await page.locator("[data-player-tile]:focus").count(), 1);
   await page.keyboard.press("Tab");
@@ -1641,6 +1673,7 @@ try {
 
   applicationDatabase.exec("UPDATE users SET gold = 100 WHERE id = 1");
   await nativePage.goto(base + "/game/store?category=other");
+  await assertRuinsIcon(nativePage, "shovel");
   await nativePage.getByLabel("Quantity of Shovel").fill("1");
   await nativePage
     .getByRole("button", { name: "Purchase", exact: true })
@@ -1662,6 +1695,14 @@ try {
   await nativePage.locator('[data-position="1"]').waitFor();
   await nativePage.locator('button[name="destination"][value="2"]').click();
   await nativePage.getByText(/Floor 2 permanently unlocked/).waitFor();
+  const nativePlayerTile = nativePage.locator("[data-player-tile]");
+  await assertRuinsIcon(nativePlayerTile, "ruins-player-marker");
+  await assertRuinsIcon(nativePlayerTile, "ruins-descend-stairs");
+  assert.match(
+    await nativePlayerTile.getAttribute("aria-label"),
+    /stairs to Floor 2/,
+  );
+  assert.equal(await nativePlayerTile.innerText(), "2");
   await nativePage.getByRole("button", { name: "Descend to Floor 2" }).click();
   await nativePage
     .getByRole("heading", { name: "Floor 2", exact: true })
@@ -1671,11 +1712,24 @@ try {
       '$.floors[1].discoveries', json('[{"id":"cobalt-deposit","tile":2,"claimed":false}]')) WHERE id = 1;
   `);
   await scan("ruins-floor-two", "/game/ruins");
+  await assertRuinsIcon(nativePlayerTile, "ruins-ascend-stairs");
+  await assertRuinsIcon(page, "ruins-wall");
+  await assertRuinsIcon(page, "ruins-flooded-terrain");
+  await captureRuins("ruins-map-mobile");
   const nativeMove = (tile) =>
     nativePage.locator(`button[name="destination"][value="${tile}"]`).click();
-  assert.doesNotMatch(await nativePage.content(), /Primal Cobalt|Mine deposit/);
+  assert.doesNotMatch(
+    await nativePage.content(),
+    /Primal Cobalt|primal-cobalt\.webp|Mine deposit|supply-locker\.webp|research-apparatus\.webp/,
+  );
   await nativeMove(2);
   await scan("ruins-mineral-deposit", "/game/ruins");
+  await assertRuinsIcon(page, "primal-cobalt");
+  if (ruinsScreenshotDir) {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await captureRuins("ruins-mineral-desktop");
+    await page.setViewportSize({ width: 320, height: 768 });
+  }
   const mine = nativePage.getByRole("button", { name: "Mine deposit" });
   await mine.focus();
   await nativePage.keyboard.press("Space");
@@ -1725,6 +1779,7 @@ try {
   const locker = nativePage.getByRole("button", { name: "Open supply locker" });
   await locker.waitFor();
   await scan("ruins-supply-locker", "/game/ruins");
+  await assertRuinsIcon(page, "supply-locker");
   const potionId = applicationDatabase
     .prepare("SELECT id FROM items WHERE name = 'Lesser Potion'")
     .pluck()
@@ -1770,6 +1825,11 @@ try {
   await nativePage.getByRole("button", { name: "Return to Nexaris" }).click();
   await nativePage.getByRole("heading", { name: "Floors visited" }).waitFor();
   await nativePage.getByText(/Floor 2 · .*39 squares explored/).waitFor();
+  await assertRuinsIcon(nativePage, "primal-cobalt");
+  await page.goto(base + "/game?view=inventory&category=materials");
+  await assertRuinsIcon(page, "primal-cobalt");
+  await page.goto(base + "/game/store?view=sell&category=materials");
+  await assertRuinsIcon(page, "primal-cobalt");
   await scan("ruins-unlocked-entry", "/game/ruins");
   await nativePage.getByLabel("Entry floor").selectOption("floor-2");
   await nativePage
@@ -1787,7 +1847,7 @@ try {
   await page.goto(base + "/game/ruins");
   assert.doesNotMatch(
     await page.content(),
-    /Containment Architect|containment-architect/,
+    /Containment Architect|containment-architect|ruins-boss-encounter\.webp/,
   );
   await page.locator("[data-player-tile]").focus();
   await page.keyboard.press("ArrowRight");
@@ -1796,6 +1856,7 @@ try {
     name: "Boss · The Containment Architect",
   });
   await bossHeading.waitFor();
+  await assertRuinsIcon(bossHeading, "ruins-boss-encounter");
   await page.locator("h3[data-result-focus]:focus").waitFor();
   assert.doesNotMatch(
     await page.locator("[data-ruins-map]").innerHTML(),

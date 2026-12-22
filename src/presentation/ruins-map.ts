@@ -2,6 +2,15 @@ import cx from "classnames";
 import { canMoveInRuins } from "../services/ruins-map";
 import { floorOne, getRuinsFloor } from "../services/ruins-floors";
 
+export const ruinsMapIcons = {
+  player: "/images/ruins-player-marker.webp",
+  exit: "/images/ruins-exit-icon.webp",
+  wall: "/images/ruins-wall.webp",
+  "flooded terrain": "/images/ruins-flooded-terrain.webp",
+  ascend: "/images/ruins-ascend-stairs.webp",
+  descend: "/images/ruins-descend-stairs.webp",
+} as const;
+
 /** Prepares the visible map and legal movement controls without encounter data. */
 export function getRuinsMap(
   position: number,
@@ -34,15 +43,13 @@ export function getRuinsMap(
         : destination
           ? `stairs to ${destination.name}`
           : undefined);
-    const symbol = obstacle
-      ? obstacle === "wall"
-        ? "#"
-        : "~"
+    const icon = obstacle
+      ? ruinsMapIcons[obstacle]
       : entrance
-        ? "E"
-        : destination
-          ? String(destination.depth)
-          : "";
+        ? ruinsMapIcons.exit
+        : stairs && destination
+          ? ruinsMapIcons[stairs.action]
+          : undefined;
     const isExplored = explored.has(tile);
     const className = cx(tileBlockClass, {
       [`${tileBlockClass}--explored`]: !obstacle && isExplored,
@@ -53,7 +60,16 @@ export function getRuinsMap(
       [`${tileBlockClass}--stairs`]: !entrance && stairs,
     });
 
-    return { tile, x, y, coordinates, marker, symbol, className };
+    return {
+      tile,
+      x,
+      y,
+      coordinates,
+      marker,
+      icon,
+      depth: destination?.depth,
+      className,
+    };
   }
 
   const current = tileDetails(position);
@@ -75,10 +91,18 @@ export function getRuinsMap(
     visibleStairs: floor.stairs.flatMap((link) => {
       const destination =
         explored.has(link.tile) && getRuinsFloor(link.destination);
-      return destination ? [destination] : [];
+      return destination
+        ? [
+            {
+              name: destination.name,
+              depth: destination.depth,
+              icon: ruinsMapIcons[link.action],
+            },
+          ]
+        : [];
     }),
     hasObstacles: floor.obstacles.size > 0,
-    visibleMarkers: tiles.flatMap(({ coordinates, marker }) =>
+    visibleMarkers: [current, ...tiles].flatMap(({ coordinates, marker }) =>
       marker ? [`${coordinates}, ${marker}`] : [],
     ),
   };

@@ -1,5 +1,31 @@
 import cx from "classnames";
-import type { getRuinsMap } from "../../../../presentation/ruins-map";
+import {
+  ruinsMapIcons,
+  type getRuinsMap,
+} from "../../../../presentation/ruins-map";
+
+function MapIcon({ src, player = false }: { src: string; player?: boolean }) {
+  return (
+    <img
+      className={cx("ruins-map-icon", { "ruins-map-icon--player": player })}
+      src={src}
+      alt=""
+      width={32}
+      height={32}
+    />
+  );
+}
+
+function TileMarker({ icon, depth }: { icon?: string; depth?: number }) {
+  return (
+    <>
+      {icon && <MapIcon src={icon} />}
+      {depth !== undefined && (
+        <span className="ruins-tile__depth">{depth}</span>
+      )}
+    </>
+  );
+}
 
 export function RuinsMap({
   map,
@@ -49,11 +75,12 @@ export function RuinsMap({
               : "ruins-map-keys ruins-tile-feedback"
           }
         >
-          P{current.symbol}
+          <TileMarker icon={current.icon} depth={current.depth} />
+          <MapIcon src={ruinsMapIcons.player} player />
         </span>
         {/* oxlint-enable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-tabindex */}
         {tiles.map(
-          ({ tile, className, direction, coordinates, marker, symbol }) =>
+          ({ tile, className, direction, coordinates, marker, icon, depth }) =>
             direction ? (
               <button
                 key={tile}
@@ -63,25 +90,38 @@ export function RuinsMap({
                 value={tile}
                 aria-label={`Move ${direction} to ${coordinates}${marker ? `, ${marker}` : ""}`}
               >
-                {symbol || "·"}
+                {icon ? <TileMarker icon={icon} depth={depth} /> : "·"}
               </button>
             ) : (
               <span key={tile} className={className} aria-hidden="true">
-                {symbol}
+                <TileMarker icon={icon} depth={depth} />
               </span>
             ),
         )}
       </form>
-      <p className="ruins-map-legend">
-        P: Player · E: Entrance and exit
-        {hasObstacles && <span> · #: Wall · ~: Flooded terrain</span>}
-        {visibleStairs.map((floor) => (
-          <span key={floor.id}>
-            {" "}
-            · {floor.depth}: Stairs to {floor.name}
-          </span>
+      <ul className="ruins-map-legend ruins-map-key" aria-label="Map legend">
+        <li>
+          <MapIcon src={ruinsMapIcons.player} /> Player
+        </li>
+        <li>
+          <MapIcon src={ruinsMapIcons.exit} /> Entrance and exit
+        </li>
+        {hasObstacles && (
+          <>
+            <li>
+              <MapIcon src={ruinsMapIcons.wall} /> Wall
+            </li>
+            <li>
+              <MapIcon src={ruinsMapIcons["flooded terrain"]} /> Flooded terrain
+            </li>
+          </>
+        )}
+        {visibleStairs.map(({ name, depth, icon }) => (
+          <li key={depth}>
+            <MapIcon src={icon} /> Stairs to {name}
+          </li>
         ))}
-      </p>
+      </ul>
       <p id="ruins-map-keys" className="ruins-map-legend">
         Use Tab to choose a move. Press Enter or Space to move.
       </p>

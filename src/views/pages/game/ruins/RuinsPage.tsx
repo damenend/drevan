@@ -24,9 +24,11 @@ type Expedition = {
   atEntrance: boolean;
   floorName: string;
   staircase?: { action: RuinsTravel; name: string };
-  interaction?: { description: string; actionLabel?: string };
+  interaction?: { image: string; description: string; actionLabel?: string };
+  cacheImage?: string;
   deposit?: {
     name: string;
+    image: string;
     description: string;
     depleted: boolean;
     requirement?: string;
@@ -35,7 +37,6 @@ type Expedition = {
     name: string;
     classification: RuinsEncounterClass;
     description: string;
-    portrait: string;
   };
   focusEncounter: boolean;
   completed: boolean;
@@ -53,6 +54,16 @@ type Expedition = {
   battle?: RuinsBattle;
   clearBonus?: ClearBonus;
 };
+
+const encounterIcons: Record<RuinsEncounterClass, string> = {
+  Rare: "/images/ruins-rare-encounter.webp",
+  Elite: "/images/ruins-elite-encounter.webp",
+  Boss: "/images/ruins-boss-encounter.webp",
+};
+
+function RuinsIcon({ src }: { src: string }) {
+  return <img className="item-icon" src={src} alt="" width={48} height={48} />;
+}
 
 type Explorer = Pick<
   AuthenticatedPlayer,
@@ -212,9 +223,12 @@ function RuinsEntrance({
         banner
       />
       {message && <RuinsNotice message={message} discovery={discovery} focus />}
-      <p>
-        The depths of the Ruins conceal dangers unseen. Tread carefully, tend to
-        your wounds, and know when to turn back.
+      <p className="ruins-icon-text">
+        <RuinsIcon src="/images/ruins-entrance-icon.webp" />
+        <span>
+          The depths of the Ruins conceal dangers unseen. Tread carefully, tend
+          to your wounds, and know when to turn back.
+        </span>
       </p>
       {player.hp > 0 ? (
         <form action="/game/ruins/action" method="post">
@@ -252,6 +266,7 @@ function RuinsExploration({
     staircase,
     interaction,
     deposit,
+    cacheImage,
     encounter,
     focusEncounter,
     floorName,
@@ -299,11 +314,24 @@ function RuinsExploration({
             tabIndex={focusFeedback ? -1 : undefined}
             data-result-focus={focusFeedback ? "" : undefined}
           >
-            {message && <RuinsNotice message={message} discovery={discovery} />}
-            {interaction && <p>{interaction.description}</p>}
+            {message && (
+              <div className="ruins-icon-text">
+                {cacheImage && <RuinsIcon src={cacheImage} />}
+                <RuinsNotice message={message} discovery={discovery} />
+              </div>
+            )}
+            {interaction && (
+              <p className="ruins-icon-text">
+                <RuinsIcon src={interaction.image} />
+                <span>{interaction.description}</span>
+              </p>
+            )}
             {deposit && (
               <>
-                <h3>{deposit.name}</h3>
+                <h3 className="ruins-icon-text">
+                  <RuinsIcon src={deposit.image} />
+                  <span>{deposit.name}</span>
+                </h3>
                 <p>{deposit.description}</p>
                 {deposit.requirement && <p>{deposit.requirement}</p>}
               </>
@@ -311,17 +339,11 @@ function RuinsExploration({
             {encounter && (
               <>
                 <h3
-                  className="battle-encounter"
+                  className="ruins-icon-text"
                   tabIndex={focusEncounter ? -1 : undefined}
                   data-result-focus={focusEncounter ? "" : undefined}
                 >
-                  <img
-                    className="item-icon"
-                    src={encounter.portrait}
-                    alt=""
-                    width={48}
-                    height={48}
-                  />
+                  <RuinsIcon src={encounterIcons[encounter.classification]} />
                   <span>
                     {encounter.classification} · {encounter.name}
                   </span>

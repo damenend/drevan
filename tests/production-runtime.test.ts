@@ -626,6 +626,22 @@ test("production binds to loopback and preserves an isolated character and sessi
     );
   }
 
+  const miningCatalog = [
+    shovel,
+    ...Object.values(mineralDeposits).map(({ material }) => material),
+  ];
+  const readCatalogItem = game.prepare(
+    "SELECT id, image FROM items WHERE name = ?",
+  );
+  const miningRows = miningCatalog.map(({ name }) => readCatalogItem.get(name));
+  assert.deepEqual(
+    miningRows.map((row) => (row as { image: string }).image),
+    miningCatalog.map(({ image }) => image),
+  );
+  assert.match(
+    (await request("/game/store?category=other", { cookie })).html,
+    /src="\/images\/shovel\.webp"/,
+  );
   const shovelId = game
     .prepare("SELECT id FROM items WHERE name = 'Shovel'")
     .pluck()
@@ -720,7 +736,17 @@ test("production binds to loopback and preserves an isolated character and sessi
   }
 
   await stopApplication(child);
+  const setCatalogImage = game.prepare(
+    "UPDATE items SET image = ? WHERE name = ?",
+  );
+  for (const { name } of miningCatalog) {
+    setCatalogImage.run("/images/material-placeholder.webp", name);
+  }
   refreshCatalog();
+  assert.deepEqual(
+    miningCatalog.map(({ name }) => readCatalogItem.get(name)),
+    miningRows,
+  );
   assert.equal(game.prepare("PRAGMA foreign_key_check").all().length, 0);
   child = startApplication(appArgs, env);
   await waitForListening(child, base);
@@ -839,6 +865,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   assert.match(terminal.html, /Expedition ended in defeat/);
   assert.match(terminal.html, /Final encounter on Floor 2/);
   assert.match(terminal.html, /Resonance Drone/);
+  assert.match(terminal.html, /src="\/images\/copper-ore\.webp"/);
   assert.deepEqual(readPlayer.get(player.email), terminalSave);
   assert.deepEqual(
     game.prepare("SELECT user_id, boss_id FROM ruins_boss_victories").all(),

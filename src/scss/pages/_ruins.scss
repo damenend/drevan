@@ -69,6 +69,41 @@ $unexplored-color: #151a20;
   font-size: vars.$type-support;
 }
 
+ul.ruins-map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: vars.$space-1 vars.$space-3;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: vars.$space-1;
+  }
+
+  .ruins-map-icon {
+    inline-size: 1.25rem;
+  }
+}
+
+.ruins-icon-text {
+  display: flex;
+  align-items: center;
+  gap: vars.$space-3;
+  overflow-wrap: anywhere;
+}
+
+div.ruins-icon-text {
+  margin-block-end: vars.$space-2;
+
+  .notification {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+  }
+}
+
 .ruins-controls section > :last-child,
 .ruins-surroundings > :last-child {
   margin-bottom: 0;
@@ -108,6 +143,7 @@ $unexplored-color: #151a20;
 }
 
 .ruins-map .ruins-tile {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -151,6 +187,37 @@ $unexplored-color: #151a20;
   }
 }
 
+.ruins-tile .ruins-map-icon {
+  position: absolute;
+  inline-size: 78%;
+  pointer-events: none;
+}
+
+.ruins-tile .ruins-map-icon--player {
+  inline-size: 86%;
+}
+
+.ruins-tile .ruins-map-icon + .ruins-map-icon--player,
+.ruins-tile__depth + .ruins-map-icon--player {
+  inset-block-end: 3%;
+  inset-inline-start: 3%;
+  inline-size: 48%;
+}
+
+.ruins-tile__depth {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  padding-inline: 0.2em;
+  border-radius: vars.$radius-small;
+  background: vars.$color-background;
+  color: vars.$color-text;
+  font-size: 0.75rem;
+  font-weight: vars.$weight-bold;
+  line-height: 1.15;
+  pointer-events: none;
+}
+
 .ruins-map button.ruins-tile {
   border-color: var(--tile-border, #{vars.$color-muted});
   background: color-mix(in srgb, vars.$color-surface, vars.$color-primary 20%);
@@ -169,7 +236,7 @@ $unexplored-color: #151a20;
 
 .ruins-map .ruins-tile--player:focus-visible {
   outline: vars.$focus-width solid vars.$color-background;
-  outline-offset: -4px;
+  outline-offset: -2px;
 }
 
 .ruins-actions button {

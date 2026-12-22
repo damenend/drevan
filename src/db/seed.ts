@@ -217,7 +217,6 @@ function seed() {
     ...Object.values(mineralDeposits).map<CatalogItem>(({ material }) => ({
       ...material,
       type: "material",
-      image: "/images/material-placeholder.webp",
     })),
   ];
 
