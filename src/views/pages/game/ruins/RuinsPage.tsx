@@ -17,12 +17,14 @@ import { HealthMeter } from "../../../components/HealthMeter";
 import { ItemFigure } from "../../../components/ItemFigure";
 import { LocationImage } from "../../../components/LocationImage";
 import { RuinsClearBonus } from "./RuinsClearBonus";
-import { RuinsMap } from "./RuinsMap";
+import { RuinsMap, RuinsMapMarkers } from "./RuinsMap";
 
 type Expedition = {
   map: ReturnType<typeof getRuinsMap>;
   atEntrance: boolean;
   floorName: string;
+  exploredSquares: number;
+  totalSquares: number;
   staircase?: { action: RuinsTravel; name: string };
   interaction?: { image: string; description: string; actionLabel?: string };
   cacheImage?: string;
@@ -87,37 +89,10 @@ function RuinsControls({
       : "You do not have a Recall Beacon.";
   return (
     <div className="ruins-controls">
-      <LocationImage
-        src="/images/drevan-ruins-interior.webp"
-        width={959}
-        height={540}
-        flush
-        alt="Blue crystals light a stone passage."
-      />
-      <HealthMeter id="ruins-hp" hp={player.hp} maxHp={player.maxHp} />
-      <section aria-labelledby="ruins-character">
-        <h2 id="ruins-character">Character</h2>
-        <dl className="data-list">
-          <dt>Level</dt>
-          <dd>{formatNumber(progression.level)}</dd>
-          <dt>Lifetime XP</dt>
-          <dd>{formatNumber(player.exp)}</dd>
-          {progression.nextLevelXp !== null && (
-            <>
-              <dt>XP toward next level</dt>
-              <dd>
-                {formatNumber(progression.currentLevelXp)} /{" "}
-                {formatNumber(progression.nextLevelXp)}
-              </dd>
-            </>
-          )}
-          <dt>Gold</dt>
-          <dd className="currency">{formatNumber(player.gold)}</dd>
-        </dl>
-      </section>
-
       <section aria-labelledby="ruins-items">
-        <h2 id="ruins-items">Consumables</h2>
+        <h2 id="ruins-items" tabIndex={-1}>
+          Consumables
+        </h2>
         {potions.length === 0 ? (
           <p>You have no healing potions.</p>
         ) : (
@@ -161,7 +136,9 @@ function RuinsControls({
       </section>
 
       <section aria-labelledby="ruins-beacon">
-        <h2 id="ruins-beacon">Recall Beacon</h2>
+        <h2 id="ruins-beacon" tabIndex={-1}>
+          Recall Beacon
+        </h2>
         <p>{recallNotice}</p>
         <form action="/game/ruins/action" method="post">
           <input type="hidden" name="revision" value={player.ruinsRevision} />
@@ -176,6 +153,34 @@ function RuinsControls({
           </button>
         </form>
       </section>
+      <section aria-labelledby="ruins-character">
+        <h2 id="ruins-character">Character</h2>
+        <dl className="data-list">
+          <dt>Level</dt>
+          <dd>{formatNumber(progression.level)}</dd>
+          <dt>Lifetime XP</dt>
+          <dd>{formatNumber(player.exp)}</dd>
+          {progression.nextLevelXp !== null && (
+            <>
+              <dt>XP toward next level</dt>
+              <dd>
+                {formatNumber(progression.currentLevelXp)} /{" "}
+                {formatNumber(progression.nextLevelXp)}
+              </dd>
+            </>
+          )}
+          <dt>Gold</dt>
+          <dd className="currency">{formatNumber(player.gold)}</dd>
+        </dl>
+      </section>
+
+      <LocationImage
+        src="/images/drevan-ruins-interior.webp"
+        width={959}
+        height={540}
+        flush
+        alt="Blue crystals light a stone passage."
+      />
     </div>
   );
 }
@@ -214,14 +219,6 @@ function RuinsEntrance({
 }) {
   return (
     <>
-      <LocationImage
-        src="/images/drevan-ruins-banner.webp"
-        caption="The entrance to Floor 1 of The Ruins."
-        alt="Blue runes line a stone archway opening into darkness."
-        width={1774}
-        height={887}
-        banner
-      />
       {message && <RuinsNotice message={message} discovery={discovery} focus />}
       <p className="ruins-icon-text">
         <RuinsIcon src="/images/ruins-entrance-icon.webp" />
@@ -230,19 +227,35 @@ function RuinsEntrance({
           to your wounds, and know when to turn back.
         </span>
       </p>
+      <div className="ruins-entry-health">
+        <HealthMeter id="ruins-entry-hp" hp={player.hp} maxHp={player.maxHp} />
+      </div>
       {player.hp > 0 ? (
         <form action="/game/ruins/action" method="post">
           <input type="hidden" name="revision" value={player.ruinsRevision} />
           <RuinsEntryFloor floors={entryFloors} />
-          <button type="submit" name="action" value="enter">
-            Enter The Ruins
-          </button>
+          <div className="cluster">
+            <button type="submit" name="action" value="enter">
+              Enter The Ruins
+            </button>
+            {player.hp < player.maxHp && (
+              <a href="/game/hospital">Heal at Sanctum</a>
+            )}
+          </div>
         </form>
       ) : (
         <p>
           <a href="/game/hospital">Heal at Sanctum</a> before entering.
         </p>
       )}
+      <LocationImage
+        src="/images/drevan-ruins-banner.webp"
+        caption="The entrance to Floor 1 of The Ruins."
+        alt="Blue runes line a stone archway opening into darkness."
+        width={1774}
+        height={887}
+        banner
+      />
     </>
   );
 }
@@ -270,6 +283,9 @@ function RuinsExploration({
     encounter,
     focusEncounter,
     floorName,
+    exploredSquares,
+    totalSquares,
+    supplies,
     completed,
     hasCompletionReward,
     emptySquare,
@@ -283,6 +299,10 @@ function RuinsExploration({
         <div className="ruins-floor">
           <h2 id="ruins-floor">{floorName}</h2>
           <p>Position {map.current.coordinates}</p>
+          <p className="ruins-floor__progress">
+            {formatNumber(exploredSquares)} / {formatNumber(totalSquares)}{" "}
+            squares explored
+          </p>
           {clearBonus ? (
             <div id="ruins-clear-bonus">
               <RuinsClearBonus bonus={clearBonus} />
@@ -296,6 +316,20 @@ function RuinsExploration({
                 bonus.
               </p>
             )
+          )}
+        </div>
+        <div>
+          <HealthMeter id="ruins-hp" hp={player.hp} maxHp={player.maxHp} />
+          {(supplies.potions.length > 0 || supplies.hasBeacon) && (
+            <nav
+              className="cluster ruins-supply-links"
+              aria-label="Expedition supplies"
+            >
+              {supplies.potions.length > 0 && (
+                <a href="#ruins-items">Healing potions</a>
+              )}
+              {supplies.hasBeacon && <a href="#ruins-beacon">Recall Beacon</a>}
+            </nav>
           )}
         </div>
         <RuinsMap
@@ -420,6 +454,7 @@ function RuinsExploration({
             />
           )}
         </section>
+        <RuinsMapMarkers map={map} />
       </div>
       <RuinsControls player={player} expedition={expedition} />
     </div>

@@ -38,15 +38,7 @@ export function RuinsMap({
   restoreFocus: boolean;
   hasClearBonus: boolean;
 }) {
-  const {
-    position,
-    size,
-    current,
-    tiles,
-    visibleMarkers,
-    visibleStairs,
-    hasObstacles,
-  } = map;
+  const { position, size, current, tiles } = map;
   return (
     <div className="ruins-navigation">
       <form
@@ -99,7 +91,24 @@ export function RuinsMap({
             ),
         )}
       </form>
-      <ul className="ruins-map-legend ruins-map-key" aria-label="Map legend">
+      <p id="ruins-map-keys" className="ruins-map-legend">
+        Use Tab to choose a move. Press Enter or Space to move.
+      </p>
+    </div>
+  );
+}
+
+export function RuinsMapMarkers({
+  map,
+}: {
+  map: ReturnType<typeof getRuinsMap>;
+}) {
+  const { visibleMarkers, visibleStairs, hasObstacles } = map;
+  if (visibleMarkers.length === 0) return null;
+  return (
+    <details className="disclosure disclosure--compact ruins-map-legend">
+      <summary>Map markers</summary>
+      <ul className="ruins-map-key" aria-label="Map legend">
         <li>
           <MapIcon src={ruinsMapIcons.player} /> Player
         </li>
@@ -122,19 +131,11 @@ export function RuinsMap({
           </li>
         ))}
       </ul>
-      <p id="ruins-map-keys" className="ruins-map-legend">
-        Use Tab to choose a move. Press Enter or Space to move.
-      </p>
-      {visibleMarkers.length > 0 && (
-        <details className="disclosure disclosure--compact ruins-map-legend">
-          <summary>Map markers</summary>
-          <ul>
-            {visibleMarkers.map((marker) => (
-              <li key={marker}>{marker}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </div>
+      <ul>
+        {visibleMarkers.map((marker) => (
+          <li key={marker}>{marker}</li>
+        ))}
+      </ul>
+    </details>
   );
 }

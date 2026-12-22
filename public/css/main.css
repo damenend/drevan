@@ -1372,21 +1372,15 @@ img {
     grid-template-columns: minmax(0, 28rem) minmax(0, 30rem);
   }
 }
-@media (width < 44rem) {
-  .ruins-exploration,
-  .ruins-controls {
-    display: contents;
-  }
-  .ruins-floor {
-    order: -2;
-  }
-  .ruins-controls .resource-meter {
-    order: -1;
-  }
-  .ruins-controls .location-image--flush {
-    order: 1;
-  }
+.ruins-entry-health {
+  max-width: 28rem;
+  margin-block-end: 0.75rem;
 }
+
+.ruins-supply-links {
+  margin-block-start: 0.5rem;
+}
+
 .ruins-floor {
   display: flex;
   flex-wrap: wrap;
@@ -1398,6 +1392,9 @@ img {
 .ruins-floor h2,
 .ruins-floor p {
   margin: 0;
+}
+.ruins-floor__progress {
+  flex-basis: 100%;
 }
 .ruins-floor p {
   color: #999999;

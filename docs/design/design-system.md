@@ -151,6 +151,10 @@ Keep body-sized text and wrap names and modifier text. If the table exceeds the 
 
 ### Ruins map
 
+Keep the entry floor, current HP, and entry or recovery action above the entrance banner. During an expedition, show the floor, explored-square count, and HP before the movement grid. Group legend symbols and known coordinates in the compact Map markers disclosure after Surroundings. Keep stairs, exits, and other actions for the current square in Surroundings. Place the interior illustration after supplies and character information in the supporting column.
+
+The expedition summary leads with the outcome, remaining HP at expedition end, and next actions. Present expedition rewards and progress before the optional final battle ledger.
+
 Group the map and Surroundings on the left at wide widths. Place the interior art and expedition resources beside them. At narrow widths place the HP meter before the map and the interior art after the Recall Beacon. Preserve the keyboard order at both widths. Keep the floor and coordinates above the map, and the legend and instructions below it.
 
 Put discovery feedback and exit or stair actions in Surroundings. Mandatory encounters resolve on movement; place their victory report after the tile actions. Give unexplored squares a dark surface and explored or cleared squares a subtle blue tint without encoding enemy information. Keep HP, potions in strength order, and Recall status easy to find. Use an outlined Recall action. The entrance illustration and action introduce the expedition. At zero HP, guide the player to Sanctum.

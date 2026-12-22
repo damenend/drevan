@@ -132,6 +132,24 @@ try {
     }
   }
 
+  async function captureRuinsPair(name) {
+    if (!ruinsScreenshotDir) return;
+    const originalViewport = page.viewportSize();
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: width === 320 ? 768 : 900 });
+      // Keep the entire document in one viewport capture after changing widths.
+      const height = await page.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({
+        path: path.join(ruinsScreenshotDir, `${name}-${width}.png`),
+      });
+    }
+    await page.setViewportSize(originalViewport);
+  }
+
   async function chooseCategory(scope, label) {
     const selector = scope.getByRole("combobox", { name: "Category" });
     if (await selector.isVisible()) {
@@ -1460,6 +1478,15 @@ try {
   }
   await page.goto(base + "/game/ruins");
   await assertRuinsIcon(page, "ruins-entrance-icon");
+  await page.getByRole("meter", { name: "HP" }).waitFor();
+  assert.ok(
+    await page
+      .getByRole("button", { name: "Enter The Ruins" })
+      .evaluate(
+        (button) => button.getBoundingClientRect().bottom <= window.innerHeight,
+      ),
+  );
+  await captureRuinsPair("entrance");
   const originalRandom = Math.random;
   const playerTile = page.locator("[data-player-tile]");
   try {
@@ -1952,11 +1979,31 @@ try {
   await nativeMove(2);
   await scan("ruins-mineral-deposit", "/game/ruins");
   await assertRuinsIcon(page, "primal-cobalt");
-  if (ruinsScreenshotDir) {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await captureRuins("ruins-mineral-desktop");
-    await page.setViewportSize({ width: 320, height: 768 });
+  await captureRuinsPair("mining");
+  await page.getByText("2 / 39 squares explored", { exact: true }).waitFor();
+  for (const width of [320, 640, 1280]) {
+    await page.setViewportSize({ width, height: 768 });
+    await scan(`ruins-mining-layout-${width}`);
+    const move = page.getByRole("button", { name: /^Move / }).first();
+    const mapBounds = await page.locator("[data-ruins-map]").boundingBox();
+    const moveBounds = await move.boundingBox();
+    const hpBounds = await page.locator("#ruins-hp").boundingBox();
+    const mineBounds = await page
+      .getByRole("button", { name: "Mine deposit" })
+      .boundingBox();
+    const markerBounds = await page
+      .getByText("Map markers", { exact: true })
+      .boundingBox();
+    assert.ok(hpBounds.y < mapBounds.y, "HP should precede movement");
+    assert.ok(
+      mineBounds.y < markerBounds.y,
+      "Mining should precede the map reference",
+    );
+    assert.ok(moveBounds.width >= 24 && moveBounds.height >= 24);
   }
+  await page.setViewportSize({ width: 320, height: 768 });
+  await page.getByRole("link", { name: "Healing potions" }).press("Enter");
+  assert.equal(await page.locator(":focus").getAttribute("id"), "ruins-items");
   const mine = nativePage.getByRole("button", { name: "Mine deposit" });
   await mine.focus();
   await nativePage.keyboard.press("Space");
@@ -2091,6 +2138,14 @@ try {
   );
   await scan("ruins-boss-discovery", "/game/ruins");
   await nativePage.goto(base + "/game/ruins");
+  await nativeMove(47);
+  assert.equal(
+    await nativePage
+      .getByRole("button", { name: "Engage", exact: true })
+      .count(),
+    0,
+  );
+  await nativeMove(48);
   const engage = nativePage.getByRole("button", {
     name: "Engage",
     exact: true,
@@ -2124,6 +2179,23 @@ try {
     await page.locator(":focus").innerText(),
     /Expedition ended in defeat/,
   );
+  await captureRuinsPair("defeat");
+  const outcome = page.locator("header[data-result-focus]");
+  assert.match(await outcome.innerText(), /Remaining HP 0 \/ /);
+  const rewards = page.getByRole("heading", { name: "Rewards acquired" });
+  const finalEncounter = page.getByRole("region", { name: "Final encounter" });
+  assert.ok(
+    (await rewards.boundingBox()).y < (await finalEncounter.boundingBox()).y,
+  );
+  assert.equal(
+    await page.getByRole("table", { name: "Combat actions" }).count(),
+    0,
+  );
+  await page.setViewportSize({ width: 640, height: 768 });
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await scan("expedition-defeat-intermediate-enlarged");
+  await page.reload();
+  await page.setViewportSize({ width: 320, height: 768 });
   const defeatLog = page.locator(".battle-details > summary");
   await defeatLog.focus();
   await page.keyboard.press("Enter");
@@ -2653,6 +2725,74 @@ try {
       output: process.env.DREVAN_F28A_BROWSER_OUTPUT,
     });
   }
+
+  // Prepare a level-5 Ranger with a numbered sword, then trade through the real forms.
+  const { getLevelStartXp } = require("../src/services/progression.ts");
+  applicationDatabase
+    .prepare(
+      `
+    UPDATE users SET exp = ?, character_class = 'ranged', gold = 500,
+      equipped_weapon_id = (SELECT id FROM items WHERE name = 'Sword +3') WHERE id = 1
+  `,
+    )
+    .run(getLevelStartXp(5));
+  applicationDatabase.exec(`
+    INSERT OR IGNORE INTO inventory (user_id, item_id, quantity)
+    SELECT 1, id, 1 FROM items WHERE name = 'Sword +3';
+  `);
+  await scan("ruins-preparation-weapon-stock", "/game/store?category=weapon");
+  const breachBow = page.locator(".item-list__entry").filter({
+    has: page.getByText("Breach Bow", { exact: true }),
+  });
+  await breachBow
+    .getByText("+8 pp Piercing Shot penetration", { exact: true })
+    .waitFor();
+  await breachBow
+    .getByText("Ranger — requirement met", { exact: false })
+    .waitFor();
+  await page
+    .getByRole("link", { name: "Only show equipment I can use" })
+    .click();
+  await breachBow.waitFor();
+  assert.equal(await page.getByLabel("Quantity of Pulse Rod").count(), 0);
+  await page.getByLabel("Quantity of Breach Bow").fill("1");
+  await page
+    .getByRole("button", { name: "Purchase", exact: true })
+    .press("Enter");
+  await page.getByText("Purchase complete.", { exact: true }).waitFor();
+  await scan(
+    "ruins-preparation-inventory",
+    "/game?view=inventory&category=weapon",
+  );
+  await page.getByRole("button", { name: "Equip Breach Bow" }).press("Enter");
+  await page.getByText("Item equipped.", { exact: true }).waitFor();
+  await scan("ruins-preparation-effective-passive", "/game");
+  await page.getByText(/25% base \+ 8 pp from equipment/).waitFor();
+  await page.goto(base + "/game?view=equipment");
+  await page
+    .getByRole("button", { name: "Protect Breach Bow", exact: true })
+    .press("Enter");
+  await page
+    .getByText("Breach Bow is now protected from sales.", { exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Unequip Breach Bow" }).press("Enter");
+  await page.getByText("Item unequipped.", { exact: true }).waitFor();
+  await page.goto(base + "/game/store?view=sell&category=weapon");
+  assert.equal(
+    await page.getByLabel("Quantity of Breach Bow to sell").count(),
+    0,
+  );
+  await page.goto(base + "/game?view=inventory&category=weapon");
+  await page
+    .getByRole("button", { name: "Unprotect Breach Bow" })
+    .press("Enter");
+  await page
+    .getByText("Breach Bow is no longer protected from sales.", { exact: true })
+    .waitFor();
+  await page.goto(base + "/game/store?view=sell&category=weapon");
+  await page.getByLabel("Quantity of Breach Bow to sell").fill("1");
+  await page.getByRole("button", { name: "Sell", exact: true }).press("Enter");
+  await page.getByText("Sale complete.", { exact: true }).waitFor();
 
   assert.deepEqual(violations, []);
   console.log(

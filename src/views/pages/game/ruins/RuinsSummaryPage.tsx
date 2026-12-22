@@ -50,7 +50,7 @@ export function RuinsSummaryPage({
 }: {
   player: Pick<
     AuthenticatedPlayer,
-    "name" | "hp" | "ruinsRevision" | "ruinsTile"
+    "name" | "hp" | "maxHp" | "ruinsRevision" | "ruinsTile"
   >;
   summary: RuinsExpeditionSummary;
   entryFloors: readonly RuinsFloor[];
@@ -82,6 +82,10 @@ export function RuinsSummaryPage({
       >
         <h1 id="ruins-summary-heading">{outcome.heading}</h1>
         <p>{outcome.text}</p>
+        <p>
+          <strong>Remaining HP</strong> {formatNumber(summary.remainingHp)} /{" "}
+          {formatNumber(summary.maximumHp)}
+        </p>
         {defeated && (
           <p>
             <strong>
@@ -108,6 +112,9 @@ export function RuinsSummaryPage({
             <form action="/game/nexaris" method="get">
               <button type="submit">Return to Nexaris</button>
             </form>
+            {player.hp < player.maxHp && (
+              <a href="/game/hospital">Heal at Sanctum</a>
+            )}
             <form action="/game/ruins/action" method="post">
               <input
                 type="hidden"
@@ -127,19 +134,6 @@ export function RuinsSummaryPage({
           </>
         )}
       </nav>
-      {battle && (
-        <section aria-label="Final encounter">
-          {terminal && <p>Final encounter on {terminal.name}.</p>}
-          <BattleLog
-            report={battle}
-            playerName={player.name}
-            enemyName={battle.enemyName}
-            enemyPortrait={getRuinsEnemyPortrait(battle.enemyName)}
-            loot={battle.loot}
-            headingLevel={2}
-          />
-        </section>
-      )}
       <section aria-labelledby="ruins-summary-rewards">
         <h2 id="ruins-summary-rewards">Rewards acquired</h2>
         {summary.clearBonus && <RuinsClearBonus bonus={summary.clearBonus} />}
@@ -211,11 +205,6 @@ export function RuinsSummaryPage({
         <dl className="data-list">
           <dt>Total HP lost</dt>
           <dd>{formatNumber(summary.hpLost)}</dd>
-          <dt>Remaining HP</dt>
-          <dd>
-            {formatNumber(summary.remainingHp)} /{" "}
-            {formatNumber(summary.maximumHp)}
-          </dd>
         </dl>
         <h3>Consumables used</h3>
         <SummaryItems
@@ -223,6 +212,19 @@ export function RuinsSummaryPage({
           empty="No consumables used."
         />
       </section>
+      {battle && (
+        <section aria-label="Final encounter">
+          {terminal && <p>Final encounter on {terminal.name}.</p>}
+          <BattleLog
+            report={battle}
+            playerName={player.name}
+            enemyName={battle.enemyName}
+            enemyPortrait={getRuinsEnemyPortrait(battle.enemyName)}
+            loot={battle.loot}
+            headingLevel={2}
+          />
+        </section>
+      )}
     </article>
   );
 }

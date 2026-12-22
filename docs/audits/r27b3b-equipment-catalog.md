@@ -1,6 +1,6 @@
 # R2.7b.3b equipment catalog verification
 
-**Status.** Implementation for maintainer review on the Ruins integration branch. The [historical proposal](r27b3a-equipment-economy.md) was accepted in PR #90. The [equipment catalog](../../src/db/ruins-equipment-catalog.ts) owns the implemented item profiles, and the [economy guide](../gameplay/economy.md#named-equipment-alternatives) explains the player-facing choices.
+**Status.** Implementation accepted in [PR #91](https://github.com/damenend/drevan/pull/91) at `ddf401f84ecfd52a0ab8901b6f0e191eadd45777`. The [historical proposal](r27b3a-equipment-economy.md) was accepted in PR #90. The [equipment catalog](../../src/db/ruins-equipment-catalog.ts) owns the implemented item profiles, and the [economy guide](../gameplay/economy.md#named-equipment-alternatives) explains the player-facing choices.
 
 ## Reproduce
 
@@ -33,7 +33,7 @@ Adopt +3 Attack Power for Breach Bow and Pulse Rod. The revised bow cut defeats 
 
 ## Level-27 Arcanist
 
-The harness derives 103 maximum HP, 45 Attack Power, 10 Defense and 7 raw Speed from the level-27 character with Sword +7, Armor +7 and Architect's Signet. Each run allocates all 26 points to Luck or Dexterity. The level-25 results reproduce the maintainer's preliminary figures.
+The harness derives 103 maximum HP, 45 Attack Power, 10 Defense and 7 raw Speed from the level-27 character with Sword +7, Armor +7 and Architect's Signet. Each run allocates all 26 points to Luck or Dexterity. The level-25 results reproduce the maintainer's preliminary figures. The historical level-27 reference used 250 gold and XP per win. R2.8a corrected the harness to use 270 for future reference runs. This correction affects reward and recovery economics and leaves the reported win rates as recorded.
 
 | Loadout                           | Level 25 Luck | Level 25 Dexterity | Level 27 Luck | Level 27 Dexterity |
 | --------------------------------- | ------------: | -----------------: | ------------: | -----------------: |

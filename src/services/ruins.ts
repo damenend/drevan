@@ -530,7 +530,10 @@ function resolveAction(
   }
 }
 
-function exploredWalkableTiles(floor: RuinsFloor, visit: RuinsFloorState) {
+export function exploredWalkableTiles(
+  floor: RuinsFloor,
+  visit: RuinsFloorState,
+) {
   return new Set(visit.explored.filter((tile) => isRuinsTile(floor, tile)))
     .size;
 }

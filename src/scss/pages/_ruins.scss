@@ -21,23 +21,13 @@ $unexplored-color: #151a20;
   }
 }
 
-@media (width < vars.$breakpoint-columns) {
-  .ruins-exploration,
-  .ruins-controls {
-    display: contents;
-  }
+.ruins-entry-health {
+  max-width: $map-width;
+  margin-block-end: vars.$space-3;
+}
 
-  .ruins-floor {
-    order: -2;
-  }
-
-  .ruins-controls .resource-meter {
-    order: -1;
-  }
-
-  .ruins-controls .location-image--flush {
-    order: 1;
-  }
+.ruins-supply-links {
+  margin-block-start: vars.$space-2;
 }
 
 .ruins-floor {
@@ -51,6 +41,10 @@ $unexplored-color: #151a20;
   h2,
   p {
     margin: 0;
+  }
+
+  &__progress {
+    flex-basis: 100%;
   }
 
   p {

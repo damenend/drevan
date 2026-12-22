@@ -20,6 +20,7 @@ import {
 } from "../../services/ruins-discoveries";
 import {
   actInRuins,
+  exploredWalkableTiles,
   getRuinsSupplies,
   getRuinsEntryFloors,
   type RuinsAction,
@@ -193,6 +194,8 @@ router.get("/", (req, res) => {
           return {
             map: getRuinsMap(position, visit.explored, floor),
             floorName: floor.name,
+            exploredSquares: exploredWalkableTiles(floor, visit),
+            totalSquares: floor.walkable.size,
             atEntrance,
             staircase:
               stair && destination
