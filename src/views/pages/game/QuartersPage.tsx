@@ -1,3 +1,8 @@
+import {
+  characterStatsBlockClass,
+  characterStatClass,
+  characterStatBreakdownClass,
+} from "../../components/character-stats-classes";
 import cx from "classnames";
 import {
   Notification,
@@ -36,6 +41,7 @@ import {
   ItemCollectionControls,
   ItemCollectionEmpty,
 } from "../../components/ItemCollectionControls";
+import { statChangeBlockClass } from "../../components/ItemEffect";
 import { ItemFigure } from "../../components/ItemFigure";
 import { ItemList, ItemListEntry } from "../../components/ItemList";
 import { EquipmentModifierHelp } from "../../components/EquipmentModifierHelp";
@@ -98,14 +104,13 @@ function InventoryProtection({
 }
 
 function StatBreakdown({ base, bonus }: { base: number; bonus: number }) {
-  const blockClass = "stat-change";
   return (
     <>
       {formatNumber(base)}{" "}
       <span
-        className={cx(blockClass, {
-          [`${blockClass}--positive`]: bonus > 0,
-          [`${blockClass}--negative`]: bonus <= 0,
+        className={cx(statChangeBlockClass, {
+          [`${statChangeBlockClass}--positive`]: bonus > 0,
+          [`${statChangeBlockClass}--negative`]: bonus <= 0,
         })}
       >
         {bonus > 0 ? "+" : "−"} {formatNumber(Math.abs(bonus))}
@@ -120,7 +125,7 @@ function StatTotal({ total, base }: { total: number; base: number }) {
     <>
       {formatNumber(total)}
       {bonus !== 0 && (
-        <span className="character-stat-breakdown">
+        <span className={characterStatBreakdownClass}>
           (<StatBreakdown base={base} bonus={bonus} />)
         </span>
       )}
@@ -194,6 +199,8 @@ export function QuartersPage({
       {message}
     </Notification>
   );
+  const balancesClass = "quarters-balances";
+  const spacedSupportClass = "support-text support-text--spaced";
   return (
     <section className="quarters">
       <h1>The Quarters</h1>
@@ -221,14 +228,14 @@ export function QuartersPage({
             {hpBreakdownId && (
               <span
                 id={hpBreakdownId}
-                className="character-stat-breakdown quarters-hp-breakdown"
+                className={`${characterStatBreakdownClass} quarters-hp-breakdown`}
               >
                 {equipmentModifierDisplay.max_hp.label}:{" "}
                 <StatBreakdown base={baseStats.maxHp} bonus={maxHpBonus} />
               </span>
             )}
           </div>
-          <dl className="quarters-balances">
+          <dl className={balancesClass}>
             <div>
               <dt>Gold</dt>
               <dd className="currency">{formatNumber(user.gold)}</dd>
@@ -311,8 +318,10 @@ export function QuartersPage({
                 <strong>{passive.name}.</strong> {passive.description}
               </p>
             )}
-            <dl className="character-stats character-stats--compact character-stats--three">
-              <div className="character-stat">
+            <dl
+              className={`${characterStatsBlockClass} ${characterStatsBlockClass}--compact ${characterStatsBlockClass}--three`}
+            >
+              <div className={characterStatClass}>
                 <dt>{equipmentModifierDisplay.attack_power.label}</dt>
                 <dd>
                   <StatTotal
@@ -322,7 +331,7 @@ export function QuartersPage({
                 </dd>
               </div>
 
-              <div className="character-stat">
+              <div className={characterStatClass}>
                 <dt>{equipmentModifierDisplay.speed.label}</dt>
                 <dd>
                   <StatTotal
@@ -332,7 +341,7 @@ export function QuartersPage({
                 </dd>
               </div>
 
-              <div className="character-stat">
+              <div className={characterStatClass}>
                 <dt>{equipmentModifierDisplay.defense.label}</dt>
                 <dd>
                   <StatTotal
@@ -342,7 +351,7 @@ export function QuartersPage({
                 </dd>
               </div>
             </dl>
-            <p className="support-text support-text--spaced">
+            <p className={spacedSupportClass}>
               Speed affects who attacks first and how often they attack. Defense
               reduces damage taken.
             </p>
@@ -405,15 +414,13 @@ export function QuartersPage({
                     />
                   </>
                 ) : (
-                  <p className="support-text support-text--spaced">
-                    No {slot} equipped.
-                  </p>
+                  <p className={spacedSupportClass}>No {slot} equipped.</p>
                 )}
               </section>
             ))}
           </div>
           <h3>Fishing tackle</h3>
-          <dl className="quarters-balances">
+          <dl className={balancesClass}>
             {tackle.map(({ slot, name }) => (
               <div key={slot}>
                 <dt>{slot}</dt>

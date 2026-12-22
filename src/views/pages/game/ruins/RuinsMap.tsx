@@ -1,13 +1,17 @@
 import cx from "classnames";
 import {
   ruinsMapIcons,
+  ruinsTileBlockClass,
   type getRuinsMap,
 } from "../../../../presentation/ruins-map";
 
+const mapLegendClass = "ruins-map-legend";
+
 function MapIcon({ src, player = false }: { src: string; player?: boolean }) {
+  const blockClass = "ruins-map-icon";
   return (
     <img
-      className={cx("ruins-map-icon", { "ruins-map-icon--player": player })}
+      className={cx(blockClass, { [`${blockClass}--player`]: player })}
       src={src}
       alt=""
       width={32}
@@ -21,7 +25,7 @@ function TileMarker({ icon, depth }: { icon?: string; depth?: number }) {
     <>
       {icon && <MapIcon src={icon} />}
       {depth !== undefined && (
-        <span className="ruins-tile__depth">{depth}</span>
+        <span className={`${ruinsTileBlockClass}__depth`}>{depth}</span>
       )}
     </>
   );
@@ -55,7 +59,7 @@ export function RuinsMap({
         <input type="hidden" name="action" value="move" />
         {/* oxlint-disable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-tabindex -- This labeled text tile anchors keyboard focus for map movement. */}
         <span
-          className={cx(current.className, "ruins-tile--player")}
+          className={cx(current.className, `${ruinsTileBlockClass}--player`)}
           data-player-tile=""
           role="img"
           aria-label={`Your position ${current.coordinates}${current.marker ? `, ${current.marker}` : ""}`}
@@ -91,7 +95,7 @@ export function RuinsMap({
             ),
         )}
       </form>
-      <p id="ruins-map-keys" className="ruins-map-legend">
+      <p id="ruins-map-keys" className={mapLegendClass}>
         Use Tab to choose a move. Press Enter or Space to move.
       </p>
     </div>
@@ -106,7 +110,7 @@ export function RuinsMapMarkers({
   const { visibleMarkers, visibleStairs, hasObstacles } = map;
   if (visibleMarkers.length === 0) return null;
   return (
-    <details className="disclosure disclosure--compact ruins-map-legend">
+    <details className={`disclosure disclosure--compact ${mapLegendClass}`}>
       <summary>Map markers</summary>
       <ul className="ruins-map-key" aria-label="Map legend">
         <li>

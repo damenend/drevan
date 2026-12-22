@@ -12,11 +12,13 @@ import { BattleLog } from "../../../components/BattleLog";
 import { ItemFigure } from "../../../components/ItemFigure";
 import { RuinsClearBonus } from "./RuinsClearBonus";
 
-const outcomeStyles = {
-  exit: "callout--accent",
-  recall: "callout--info",
-  defeat: "callout--danger",
-  draw: "callout--muted",
+const blockClass = "ruins-summary";
+
+const outcomeVariants = {
+  exit: "accent",
+  recall: "info",
+  defeat: "danger",
+  draw: "muted",
 } satisfies Record<RuinsExpeditionSummary["outcome"], string>;
 
 function SummaryItems({
@@ -29,7 +31,7 @@ function SummaryItems({
   if (items.length === 0) return <p>{empty}</p>;
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Preserve list semantics in Safari with hidden markers.
-    <ul className="ruins-summary__items" role="list">
+    <ul className={`${blockClass}__items`} role="list">
       {items.map((item) => (
         <li key={item.id}>
           <ItemFigure item={item} compact />
@@ -56,7 +58,7 @@ export function RuinsSummaryPage({
   entryFloors: readonly RuinsFloor[];
   outcome: { heading: string; text: string };
 }) {
-  const blockClass = "ruins-summary";
+  const calloutBlockClass = "callout";
   const defeated = player.hp <= 0;
   const battle = summary.terminalBattle;
   const floors = summary.version === 2 ? summary.floors : [];
@@ -73,8 +75,8 @@ export function RuinsSummaryPage({
     >
       <header
         className={cx(
-          "callout",
-          outcomeStyles[summary.outcome],
+          calloutBlockClass,
+          `${calloutBlockClass}--${outcomeVariants[summary.outcome]}`,
           `${blockClass}__outcome`,
         )}
         tabIndex={-1}
@@ -95,7 +97,7 @@ export function RuinsSummaryPage({
         )}
       </header>
       <nav
-        className="cluster ruins-summary__actions"
+        className={`cluster ${blockClass}__actions`}
         aria-label="Expedition next actions"
       >
         {player.ruinsTile !== null ? (
@@ -137,7 +139,7 @@ export function RuinsSummaryPage({
       <section aria-labelledby="ruins-summary-rewards">
         <h2 id="ruins-summary-rewards">Rewards acquired</h2>
         {summary.clearBonus && <RuinsClearBonus bonus={summary.clearBonus} />}
-        <p className="ruins-summary__rewards">
+        <p className={`${blockClass}__rewards`}>
           <strong className="currency">
             {formatNumber(summary.goldAcquired)} gold
           </strong>
@@ -192,7 +194,7 @@ export function RuinsSummaryPage({
           <dd>{formatNumber(summary.discoveriesMade)}</dd>
         </dl>
         <progress
-          className="ruins-summary__progress"
+          className={`${blockClass}__progress`}
           max={summary.totalTiles}
           value={summary.tilesExplored}
           aria-label="Tiles explored"

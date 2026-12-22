@@ -14,7 +14,7 @@ import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins-s
 import { formatNumber } from "../../../../utils/format-number";
 import { BattleLog } from "../../../components/BattleLog";
 import { HealthMeter } from "../../../components/HealthMeter";
-import { ItemFigure } from "../../../components/ItemFigure";
+import { ItemFigure, itemIconBlockClass } from "../../../components/ItemFigure";
 import { LocationImage } from "../../../components/LocationImage";
 import { RuinsClearBonus } from "./RuinsClearBonus";
 import { RuinsMap, RuinsMapMarkers } from "./RuinsMap";
@@ -57,6 +57,8 @@ type Expedition = {
   clearBonus?: ClearBonus;
 };
 
+const iconTextClass = "ruins-icon-text";
+
 const encounterIcons: Record<RuinsEncounterClass, string> = {
   Rare: "/images/ruins-rare-encounter.webp",
   Elite: "/images/ruins-elite-encounter.webp",
@@ -64,7 +66,15 @@ const encounterIcons: Record<RuinsEncounterClass, string> = {
 };
 
 function RuinsIcon({ src }: { src: string }) {
-  return <img className="item-icon" src={src} alt="" width={48} height={48} />;
+  return (
+    <img
+      className={itemIconBlockClass}
+      src={src}
+      alt=""
+      width={48}
+      height={48}
+    />
+  );
 }
 
 type Explorer = Pick<
@@ -79,6 +89,7 @@ function RuinsControls({
   player: Explorer;
   expedition: Expedition;
 }) {
+  const consumablesBlockClass = "ruins-consumables";
   const { progression, supplies, recalledToday } = expedition;
   const { potions, hasBeacon } = supplies;
   const recallAvailable = hasBeacon && !recalledToday;
@@ -102,7 +113,7 @@ function RuinsControls({
             aria-label="Use a healing potion"
           >
             {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Preserve list semantics in Safari with hidden markers. */}
-            <ul className="ruins-consumables" role="list">
+            <ul className={consumablesBlockClass} role="list">
               {potions.map((potion) => (
                 <li key={potion.id}>
                   <ItemFigure
@@ -110,7 +121,7 @@ function RuinsControls({
                     compact
                     effectId={`potion-effect-${potion.id}`}
                   />
-                  <div className="ruins-consumables__action">
+                  <div className={`${consumablesBlockClass}__action`}>
                     <span className="text-muted">
                       Quantity: {formatNumber(potion.quantity)}
                     </span>
@@ -220,7 +231,7 @@ function RuinsEntrance({
   return (
     <>
       {message && <RuinsNotice message={message} discovery={discovery} focus />}
-      <p className="ruins-icon-text">
+      <p className={iconTextClass}>
         <RuinsIcon src="/images/ruins-entrance-icon.webp" />
         <span>
           The depths of the Ruins conceal dangers unseen. Tread carefully, tend
@@ -291,15 +302,16 @@ function RuinsExploration({
     emptySquare,
     battle,
   } = expedition;
+  const floorBlockClass = "ruins-floor";
   const focusFeedback = !restoreMapFocus && Boolean(message) && !battle;
 
   return (
     <div className="activity-layout activity-layout--ruins">
       <div className="ruins-exploration">
-        <div className="ruins-floor">
+        <div className={floorBlockClass}>
           <h2 id="ruins-floor">{floorName}</h2>
           <p>Position {map.current.coordinates}</p>
-          <p className="ruins-floor__progress">
+          <p className={`${floorBlockClass}__progress`}>
             {formatNumber(exploredSquares)} / {formatNumber(totalSquares)}{" "}
             squares explored
           </p>
@@ -349,20 +361,20 @@ function RuinsExploration({
             data-result-focus={focusFeedback ? "" : undefined}
           >
             {message && (
-              <div className="ruins-icon-text">
+              <div className={iconTextClass}>
                 {cacheImage && <RuinsIcon src={cacheImage} />}
                 <RuinsNotice message={message} discovery={discovery} />
               </div>
             )}
             {interaction && (
-              <p className="ruins-icon-text">
+              <p className={iconTextClass}>
                 <RuinsIcon src={interaction.image} />
                 <span>{interaction.description}</span>
               </p>
             )}
             {deposit && (
               <>
-                <h3 className="ruins-icon-text">
+                <h3 className={iconTextClass}>
                   <RuinsIcon src={deposit.image} />
                   <span>{deposit.name}</span>
                 </h3>
@@ -373,7 +385,7 @@ function RuinsExploration({
             {encounter && (
               <>
                 <h3
-                  className="ruins-icon-text"
+                  className={iconTextClass}
                   tabIndex={focusEncounter ? -1 : undefined}
                   data-result-focus={focusEncounter ? "" : undefined}
                 >

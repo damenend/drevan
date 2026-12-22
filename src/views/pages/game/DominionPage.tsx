@@ -18,17 +18,20 @@ function CombatReadiness({
   progression: ReturnType<typeof getProgression>;
   effectiveStats: ReturnType<typeof getEffectiveStats>;
 }) {
+  const statusBlockClass = "player-status";
   return (
     <section
-      className="panel panel--bordered player-status"
+      className={`panel panel--bordered ${statusBlockClass}`}
       aria-labelledby="dominion-status-heading"
     >
-      <div className="cluster cluster--between cluster--baseline player-status__heading">
+      <div
+        className={`cluster cluster--between cluster--baseline ${statusBlockClass}__heading`}
+      >
         <h2 id="dominion-status-heading">Combat readiness</h2>
         <p>Level {formatNumber(progression.level)}</p>
       </div>
-      <div className="player-status__meters">
-        <div className="player-status__health">
+      <div className={`${statusBlockClass}__meters`}>
+        <div className={`${statusBlockClass}__health`}>
           <HealthMeter
             id="dominion-status-hp"
             hp={player.hp}
@@ -54,7 +57,7 @@ function CombatReadiness({
           />
         )}
       </div>
-      <dl className="data-list data-list--cards player-status__stats">
+      <dl className={`data-list data-list--cards ${statusBlockClass}__stats`}>
         <div>
           <dt>Attack Power</dt>
           <dd>{formatNumber(effectiveStats.attackPower)}</dd>
@@ -87,6 +90,7 @@ export function DominionPage({
   effectiveStats: ReturnType<typeof getEffectiveStats>;
   battle?: TrainingBattle | null;
 }) {
+  const trainingBlockClass = "dominion-training";
   return (
     <section className="dominion">
       <h1>Dominion</h1>
@@ -95,7 +99,10 @@ export function DominionPage({
         progression={progression}
         effectiveStats={effectiveStats}
       />
-      <section className="dominion-training" aria-labelledby="training-heading">
+      <section
+        className={trainingBlockClass}
+        aria-labelledby="training-heading"
+      >
         <h2 id="training-heading">Training</h2>
         {player.hp <= 0 ? (
           <Notification variant="warning" focus={battle === null}>
@@ -104,14 +111,14 @@ export function DominionPage({
           </Notification>
         ) : (
           <form
-            className="cluster cluster--end dominion-training__form"
+            className={`cluster cluster--end ${trainingBlockClass}__form`}
             action="/game/training"
             method="POST"
           >
             <div className="form-group">
               <label htmlFor="level">Training dummy level</label>
               <input
-                className="dominion-training__level"
+                className={`${trainingBlockClass}__level`}
                 type="number"
                 name="level"
                 id="level"

@@ -114,6 +114,7 @@ function CastResult({
     .filter(Boolean)
     .join(" ");
   const resultBlockClass = "driftwater-result";
+  const actionsClass = "driftwater-actions";
   const neutral = !pending && !outcome;
   return (
     <section
@@ -154,7 +155,7 @@ function CastResult({
             You’re out of {exhaustedBait.name}. Switch to unbaited fishing,
             change bait in Fishing setup, or restock.
           </Notification>
-          <div className="driftwater-actions">
+          <div className={actionsClass}>
             <form action={`${path}/unbait`} method="post">
               <FishingFormFields scope={formScope} revision={state.revision} />
               {result && <input type="hidden" name="result" value={result} />}
@@ -189,7 +190,7 @@ function CastResult({
             data-driftwater-action=""
           >
             <FishingFormFields scope={formScope} revision={pending.revision} />
-            <div className="driftwater-actions">
+            <div className={actionsClass}>
               <button name="decision" value="engage" disabled={player.hp <= 0}>
                 Engage
               </button>

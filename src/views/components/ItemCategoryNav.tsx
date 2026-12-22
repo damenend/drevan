@@ -20,10 +20,11 @@ export function ItemCategoryNav({
   action: string;
   view?: "buy" | "sell" | "inventory";
 }) {
+  const blockClass = "item-category-nav";
   const choices = Object.entries(categories);
   return (
-    <nav aria-label={label} className="item-category-nav">
-      <div className="link-nav link-nav--filters item-category-nav__links">
+    <nav aria-label={label} className={blockClass}>
+      <div className={`link-nav link-nav--filters ${blockClass}__links`}>
         {choices.map(([key, text]) => (
           <a
             key={key}
@@ -34,7 +35,7 @@ export function ItemCategoryNav({
           </a>
         ))}
       </div>
-      <form action={action} method="get" className="item-category-nav__form">
+      <form action={action} method="get" className={`${blockClass}__form`}>
         {view && <input type="hidden" name="view" value={view} />}
         {query.eligible && <input type="hidden" name="eligible" value="1" />}
         <label>

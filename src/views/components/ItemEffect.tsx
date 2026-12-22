@@ -1,14 +1,15 @@
 import cx from "classnames";
 import type { PresentedItemEffect } from "../../presentation/equipment-modifiers";
 
+export const statChangeBlockClass = "stat-change";
+
 export function ItemEffect({ effect }: { effect: PresentedItemEffect }) {
-  const blockClass = "stat-change";
   const modifierClass =
     effect.modifier === 0
       ? undefined
       : cx(
-          blockClass,
-          `${blockClass}--${effect.modifier > 0 ? "positive" : "negative"}`,
+          statChangeBlockClass,
+          `${statChangeBlockClass}--${effect.modifier > 0 ? "positive" : "negative"}`,
         );
   return (
     <>

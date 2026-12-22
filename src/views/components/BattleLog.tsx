@@ -1,12 +1,16 @@
 import type { ItemRarity } from "../../db/schema";
 import type { ReactNode } from "react";
-import { ItemRarityLabel } from "./ItemFigure";
+import { ItemRarityLabel, itemIconBlockClass } from "./ItemFigure";
 import cx from "classnames";
 import { formatBattleModifiers } from "../../presentation/battle";
 import type { BattleLogEntry } from "../../services/battle";
 import type { PlayerBattleReport } from "../../services/player-battle";
 import { formatNumber } from "../../utils/format-number";
 import { formatPlayerName } from "../../utils/format-player-name";
+
+const actorBlockClass = "battle-actor";
+const playerActorClass = `${actorBlockClass} ${actorBlockClass}--player`;
+const enemyActorClass = `${actorBlockClass} ${actorBlockClass}--enemy`;
 
 type BattleLogProps = {
   report: PlayerBattleReport;
@@ -42,24 +46,21 @@ function BattleSummary({
       </Heading>
       <div id="battle-summary-values">
         <p>
-          <span className="battle-actor battle-actor--player">
+          <span className={playerActorClass}>
             {formatPlayerName(playerName)}
           </span>{" "}
           HP changed from {formatNumber(report.startingPlayerHp)} to{" "}
           {formatNumber(report.playerHp)}
         </p>
         <p>
-          <span className="battle-actor battle-actor--enemy">{enemyName}</span>{" "}
-          HP changed from {formatNumber(report.startingEnemyHp)} to{" "}
+          <span className={enemyActorClass}>{enemyName}</span> HP changed from{" "}
+          {formatNumber(report.startingEnemyHp)} to{" "}
           {formatNumber(report.enemyHp)}
         </p>
         {entry.result === "win" && (
           <>
             <p>
-              <span className="battle-actor battle-actor--player">
-                {entry.player}
-              </span>{" "}
-              wins.
+              <span className={playerActorClass}>{entry.player}</span> wins.
             </p>
             <p>
               Reward: {formatNumber(entry.reward ?? 0)} gold,{" "}
@@ -87,10 +88,8 @@ function BattleSummary({
         )}
         {entry.result === "loss" && (
           <p>
-            <span className="battle-actor battle-actor--player">
-              {entry.player}
-            </span>{" "}
-            was defeated.
+            <span className={playerActorClass}>{entry.player}</span> was
+            defeated.
           </p>
         )}
         {entry.result === "draw" && (
@@ -110,7 +109,7 @@ function CombatLedger({
 }: {
   actions: Extract<BattleLogEntry, { type: "attack" | "ability" }>[];
 }) {
-  const actorBlockClass = "battle-actor";
+  const blockClass = "battle-log";
   return (
     <details className="disclosure battle-details">
       <summary>
@@ -126,19 +125,19 @@ function CombatLedger({
           </p>
           <div className="table-responsive" data-scroll-label="Combat actions">
             <table
-              className="table table--ledger battle-log"
+              className={`table table--ledger ${blockClass}`}
               aria-describedby="battle-damage-note"
             >
               <caption className="visually-hidden">Combat actions</caption>
               <thead>
                 <tr>
-                  <th scope="col" className="battle-log__number">
+                  <th scope="col" className={`${blockClass}__number`}>
                     <span aria-hidden="true">#</span>
                     <span className="visually-hidden">Action number</span>
                   </th>
                   <th scope="col">Attacker</th>
                   <th scope="col">Target</th>
-                  <th scope="col" className="battle-log__damage">
+                  <th scope="col" className={`${blockClass}__damage`}>
                     Damage
                   </th>
                   <th scope="col">Modifiers</th>
@@ -150,13 +149,11 @@ function CombatLedger({
                   if (entry.type === "ability") {
                     return (
                       <tr key={actionNumber}>
-                        <th scope="row" className="battle-log__number">
+                        <th scope="row" className={`${blockClass}__number`}>
                           {formatNumber(actionNumber)}
                         </th>
                         <td colSpan={4}>
-                          <span className="battle-actor battle-actor--enemy">
-                            {entry.enemy}
-                          </span>{" "}
+                          <span className={enemyActorClass}>{entry.enemy}</span>{" "}
                           {entry.ability === "frenzy"
                             ? `activates Frenzy. Attack Power rises to ${formatNumber(entry.attackPower)} for the rest of the battle.`
                             : `uses Regeneration and restores ${formatNumber(entry.restored)} HP (${formatNumber(entry.hp)} HP remaining).`}
@@ -169,7 +166,7 @@ function CombatLedger({
                   const playerAttack = entry.actor === "player";
                   return (
                     <tr key={actionNumber}>
-                      <th scope="row" className="battle-log__number">
+                      <th scope="row" className={`${blockClass}__number`}>
                         {formatNumber(actionNumber)}
                       </th>
                       <td
@@ -182,17 +179,17 @@ function CombatLedger({
                         {sameName &&
                           (playerAttack ? " (player)" : " (opponent)")}
                       </td>
-                      <td className="battle-log__target">
+                      <td className={`${blockClass}__target`}>
                         {entry.target}
                         {sameName &&
                           (playerAttack ? " (opponent)" : " (player)")}
                       </td>
-                      <td className="battle-log__damage">
+                      <td className={`${blockClass}__damage`}>
                         {formatNumber(entry.damage)}
                       </td>
                       <td
                         className={cx({
-                          "battle-log__modifiers": Boolean(modifiers),
+                          [`${blockClass}__modifiers`]: Boolean(modifiers),
                           "text-muted": !modifiers,
                         })}
                       >
@@ -217,10 +214,7 @@ export function BattleLog(props: BattleLogProps) {
   const outcome = battleLog.find((entry) => entry.type === "outcome");
   const introduction = encounter && (
     <>
-      <span className="battle-actor battle-actor--enemy">
-        {encounter.target}
-      </span>{" "}
-      encountered.
+      <span className={enemyActorClass}>{encounter.target}</span> encountered.
     </>
   );
   return (
@@ -230,7 +224,7 @@ export function BattleLog(props: BattleLogProps) {
           {enemyPortrait ? (
             <>
               <img
-                className="item-icon"
+                className={itemIconBlockClass}
                 src={enemyPortrait}
                 alt=""
                 width={48}

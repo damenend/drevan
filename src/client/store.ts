@@ -91,6 +91,7 @@ function readQuantity(field: HTMLInputElement) {
 
 /** Keeps the fixed bar clear of focused controls and returns it to flow for short viewports. */
 function trackSummary(summary: HTMLElement) {
+  const fixedSummaryClass = "cart-summary-fixed";
   const root = document.documentElement;
   const adjust = () => {
     const viewport = window.visualViewport?.height ?? window.innerHeight;
@@ -100,7 +101,7 @@ function trackSummary(summary: HTMLElement) {
       height > 0 &&
       height < viewport / 3 &&
       viewport >= window.innerHeight * 0.8;
-    root.classList.toggle("cart-summary-fixed", fits);
+    root.classList.toggle(fixedSummaryClass, fits);
     root.style.setProperty(
       "--cart-summary-height",
       fits ? `${height}px` : "0px",
@@ -109,7 +110,7 @@ function trackSummary(summary: HTMLElement) {
   const keepFocusVisible = () => {
     const target = document.activeElement;
     if (
-      root.classList.contains("cart-summary-fixed") &&
+      root.classList.contains(fixedSummaryClass) &&
       target instanceof HTMLElement &&
       !summary.contains(target) &&
       target !== document.body &&
