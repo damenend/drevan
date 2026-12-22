@@ -75,7 +75,7 @@ function BulkSale({
       <p id="sell-all-note">
         Sell every eligible copy in{" "}
         {categoryLabel ? "this category" : "your inventory"}, across all pages.
-        Equipped copies stay in your inventory.
+        Equipped copies and protected stacks stay in your inventory.
       </p>
       <button
         type="submit"
@@ -139,6 +139,7 @@ export function EmporiumPage({
       data-draft-scope={draftScope}
       data-store-view={view}
       data-cart-receipt={receipt}
+      data-protected-items={sale?.protectedItemIds.join(" ")}
     >
       <h1>Curious Emporium</h1>
       <nav

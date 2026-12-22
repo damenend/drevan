@@ -176,6 +176,14 @@ R2.5 cannot interpret the new floor versions. To roll back, stop writes and rest
 
 R2.6a refreshes the Shovel and four mineral image paths through the same seed. Existing databases need `yarn db:seed` to display the new artwork in inventory, trade, and future item receipts. Use the existing [controlled update procedure](deployment-updates.md) for a release containing this refresh. The seed updates the existing rows in place, preserving item IDs and inventory. The artwork refresh adds no SQL migration or session change. Previously finalized summaries retain their saved image paths, and the prior release can still read summaries written by R2.6a.
 
+### Inventory protection migration
+
+[Migration 0029](../../drizzle/0029_inventory_protection.sql) adds a required boolean to each inventory stack with a default of false. The migration adds a column in place and preserves stack IDs, quantities, ownership, equipped gear, fishing state and active expeditions. Inventory grants update quantities on existing rows and preserve protection. A catalog refresh updates item rows by stable name and leaves stack protection in place.
+
+Use the [controlled update procedure](deployment-updates.md). Stop writes, take matching game and session backups, and run `yarn db:migrate` against the intended game database before activating the release. R2.7a requires no catalog refresh or session reset of its own. An update from before R2.6a still needs any preceding catalog and migration steps.
+
+The previous build can read migrated rows but ignores their protection, so a code-only rollback can sell protected stacks. Stop writes and restore the matching pre-update game backup and release together, then follow the session recovery procedure. Restoring the backup returns game progress to backup time and discards protection choices made after the update. Review these consequences before rollback.
+
 ### Persistent Ruins population migration
 
 [Migration 0015](../../drizzle/0015_eager_peter_quill.sql) adds JSON columns for an expedition's enemy instances and explored tile IDs. New expeditions fill both columns on entry. An active expedition from an older version retains its position, rewards, discoveries, and revision. It resumes with its current square treated as explored and an empty legacy population; the next successful in-expedition action saves that compatibility state, while leaving clears it with the rest of the expedition. Its next expedition receives the normal randomized population. Apply the migration before starting the updated app.

@@ -163,6 +163,9 @@ export const inventory = sqliteTable(
       .notNull()
       .references(() => items.id, { onDelete: "cascade" }),
     quantity: integer("quantity").notNull().default(1),
+    protected: integer("protected", { mode: "boolean" })
+      .notNull()
+      .default(false),
   },
   (table) => [
     uniqueIndex("inventory_user_item_unique").on(table.userId, table.itemId),

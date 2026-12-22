@@ -6,6 +6,7 @@ import {
 } from "../../presentation/item-collections";
 import {
   equipInventoryItem,
+  setInventoryProtection,
   unequipInventoryItem,
   useInventoryItem,
 } from "../../services/inventory";
@@ -34,6 +35,7 @@ function redirectToInventory(
   res: Response,
   message?: string,
   section: "inventory" | "equipment" = "inventory",
+  protection?: "success" | "error",
 ) {
   const inRuins = getAuthenticatedPlayer(res).ruinsTile !== null;
   if (inRuins) {
@@ -45,6 +47,7 @@ function redirectToInventory(
   const search = itemCollectionSearch(query, {
     view: section,
     ...(message ? { message, from: section } : {}),
+    ...(protection ? { protection } : {}),
   });
   const target = message
     ? "inventory-result"
@@ -81,6 +84,44 @@ router.post("/unequip", (req, res) => {
 
   const result = unequipInventoryItem(getAuthenticatedPlayer(res).id, itemId);
   return redirectToInventory(req, res, unequipMessages[result], "equipment");
+});
+
+router.post(["/protect", "/unprotect"], (req, res) => {
+  const section = req.query.view === "equipment" ? "equipment" : "inventory";
+  const itemId = parseFormInteger(req.body?.itemId);
+  if (!itemId)
+    return redirectToInventory(req, res, "Invalid item.", section, "error");
+
+  const protect = /^\/protect\/?$/i.test(req.path);
+  const result = setInventoryProtection(
+    getAuthenticatedPlayer(res).id,
+    itemId,
+    protect,
+  );
+  if (result.kind === "in-expedition") {
+    return res.redirect(
+      303,
+      "/game/ruins?message=Leave+The+Ruins+to+change+inventory+protection.",
+    );
+  }
+  if (result.kind === "unavailable") {
+    return redirectToInventory(
+      req,
+      res,
+      "Choose an owned item that Curious Emporium buys.",
+      section,
+      "error",
+    );
+  }
+  return redirectToInventory(
+    req,
+    res,
+    protect
+      ? `${result.name} is now protected from sales.`
+      : `${result.name} is no longer protected from sales.`,
+    section,
+    "success",
+  );
 });
 
 export default router;

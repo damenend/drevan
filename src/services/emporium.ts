@@ -3,7 +3,6 @@ import { db } from "../db";
 import { inventory, items, users } from "../db/schema";
 import {
   equipmentOwnerFields,
-  equipmentSlots,
   getStackAvailability,
   type EquipmentOwner,
 } from "./equipment";
@@ -12,17 +11,17 @@ import {
   matchesItemCategory,
   type ItemCategory,
 } from "../presentation/items";
-import { grantInventoryItem, isPermanentInventoryItem } from "./inventory";
+import {
+  grantInventoryItem,
+  isEmporiumBuybackItem,
+  isPermanentInventoryItem,
+} from "./inventory";
 
 export type ItemSelection = { itemId: number; quantity: number };
 
 type Seller = EquipmentOwner & { id: number; gold: number };
 
 const purchaseStock = and(gte(items.price, 0), ne(items.type, "material"));
-const buybackStock = and(
-  gt(items.sellPrice, 0),
-  inArray(items.type, [...Object.keys(equipmentSlots), "fish", "material"]),
-);
 
 const itemDetails = {
   id: items.id,
@@ -49,6 +48,7 @@ function getBuybackItems(
       ...itemDetails,
       sellPrice: items.sellPrice,
       quantity: inventory.quantity,
+      protected: inventory.protected,
     })
     .from(inventory)
     .innerJoin(items, eq(items.id, inventory.itemId))
@@ -56,19 +56,29 @@ function getBuybackItems(
       and(
         eq(inventory.userId, player.id),
         gt(inventory.quantity, 0),
-        buybackStock,
         selectedIds && inArray(inventory.itemId, selectedIds),
       ),
     )
     .orderBy(asc(items.name), asc(items.id))
     .all()
-    .flatMap(({ sellPrice, ...item }) =>
-      sellPrice !== null &&
-      Number.isSafeInteger(sellPrice) &&
-      Number.isSafeInteger(item.quantity)
-        ? [{ ...item, sellPrice, ...getStackAvailability(player, item) }]
-        : [],
-    );
+    .flatMap((item) => {
+      const { sellPrice } = item;
+      if (
+        sellPrice === null ||
+        !isEmporiumBuybackItem(item) ||
+        !Number.isSafeInteger(item.quantity)
+      )
+        return [];
+      const { available, equippedSlot } = getStackAvailability(player, item);
+      return [
+        {
+          ...item,
+          sellPrice,
+          available: item.protected ? 0 : available,
+          equippedSlot,
+        },
+      ];
+    });
 }
 
 function getGoldAfterSale(gold: number, payout: number) {
@@ -133,9 +143,8 @@ export function getEmporiumSalePreview(
   category: ItemCategory,
   database = db,
 ) {
-  const sellableItems = getBuybackItems(database, player).filter(
-    ({ available }) => available > 0,
-  );
+  const stacks = getBuybackItems(database, player);
+  const sellableItems = stacks.filter(({ available }) => available > 0);
   const scopedItems = sellableItems.filter(({ type }) =>
     matchesItemCategory(type, category),
   );
@@ -145,6 +154,9 @@ export function getEmporiumSalePreview(
   );
   return {
     sellableItems,
+    protectedItemIds: stacks
+      .filter((item) => item.protected)
+      .map((item) => item.id),
     hasSellableCopies: scopedItems.length > 0,
     sellAllTotal,
     sellAllExceedsGoldLimit:
@@ -300,6 +312,8 @@ export function sellEmporiumItems(
       const remainingStacks: { id: number; quantity: number }[] = [];
       for (const { itemId, quantity } of selectedItems) {
         const stack = stacksByItemId.get(itemId);
+
+        if (stack?.protected) return "protected";
 
         if (!stack || stack.quantity < quantity) {
           return "unavailable";

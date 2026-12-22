@@ -3,6 +3,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -458,6 +459,15 @@ test("production binds to loopback and preserves an isolated character and sessi
     ).headers.get("location") ?? "",
     /Item%20equipped/,
   );
+  assert.match(
+    (
+      await request("/game/inventory/protect?view=equipment", {
+        cookie,
+        body: { itemId: sword.id },
+      })
+    ).headers.get("location") ?? "",
+    /protection=success/,
+  );
   // Exercise the first eligible level before checking the class across restart.
   game.prepare("UPDATE users SET exp = 210 WHERE id = ?").run(row.id);
   assert.equal(
@@ -724,10 +734,16 @@ test("production binds to loopback and preserves an isolated character and sessi
   });
   const inventoryBefore = game
     .prepare(
-      "SELECT item_id, quantity FROM inventory WHERE user_id = ? ORDER BY item_id",
+      "SELECT id, item_id, quantity, protected FROM inventory WHERE user_id = ? ORDER BY item_id",
     )
     .all(row.id);
   assert.ok(inventoryBefore.length >= 4);
+  assert.ok(
+    inventoryBefore.some((stack) => {
+      const item = stack as { item_id: number; protected: number };
+      return item.item_id === sword.id && item.protected === 1;
+    }),
+  );
   assert.deepEqual(readPlayer.get(secondPlayer.email), otherBefore);
   const registry = await request("/game/users", { cookie: other });
   assert.match(registry.html, /Alpha Adventurer/);
@@ -736,6 +752,73 @@ test("production binds to loopback and preserves an isolated character and sessi
   }
 
   await stopApplication(child);
+  // Upgrade a pre-R2.7a copy of this active save and use the same session cookie.
+  const migrationFolder = path.join(root, "drizzle");
+  const legacyFolder = path.join(directory, "legacy-migrations");
+  mkdirSync(path.join(legacyFolder, "meta"), { recursive: true });
+  const journal = JSON.parse(
+    readFileSync(path.join(migrationFolder, "meta/_journal.json"), "utf8"),
+  );
+  const pendingMigration = journal.entries.findIndex(
+    ({ tag }: { tag: string }) => tag === "0029_inventory_protection",
+  );
+  assert.ok(pendingMigration > 0);
+  journal.entries = journal.entries.slice(0, pendingMigration);
+  for (const { tag } of journal.entries) {
+    cpSync(
+      path.join(migrationFolder, tag + ".sql"),
+      path.join(legacyFolder, tag + ".sql"),
+    );
+  }
+  writeFileSync(
+    path.join(legacyFolder, "meta/_journal.json"),
+    JSON.stringify(journal),
+  );
+  const upgradePath = path.join(directory, "upgrade.sqlite");
+  const upgrade = new Database(upgradePath);
+  try {
+    upgrade.pragma("foreign_keys = ON");
+    migrate(drizzle(upgrade), { migrationsFolder: legacyFolder });
+    upgrade.prepare("ATTACH DATABASE ? AS fixture").run(env.DATABASE_URL);
+    upgrade.exec(`
+      INSERT INTO items SELECT * FROM fixture.items;
+      INSERT INTO users SELECT * FROM fixture.users;
+      INSERT INTO inventory (id, user_id, item_id, quantity)
+        SELECT id, user_id, item_id, quantity FROM fixture.inventory;
+      INSERT INTO fishing_state SELECT * FROM fixture.fishing_state;
+      INSERT INTO ruins_floor_unlocks SELECT * FROM fixture.ruins_floor_unlocks;
+      DETACH DATABASE fixture;
+    `);
+    migrate(drizzle(upgrade), { migrationsFolder: migrationFolder });
+    assert.deepEqual(
+      upgrade
+        .prepare(
+          "SELECT id, item_id, quantity, protected FROM inventory WHERE user_id = ? ORDER BY item_id",
+        )
+        .all(row.id),
+      inventoryBefore.map((item) => ({ ...(item as object), protected: 0 })),
+    );
+    assert.equal(upgrade.prepare("PRAGMA foreign_key_check").all().length, 0);
+  } finally {
+    upgrade.close();
+  }
+  child = startApplication(appArgs, { ...env, DATABASE_URL: upgradePath });
+  await waitForListening(child, base);
+  assert.match(
+    (await request("/game/ruins", { cookie })).html,
+    /id="ruins-floor">Floor 2[\s\S]*data-position="1"/,
+  );
+  assert.match(
+    (
+      await request("/game/inventory/protect", {
+        cookie,
+        body: { itemId: sword.id },
+      })
+    ).headers.get("location") ?? "",
+    /^\/game\/ruins/,
+  );
+  await stopApplication(child);
+
   const setCatalogImage = game.prepare(
     "UPDATE items SET image = ? WHERE name = ?",
   );
@@ -754,7 +837,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   assert.deepEqual(
     game
       .prepare(
-        "SELECT item_id, quantity FROM inventory WHERE user_id = ? ORDER BY item_id",
+        "SELECT id, item_id, quantity, protected FROM inventory WHERE user_id = ? ORDER BY item_id",
       )
       .all(row.id),
     inventoryBefore,

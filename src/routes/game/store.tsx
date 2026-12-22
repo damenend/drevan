@@ -55,6 +55,8 @@ const saleErrors = {
     "Enter a whole quantity of at least 1 for an item you want to sell.",
   unavailable: "You do not own that quantity of an item Curious Emporium buys.",
   equipped: "That quantity includes your equipped copy.",
+  protected:
+    "Your selection includes a protected item. Remove it from the sale or unprotect it in The Quarters before selling it.",
   overflow: saleGoldLimitMessage,
   category: "Choose a valid inventory category.",
 };
@@ -240,7 +242,12 @@ function sellItems(
             href: "/game?view=equipment#equipped",
             label: "Unequip in The Quarters",
           }
-        : undefined,
+        : result === "protected"
+          ? {
+              href: "/game?view=inventory#inventory-heading",
+              label: "Open The Quarters inventory",
+            }
+          : undefined,
   });
 }
 

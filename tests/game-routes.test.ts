@@ -1104,7 +1104,10 @@ test("The Quarters filters materials and Emporium sells them at the direct catal
   assert.match(bag.html, /Test material/);
   assert.match(bag.html, /Sells for 2 gold each/);
   assert.match(bag.html, /Quantity: 3</);
-  assert.doesNotMatch(bag.html, /Lesser Potion|action="\/game\/inventory\//);
+  assert.doesNotMatch(
+    bag.html,
+    /Lesser Potion|action="\/game\/inventory\/(use|equip)/,
+  );
 
   const store = await request("/game/store", { headers: { cookie } });
   const sell = (await request("/game/store?view=sell", { headers: { cookie } }))
@@ -1171,19 +1174,25 @@ test("Emporium preserves stock when crediting sale gold fails", async (t) => {
   sqlite.exec(`
     INSERT INTO inventory (user_id, item_id, quantity)
     SELECT id, 3, 1 FROM users WHERE email = 'test@example.test';
+    INSERT INTO inventory (user_id, item_id, quantity, protected)
+    SELECT id, 2, 2, 1 FROM users WHERE email = 'test@example.test';
     CREATE TRIGGER fail_sale BEFORE UPDATE OF gold ON users
     BEGIN
       SELECT RAISE(ABORT, 'Test gold write failure');
     END;
   `);
 
+  const before = sqlite.prepare("SELECT * FROM inventory ORDER BY id").all();
   try {
     assert.equal(
       (await post("/game/store/sell", { items: { "item-3": 1 } })).status,
       500,
     );
     assert.deepEqual(player(), initial);
-    assert.deepEqual(ownedItems(), [{ item_id: 3, quantity: 1 }]);
+    assert.deepEqual(
+      sqlite.prepare("SELECT * FROM inventory ORDER BY id").all(),
+      before,
+    );
   } finally {
     sqlite.exec("DROP TRIGGER fail_sale;");
   }
@@ -3446,7 +3455,11 @@ test("equipment renaming preserves IDs and owned copies when tier names overlap"
         )
         .all();
     const readInventory = () =>
-      legacy.prepare("SELECT * FROM inventory ORDER BY id").all();
+      legacy
+        .prepare(
+          "SELECT id, user_id, item_id, quantity FROM inventory ORDER BY id",
+        )
+        .all();
     const readGear = () =>
       legacy
         .prepare(
@@ -4636,6 +4649,22 @@ test("500 catalog rows paginate deterministically after category and eligibility
     .prepare<[], number>("SELECT id FROM items WHERE name = 'Page Fixture 016'")
     .pluck()
     .get()!;
+  for (const action of ["protect", "unprotect"]) {
+    const { html } = await followAction(
+      await post(
+        `/game/inventory/${action}?view=inventory&category=weapon&eligible=1&page=2`,
+        { itemId: lastItem },
+      ),
+    );
+    assert.match(html, /Showing 16 of 16 items/);
+    assert.match(html, /eligible=1&amp;page=2/);
+    assert.match(
+      html,
+      action === "protect"
+        ? /Unprotect Page Fixture 016/
+        : /Protect Page Fixture 016/,
+    );
+  }
   const sale = await followAction(
     await post("/game/store/sell?view=sell&category=weapon&page=2", {
       items: { [`item-${lastItem}`]: 1 },
@@ -5158,7 +5187,9 @@ test("aptitude migration keeps 0021 saves intact and repeat runs preserve invest
     const players = legacy
       .prepare("SELECT * FROM users ORDER BY id")
       .all() as Record<string, unknown>[];
-    const inventory = legacy.prepare("SELECT * FROM inventory").all();
+    const inventory = legacy
+      .prepare("SELECT id, user_id, item_id, quantity FROM inventory")
+      .all();
     migrate(database, { migrationsFolder });
     assert.deepEqual(
       legacy.prepare("SELECT * FROM users ORDER BY id").all(),
@@ -5171,7 +5202,9 @@ test("aptitude migration keeps 0021 saves intact and repeat runs preserve invest
       })),
     );
     assert.deepEqual(
-      legacy.prepare("SELECT * FROM inventory").all(),
+      legacy
+        .prepare("SELECT id, user_id, item_id, quantity FROM inventory")
+        .all(),
       inventory,
     );
     for (const sql of [
@@ -5533,6 +5566,13 @@ test("Emporium purchases and sales honor permanent tackle ownership", async () =
   assert.match((await buy(rod, 2)).headers.get("location")!, /err=invalid/);
   assert.match((await buy(rod)).headers.get("location")!, /purchased=1/);
   assert.match((await buy(hook)).headers.get("location")!, /purchased=1/);
+  for (const itemId of [rod, hook]) {
+    assert.match(
+      (await followAction(await post("/game/inventory/protect", { itemId })))
+        .html,
+      /Choose an owned item/,
+    );
+  }
   assert.match((await buy(rod)).headers.get("location")!, /err=owned/);
   assert.equal(
     (await post("/game/store/sell", { items: { [`item-${rod}`]: 1 } })).status,
@@ -6300,6 +6340,14 @@ test("the Shovel is a permanent Emporium purchase and minerals are buyback only"
   const store = await request("/game/store?category=other", {
     headers: { cookie },
   });
+  assert.match(
+    (
+      await followAction(
+        await post("/game/inventory/protect", { itemId: shovelId }),
+      )
+    ).html,
+    /Choose an owned item/,
+  );
   assert.match(store.html, /Shovel[\s\S]*>Owned<\/strong>/);
   assert.equal(
     (await post("/game/store/sell", { items: { [`item-${shovelId}`]: 1 } }))
@@ -6335,6 +6383,13 @@ test("mining validates the current visit and saves the full grant and depletion 
     (await followAction(await explore("mine"))).html,
     /Enter The Ruins to begin/,
   );
+  setQuantity.run(playerId, copperId, 1);
+  assert.match(
+    (await post("/game/inventory/protect", { itemId: copperId })).headers.get(
+      "location",
+    ) ?? "",
+    /protection=success/,
+  );
   await explore("enter");
   const place = sqlite.prepare(`
     UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[0].enemies', json('[]'),
@@ -6360,7 +6415,10 @@ test("mining validates the current visit and saves the full grant and depletion 
     /A Shovel is required/,
   );
   assert.deepEqual(ruinsState(), before);
-  assert.deepEqual(ownedItems(), [{ item_id: 4, quantity: 1 }]);
+  assert.deepEqual(ownedItems(), [
+    { item_id: 4, quantity: 1 },
+    { item_id: copperId, quantity: 1 },
+  ]);
 
   setQuantity.run(playerId, shovelId, 1);
   sqlite.exec("UPDATE users SET hp = 0");
@@ -6446,6 +6504,15 @@ test("mining validates the current visit and saves the full grant and depletion 
   assert.equal(player().hp, balances.hp);
   assert.equal(player().gold, balances.gold);
   assert.equal(ruinsState().exp, before.exp);
+  assert.equal(
+    sqlite
+      .prepare(
+        "SELECT protected FROM inventory WHERE user_id = ? AND item_id = ?",
+      )
+      .pluck()
+      .get(playerId, copperId),
+    1,
+  );
   const depleted = ruinsState();
   assert.match(
     (await followAction(await explore("mine"))).html,
@@ -6505,4 +6572,259 @@ test("an active Floor 1 v1 visit keeps its discoveries when first descending to 
   await explore("ascend");
   assert.deepEqual(savedRuinsMap()!.floors[0], original);
   assert.doesNotMatch((await viewRuins()).html, /Mine deposit/);
+});
+
+test("protection migration preserves legacy stacks and character state", () => {
+  const { migrationsFolder, legacyFolder } = copyLegacyMigrations(
+    "0029_inventory_protection",
+  );
+  const legacy = new Database(":memory:");
+  try {
+    const database = drizzle(legacy);
+    migrate(database, { migrationsFolder: legacyFolder });
+    legacy.exec(`
+      PRAGMA foreign_keys = ON;
+      INSERT INTO items (id, name, description, type) VALUES (1, 'Sword +1', 'Fixture', 'weapon');
+      INSERT INTO users (id, name, email, password_hash, equipped_weapon_id, ruins_tile)
+        VALUES (1, 'Legacy Explorer', 'explorer@example.test', 'fixture', 1, 9);
+      INSERT INTO inventory (id, user_id, item_id, quantity) VALUES (42, 1, 1, 3);
+      INSERT INTO fishing_state (user_id) VALUES (1);
+    `);
+    const character = legacy.prepare("SELECT * FROM users").get();
+    const fishing = legacy.prepare("SELECT * FROM fishing_state").get();
+    migrate(database, { migrationsFolder });
+    assert.deepEqual(legacy.prepare("SELECT * FROM inventory").all(), [
+      { id: 42, user_id: 1, item_id: 1, quantity: 3, protected: 0 },
+    ]);
+    assert.deepEqual(legacy.prepare("SELECT * FROM users").get(), character);
+    assert.deepEqual(
+      legacy.prepare("SELECT * FROM fishing_state").get(),
+      fishing,
+    );
+    assert.equal(legacy.prepare("PRAGMA foreign_key_check").all().length, 0);
+    assert.throws(
+      () =>
+        legacy.exec("INSERT INTO inventory (user_id, item_id) VALUES (1, 1)"),
+      /UNIQUE constraint/,
+    );
+    assert.throws(
+      () =>
+        legacy.exec("INSERT INTO inventory (user_id, item_id) VALUES (1, 999)"),
+      /FOREIGN KEY constraint/,
+    );
+  } finally {
+    legacy.close();
+  }
+});
+
+test("Quarters protection is owned, explicit, idempotent and preserved by purchases and equipment changes", async (t) => {
+  sqlite.exec(`
+    INSERT INTO users (id, name, email, password_hash)
+      VALUES (99, 'Other Owner', 'other-owner@example.test', 'fixture');
+    UPDATE users SET gold = 1000 WHERE id = 1;
+    INSERT INTO inventory (user_id, item_id, quantity)
+      VALUES (1, 1, 1), (1, 2, 1), (99, 3, 1);
+  `);
+  t.after(() => sqlite.exec("DELETE FROM users WHERE id = 99"));
+  const readStacks = () =>
+    sqlite.prepare("SELECT * FROM inventory ORDER BY id").all();
+  await post("/game/inventory/equip", { itemId: 2 });
+  const before = readStacks();
+  const beforePlayer = player();
+  const protect = "/game/inventory/protect";
+  assert.equal(
+    (await post(protect, { itemId: 2 }, "")).headers.get("location"),
+    "/",
+  );
+  assert.equal((await request(protect, { headers: { cookie } })).status, 404);
+  for (const itemId of [
+    undefined,
+    "2.5",
+    -1,
+    0,
+    [2],
+    Number.MAX_SAFE_INTEGER + 1,
+  ]) {
+    assert.match(
+      (await followAction(await post(protect, { itemId }))).html,
+      /Invalid item/,
+    );
+  }
+  for (const itemId of [1, 3, 99999]) {
+    assert.match(
+      (await followAction(await post(protect, { itemId }))).html,
+      /Choose an owned item/,
+    );
+  }
+  assert.deepEqual(readStacks(), before);
+  sqlite.exec("UPDATE users SET ruins_tile = 0 WHERE id = 1");
+  assert.match(
+    (await post(protect, { itemId: 2 })).headers.get("location") ?? "",
+    /^\/game\/ruins/,
+  );
+  assert.deepEqual(readStacks(), before);
+  sqlite.exec("UPDATE users SET ruins_tile = NULL WHERE id = 1");
+  const context = "?view=equipment&category=weapon&eligible=1&page=2";
+  for (let i = 0; i < 2; i++) {
+    const result = await post(protect + context, { itemId: 2 });
+    const location = new URL(result.headers.get("location")!, baseUrl);
+    for (const [key, value] of new URLSearchParams(context)) {
+      assert.equal(location.searchParams.get(key), value);
+    }
+    assert.equal(location.hash, "#inventory-result");
+    const { html } = await followAction(result);
+    assert.match(html, /Sword \+1 is now protected from sales/);
+    assert.match(html, /Unprotect Sword \+1/);
+  }
+  assert.deepEqual(player(), beforePlayer);
+  assert.deepEqual(
+    readStacks(),
+    before.map((stack) => {
+      const row = stack as { user_id: number; item_id: number };
+      return {
+        ...row,
+        ...(row.user_id === 1 && row.item_id === 2 ? { protected: 1 } : {}),
+      };
+    }),
+  );
+  await post("/game/store", { items: { "item-2": 1 } });
+  await post("/game/inventory/unequip", { itemId: 2 });
+  const stack = () =>
+    sqlite
+      .prepare(
+        "SELECT quantity, protected FROM inventory WHERE user_id = 1 AND item_id = 2",
+      )
+      .get();
+  assert.deepEqual(stack(), { quantity: 2, protected: 1 });
+  for (let i = 0; i < 2; i++) {
+    const { html } = await followAction(
+      await post("/game/inventory/unprotect", { itemId: 2 }),
+    );
+    assert.match(html, /Sword \+1 is no longer protected from sales/);
+  }
+  assert.deepEqual(stack(), { quantity: 2, protected: 0 });
+  await post("/game/store/sell", { items: { "item-2": 2 } });
+  assert.equal(stack(), undefined);
+  await post("/game/store", { items: { "item-2": 1 } });
+  assert.deepEqual(stack(), { quantity: 1, protected: 0 });
+});
+
+test("Emporium rechecks protected stacks for atomic manual sales and current bulk payouts", async () => {
+  seedCatalog();
+  const materialId = sqlite
+    .prepare<[string], number>("SELECT id FROM items WHERE name = ?")
+    .pluck();
+  const copper = materialId.get("Copper Ore")!;
+  const ferrite = materialId.get("Ferrite Ore")!;
+  const add = sqlite.prepare(
+    "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, ?)",
+  );
+  add.run(2, 2);
+  add.run(3, 3);
+  add.run(copper, 10);
+  add.run(ferrite, 4);
+  const price = (id: number) =>
+    sqlite
+      .prepare<[number], number>("SELECT sell_price FROM items WHERE id = ?")
+      .pluck()
+      .get(id)!;
+  const view = async (category: string) =>
+    (
+      await request(`/game/store?view=sell&category=${category}`, {
+        headers: { cookie },
+      })
+    ).html;
+  await post("/game/inventory/equip", { itemId: 2 });
+  assert.match(
+    await view("materials"),
+    new RegExp(
+      `Sell all materials for ${10 * price(copper) + 4 * price(ferrite)} gold`,
+    ),
+  );
+  for (const itemId of [copper, 2])
+    await post("/game/inventory/protect", { itemId });
+  const inventoryBefore = sqlite.prepare("SELECT * FROM inventory").all();
+  const gold = player().gold;
+  const selected = { items: { "item-3": 1, [`item-${copper}`]: 1 } };
+  assert.equal(
+    (await post("/game/store/sell", { items: { "item-2": 1 } })).status,
+    409,
+  );
+  assert.match(
+    (await followAction(await post("/game/store/sell?view=sell", selected)))
+      .html,
+    /unprotect it in The Quarters/,
+  );
+  assert.deepEqual(
+    sqlite.prepare("SELECT * FROM inventory").all(),
+    inventoryBefore,
+  );
+  assert.equal(player().gold, gold);
+  assert.doesNotMatch(
+    await view("weapon"),
+    /Sell all weapons|Quantity of Sword/,
+  );
+  assert.match(
+    (await post("/game/store/sell-all?category=weapon")).headers.get(
+      "location",
+    ) ?? "",
+    /sold=empty/,
+  );
+  assert.match(
+    await view("materials"),
+    new RegExp(`Sell all materials for ${4 * price(ferrite)} gold`),
+  );
+  await post("/game/store/sell-all?category=materials");
+  assert.equal(player().gold, gold + 4 * price(ferrite));
+  await post("/game/store/sell-all");
+  assert.equal(player().gold, gold + 4 * price(ferrite) + 3 * price(3));
+  assert.deepEqual(
+    sqlite
+      .prepare(
+        "SELECT item_id, quantity, protected FROM inventory ORDER BY item_id",
+      )
+      .all(),
+    [
+      { item_id: 2, quantity: 2, protected: 1 },
+      { item_id: copper, quantity: 10, protected: 1 },
+    ],
+  );
+  await post("/game/inventory/unprotect", { itemId: 2 });
+  assert.equal(
+    (await post("/game/store/sell", { items: { "item-2": 2 } })).status,
+    409,
+  );
+  await post("/game/store/sell-all");
+  assert.equal(
+    sqlite
+      .prepare("SELECT quantity FROM inventory WHERE item_id = 2")
+      .pluck()
+      .get(),
+    1,
+  );
+});
+
+test("one concurrent request wins when protection races a sale of the entire stack", async () => {
+  sqlite.exec(
+    "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 3, 1)",
+  );
+  const gold = player().gold;
+  const [protection, sale] = await Promise.all([
+    post("/game/inventory/protect", { itemId: 3 }),
+    post("/game/store/sell", { items: { "item-3": 1 } }),
+  ]);
+  const location = protection.headers.get("location") ?? "";
+  if (sale.status === 303) {
+    assert.match(location, /protection=error/);
+    assert.equal(player().gold, gold + 1);
+    assert.equal(sqlite.prepare("SELECT * FROM inventory").get(), undefined);
+  } else {
+    assert.equal(sale.status, 409);
+    assert.match(location, /protection=success/);
+    assert.equal(player().gold, gold);
+    assert.equal(
+      sqlite.prepare("SELECT protected FROM inventory").pluck().get(),
+      1,
+    );
+  }
 });
