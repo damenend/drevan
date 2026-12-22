@@ -719,12 +719,24 @@ try {
     await page.locator(":focus").getAttribute("id"),
     "inventory-result",
   );
-  await page.emulateMedia({ forcedColors: "active" });
-  await page
-    .getByText("Protected", { exact: false })
-    .filter({ hasText: /^🔒 Protected$/ })
-    .waitFor();
   await scan("protected-equipment");
+  await page.emulateMedia({ forcedColors: "active" });
+  const protectionLabel = page
+    .getByText("Protected", { exact: false })
+    .filter({ hasText: /^🔒 Protected$/ });
+  await protectionLabel.waitFor();
+  assert.equal(
+    await protectionLabel.evaluate((label) => {
+      const reference = document.createElement("span");
+      reference.style.color = "CanvasText";
+      document.body.append(reference);
+      const matches =
+        getComputedStyle(label).color === getComputedStyle(reference).color;
+      reference.remove();
+      return matches;
+    }),
+    true,
+  );
   await page.emulateMedia({ forcedColors: "none" });
 
   const nativeProtection = await browser.newContext({
