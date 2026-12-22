@@ -13,6 +13,7 @@ import {
   users,
 } from "../src/db/schema";
 import {
+  APTITUDE_RANK_CAP,
   emptyAptitudeRanks,
   getAptitudeEffects,
   getPotionCapacity,
@@ -20,6 +21,7 @@ import {
 } from "../src/services/aptitude-effects";
 import {
   createTrainingDummy,
+  simulateBattle as simulateCurrentBattle,
   getCriticalThresholds,
   type Combatant,
   type EnemyCombatant,
@@ -55,6 +57,16 @@ import {
 import { shovel } from "../src/db/ruins-mining-catalog";
 import { getNaturalStats } from "../src/services/character-stats";
 import { getProgression, MAX_PLAYER_LEVEL } from "../src/services/progression";
+import type { RuinsBattle } from "../src/services/ruins";
+import { aquaticProfiles } from "../src/db/fishing-v2-encounters";
+import { getRuinsEncounter } from "../src/services/ruins-encounters";
+import {
+  candidateEquipment,
+  equipmentAuditBuilds,
+  equipmentAuditLevels,
+  includesEquipmentAuditTrip,
+  proposedBuyback,
+} from "./r27b3a-catalog";
 import { seededRandom } from "./seeded-random";
 
 function progressionCheckpoints() {
@@ -80,9 +92,15 @@ function progressionCheckpoints() {
 
 const seedBase = 28_000;
 const signetOnly = process.argv.includes("--signet-only");
-const specials = signetOnly || process.argv.includes("--specials");
-const currentRuins = process.argv.includes("--mining-current");
-const gatherMinerals = process.argv.includes("--gather");
+const equipmentAudit = process.argv.includes("--equipment-audit");
+const combatOnly = equipmentAudit && process.argv.includes("--combat-only");
+const specials =
+  signetOnly ||
+  process.argv.includes("--specials") ||
+  (equipmentAudit && process.argv.includes("--floor-2"));
+const currentRuins =
+  equipmentAudit || process.argv.includes("--mining-current");
+const gatherMinerals = equipmentAudit || process.argv.includes("--gather");
 assert.ok(
   !gatherMinerals || currentRuins,
   "--gather requires --mining-current",
@@ -95,7 +113,11 @@ const expeditionFloor =
   floorTwo ?? (currentRuins ? getRuinsFloor("floor-1")! : floorOne);
 const ruinsOnly = !!floorTwo || process.argv.includes("--ruins-only");
 const expeditionLevels = floorTwo ? [5, 10] : [3, 5, 10];
-const expeditionSamples = ruinsOnly && !floorTwo ? 25 : 100;
+const expeditionSamples = equipmentAudit
+  ? 100
+  : ruinsOnly && !floorTwo
+    ? 25
+    : 100;
 const gearEffects = { ranks: emptyAptitudeRanks, direct: emptyAptitudeRanks };
 const progression = progressionCheckpoints();
 const loadouts = ["starter", "shared", "class"] as const;
@@ -121,6 +143,7 @@ function ranks(
   policy: (typeof allocations)[number],
 ): AptitudeRanks {
   const total = level - 1;
+  const half = Math.min(APTITUDE_RANK_CAP, Math.ceil(total / 2));
   const third = Math.floor(total / 3);
   switch (policy) {
     case "unspent":
@@ -130,16 +153,19 @@ function ranks(
     case "hybrid":
       return {
         ...emptyAptitudeRanks,
-        dexterity: Math.ceil(total / 2),
-        endurance: Math.floor(total / 2),
+        dexterity: half,
+        endurance: Math.min(APTITUDE_RANK_CAP, total - half),
       };
     default:
-      return { ...emptyAptitudeRanks, [policy]: total };
+      return {
+        ...emptyAptitudeRanks,
+        [policy]: Math.min(total, APTITUDE_RANK_CAP),
+      };
   }
 }
 
 function distribution(values: number[]) {
-  const sorted = values.toSorted((a, b) => a - b);
+  const sorted = [...values].sort((a, b) => a - b);
   const at = (fraction: number) =>
     sorted[Math.ceil(fraction * sorted.length) - 1];
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
@@ -181,7 +207,8 @@ function terrainRoute(floor: RuinsFloor) {
 
 function combatMetrics(log: BattleLogEntry[]) {
   const attacks = log.filter(
-    (event) => event.type === "attack" && event.actor === "enemy",
+    (event): event is Extract<BattleLogEntry, { type: "attack" }> =>
+      event.type === "attack" && event.actor === "enemy",
   );
   const abilities = log.filter((event) => event.type === "ability");
   return {
@@ -208,6 +235,7 @@ function matchup(
   capacity: number,
   price: number,
   revivalFee: number,
+  current = false,
 ) {
   const outcomes = { win: 0, loss: 0, draw: 0 };
   const hp = [],
@@ -222,9 +250,11 @@ function matchup(
   let cost = 0;
   let firstLossSeed: number | undefined;
   for (let i = 0; i < n; i++) {
-    const seed = seedBase + i;
-    const result = simulateBattle(player, enemy, gold, {
+    const seed = (current ? 270_200 : seedBase) + i;
+    const simulate = current ? simulateCurrentBattle : simulateBattle;
+    const result = simulate(player, enemy, gold, {
       random: seededRandom(seed),
+      ...(current && { rollTimingTie: seededRandom(271_200 + i) }),
     });
     outcomes[result.outcome]++;
     if (result.outcome === "loss") firstLossSeed ??= seed;
@@ -282,6 +312,10 @@ function main() {
   const { db } = require("../src/db/index") as typeof import("../src/db/index");
   const random = Math.random;
   try {
+    if (equipmentAudit) {
+      db.$client.pragma("journal_mode = MEMORY");
+      db.$client.pragma("synchronous = OFF");
+    }
     migrate(db, { migrationsFolder: "drizzle" });
     require("../src/db/seed");
     const { getEffectiveLoadout, getEquipmentRequirement } =
@@ -297,6 +331,16 @@ function main() {
       .update(JSON.stringify(catalog.map(({ id: _id, ...item }) => item)))
       .digest("hex");
     const byName = new Map(catalog.map((item) => [item.name, item]));
+    if (equipmentAudit) {
+      for (const { drop: _drop, ...item } of candidateEquipment) {
+        const row = db
+          .insert(items)
+          .values({ ...item, description: "Audit fixture" })
+          .returning()
+          .get();
+        byName.set(row.name, row);
+      }
+    }
     const lesser = byName.get("Lesser Potion")!;
     const comparisons = [];
     const builds = [];
@@ -305,39 +349,118 @@ function main() {
         Object.hasOwn((floorTwo ?? floorOne).population.weights, enemyId) ||
         (specials && classification),
     );
-    for (let level = 1; level <= 10; level++) {
-      if (ruinsOnly && !expeditionLevels.includes(level)) continue;
+    const reference = [];
+    if (equipmentAudit && !floorTwo) {
+      const gear = ["Sword +7", "Armor +7", "Architect's Signet"].map((name) =>
+        byName.get(name)!,
+      );
+      const fixture = db
+        .insert(users)
+        .values({
+          name: "Maintainer reference",
+          email: "reference@example.test",
+          passwordHash: "fixture",
+          exp: progression[26].exp,
+          characterClass: "caster",
+          equippedWeaponId: gear[0].id,
+          equippedArmorId: gear[1].id,
+          equippedAccessoryId: gear[2].id,
+        })
+        .returning()
+        .get();
+      db.insert(inventory)
+        .values(
+          gear.map(({ id }) => ({
+            userId: fixture.id,
+            itemId: id,
+            quantity: 1,
+          })),
+        )
+        .run();
+      const { stats, passive, aptitudeGear } = getEffectiveLoadout(fixture, db);
+      assert.deepEqual(stats, {
+        maxHp: 103,
+        attackPower: 45,
+        defense: 10,
+        speed: 7,
+      });
+      for (const allocation of ["luck", "dexterity"] as const) {
+        const effects = getAptitudeEffects(ranks(27, allocation), aptitudeGear);
+        for (const speed of [7, 10]) {
+          const player = {
+            ...stats,
+            name: fixture.name,
+            hp: stats.maxHp,
+            speed,
+            passive,
+            criticalChanceBonus: effects.criticalBonus,
+          };
+          reference.push({
+            allocation,
+            player,
+            dummyLevel: 25,
+            ...matchup(
+              player,
+              stats.maxHp,
+              createTrainingDummy(25),
+              250,
+              250,
+              1000,
+              10,
+              5,
+              REVIVAL_FEE,
+              true,
+            ),
+          });
+        }
+      }
+    }
+    for (const level of equipmentAudit
+      ? equipmentAuditLevels
+      : Array.from({ length: 10 }, (_, i) => i + 1)) {
+      if (!equipmentAudit && ruinsOnly && !expeditionLevels.includes(level))
+        continue;
       for (const characterClass of level < 3
         ? (["unaligned"] as const)
         : classes) {
+        if (equipmentAudit && characterClass === "unaligned") continue;
         const buildLoadouts =
           specials && level === 10
             ? ([...loadouts, "signet"] as const)
             : loadouts;
-        for (const loadout of buildLoadouts) {
-          if (signetOnly && loadout !== "signet") continue;
+        const choices =
+          equipmentAudit && characterClass !== "unaligned"
+            ? equipmentAuditBuilds(level, characterClass)
+            : buildLoadouts.map((loadout) => [loadout, undefined] as const);
+        for (const [loadout, candidateGear] of choices) {
+          if (!equipmentAudit && signetOnly && loadout !== "signet") continue;
           if (
             floorTwo &&
             (characterClass === "unaligned" || loadout === "starter")
           )
             continue;
-          if (ruinsOnly && !floorTwo && loadout === "shared") continue;
+          if (!equipmentAudit && ruinsOnly && !floorTwo && loadout === "shared")
+            continue;
           if (loadout === "class" && !weapons[characterClass]) continue;
           if (loadout === "starter" && characterClass !== "unaligned") continue;
           const tier =
             loadout === "starter"
               ? 1
               : tierUnlocks.filter((unlock) => level >= unlock).length;
-          const gear = [
-            (loadout === "class" && weapons[characterClass]) ||
-              `Sword +${tier}`,
-            `Armor +${tier}`,
-            ...(loadout === "starter"
-              ? []
-              : [
-                  loadout === "signet" ? "Architect's Signet" : "Wayfarer Band",
-                ]),
-          ].map((name) => byName.get(name)!);
+          const gear = (
+            candidateGear ?? [
+              (loadout === "class" && weapons[characterClass]) ||
+                `Sword +${tier}`,
+              `Armor +${tier}`,
+              ...(loadout === "starter"
+                ? []
+                : [
+                    loadout === "signet"
+                      ? "Architect's Signet"
+                      : "Wayfarer Band",
+                  ]),
+            ]
+          ).map((name) => byName.get(name)!);
           assert.ok(
             gear.every(
               (item) => !getEquipmentRequirement(item, level, characterClass),
@@ -366,7 +489,10 @@ function main() {
               })),
             )
             .run();
-          const { stats, aptitudeGear } = getEffectiveLoadout(player, db);
+          const { stats, aptitudeGear, passive } = getEffectiveLoadout(
+            player,
+            db,
+          );
           if (loadout === "signet") assert.equal(stats.speed, 7);
           const budget = gear.reduce(
             (total, item) => total + (item.price ?? 0),
@@ -382,6 +508,71 @@ function main() {
             gear: gear.map(({ name }) => name),
             ...stats,
           });
+          if (equipmentAudit) {
+            if (floorTwo) continue;
+            const policies =
+              loadout === "shared"
+                ? (["hybrid", "luck", "endurance", "dexterity"] as const)
+                : loadout === "luck-gear"
+                  ? (["luck"] as const)
+                  : loadout === "endurance-gear"
+                    ? (["endurance"] as const)
+                    : (["hybrid"] as const);
+            for (const allocation of policies) {
+              const invested = ranks(level, allocation);
+              const effects = getAptitudeEffects(invested, aptitudeGear);
+              const capacity = getPotionCapacity(lesser.effectValue!, effects);
+              const fighter = {
+                ...stats,
+                name: player.name,
+                hp: stats.maxHp,
+                passive,
+                criticalChanceBonus: effects.criticalBonus,
+              };
+              const dummyLevels = level === 27 ? [25, 27] : [level];
+              const opponents = [
+                ...dummyLevels.map((dummyLevel) => ({
+                  dummyLevel,
+                  enemy: createTrainingDummy(dummyLevel),
+                  gold: dummyLevel * 10,
+                  xp: dummyLevel * 10,
+                })),
+                ...Object.entries(aquaticProfiles)
+                  .filter(([, profile]) => profile.level === level)
+                  .map(([name, profile]) => ({
+                    dummyLevel: undefined,
+                    enemy: { name, ...profile.enemy },
+                    gold: profile.gold,
+                    xp: profile.xp,
+                  })),
+              ];
+              for (const { dummyLevel, enemy, gold, xp } of opponents) {
+                comparisons.push({
+                  id,
+                  allocation,
+                  invested,
+                  aptitudeGear,
+                  passive,
+                  capacity,
+                  dummyLevel,
+                  opponent: enemy.name,
+                  ...matchup(
+                    fighter,
+                    stats.maxHp,
+                    enemy,
+                    gold,
+                    xp,
+                    1000,
+                    capacity,
+                    lesser.price!,
+                    REVIVAL_FEE,
+                    true,
+                  ),
+                });
+              }
+            }
+            continue;
+          }
           const opponents = [
             ...[1, 3, level + 1, 10]
               .filter((value, index, all) => all.indexOf(value) === index)
@@ -471,7 +662,7 @@ function main() {
     }
     const fishing = [];
     const aptitudes = [];
-    for (let rank = 0; !ruinsOnly && rank <= 9; rank++) {
+    for (let rank = 0; !equipmentAudit && !ruinsOnly && rank <= 9; rank++) {
       const effects = (key: keyof AptitudeRanks) =>
         getAptitudeEffects({ ...emptyAptitudeRanks, [key]: rank }, gearEffects);
       const { rareRewardBonus } = effects("luck");
@@ -541,27 +732,61 @@ function main() {
             : (row + 1) * RUINS_SIZE - 1 - (i % RUINS_SIZE);
         });
     const expeditions = [];
-    const rematches = [];
-    for (const build of builds.filter(
-      ({ level, loadout, characterClass }) =>
-        expeditionLevels.includes(level) &&
-        (floorTwo ||
-          loadout === "class" ||
-          (loadout === "starter" && characterClass === "unaligned")),
+    const rematches: { id: string; seed: number; report: RuinsBattle }[] = [];
+    for (const build of builds.filter(({ level, loadout, characterClass }) =>
+      equipmentAudit
+        ? !combatOnly &&
+          includesEquipmentAuditTrip(level, characterClass, loadout, !!floorTwo)
+        : expeditionLevels.includes(level) &&
+          (floorTwo ||
+            loadout === "class" ||
+            (loadout === "starter" && characterClass === "unaligned")),
     )) {
-      const policies = floorTwo
-        ? ([
-            ["light", "hybrid", 2, 0.75],
-            ["prepared", "hybrid", 8, 0.75],
-            ...(specials ? [["optional", "hybrid", 8, 0.75] as const] : []),
-          ] as const)
-        : ([
-            ["limited", "unspent", 0, 0.6],
-            ["conservative", "luck", 3, 0.75],
-            ["full", "dexterity", 5, 0.65],
-            ["prepared", "endurance", 12, 0.7],
-            ["aggressive", "hybrid", 3, 0.35],
-          ] as const);
+      const policies = equipmentAudit
+        ? build.loadout === "shared"
+          ? ([
+              ["prepared", "hybrid", 8, 0.75],
+              ...(build.characterClass === "caster" &&
+              [10, 27].includes(build.level)
+                ? [
+                    ["prepared", "luck", 8, 0.75] as const,
+                    ["prepared", "endurance", 8, 0.75] as const,
+                  ]
+                : []),
+              ...(floorTwo &&
+              build.characterClass === "caster" &&
+              [10, 15, 27].includes(build.level)
+                ? [["optional", "hybrid", 8, 0.75] as const]
+                : []),
+            ] as const)
+          : ([
+              [
+                "prepared",
+                build.loadout === "luck-gear"
+                  ? "luck"
+                  : build.loadout === "endurance-gear"
+                    ? "endurance"
+                    : "hybrid",
+                8,
+                0.75,
+              ],
+              ...(floorTwo && build.level === 10 && build.loadout === "signet"
+                ? [["optional", "hybrid", 8, 0.75] as const]
+                : []),
+            ] as const)
+        : floorTwo
+          ? ([
+              ["light", "hybrid", 2, 0.75],
+              ["prepared", "hybrid", 8, 0.75],
+              ...(specials ? [["optional", "hybrid", 8, 0.75] as const] : []),
+            ] as const)
+          : ([
+              ["limited", "unspent", 0, 0.6],
+              ["conservative", "luck", 3, 0.75],
+              ["full", "dexterity", 5, 0.65],
+              ["prepared", "endurance", 12, 0.7],
+              ["aggressive", "hybrid", 3, 0.35],
+            ] as const);
       for (const [policy, allocation, supply, threshold] of policies) {
         for (let i = 0; i < expeditionSamples; i++) {
           const seed = seedBase + i;
@@ -574,7 +799,7 @@ function main() {
               passwordHash: "fixture",
               exp: progression[build.level - 1].exp,
               characterClass: build.characterClass,
-              gold: 100,
+              gold: equipmentAudit ? 1_000 : 100,
               hp: build.maxHp,
               ...ranks(build.level, allocation),
               equippedWeaponId: byName.get(build.gear[0])!.id,
@@ -653,7 +878,11 @@ function main() {
             }
           };
           enter(seed);
-          const encounters = [];
+          const encounters: ({
+            name: string;
+            outcome: RuinsBattle["outcome"];
+            hpLost: number;
+          } & ReturnType<typeof combatMetrics>)[] = [];
           let last = 0,
             consumed = 0,
             replayed = false,
@@ -672,7 +901,7 @@ function main() {
             last = step;
             if (result.battle) {
               encounterGold += result.battle.goldEarned;
-              if (floorTwo) {
+              if (floorTwo || equipmentAudit) {
                 encounters.push({
                   name: result.battle.enemyName,
                   outcome: result.battle.outcome,
@@ -765,6 +994,44 @@ function main() {
           healPlayer(before.id);
           const recovery = after.gold - read().gold;
           const { terminalBattle: _terminalBattle, ...record } = summary;
+          const economy = equipmentAudit
+            ? (() => {
+                let material = 0;
+                let equipment = 0;
+                let priceDelta = 0;
+                const opportunities = candidateEquipment.flatMap(
+                  ({ name, drop, sellPrice }) => {
+                    if (!drop) return [];
+                    const enemy = getRuinsEncounter(drop.enemyId).enemy.name;
+                    const wins = encounters.filter(
+                      (entry) =>
+                        entry.name === enemy && entry.outcome === "win",
+                    ).length;
+                    return wins
+                      ? [
+                          {
+                            name,
+                            wins,
+                            chancePerTrip: 1 - (1 - drop.chance) ** wins,
+                            potentialBuyback:
+                              wins * drop.chance * (sellPrice ?? 0),
+                          },
+                        ]
+                      : [];
+                  },
+                );
+                for (const { name, quantity } of summary.itemsAcquired) {
+                  const item = byName.get(name)!;
+                  const value = item.sellPrice ?? 0;
+                  if (item.type === "material") material += quantity * value;
+                  if (["weapon", "armor", "accessory"].includes(item.type))
+                    equipment += quantity * value;
+                  priceDelta +=
+                    quantity * ((proposedBuyback.get(name) ?? value) - value);
+                }
+                return { material, equipment, priceDelta, opportunities };
+              })()
+            : undefined;
           expeditions.push({
             id: build.id,
             policy,
@@ -789,9 +1056,11 @@ function main() {
               recovery -
               Math.max(0, supply - remaining) * lesser.price!,
             ...record,
-            ...(floorTwo && { encounters }),
+            ...((floorTwo || equipmentAudit) && { encounters }),
+            ...(equipmentAudit && { economy }),
           });
           if (
+            !equipmentAudit &&
             policy === "optional" &&
             build.level === 10 &&
             build.loadout === "shared" &&
@@ -876,6 +1145,7 @@ function main() {
         fishing,
         expeditions,
         ...(specials && { population, rematches }),
+        ...(equipmentAudit && { candidateEquipment, reference }),
       }),
     );
   } finally {
