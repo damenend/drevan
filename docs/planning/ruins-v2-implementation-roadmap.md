@@ -48,6 +48,12 @@ R2.5 adds optional special encounters to version 4 visits. Encounter discovery a
 
 R2.6 uses the existing discovery record for finite deposits, keeps all earlier floor definitions, and records successfully mined materials in the existing summary. The [audit](../audits/r26-mining.md) records seeded population and economic checks. Any later rollout needs a [controlled catalog refresh](../development/database.md#ruins-mining-compatibility). R2.7a covers [stack protection and sale safeguards](../gameplay/economy.md#protect-inventory) and requires a [controlled migration](../development/database.md#inventory-protection-migration). R2.7b.3 owns equipment tradeoffs and material valuation.
 
+## R2.7b.1 verification
+
+The synthetic fixtures cover shared combat stats, healing and aptitude bonuses, item rendering, and switching protected gear. The upgrade fixture keeps existing item and stack IDs, quantities, protection, equipped references, fishing selections, and active expedition state. The compiled production suite verifies session continuity. See the [migration and rollback guidance](../development/database.md#multi-stat-equipment-migration).
+
+The accepted R2.7a commit and the R2.7b.1 candidate ran `yarn node --import tsx scripts/playtest-v28-balance.ts --signet-only --mining-current` on Node 26.13.1. All 36 seeded encounter comparisons and 900 Floor 2 trips matched across the three Signet reference builds. The catalog fingerprint changed because the output includes the new nullable column. All 99 catalog rows matched after removing that field. The Chromium suite checked signed modifiers at 320 CSS pixels in both Quarters collections and Curious Emporium, including normal contrast, forced system colors, no document overflow, and keyboard and native protection controls.
+
 ## R2.9 gates
 
 1. **R2.9a. Balance and integrated regression.** Compare prepared and lightly supplied trips for all classes, including Floor 1 revisits and Floor 2 entry, boss bypass and repeat victory. Record seeds, loadouts, completion, loss/draw, HP, supplies, XP, gold and items. Inspect progression incentives and avoid changing Floor 1 without a separate approved finding.

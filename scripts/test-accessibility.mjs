@@ -754,17 +754,19 @@ try {
   await assertMultiStatLabels();
   // Axe compares author foregrounds to the forced canvas. Check the resolved system colors directly.
   assert.deepEqual(
-    await page.locator("#slot-weapon .stat-change").evaluateAll((bonuses) => {
-      const reference = document.createElement("span");
-      reference.style.color = "CanvasText";
-      document.body.append(reference);
-      const expected = getComputedStyle(reference).color;
-      const matches = bonuses.map(
-        (bonus) => getComputedStyle(bonus).color === expected,
-      );
-      reference.remove();
-      return matches;
-    }),
+    await page
+      .locator('section[aria-labelledby="slot-weapon"] .stat-change')
+      .evaluateAll((bonuses) => {
+        const reference = document.createElement("span");
+        reference.style.color = "CanvasText";
+        document.body.append(reference);
+        const expected = getComputedStyle(reference).color;
+        const matches = bonuses.map(
+          (bonus) => getComputedStyle(bonus).color === expected,
+        );
+        reference.remove();
+        return matches;
+      }),
     [true, true, true],
   );
   assert.equal(
