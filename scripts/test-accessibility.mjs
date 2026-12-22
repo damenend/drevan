@@ -412,6 +412,16 @@ try {
   await page.getByLabel("Quantity of Armor +15", { exact: true }).waitFor();
   await page.setViewportSize({ width: 320, height: 768 });
 
+  await scan("named-gear-emporium-mobile", "/game/store?category=weapon");
+  const pulseRod = page.locator(".item-group").filter({
+    has: page.getByText("Pulse Rod", { exact: true }),
+  });
+  await pulseRod.getByText("+3 Attack Power", { exact: true }).waitFor();
+  await pulseRod
+    .getByText("+5 pp Arcane Surge activation chance", { exact: true })
+    .waitFor();
+  await page.getByLabel("Quantity of Pulse Rod", { exact: true }).focus();
+
   await page.goto(base + "/game?view=inventory");
   assert.equal(
     await page.getByRole("button", { name: "Use Lesser Potion" }).count(),

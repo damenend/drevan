@@ -135,13 +135,13 @@ test("production binds to loopback and preserves an isolated character and sessi
   game = new Database(env.DATABASE_URL);
   game.pragma("foreign_keys = ON");
   migrate(drizzle(game), { migrationsFolder: path.join(root, "drizzle") });
-  function refreshCatalog() {
+  function refreshCatalog(databasePath = env.DATABASE_URL) {
     const seed = spawnSync(
       process.execPath,
       ["--import", tsx, path.join(root, "src/db/seed.ts")],
       {
         cwd: directory,
-        env,
+        env: { ...env, DATABASE_URL: databasePath },
         encoding: "utf8",
         timeout: 5000,
       },
@@ -223,6 +223,21 @@ test("production binds to loopback and preserves an isolated character and sessi
     invalidFishing.stderr,
     /Invalid fishing item metadata for thermal-ray/,
   );
+  refreshCatalog();
+
+  game
+    .prepare(
+      "UPDATE items SET equipment_modifiers = '[]' WHERE name = 'Phasewalker Mantle'",
+    )
+    .run();
+  const invalidGear = spawnSync(process.execPath, appArgs, {
+    cwd: directory,
+    env,
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  assert.equal(invalidGear.status, 1, invalidGear.stderr);
+  assert.match(invalidGear.stderr, /missing or invalid \(Phasewalker Mantle\)/);
   refreshCatalog();
 
   async function request(
@@ -595,6 +610,8 @@ test("production binds to loopback and preserves an isolated character and sessi
         });
 
         await stopApplication(child);
+        refreshCatalog();
+        assert.deepEqual(fishingState.get(row.id), after);
         child = startApplication(appArgs, env);
         const priorStartup = await waitForListening(child, base);
         assert.ok(
@@ -807,6 +824,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   } finally {
     upgrade.close();
   }
+  refreshCatalog(upgradePath);
   child = startApplication(appArgs, { ...env, DATABASE_URL: upgradePath });
   await waitForListening(child, base);
   assert.match(
@@ -856,6 +874,54 @@ test("production binds to loopback and preserves an isolated character and sessi
     /id="ruins-floor">Floor 2[\s\S]*data-position="1"/,
   );
   assert.equal((await request("/game", { cookie: other })).status, 200);
+
+  // Exercise the same catalog and authenticated saves with the PR #89 build
+  // when a compiled rehearsal artifact is supplied.
+  const fallback = process.env.DREVAN_TEST_R27B2_APP;
+  if (fallback) {
+    const gear = game.prepare<[string], { id: number }>(
+      "SELECT id FROM items WHERE name = ?",
+    );
+    const rod = gear.get("Pulse Rod")!.id;
+    const second = readPlayer.get(secondPlayer.email) as { id: number };
+    game
+      .prepare(
+        "UPDATE users SET exp = 6300, character_class = 'caster', hp = 19, equipped_weapon_id = ? WHERE id = ?",
+      )
+      .run(rod, second.id);
+    game
+      .prepare(
+        "INSERT INTO inventory (user_id, item_id, quantity, protected) VALUES (?, ?, 2, 1)",
+      )
+      .run(second.id, rod);
+    const snapshot = () => ({
+      players: game!.prepare("SELECT * FROM users ORDER BY id").all(),
+      inventory: game!.prepare("SELECT * FROM inventory ORDER BY id").all(),
+      catalog: game!.prepare("SELECT * FROM items ORDER BY id").all(),
+      fishing: game!
+        .prepare("SELECT * FROM fishing_state ORDER BY user_id")
+        .all(),
+    });
+    const retained = snapshot();
+    await stopApplication(child);
+    refreshCatalog();
+    refreshCatalog();
+    assert.deepEqual(snapshot(), retained);
+    child = startApplication([fallback], env);
+    await waitForListening(child, base);
+    const equipment = await request("/game?view=equipment", { cookie: other });
+    assert.equal(equipment.status, 200);
+    assert.match(equipment.html, /Pulse Rod/);
+    assert.match(equipment.html, /\+5 pp Arcane Surge/);
+    assert.match(
+      (await request("/game/ruins", { cookie })).html,
+      /id="ruins-floor">Floor 2/,
+    );
+    assert.deepEqual(snapshot(), retained);
+    await stopApplication(child);
+    child = startApplication(appArgs, env);
+    await waitForListening(child, base);
+  }
 
   sessions = new Database(env.SESSION_DB_PATH);
   const stored = sessions

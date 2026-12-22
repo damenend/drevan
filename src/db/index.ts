@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import Database from "better-sqlite3";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
@@ -18,6 +19,7 @@ import {
   users,
 } from "./schema";
 import { architectsSignet, specialMaterials } from "./ruins-loot-catalog";
+import { namedEquipment } from "./ruins-equipment-catalog";
 import { mineralDeposits, shovel } from "./ruins-mining-catalog";
 import { starterSupplies } from "./starter-supplies";
 
@@ -82,6 +84,7 @@ const requiredCatalogItems = [
     effect: null,
   })),
   architectsSignet,
+  ...namedEquipment,
   { name: shovel.name, type: shovel.type, effect: null },
   ...Object.values(mineralDeposits).map(({ material }) => ({
     name: material.name,
@@ -93,13 +96,7 @@ const requiredCatalogItems = [
 /** Verifies the catalog entries required for starter supplies, fishing, and Ruins rewards. */
 export function verifyGameCatalog() {
   const catalog = db
-    .select({
-      name: items.name,
-      type: items.type,
-      effect: items.effect,
-      effectValue: items.effectValue,
-      equipmentModifiers: items.equipmentModifiers,
-    })
+    .select()
     .from(items)
     .where(
       inArray(
@@ -109,9 +106,26 @@ export function verifyGameCatalog() {
     )
     .all();
   const byName = new Map(catalog.map((item) => [item.name, item]));
-  const unavailable = requiredCatalogItems.filter(({ name, type, effect }) => {
+  const unavailable = requiredCatalogItems.filter((definition) => {
+    const { name, type } = definition;
     const item = byName.get(name);
     if (!item || item.type !== type) return true;
+    if ("equipmentModifiers" in definition) {
+      return (
+        item.effect !== null ||
+        item.effectValue !== null ||
+        item.level !== definition.level ||
+        item.requiredClass !== (definition.requiredClass ?? null) ||
+        item.rarity !== definition.rarity ||
+        item.price !== definition.price ||
+        item.sellPrice !== definition.sellPrice ||
+        !isDeepStrictEqual(
+          item.equipmentModifiers,
+          definition.equipmentModifiers,
+        )
+      );
+    }
+    const { effect } = definition;
     if (type === architectsSignet.type) {
       return !normalizeEquipmentModifiers(item).some(
         (modifier) => modifier.effect === effect,

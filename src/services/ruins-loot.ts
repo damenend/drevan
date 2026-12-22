@@ -11,6 +11,8 @@ import {
   type specialMaterials,
 } from "../db/ruins-loot-catalog";
 
+import { namedEquipment } from "../db/ruins-equipment-catalog";
+
 type LootItem =
   | typeof LESSER_POTION
   | typeof WARDEN_SEAL
@@ -19,7 +21,8 @@ type LootItem =
   | (typeof classWeapons)[number]["name"]
   | (typeof materials)[number]["name"]
   | (typeof specialMaterials)[number]["name"]
-  | (typeof ruinsEquipment)[number]["name"];
+  | (typeof ruinsEquipment)[number]["name"]
+  | (typeof namedEquipment)[number]["name"];
 type LootEntry = {
   item: LootItem;
   chance: number;
@@ -93,6 +96,18 @@ const lootTables: Record<RuinsEnemyId, readonly LootEntry[]> = {
     { item: architectsSignet.name, chance: 0.15, quantity: 1 },
   ],
 };
+
+for (const { name, drop } of namedEquipment) {
+  if (!drop) continue;
+  const entries = lootTables[drop.enemyId];
+  if (!entries || entries.some(({ item }) => item === name)) {
+    throw new Error(`Invalid Ruins loot source for ${name}`);
+  }
+  lootTables[drop.enemyId] = [
+    ...entries,
+    { item: name, chance: drop.chance, quantity: 1 },
+  ];
+}
 
 for (const entries of Object.values(lootTables)) {
   for (const { item, chance, quantity } of entries) {

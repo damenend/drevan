@@ -42,6 +42,7 @@ import {
   type FishingCastInput,
   type FishingEcology,
 } from "../src/services/fishing-ecology";
+import { getAptitudeEffects } from "../src/services/aptitude-effects";
 import type { FishingCastCatalog } from "../src/services/fishing-v2-cast";
 
 const root = path.resolve(__dirname, "..");
@@ -1110,6 +1111,33 @@ test("production setup gates, affinities and Luck affect the reviewed targets", 
 
   const base = pool("spectral-sea", "amplified-lure", "reinforced-rod");
   const lucky = pool("spectral-sea", "amplified-lure", "reinforced-rod", 0.667);
+  const lens = game.db
+    .select()
+    .from(items)
+    .where(eq(items.name, "Surveyor Lens"))
+    .get()!;
+  game.db
+    .insert(inventory)
+    .values({ userId: 1, itemId: lens.id, quantity: 1 })
+    .run();
+  game.db.update(users).set({ exp: 6_300, equippedAccessoryId: lens.id }).run();
+  const wearer = player(game);
+  const gear = equipment.getEquippedAptitudeBonuses(wearer, game.db);
+  assert.equal(gear.ranks.luck, 4);
+  assert.equal(gear.direct.luck, 500);
+  const lensPool = pool(
+    "spectral-sea",
+    "amplified-lure",
+    "reinforced-rod",
+    getAptitudeEffects(wearer, gear).rareRewardBonus,
+  );
+  assert.ok(lensPool.get("frost-goby")! < base.get("frost-goby")!);
+  assert.ok(
+    fishingCreatures.some(
+      ({ id, benefitsFromLuck }) =>
+        benefitsFromLuck && (lensPool.get(id) ?? 0) > (base.get(id) ?? 0),
+    ),
+  );
   for (const target of ["ferrite-leviathan", "aether-whale"]) {
     assert.ok(lucky.get(target)! < base.get(target)!);
     assert.ok(

@@ -206,6 +206,14 @@ R2.7b.2 recognizes three additional types in explicit lists, `iron_resolve_mitig
 
 [Migration 0014](../../drizzle/0014_randomized_ruins_discoveries.sql) adds nullable columns for the expedition's discovery records and the last Central gold claim date. Active expeditions retain their position, pending enemy, and earned rewards. The former repeatable caches had no claim history to backfill, so these expeditions receive no caches until their next entry. The first expedition started under the new rules generates fresh caches and starts tracking claims. Apply the migration before starting the updated app.
 
+## Ruins named equipment refresh
+
+R2.7b.3b uses the existing equipment modifier column from migration 0030. For a later controlled rollout, stop writes and take matching game and session backups. Run `yarn db:seed` before starting the new application. The refresh adds items by stable name and updates Dormant Microchip and Overseer's Ferrite in place. Production startup checks the named equipment profiles. Refreshing again preserves the catalog and owned IDs.
+
+An undefeated enemy in an active visit uses the loot table loaded by the application when the enemy is defeated. Defeated enemies, claimed discoveries, finalized summaries, and earlier battle reports keep their saved results.
+
+PR #89 can read the retained equipment modifiers and player saves. Rolling code back leaves the added rows and changed buyback prices in the database. Running the older seed resets older material prices to its own catalog and leaves new equipment in place. PR #88 and earlier cannot read the new class-passive modifier types. For an older fallback use a matching pre-activation backup and the corresponding build. Restoring the backup discards subsequent progress. [Controlled restore procedure](deployment-updates.md) · [Rehearsal evidence](../audits/r27b3b-equipment-catalog.md)
+
 ## Session storage
 
 Production keeps sessions in a distinct `SESSION_DB_PATH`. Drevan creates the table and expiry index in that file at startup. Apply the tracked Drizzle migrations only to the game database. Keep the session directory private and writable by the service account. The [deployment recovery procedure](deployment-recovery.md#decide-whether-to-switch-code-or-restore-data) restores the game with a fresh session store and players sign in again.

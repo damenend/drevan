@@ -41,7 +41,7 @@ New Floor 2 visits place eight ordinary encounters across 34 eligible squares in
 | Containment Wraith   |      2 | 15% critical-hit chance   | 53–63 |  65 | Frayed Circuitry  |
 | Hemovore             |      2 | Regeneration              | 56–66 |  70 | Metal Scraps      |
 
-Each victory rolls a 30% chance to grant one copy of the listed common material. Rewards are provisional pending equipment and economy review. See [enemy abilities](combat.md#enemy-abilities) for their timing and effects.
+Each victory rolls a 30% chance to grant one copy of the listed common material. Ferrite Sentinel also rolls an independent 8% chance to drop a Containment Vest. See [enemy abilities](combat.md#enemy-abilities) for their timing and effects.
 
 ## Floor 2 special encounters
 
@@ -49,13 +49,13 @@ Version 4 reserves the boss chamber at `(6, 6)` and independently rolls a 10% ch
 
 Use **Engage** on the encounter square to start combat. You can drink a healing potion, walk away, or use Recall before engaging. Your current HP carries into the fight. Exploring the chamber counts toward the 39 squares even if you skip the fight. Special victories are optional for floor completion, ascent, and retreat.
 
-| Enemy                     | Class |  HP | Attack Power | Speed | Defense | Ability             |    Gold |  XP | Exclusive loot                                    |
-| ------------------------- | ----- | --: | -----------: | ----: | ------: | ------------------- | ------: | --: | ------------------------------------------------- |
-| Phasebound Wraith         | Rare  |  30 |           10 |    10 |       3 | 20% critical chance |   65–80 |  80 | Phaseglass Shard (100%)                           |
-| Ferrite Overseer          | Elite |  48 |           10 |     5 |      12 | —                   |   75–90 |  90 | Overseer's Ferrite (50%)                          |
-| The Containment Architect | Boss  |  65 |           13 |     5 |       6 | Frenzy              | 120–150 | 150 | Architect's Core (100%), Architect's Signet (15%) |
+| Enemy                     | Class |  HP | Attack Power | Speed | Defense | Ability             |    Gold |  XP | Exclusive loot                                           |
+| ------------------------- | ----- | --: | -----------: | ----: | ------: | ------------------- | ------: | --: | -------------------------------------------------------- |
+| Phasebound Wraith         | Rare  |  30 |           10 |    10 |       3 | 20% critical chance |   65–80 |  80 | Phaseglass Shard (100%), Phasewalker Mantle (50%)        |
+| Ferrite Overseer          | Elite |  48 |           10 |     5 |      12 | —                   |   75–90 |  90 | Overseer's Ferrite (50%), Overseer's Counterweight (20%) |
+| The Containment Architect | Boss  |  65 |           13 |     5 |       6 | Frenzy              | 120–150 | 150 | Architect's Core (100%), Architect's Signet (15%)        |
 
-The Signet is a rare accessory that grants +2 Speed at level 10 for any class. The existing Luck formula leaves its 15% base rate intact because it already exceeds the 10% cap for Luck bonuses. The three materials use their listed rates. A full stack skips that drop and the victory still consumes the encounter.
+The Signet is a rare accessory that grants +2 Speed at level 10 for any class. The existing Luck formula leaves its 15% base rate intact because it already exceeds the 10% cap for Luck bonuses. The materials and named equipment roll independently at the listed rates. The Mantle and Counterweight rates apply after a win, while the Wraith and Overseer still spawn on 10% and 35% of eligible visits. A full stack skips that drop and the victory still consumes the encounter.
 
 A defeated special stays cleared until the expedition ends. The Architect returns in each new expedition, with normal rewards on every victory. The first victory also saves a permanent character prerequisite for future deeper access. It survives any expedition outcome and remains credited if you sell the rewards. Active visits on versions 1–3 keep their original saved populations.
 
@@ -129,13 +129,13 @@ Equipment rolls are independent of the material and potion rolls. Each success g
 | Sword +4  |               — |           2% |
 | Armor +4  |               — |           2% |
 
-Vault Scavengers also have a 6% chance to drop a Salvager Charm. Each Fractured Sentinel independently rolls a 4% chance for Bulwark Hammer, Patrol Longbow, and Resonant Staff. Your class affects whether you can equip a weapon. The same drop table applies to every character.
+Vault Scavengers also have a 6% chance to drop a Salvager Charm. Each Fractured Sentinel independently rolls a 4% chance for Bulwark Hammer, Patrol Longbow, and Resonant Staff, plus an independent 6% chance for Vault Runner's Buckle. Your class affects whether you can equip a weapon. The same drop table applies to every character.
 
 The numbered +5 and higher equipment tiers are available at Curious Emporium. See the [equipment catalog reference](economy.md#ruins-equipment) for stats and buyback prices.
 
 The expedition checks the submitted revision before rolling. Drops create or increase normal inventory stacks in the same transaction as HP, gold, XP, and expedition state. An award that would exceed the stack limit is skipped in full. The battle summary lists only items successfully added. If a database write fails, the entire fight update rolls back.
 
-At the provisional [Emporium prices](economy.md#ruins-materials), the theoretical material sale value per victory is 4.32 gold for Vault Scavenger and 8.96 for Alloy Warden. Each total adds the drop probability times the sale price for each material. These figures exclude ordinary gold, potions, healing costs, and the chance of winning. Economic balancing remains open.
+At the provisional [Emporium prices](economy.md#ruins-materials), the theoretical material sale value per victory is 4.42 gold for Vault Scavenger and 9.16 for Alloy Warden. Each total adds the drop probability times the sale price for each material. These figures exclude ordinary gold, potions, healing costs, and the chance of winning. Economic balancing remains open.
 
 ## Mining deposits
 

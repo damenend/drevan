@@ -83,7 +83,7 @@ export const materials = [
   },
   {
     name: "Dormant Microchip",
-    sellPrice: 5,
+    sellPrice: 6,
     rarity: "common",
   },
   {
@@ -123,7 +123,7 @@ export const materials = [
 
 export const specialMaterials = [
   { name: "Phaseglass Shard", sellPrice: 25, rarity: "rare" },
-  { name: "Overseer's Ferrite", sellPrice: 15, rarity: "uncommon" },
+  { name: "Overseer's Ferrite", sellPrice: 25, rarity: "uncommon" },
   { name: "Architect's Core", sellPrice: 50, rarity: "rare" },
 ] as const satisfies readonly Pick<
   typeof items.$inferInsert,

@@ -6,7 +6,7 @@ Prepare in The Quarters, trade at Curious Emporium, and restore missing HP at Sa
 
 Inventory keeps one stack per player and item. Equipping reserves one owned copy in the matching weapon, armor, or accessory slot. The Quarters shows the equipped copy under Equipment. Stacks with spares also appear in Inventory with the owned and spare counts and the equipped status. Each equipped piece contributes each of its listed modifiers once, even when the stack contains spare copies. Sword +1 grants +1 Attack Power and Armor +1 grants +3 Defense.
 
-Class-passive gear adds percentage points to the matching passive, up to that passive's cap. For example, +3 pp Iron Resolve mitigation brings a Vanguard from 10% to 13%. Another class can equip the item if its requirements allow it and receives any applicable other effects. The current catalog contains no class-passive gear. [Class passives](character.md#class-passives)
+Class-passive gear adds percentage points to the matching passive, up to that passive's cap. For example, +3 pp Iron Resolve mitigation brings a Vanguard from 10% to 13%. Another class can equip the item if its requirements allow it and receives any applicable other effects. [Class passives](character.md#class-passives)
 
 Equipment can require both level and class. Item entries show whether the character meets each requirement. Level and class govern equipping. Players of any level or class can buy gear the Emporium stocks, keep gear they loot, and sell gear that qualifies for buyback. A class change or catalog refresh that makes equipped gear ineligible clears its slot and leaves the copy in inventory. A higher maximum HP preserves current HP, and a lower maximum caps it. For example, replacing a +8 maximum HP accessory with a +5 accessory on a level-3 character at 39 HP leaves them at 36 HP.
 
@@ -50,6 +50,14 @@ The hammer and staff trade the Attack Power on a comparable sword for protection
 |             10 |                   +6 |           +6 |      +8 |               150 |               90 |
 
 Catalog seeding clears an equipped slot when a newly applied requirement exceeds the player's current level. The item remains in inventory.
+
+### Named equipment alternatives
+
+Curious Emporium stocks three class weapons at level 5 for 75 gold each. Brace Maul adds Defense and Iron Resolve mitigation for Vanguards, Breach Bow adds Attack Power and Piercing Shot penetration for Rangers, and Pulse Rod adds Attack Power and Arcane Surge activation chance for Arcanists. At level 10, each class can pair its weapon with a matching 110-gold accessory or use that accessory with a numbered weapon.
+
+Any class can buy and equip Runner's Clasp at level 8, then choose Surveyor Lens for Luck, Field Medic Loop for potion capacity, or Duelist Pin for critical chance at level 10. Surveyor Lens affects eligible rare ordinary catches in The Driftwater and eligible material rolls in The Ruins. The four new named equipment drops have fixed odds. At level 15, Scout Weave offers Speed in exchange for lower Defense than the numbered armor. At level 20, Quicksteel Sabre trades Attack Power for Speed, and Anchor Plate trades some Defense for maximum HP.
+
+Four more alternatives come from [Ruins victories](ruins.md#victory-loot). Vault Runner's Buckle adds Endurance and maximum HP, Containment Vest and Overseer's Counterweight add protection and maximum HP, and Phasewalker Mantle adds Speed and Defense. See the [production catalog](../../src/db/ruins-equipment-catalog.ts) for exact item profiles, prices, and requirements.
 
 ### Emporium equipment above level 10
 
@@ -109,13 +117,16 @@ Materials share the same inventory rules and placeholder icon. [Mining catalog](
 | Metal Scraps          | Common   |              2 |
 | Frayed Circuitry      | Common   |              3 |
 | Shattered Alloy       | Common   |              4 |
-| Dormant Microchip     | Common   |              5 |
+| Dormant Microchip     | Common   |              6 |
 | Enchantment Powder    | Uncommon |              8 |
 | Power Cell            | Uncommon |             10 |
 | Arcane Residue        | Uncommon |             12 |
 | Crystallized Aether   | Rare     |             25 |
 | Fractured Energy Core | Rare     |             35 |
 | Voidstone Fragment    | Rare     |             50 |
+| Phaseglass Shard      | Rare     |             25 |
+| Overseer's Ferrite    | Uncommon |             25 |
+| Architect's Core      | Rare     |             50 |
 
 ## Heal
 

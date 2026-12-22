@@ -24,6 +24,7 @@ import {
   specialMaterials,
   WARDEN_SEAL,
 } from "./ruins-loot-catalog";
+import { namedEquipment } from "./ruins-equipment-catalog";
 import { mineralDeposits, shovel } from "./ruins-mining-catalog";
 import { items, users } from "./schema";
 import { REVIVAL_POTION } from "./starter-supplies";
@@ -214,6 +215,10 @@ function seed() {
     },
     ...baselineEquipment,
     ...largerPotions,
+    ...namedEquipment.map(({ drop: _drop, ...item }) => ({
+      ...item,
+      image: equipmentImages[item.type],
+    })),
     shovel,
     ...Object.values(mineralDeposits).map<CatalogItem>(({ material }) => ({
       ...material,
