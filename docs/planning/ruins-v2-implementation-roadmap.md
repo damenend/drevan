@@ -52,7 +52,27 @@ R2.6 uses the existing discovery record for finite deposits, keeps all earlier f
 
 The synthetic fixtures cover shared combat stats, healing and aptitude bonuses, item rendering, and switching protected gear. The upgrade fixture keeps existing item and stack IDs, quantities, protection, equipped references, fishing selections, and active expedition state. The compiled production suite verifies session continuity. See the [migration and rollback guidance](../development/database.md#multi-stat-equipment-migration).
 
-The accepted R2.7a commit and the R2.7b.1 candidate ran `yarn node --import tsx scripts/playtest-v28-balance.ts --signet-only --mining-current` on Node 26.13.1. All 36 seeded encounter comparisons and 900 Floor 2 trips matched across the three Signet reference builds. The catalog fingerprint changed because the output includes the new nullable column. All 99 catalog rows matched after removing that field. The Chromium suite checked signed modifiers at 320 CSS pixels in both Quarters collections and Curious Emporium, including normal contrast, forced system colors, no document overflow, and keyboard and native protection controls.
+Aquatic signatures retain their approved single-effect profiles. Production catalog validation rejects explicit modifier lists on those items because a list overrides the legacy effect. The regression fixture leaves the approved +5 Defense fields intact on Grave Steel Gauntlets and checks that an explicit +50 Defense list and an empty list both fail validation.
+
+The Chromium suite checked signed modifiers at 320 CSS pixels in both Quarters collections and Curious Emporium, including normal contrast, forced system colors, no document overflow, and keyboard and native protection controls.
+
+### Seeded balance comparison
+
+Run each command in both the accepted R2.7a checkout (`59574d189255682be56e7f6dcd179e3b2b2f6dca`) and the R2.7b.1 candidate with Node 26.13.1 and the repository's pinned Yarn version. Save each output separately. The [harness](../../scripts/playtest-v28-balance.ts) migrates and seeds a disposable database for every run. Its final output line is the JSON report.
+
+```sh
+yarn node --import tsx scripts/playtest-v28-balance.ts
+yarn node --import tsx scripts/playtest-v28-balance.ts --ruins-only --mining-current
+yarn node --import tsx scripts/playtest-v28-balance.ts --signet-only --mining-current
+```
+
+| Run             | Fixtures                                                                                                                                                                                            | Seeds                                                                                                                   | Matching results                                                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Full balance    | 68 builds across levels 1–10, using starter, shared and class loadouts, with aptitude and starting HP variations. Historical Floor 1 uses 12 builds at levels 3, 5 and 10 and five supply policies. | Combat 28000–28499 for standard matchups or 28000–37999 for key matchups. Expeditions 28000–28099 per build and policy. | 5,452 comparisons across 8,274,000 fights and 6,000 expeditions |
+| Current Floor 1 | 12 starter and class builds at levels 3, 5 and 10 and five supply policies                                                                                                                          | The same combat seed ranges as full balance. Expeditions 28000–28024 per build and policy.                              | 36 comparisons across 132,000 fights and 1,500 expeditions      |
+| Current Floor 2 | Three level-10 class builds wearing the Architect's Signet, with light, prepared and optional-encounter trip policies                                                                               | Combat 28000–28499. Expeditions 28000–28099 per build and policy.                                                       | 36 comparisons across 18,000 fights and 900 expeditions         |
+
+Comparison covered all report fields, including build stats, Dominion and Ruins combat, aptitude and fishing samples, expedition outcomes, ending HP, supplies and rewards. For each of the ten tested Luck ranks, the full run also used 2,000 seeded fishing days (28000–29999) and 10,000 Alloy Warden loot rolls (28000–37999). All gameplay results matched. The catalog fingerprint changed because the harness hashes the new `equipmentModifiers` field. The field was null on all 99 catalog items. After checking that, omitting it, and comparing the fingerprint separately, the catalog rows and the rest of each report matched exactly.
 
 ## R2.9 gates
 

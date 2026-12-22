@@ -435,6 +435,8 @@ export function validateProductionFishingCatalog(database: CatalogDatabase) {
       item.price !== null ||
       item.sellPrice !== null ||
       item.requiredClass !== null ||
+      // An explicit list would take precedence over the approved legacy effect.
+      item.equipmentModifiers !== null ||
       Object.entries(definition).some(
         ([field, expected]) => item[field as keyof CatalogRow] !== expected,
       )

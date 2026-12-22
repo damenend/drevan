@@ -1264,6 +1264,29 @@ test("full-stack releases and encounter handoffs leave ordinary rewards and depl
   }
 });
 
+test("aquatic signature equipment rejects explicit modifiers that override its catalog effect", (t) => {
+  const game = fixture(t);
+  const validate = () => catalog.validateProductionFishingCatalog(game.db);
+  const signature = eq(items.fishingKey, "grave-steel-gauntlets");
+  assert.doesNotThrow(validate);
+
+  // Both lists override the approved +5 Defense, even with the legacy fields intact.
+  for (const equipmentModifiers of [
+    [{ effect: "defense", value: 50 }] as const,
+    [],
+  ]) {
+    game.db
+      .update(items)
+      .set({ equipmentModifiers: [...equipmentModifiers] })
+      .where(signature)
+      .run();
+    assert.throws(
+      validate,
+      /Invalid aquatic signature equipment for grave-steel-gauntlets/,
+    );
+  }
+});
+
 test("a conflicting binding aborts the full seed refresh", (t) => {
   const game = fixture(t);
   game.db
