@@ -1,6 +1,6 @@
 # Combat
 
-Dominion training and The Ruins share a turn-based simulator. The server resolves the fight after one action and records the attacker, target, damage, remaining target HP, critical-hit flag, and any [class passive](character.md#class-passives) effects. The combat ledger shows the chronological attacks, final damage, and modifiers. Each implemented encounter mode defines the rewards and saves the relevant player state. [Planned asynchronous PvP](../planning/gameplay-philosophy.md#dominion-and-asynchronous-pvp)
+Dominion training and The Ruins share a turn-based simulator. The server resolves the fight after one action and records the attacker, target, damage, remaining target HP, critical-hit flag, and any [class passive](character.md#class-passives) effects. The combat ledger shows attacks and ability activations in order, with final damage and modifiers. Each implemented encounter mode defines the rewards and saves the relevant player state. [Planned asynchronous PvP](../planning/gameplay-philosophy.md#dominion-and-asynchronous-pvp)
 
 ## Resolve attacks
 
@@ -14,6 +14,12 @@ Dominion training and The Ruins share a turn-based simulator. The server resolve
 The battle log reports Precision when its bonus turns the roll into a critical hit. It reports Iron Resolve and Arcane Surge when they change final rounded damage and gives the difference in damage.
 
 A player character's Dexterity adds critical-hit chance before the hit is resolved. The Ranger's Precision adds to that chance. The final player critical chance is capped at 25%. The ledger identifies Precision when the class passive turns the roll into a critical hit. See The Quarters for the chance with your current build. [Aptitudes](character.md#aptitudes)
+
+## Enemy abilities
+
+- **Frenzy.** A living enemy activates Frenzy immediately after a hit leaves it at or below half of its starting HP. Its Attack Power increases by 25% for the remaining encounter, rounded to the nearest whole point with halves rounded up. For example, 10 Attack Power becomes 13. Later hits use that value in the ordinary damage roll. Frenzy activates once.
+- **Regeneration.** Before each scheduled attack, a living enemy with missing HP restores 10% of its starting HP, rounded up and capped at the amount missing. It can heal successfully up to three times. At full HP the enemy keeps all remaining uses. The ledger gives the actual HP restored and the new HP total. The heal uses the same turn as the scheduled attack.
+- **Elevated critical chance.** An enemy can add a bonus to the standard critical roll. Containment Wraith adds 10 percentage points to the base 5%. The usual 25% limit and 1.5× damage multiplier apply.
 
 ## Dominion training
 

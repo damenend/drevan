@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { validateRuinsEncounter } from "../src/services/ruins-encounters";
 import { generateRuinsDiscoveries } from "../src/services/ruins-discoveries";
 import {
   floorOne,
@@ -90,7 +91,12 @@ test("Ruins generation uses the configured relative weight cutoffs", () => {
 
 test("Floor 2 topology reserves checkpoints and fixed interactions from every population", () => {
   const floor = getRuinsFloor("floor-2")!;
-  assert.equal(floor.version, 2);
+  assert.equal(floor.version, 3);
+  assert.equal(ruinsPopulationTiles(floor).length, 35);
+  assert.equal(
+    generateRuinsEnemies(() => 0, getRuinsFloor("floor-2", 2)!).length,
+    1,
+  );
   assert.equal(floor.walkable.size, 39);
   assert.equal(floor.obstacles.size, 10);
   assert.equal(getRuinsFloor("floor-2", 1)?.walkable.size, 49);
@@ -114,7 +120,13 @@ test("Floor 2 topology reserves checkpoints and fixed interactions from every po
   for (let index = 0; index < eligible.length; index++) {
     const random = () => index / eligible.length;
     const enemies = generateRuinsEnemies(random, floor);
-    assert.equal(enemies.length, 1);
+    assert.equal(enemies.length, 8);
+    assert.equal(new Set(enemies.map(({ tile }) => tile)).size, 8);
+    assert.ok(
+      enemies.every(({ enemyId }) =>
+        Object.hasOwn(floor.population.weights, enemyId),
+      ),
+    );
     const occupied = new Set(enemies.map(({ tile }) => tile));
     const caches = generateRuinsDiscoveries(random, occupied, withCaches);
     assert.ok(caches.every(({ tile }) => !occupied.has(tile)));
@@ -187,12 +199,60 @@ test("Ruins catalog validation rejects unreachable tiles and invalid fixed defin
         definitions({
           ...floor,
           population: {
-            ...floor.population,
-            density: 1,
+            weights: floor.population.weights,
+            count: 35,
             discoveries: ["gold-cache"],
           },
         }),
       ),
     /invalid population capacity/,
+  );
+});
+
+test("Ruins population validation requires a known, positive, safe weighted pool", () => {
+  const floor = getRuinsFloor("floor-2")!;
+  for (const weights of [
+    {},
+    { hemovore: 0 },
+    { hemovore: 1, "unknown-enemy": 0 },
+    ...[-1, Infinity, NaN, 0.5, Number.MAX_SAFE_INTEGER].map((weight) => ({
+      hemovore: weight,
+      "resonance-drone": 1,
+    })),
+  ]) {
+    assert.throws(
+      () =>
+        validateRuinsFloors([
+          floorOne,
+          { ...floor, population: { count: 8, weights, discoveries: [] } },
+        ]),
+      /invalid encounter weights/,
+    );
+  }
+});
+
+test("Ruins encounter validation rejects inconsistent IDs and invalid combat or reward values", () => {
+  const definition = getRuinsEncounter("hemovore");
+  assert.throws(
+    () => validateRuinsEncounter("wrong", definition),
+    /Invalid Ruins encounter/,
+  );
+  for (const enemy of [
+    { ...definition.enemy, hp: 0 },
+    { ...definition.enemy, speed: Infinity },
+    { ...definition.enemy, criticalChanceBonus: NaN },
+  ]) {
+    assert.throws(
+      () => validateRuinsEncounter("hemovore", { ...definition, enemy }),
+      /Invalid Ruins encounter/,
+    );
+  }
+  assert.throws(
+    () =>
+      validateRuinsEncounter("hemovore", {
+        ...definition,
+        goldReward: { min: 2, max: 1 },
+      }),
+    /Invalid Ruins encounter/,
   );
 });

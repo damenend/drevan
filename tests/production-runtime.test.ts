@@ -719,7 +719,7 @@ test("production binds to loopback and preserves an isolated character and sessi
     WHERE id = ?
   `,
     )
-    .run(JSON.stringify([{ enemyId: "alloy-warden", tile: 2 }]), row.id);
+    .run(JSON.stringify([{ enemyId: "resonance-drone", tile: 2 }]), row.id);
   const defeat = await request("/game/ruins/action", {
     cookie: resumedCookie,
     body: { action: "move", destination: 2, revision: 4 },
@@ -739,7 +739,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   });
   assert.match(terminal.html, /Expedition ended in defeat/);
   assert.match(terminal.html, /Final encounter on Floor 2/);
-  assert.match(terminal.html, /Alloy Warden/);
+  assert.match(terminal.html, /Resonance Drone/);
   assert.deepEqual(readPlayer.get(player.email), terminalSave);
   assert.deepEqual(
     game

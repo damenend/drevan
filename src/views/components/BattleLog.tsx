@@ -106,18 +106,18 @@ function BattleSummary({
 }
 
 function CombatLedger({
-  attacks,
+  actions,
 }: {
-  attacks: Extract<BattleLogEntry, { type: "attack" }>[];
+  actions: Extract<BattleLogEntry, { type: "attack" | "ability" }>[];
 }) {
   const actorBlockClass = "battle-actor";
   return (
     <details className="disclosure battle-details">
       <summary>
-        Battle log · {formatNumber(attacks.length)}{" "}
-        {attacks.length === 1 ? "action" : "actions"}
+        Battle log · {formatNumber(actions.length)}{" "}
+        {actions.length === 1 ? "action" : "actions"}
       </summary>
-      {attacks.length === 0 ? (
+      {actions.length === 0 ? (
         <p>No combat actions were logged.</p>
       ) : (
         <>
@@ -145,11 +145,28 @@ function CombatLedger({
                 </tr>
               </thead>
               <tbody>
-                {attacks.map((entry, index) => {
+                {actions.map((entry, index) => {
+                  const actionNumber = index + 1;
+                  if (entry.type === "ability") {
+                    return (
+                      <tr key={actionNumber}>
+                        <th scope="row" className="battle-log__number">
+                          {formatNumber(actionNumber)}
+                        </th>
+                        <td colSpan={4}>
+                          <span className="battle-actor battle-actor--enemy">
+                            {entry.enemy}
+                          </span>{" "}
+                          {entry.ability === "frenzy"
+                            ? `activates Frenzy. Attack Power rises to ${formatNumber(entry.attackPower)} for the rest of the battle.`
+                            : `uses Regeneration and restores ${formatNumber(entry.restored)} HP (${formatNumber(entry.hp)} HP remaining).`}
+                        </td>
+                      </tr>
+                    );
+                  }
                   const modifiers = formatBattleModifiers(entry);
                   const sameName = entry.player === entry.target;
                   const playerAttack = entry.actor === "player";
-                  const actionNumber = index + 1;
                   return (
                     <tr key={actionNumber}>
                       <th scope="row" className="battle-log__number">
@@ -228,7 +245,9 @@ export function BattleLog(props: BattleLogProps) {
       )}
       {outcome && <BattleSummary {...props} entry={outcome} />}
       <CombatLedger
-        attacks={battleLog.filter((entry) => entry.type === "attack")}
+        actions={battleLog.filter(
+          (entry) => entry.type === "attack" || entry.type === "ability",
+        )}
       />
     </>
   );

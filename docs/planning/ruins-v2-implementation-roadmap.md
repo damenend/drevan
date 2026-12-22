@@ -1,6 +1,6 @@
 # Ruins V2 implementation roadmap
 
-**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 is implemented for maintainer review. R2.4–R2.9 are planned. The [design specification](ruins-v2.md) owns scope and design questions. The [R2.1 audit](../audits/2026-12-21-r21-ruins-baseline.md) records the implemented Floor 1 baseline and architecture recommendations.
+**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 was accepted in [PR #82](https://github.com/damenend/drevan/pull/82) at `d3749a9941f8cd5ce4029e7e3b7ce0b3deabf309`. R2.4 is implemented for maintainer review. R2.5–R2.9 are planned. The [design specification](ruins-v2.md) owns scope and design questions. The [R2.1 audit](../audits/2026-12-21-r21-ruins-baseline.md) records the implemented Floor 1 baseline and architecture recommendations.
 
 ## Integration and approval
 
@@ -28,7 +28,13 @@ The accepted R2.1 commit and the R2.2 candidate both ran `yarn node --import tsx
 
 The R2.3 Ruins-only balance run matched the accepted R2.2 output across all 1,500 Floor 1 trips and matched R2.1 on the original fields using the same seeds, builds, and policies. The catalog fingerprint and isolated combat results also matched. Manual screen-reader, touch, and cross-browser checks remain open.
 
-New Floor 2 visits use the approved 39-square layout. The catalog keeps the original definition for active visits, validates connectivity and paired stairs, and reserves the locker and research apparatus from randomized placement. The [gameplay reference](../gameplay/ruins.md#floor-2-terrain-and-interactions) covers the current provisional rewards and completion rules. R2.4 should tune ordinary Floor 2 profiles against this topology and verify access and retreat using the agreed level 10 builds.
+R2.3 introduced the approved 39-square layout. The catalog keeps the original definition for active visits, validates connectivity and paired stairs, and reserves the locker and research apparatus from randomized placement. The [gameplay reference](../gameplay/ruins.md#floor-2-terrain-and-interactions) covers the interactions and completion rules.
+
+## R2.4 verification and handoff to R2.5
+
+R2.4 adds the weighted ordinary roster and two abilities to the shared simulator. The [balance evidence](../audits/2026-12-21-r24-floor-2-balance.md) records a matching 1,500-trip Floor 1 regression and the seeded Floor 2 comparison.
+
+R2.5 depends on acceptance of the ordinary encounter baseline. Its design review needs placement and signaling rules for rare and elite encounters, a route around the optional boss, and decisions on prerequisites, rematches, and exclusive rewards. Keep ordinary completion and retreat reachable while skipping the boss.
 
 ## R2.9 gates
 

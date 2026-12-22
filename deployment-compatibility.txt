@@ -1,2 +1,2 @@
-ruins-v2-floor-2-topology
-New Floor 2 visits store definition version 2 and fixed interaction claims. Earlier code cannot read those visits. Restore the matching pre-update game backup when reverting to R2.2.
+ruins-v2-floor-2-ordinary-enemies
+New Floor 2 visits store definition version 3 and new enemy IDs. Battle reports can contain enemy ability actions. Use a controlled update and restore the matching pre-update game backup if reverting to pre-R2.4 code.
