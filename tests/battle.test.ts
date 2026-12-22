@@ -285,3 +285,116 @@ test("the existing half-damage Defense breakpoint stays at 31", () => {
   );
   assert.equal(hit.damage, 31);
 });
+
+test("Frenzy triggers once after crossing half HP and uses rounded Attack Power on later attacks", () => {
+  for (const startingHp of [20, 21]) {
+    const opponent = Object.freeze({
+      ...enemy,
+      hp: startingHp,
+      ability: "frenzy" as const,
+    });
+    const defender = { ...player, passive: classPassives.melee };
+    const fight = () =>
+      simulateBattle(defender, opponent, 0, {
+        random: () => 0.99,
+        rollTimingTie: () => 0.99,
+      });
+    const result = fight();
+    const events = result.battleLog;
+    const index = events.findIndex((entry) => entry.type === "ability");
+    assert.equal(events.filter((entry) => entry.type === "ability").length, 1);
+    assert.deepEqual(events[index], {
+      type: "ability",
+      enemy: "Enemy",
+      ability: "frenzy",
+      attackPower: 13,
+    });
+    assert.partialDeepStrictEqual(events[index - 1], {
+      type: "attack",
+      actor: "player",
+      hp: startingHp === 20 ? 10 : 1,
+    });
+    assert.partialDeepStrictEqual(events[index + 1], {
+      type: "attack",
+      actor: "enemy",
+      damage: 12,
+      passiveEffects: [{ id: "iron-resolve", name: "Iron Resolve", damage: 1 }],
+    });
+    assert.deepEqual(fight(), result);
+    assert.equal(opponent.attackPower, 10);
+  }
+});
+
+test("Regeneration spends only successful heals and keeps the normal attack schedule", () => {
+  const opponent = Object.freeze({
+    ...enemy,
+    hp: 21,
+    attackPower: 1,
+    ability: "regeneration" as const,
+  });
+  const fighter = { ...player, attackPower: 2 };
+  const options = { random: () => 0.99, rollTimingTie: () => 0.99 };
+  const result = simulateBattle(fighter, opponent, 0, options);
+  const normal = simulateBattle(
+    fighter,
+    { ...opponent, ability: undefined },
+    0,
+    options,
+  );
+  const { battleLog: events } = result;
+  assert.equal(events[1].type, "attack");
+  assert.equal(events.filter((event) => event.type === "ability").length, 3);
+  for (const [index, event] of events.entries()) {
+    if (event.type !== "ability") continue;
+    assert.deepEqual(event, {
+      type: "ability",
+      enemy: "Enemy",
+      ability: "regeneration",
+      restored: 2,
+      hp: 21,
+    });
+    assert.partialDeepStrictEqual(events[index + 1], {
+      type: "attack",
+      actor: "enemy",
+    });
+  }
+  const actors = (log: typeof events) =>
+    log.filter((event) => event.type === "attack").map(({ actor }) => actor);
+  assert.deepEqual(
+    actors(result.battleLog).slice(0, actors(normal.battleLog).length),
+    actors(normal.battleLog),
+  );
+  assert.deepEqual(simulateBattle(fighter, opponent, 0, options), result);
+  const deepWound = simulateBattle(player, opponent, 0, options);
+  assert.ok(
+    deepWound.battleLog.some(
+      (event) =>
+        event.type === "ability" &&
+        event.ability === "regeneration" &&
+        event.restored === 3,
+    ),
+  );
+});
+
+test("An enemy killed before its turn never activates either ability", () => {
+  for (const ability of ["frenzy", "regeneration"] as const) {
+    const result = simulateBattle(player, { ...enemy, hp: 1, ability }, 5, {
+      random: () => 0,
+    });
+    assert.equal(result.outcome, "win");
+    assert.equal(result.goldEarned, 5);
+    assert.deepEqual(
+      result.battleLog.map(({ type }) => type),
+      ["encounter", "attack", "outcome"],
+    );
+  }
+});
+
+test("An enemy critical bonus uses the standard chance cap and damage multiplier", () => {
+  const wraith = { ...enemy, criticalChanceBonus: 0.1 };
+  assert.equal(openingAttack(wraith, player, "enemy", 0, 0.149).damage, 8);
+  assert.equal(openingAttack(wraith, player, "enemy", 0, 0.151).damage, 5);
+  const capped = { ...wraith, criticalChanceBonus: 0.9 };
+  assert.equal(openingAttack(capped, player, "enemy", 0, 0.249).critical, true);
+  assert.equal(openingAttack(capped, player, "enemy", 0, 0.25).critical, false);
+});

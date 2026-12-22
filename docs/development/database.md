@@ -154,7 +154,9 @@ This is a controlled persistence transition. Stop writes and back up the game an
 
 ### Ruins topology save compatibility
 
-R2.3 adds Floor 2 definition version 2 and optional fixed interaction claims to active visit JSON. It requires no SQL migration, catalog refresh, or session schema change. Existing version 1 visits use their original definition until conclusion. A new visit uses version 2 and keeps its claims with the rest of the floor state. Historical summary rows remain as written.
+R2.3 adds Floor 2 definition version 2 and optional fixed interaction claims to active visit JSON. It requires no SQL migration, catalog refresh, or session schema change. Existing version 1 visits use their original definition until conclusion. R2.3 introduced version 2 for new visits and kept its claims with the rest of the floor state. Historical summary rows remain as written.
+
+R2.4 adds Floor 2 definition version 3 and six stable enemy IDs for new visits. Saved versions 1 and 2 keep the enemies and terrain recorded for the visit. New battle logs can include ability actions. Existing summary and session reports render with their stored entries. The new rewards reference items already in the catalog, so R2.4 needs no SQL migration, catalog refresh, or report backfill. Use the controlled update procedure and keep the matching pre-update game backup for rollback to pre-R2.4 code.
 
 An earlier release cannot read active visits that reference the new definition. Treat this as a controlled persistence transition. Stop writes and take a matching game and session backup for any later rollout. Restore the earlier app and its matching game backup together if reverting, then follow the session recovery procedure. [Update and recovery procedure](deployment-updates.md)
 

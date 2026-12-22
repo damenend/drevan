@@ -1,6 +1,10 @@
 import type { CharacterClass } from "../db/schema";
 import { formatPlayerName } from "../utils/format-player-name";
-import { simulateBattle, type BattleResult, type Combatant } from "./battle";
+import {
+  simulateBattle,
+  type BattleResult,
+  type EnemyCombatant,
+} from "./battle";
 import {
   applyBattleModifiers,
   clampCurrentHp,
@@ -29,7 +33,7 @@ type BattlePlayer = Parameters<typeof getEffectiveLoadout>[0] &
  */
 export function resolvePlayerBattle(
   player: BattlePlayer,
-  enemy: Combatant,
+  enemy: EnemyCombatant,
   rewards: { gold: number; xp: number },
   database: Parameters<typeof getEffectiveLoadout>[1],
   {

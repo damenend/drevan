@@ -1,3 +1,4 @@
+import type { RuinsEnemyId } from "./ruins-encounters";
 import { getRareDropChance } from "./aptitude-effects";
 import {
   classWeapons,
@@ -7,9 +8,6 @@ import {
   type materials,
   type ruinsEquipment,
 } from "../db/ruins-loot-catalog";
-
-export type RuinsEnemyId =
-  "vault-scavenger" | "fractured-sentinel" | "alloy-warden";
 
 type LootItem =
   | typeof LESSER_POTION
@@ -71,6 +69,16 @@ const lootTables: Record<RuinsEnemyId, readonly LootEntry[]> = {
     { item: "Armor +4", chance: 0.02, quantity: 1 },
     { item: WARDEN_SEAL, chance: 0.12, quantity: 1 },
   ],
+  "resonance-drone": [{ item: "Frayed Circuitry", chance: 0.3, quantity: 1 }],
+  "corrupted-researcher": [
+    { item: "Dormant Microchip", chance: 0.3, quantity: 1 },
+  ],
+  "ferrite-sentinel": [{ item: "Shattered Alloy", chance: 0.3, quantity: 1 }],
+  "ruptured-specimen": [{ item: "Metal Scraps", chance: 0.3, quantity: 1 }],
+  "containment-wraith": [
+    { item: "Frayed Circuitry", chance: 0.3, quantity: 1 },
+  ],
+  hemovore: [{ item: "Metal Scraps", chance: 0.3, quantity: 1 }],
 };
 
 for (const entries of Object.values(lootTables)) {

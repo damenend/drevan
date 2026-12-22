@@ -11,7 +11,8 @@ import {
   getRuinsDiscovery,
   type RuinsDiscovery,
 } from "./ruins-discoveries";
-import { rollRuinsLoot, type RuinsEnemyId } from "./ruins-loot";
+import type { RuinsEnemyId } from "./ruins-encounters";
+import { rollRuinsLoot } from "./ruins-loot";
 import type { RuinsClearBonus, RuinsSummaryItem } from "./ruins-summary";
 
 type RewardDatabase = Pick<typeof db, "select" | "insert">;

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { inventory, items, users } from "../src/db/schema";
+import { inventory, items, ruinsFloorUnlocks, users } from "../src/db/schema";
 import {
   emptyAptitudeRanks,
   getAptitudeEffects,
@@ -17,6 +17,8 @@ import {
   getCriticalThresholds,
   simulateBattle,
   type Combatant,
+  type EnemyCombatant,
+  type BattleLogEntry,
 } from "../src/services/battle";
 import { classPassives } from "../src/services/class-passives";
 import {
@@ -28,7 +30,17 @@ import {
   getWardenAetherChance,
   rollRuinsLoot,
 } from "../src/services/ruins-loot";
-import { RUINS_SIZE, ruinsEnemies } from "../src/services/ruins-map";
+import {
+  floorOne,
+  getRuinsFloor,
+  getRuinsInteraction,
+  type RuinsFloor,
+} from "../src/services/ruins-floors";
+import {
+  canMoveInRuins,
+  RUINS_SIZE,
+  ruinsEnemies,
+} from "../src/services/ruins-map";
 import { getNaturalStats } from "../src/services/character-stats";
 import { getProgression, MAX_PLAYER_LEVEL } from "../src/services/progression";
 import { seededRandom } from "./seeded-random";
@@ -55,9 +67,12 @@ function progressionCheckpoints() {
 }
 
 const seedBase = 28_000;
-const ruinsOnly = process.argv.includes("--ruins-only");
-const expeditionLevels = [3, 5, 10];
-const expeditionSamples = ruinsOnly ? 25 : 100;
+const floorTwo = process.argv.includes("--floor-2")
+  ? getRuinsFloor("floor-2")!
+  : undefined;
+const ruinsOnly = !!floorTwo || process.argv.includes("--ruins-only");
+const expeditionLevels = floorTwo ? [5, 10] : [3, 5, 10];
+const expeditionSamples = ruinsOnly && !floorTwo ? 25 : 100;
 const gearEffects = { ranks: emptyAptitudeRanks, direct: emptyAptitudeRanks };
 const progression = progressionCheckpoints();
 const loadouts = ["starter", "shared", "class"] as const;
@@ -123,10 +138,47 @@ function winInterval(wins: number, n: number) {
   );
 }
 
+/** Depth-first walk using only visible terrain and visited squares. */
+function terrainRoute(floor: RuinsFloor) {
+  const route = [floor.entrance];
+  const visited = new Set(route);
+  function visit(tile: number) {
+    for (const next of floor.walkable) {
+      if (visited.has(next) || !canMoveInRuins(tile, next, floor)) continue;
+      visited.add(next);
+      route.push(next);
+      visit(next);
+      route.push(tile);
+    }
+  }
+  visit(floor.entrance);
+  assert.equal(visited.size, floor.walkable.size);
+  return route;
+}
+
+function combatMetrics(log: BattleLogEntry[]) {
+  const attacks = log.filter(
+    (event) => event.type === "attack" && event.actor === "enemy",
+  );
+  const abilities = log.filter((event) => event.type === "ability");
+  return {
+    enemyAttacks: attacks.length,
+    enemyCriticals: attacks.filter(({ critical }) => critical).length,
+    frenzy: abilities.some(({ ability }) => ability === "frenzy"),
+    regenerations: abilities.filter(({ ability }) => ability === "regeneration")
+      .length,
+    restored: abilities.reduce(
+      (total, event) =>
+        total + (event.ability === "regeneration" ? event.restored : 0),
+      0,
+    ),
+  };
+}
+
 function matchup(
   player: Combatant,
   maxHp: number,
-  enemy: Combatant,
+  enemy: EnemyCombatant,
   gold: number,
   xp: number,
   n: number,
@@ -225,13 +277,21 @@ function main() {
     const lesser = byName.get("Lesser Potion")!;
     const comparisons = [];
     const builds = [];
+    const ruinOpponents = ruinsEnemies.filter(({ enemyId }) =>
+      Object.hasOwn((floorTwo ?? floorOne).population.weights, enemyId),
+    );
     for (let level = 1; level <= 10; level++) {
       if (ruinsOnly && !expeditionLevels.includes(level)) continue;
       for (const characterClass of level < 3
         ? (["unaligned"] as const)
         : classes) {
         for (const loadout of loadouts) {
-          if (ruinsOnly && loadout === "shared") continue;
+          if (
+            floorTwo &&
+            (characterClass === "unaligned" || loadout === "starter")
+          )
+            continue;
+          if (ruinsOnly && !floorTwo && loadout === "shared") continue;
           if (loadout === "class" && !weapons[characterClass]) continue;
           if (loadout === "starter" && characterClass !== "unaligned") continue;
           const tier =
@@ -293,7 +353,7 @@ function main() {
                 gold: { min: tier * 10, max: tier * 10 },
                 xp: tier * 10,
               })),
-            ...ruinsEnemies.map(({ enemy, goldReward, xpReward }) => ({
+            ...ruinOpponents.map(({ enemy, goldReward, xpReward }) => ({
               name: enemy.name,
               enemy,
               gold: goldReward,
@@ -301,7 +361,9 @@ function main() {
             })),
           ];
           for (const allocation of ruinsOnly
-            ? (["unspent"] as const)
+            ? floorTwo
+              ? (["hybrid"] as const)
+              : (["unspent"] as const)
             : allocations) {
             if (level === 1 && allocation !== "unspent") continue;
             const effects = getAptitudeEffects(
@@ -416,24 +478,35 @@ function main() {
     }
     // Follow a public grid sweep and track only visited tiles. Backtrack over
     // the same route when supplies run short. No hidden-map information is used.
-    const route = Array.from({ length: RUINS_SIZE ** 2 }, (_, i) => {
-      const row = Math.floor(i / RUINS_SIZE);
-      return row % 2 === 0 ? i : (row + 1) * RUINS_SIZE - 1 - (i % RUINS_SIZE);
-    });
+    const route = floorTwo
+      ? terrainRoute(floorTwo)
+      : Array.from({ length: RUINS_SIZE ** 2 }, (_, i) => {
+          const row = Math.floor(i / RUINS_SIZE);
+          return row % 2 === 0
+            ? i
+            : (row + 1) * RUINS_SIZE - 1 - (i % RUINS_SIZE);
+        });
     const expeditions = [];
     for (const build of builds.filter(
       ({ level, loadout, characterClass }) =>
         expeditionLevels.includes(level) &&
-        (loadout === "class" ||
+        (floorTwo ||
+          loadout === "class" ||
           (loadout === "starter" && characterClass === "unaligned")),
     )) {
-      for (const [policy, allocation, supply, threshold] of [
-        ["limited", "unspent", 0, 0.6],
-        ["conservative", "luck", 3, 0.75],
-        ["full", "dexterity", 5, 0.65],
-        ["prepared", "endurance", 12, 0.7],
-        ["aggressive", "hybrid", 3, 0.35],
-      ] as const) {
+      const policies = floorTwo
+        ? ([
+            ["light", "hybrid", 2, 0.75],
+            ["prepared", "hybrid", 8, 0.75],
+          ] as const)
+        : ([
+            ["limited", "unspent", 0, 0.6],
+            ["conservative", "luck", 3, 0.75],
+            ["full", "dexterity", 5, 0.65],
+            ["prepared", "endurance", 12, 0.7],
+            ["aggressive", "hybrid", 3, 0.35],
+          ] as const);
+      for (const [policy, allocation, supply, threshold] of policies) {
         for (let i = 0; i < expeditionSamples; i++) {
           const seed = seedBase + i;
           Math.random = seededRandom(seed);
@@ -485,7 +558,13 @@ function main() {
             assert.equal(result.revision, current.ruinsRevision + 1);
             return result;
           };
-          act({ kind: "enter" });
+          if (floorTwo) {
+            db.insert(ruinsFloorUnlocks)
+              .values({ userId: before.id, floorId: floorTwo.id })
+              .run();
+          }
+          act({ kind: "enter", ...(floorTwo && { floorId: floorTwo.id }) });
+          const encounters = [];
           let last = 0,
             consumed = 0,
             replayed = false,
@@ -495,6 +574,15 @@ function main() {
             last = step;
             if (result.battle) {
               encounterGold += result.battle.goldEarned;
+              if (floorTwo) {
+                encounters.push({
+                  name: result.battle.enemyName,
+                  outcome: result.battle.outcome,
+                  hpLost:
+                    result.battle.startingPlayerHp - result.battle.playerHp,
+                  ...combatMetrics(result.battle.battleLog),
+                });
+              }
               if (!replayed) {
                 const snapshot = read();
                 const stacks = supplies();
@@ -509,13 +597,21 @@ function main() {
               }
             }
             if (result.left) break;
+            if (
+              floorTwo &&
+              route.indexOf(route[step]) === step &&
+              getRuinsInteraction(floorTwo, route[step])?.id === "supply-locker"
+            ) {
+              act({ kind: "interact" });
+            }
             const maxHp = getEffectiveLoadout(read(), db).stats.maxHp;
             while (read().hp < Math.ceil(maxHp * threshold) && quantity()) {
               assert.ok(useInventoryItem(before.id, lesser.id));
               consumed++;
             }
             if (
-              read().hp < Math.ceil(maxHp * threshold) ||
+              (read().hp < Math.ceil(maxHp * threshold) &&
+                (!floorTwo || !read().ruinsState?.floors[0].completed)) ||
               (policy === "conservative" && step >= 18)
             ) {
               act({ kind: "recall" });
@@ -523,8 +619,11 @@ function main() {
             }
           }
           if (read().ruinsTile !== null) {
-            for (let step = last - 1; step >= 0; step--)
-              act({ kind: "move", destination: route[step] });
+            if (!floorTwo) {
+              for (let step = last - 1; step >= 0; step--)
+                act({ kind: "move", destination: route[step] });
+            }
+            assert.equal(read().ruinsTile, route[0]);
             act({ kind: "exit" });
           }
           const after = read();
@@ -577,6 +676,7 @@ function main() {
               recovery -
               Math.max(0, supply - remaining) * lesser.price!,
             ...record,
+            ...(floorTwo && { encounters }),
           });
         }
       }

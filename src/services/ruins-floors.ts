@@ -1,6 +1,9 @@
 import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import type { RuinsDiscovery } from "./ruins-discoveries";
-import type { RuinsEnemyId } from "./ruins-loot";
+import {
+  ruinsEncounterDefinitions,
+  type RuinsEnemyId,
+} from "./ruins-encounters";
 
 export type RuinsFloorId = "floor-1" | "floor-2";
 export type RuinsTravel = "ascend" | "descend";
@@ -46,10 +49,9 @@ export type RuinsFloor = {
   stairs: readonly Staircase[];
   reserved: ReadonlySet<number>;
   population: {
-    density: number;
     weights: Readonly<Partial<Record<RuinsEnemyId, number>>>;
     discoveries: readonly RuinsDiscovery["id"][];
-  };
+  } & ({ density: number; count?: never } | { count: number; density?: never });
   completionReward: boolean;
 };
 
@@ -158,7 +160,7 @@ function floorTwoTopology(rows: readonly string[]) {
   return { walkable, obstacles, interactions, reserved };
 }
 
-const floorTwo: RuinsFloor = {
+const floorTwoV2: RuinsFloor = {
   ...floorTwoV1,
   version: 2,
   ...floorTwoTopology([
@@ -172,8 +174,25 @@ const floorTwo: RuinsFloor = {
   ]),
 };
 
+const floorTwo: RuinsFloor = {
+  ...floorTwoV2,
+  version: 3,
+  population: {
+    count: 8,
+    weights: {
+      "resonance-drone": 4,
+      "corrupted-researcher": 3,
+      "ferrite-sentinel": 3,
+      "ruptured-specimen": 2,
+      "containment-wraith": 2,
+      hemovore: 2,
+    },
+    discoveries: [],
+  },
+};
+
 export const ruinsFloors = [floorOne, floorTwo] as const;
-const floorDefinitions = [...ruinsFloors, floorTwoV1];
+const floorDefinitions = [...ruinsFloors, floorTwoV1, floorTwoV2];
 
 export function getRuinsFloor(id: unknown, version?: number) {
   return (version === undefined ? ruinsFloors : floorDefinitions).find(
@@ -215,6 +234,11 @@ export function isRuinsTile(floor: RuinsFloor, tile: number) {
 
 export function ruinsPopulationTiles(floor: RuinsFloor) {
   return [...floor.walkable].filter((tile) => !floor.reserved.has(tile));
+}
+
+export function ruinsPopulationCount(floor: RuinsFloor, eligible: number) {
+  const { count, density } = floor.population;
+  return count ?? Math.round(eligible * density);
 }
 
 /** Every walkable tile must connect to the entrance. All arrivals are on that same graph. */
@@ -296,13 +320,30 @@ export function validateRuinsFloors(
 
     const eligible = ruinsPopulationTiles(floor).length;
     const { density, weights, discoveries } = floor.population;
-    const count = Math.round(eligible * density);
+    const count = ruinsPopulationCount(floor, eligible);
+    const entries = Object.entries(weights);
+    const totalWeight = entries.reduce(
+      (total, [, weight]) => total + weight,
+      0,
+    );
     if (
-      !(density >= 0 && density <= 1) ||
-      count + discoveries.length > eligible ||
-      (count > 0 && !Object.values(weights).some((weight) => weight > 0))
+      (density !== undefined && !(density >= 0 && density <= 1)) ||
+      !Number.isSafeInteger(count) ||
+      count < 0 ||
+      count + discoveries.length > eligible
     )
       fail("invalid population capacity");
+    if (
+      entries.some(
+        ([id, weight]) =>
+          !Object.hasOwn(ruinsEncounterDefinitions, id) ||
+          !Number.isSafeInteger(weight) ||
+          weight < 0,
+      ) ||
+      !Number.isSafeInteger(totalWeight) ||
+      (count > 0 && totalWeight === 0)
+    )
+      fail("invalid encounter weights");
 
     for (const stairs of floor.stairs) {
       const destinations = definitions.filter(

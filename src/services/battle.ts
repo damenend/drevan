@@ -6,6 +6,8 @@ type PassiveEffect =
   | { id: "precision"; name: string }
   | { id: "iron-resolve" | "arcane-surge"; name: string; damage: number };
 
+export type EnemyAbility = "frenzy" | "regeneration";
+
 export type BattleLogEntry =
   | {
       type: "encounter";
@@ -21,6 +23,14 @@ export type BattleLogEntry =
       actor: Actor;
       critical: boolean;
       passiveEffects?: PassiveEffect[];
+    }
+  | { type: "ability"; enemy: string; ability: "frenzy"; attackPower: number }
+  | {
+      type: "ability";
+      enemy: string;
+      ability: "regeneration";
+      restored: number;
+      hp: number;
     }
   | {
       type: "outcome";
@@ -39,6 +49,8 @@ export type Combatant = {
   criticalChanceBonus?: number;
 };
 
+export type EnemyCombatant = Combatant & { ability?: EnemyAbility };
+
 export type BattleResult = {
   outcome: "win" | "loss" | "draw";
   battleLog: BattleLogEntry[];
@@ -53,6 +65,8 @@ export type BattleResult = {
 export const MAX_TRAINING_LEVEL = 100;
 
 const MAX_ATTACKS = 1000;
+const FRENZY_ATTACK_MULTIPLIER = 1.25;
+const REGENERATION_LIMIT = 3;
 export const BASE_CRITICAL_CHANCE = 0.05;
 const MAX_CRITICAL_CHANCE = 0.25;
 const CRIT_MULTIPLIER = 1.5;
@@ -193,7 +207,7 @@ function nextAttacker(
 }
 
 /**
- * Resolves a fight and records each attack for the battle log.
+ * Resolves a fight and records attacks and enemy abilities in action order.
  * The simulation leaves the input combatants and database unchanged.
  *
  * @param goldReward - Gold included in the result if the player wins.
@@ -205,7 +219,7 @@ function nextAttacker(
  */
 export function simulateBattle(
   player: Combatant,
-  enemy: Combatant,
+  enemy: EnemyCombatant,
   goldReward = 0,
   {
     random = Math.random,
@@ -231,6 +245,9 @@ export function simulateBattle(
     random() < playerInitiativeChance ? "player" : "enemy";
 
   let elapsedTime = 0;
+  let frenzied = false;
+  let regenerationUses = 0;
+  const opponent = combatants.enemy;
   for (let attackCount = 0; attackCount < MAX_ATTACKS; attackCount++) {
     if (combatants.player.hp <= 0 || combatants.enemy.hp <= 0) break;
 
@@ -245,6 +262,26 @@ export function simulateBattle(
           );
     const attacker = combatants[actor];
     const defender = combatants[actor === "player" ? "enemy" : "player"];
+    if (
+      actor === "enemy" &&
+      enemy.ability === "regeneration" &&
+      regenerationUses < REGENERATION_LIMIT &&
+      opponent.hp < enemy.hp
+    ) {
+      const restored = Math.min(
+        enemy.hp - opponent.hp,
+        Math.ceil(enemy.hp / 10),
+      );
+      opponent.hp += restored;
+      regenerationUses++;
+      battleLog.push({
+        type: "ability",
+        enemy: opponent.name,
+        ability: "regeneration",
+        restored,
+        hp: opponent.hp,
+      });
+    }
     const hit = generateDamage(attacker, defender, random, criticalChance);
 
     defender.hp = Math.max(0, defender.hp - hit.damage);
@@ -259,6 +296,25 @@ export function simulateBattle(
       hp: defender.hp,
       actor,
     });
+
+    if (
+      actor === "player" &&
+      enemy.ability === "frenzy" &&
+      !frenzied &&
+      opponent.hp > 0 &&
+      opponent.hp <= enemy.hp / 2
+    ) {
+      frenzied = true;
+      opponent.attackPower = Math.round(
+        enemy.attackPower * FRENZY_ATTACK_MULTIPLIER,
+      );
+      battleLog.push({
+        type: "ability",
+        enemy: opponent.name,
+        ability: "frenzy",
+        attackPower: opponent.attackPower,
+      });
+    }
   }
 
   const playerHp = combatants.player.hp;

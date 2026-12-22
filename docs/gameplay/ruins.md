@@ -21,12 +21,27 @@ Travel carries your HP, supplies, and earned rewards across floors. Each floor g
 
 ## Floor 2 terrain and interactions
 
-Floor 2 has 39 walkable squares on a 7×7 map. Walls use `#` and flooded squares use `~`. Both appear on entry and block movement. **Map markers** lists the coordinates and terrain of each obstruction. Checkpoints, stair landings, and fixed interactions are reserved from random placement. The provisional population remains one Vault Scavenger, with no randomized caches.
+Floor 2 has 39 walkable squares on a 7×7 map. Walls use `#` and flooded squares use `~`. Both appear on entry and block movement. **Map markers** lists the coordinates and terrain of each obstruction. Checkpoints, stair landings, and fixed interactions are reserved from random placement. Floor 2 has no randomized caches.
 
 - **Supply locker.** Enter its tile to reveal the locker. Choose **Open supply locker** to receive one Lesser Potion. If the stack cannot accept the potion, the unopened locker remains available. A successful claim appears in the expedition summary and stays claimed when you return. A new expedition supplies a fresh locker.
 - **Research apparatus.** Choose **Examine research apparatus** for a short description of the facility. You can examine it again whenever you return to its tile. The response changes no resources or character stats and needs no saved claim.
 
-Explore all 39 walkable squares and defeat the surviving ordinary enemy to clear the floor. Opening the locker and examining the apparatus are optional. Clearing Floor 2 grants no completion bonus. An active trip on the original 49-square Floor 2 keeps that map and its denominator until the trip ends.
+Explore all 39 walkable squares and defeat all ordinary enemies to clear the floor. Opening the locker and examining the apparatus are optional. Clearing Floor 2 grants no completion bonus. Older active visits keep their saved enemies and map. Version 1 has 49 walkable squares and version 2 has 39.
+
+## Floor 2 ordinary enemies
+
+New Floor 2 visits place eight ordinary encounters across 35 eligible squares. Each encounter draws from the same weighted roster, so a trip can feature several of the same enemy. Stepping onto its square starts combat immediately. The map conceals enemy identities and abilities until the encounter.
+
+| Enemy                | Weight | Combat profile            |  Gold |  XP | Possible drop     |
+| -------------------- | -----: | ------------------------- | ----: | --: | ----------------- |
+| Resonance Drone      |      4 | Fast and fragile          | 42–52 |  50 | Frayed Circuitry  |
+| Corrupted Researcher |      3 | Balanced                  | 46–56 |  55 | Dormant Microchip |
+| Ferrite Sentinel     |      3 | Slow with heavy armor     | 53–63 |  65 | Shattered Alloy   |
+| Ruptured Specimen    |      2 | Strong attacks and Frenzy | 56–66 |  70 | Metal Scraps      |
+| Containment Wraith   |      2 | 15% critical-hit chance   | 53–63 |  65 | Frayed Circuitry  |
+| Hemovore             |      2 | Regeneration              | 56–66 |  70 | Metal Scraps      |
+
+Each victory rolls a 30% chance to grant one copy of the listed common material. Rewards are provisional pending equipment and economy review. See [enemy abilities](combat.md#enemy-abilities) for their timing and effects.
 
 ## Completion bonus
 

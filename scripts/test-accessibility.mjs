@@ -1746,12 +1746,12 @@ try {
   // Use the active expedition from the no-JavaScript check to verify defeat.
   applicationDatabase
     .prepare(
-      "UPDATE users SET hp = 1, ruins_state = json_set(ruins_state, '$.floors[0].enemies', json(?)) WHERE id = 1",
+      "UPDATE users SET hp = 1, exp = 210, ruins_state = json_set(ruins_state, '$.floors[0].enemies', json(?)) WHERE id = 1",
     )
-    .run(JSON.stringify([{ enemyId: "vault-scavenger", tile: 2 }]));
+    .run(JSON.stringify([{ enemyId: "hemovore", tile: 2 }]));
   await page.goto(base + "/game/ruins");
   try {
-    Math.random = () => 0.99;
+    Math.random = () => 0;
     await page.locator('button[name="destination"][value="2"]').click();
     await page
       .getByRole("heading", { name: "Expedition ended in defeat" })
@@ -1767,6 +1767,11 @@ try {
   await defeatLog.focus();
   await page.keyboard.press("Enter");
   await page.getByRole("table", { name: "Combat actions" }).waitFor();
+  await battleLedger
+    .getByRole("cell", {
+      name: /Hemovore uses Regeneration and restores [1-4] HP/,
+    })
+    .waitFor();
   await scan("expedition-defeat");
   assert.equal(await enemyPortrait.count(), 1);
   await page.reload();

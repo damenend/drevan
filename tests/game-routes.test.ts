@@ -2900,9 +2900,9 @@ test("Ruins unlocks direct entry and restores independent floor visits and share
   assert.equal(savedRuinsMap()!.currentFloor, "floor-2");
   const second = savedRuinsMap()!.floors[1];
   assert.deepEqual(second.explored, [1]);
-  assert.equal(second.enemies.length, 1);
+  assert.equal(second.enemies.length, 8);
   assert.deepEqual(second.discoveries, []);
-  assert.doesNotMatch((await viewRuins()).html, /Vault Scavenger|potion-cache/);
+  assert.doesNotMatch((await viewRuins()).html, /Resonance Drone|potion-cache/);
   await explore("exit");
   assert.equal(ruinsState().ruins_revision, revision + 1);
   await explore("ascend");
@@ -3086,25 +3086,57 @@ test("Floor 2 completion and Floor 1 rewards remain independent across travel", 
   assert.equal(summary.floors[1].totalTiles, 39);
 });
 
+test("Floor 2 movement resolves a concealed ordinary encounter and grants only its rewards", async (t) => {
+  await reachScavenger();
+  await explore("descend");
+  sqlite.exec(
+    `UPDATE users SET exp = 6300, hp = 52, ruins_state = json_set(ruins_state, '$.floors[1].enemies', json('[{"enemyId":"ruptured-specimen","tile":2}]'))`,
+  );
+  assert.doesNotMatch(
+    (await viewRuins()).html,
+    /ruptured-specimen|Ruptured Specimen|Frenzy/,
+  );
+  const before = expeditionStats();
+  const inventoryBefore = ownedItems();
+  t.mock.method(Math, "random", () => 0.25);
+  const battle = await followAction(await explore("move", 2));
+  assert.match(battle.html, /Ruptured Specimen<\/span> encountered/);
+  assert.match(battle.html, /activates Frenzy\. Attack Power rises to 15/);
+  assert.match(battle.html, /Metal Scraps ×1/);
+  assert.deepEqual(savedRuinsMap()!.floors[1].enemies, []);
+  const after = expeditionStats();
+  assert.equal(after.enemiesDefeated, before.enemiesDefeated + 1);
+  assert.equal(after.goldAcquired - before.goldAcquired, 58);
+  assert.equal(after.xpGained - before.xpGained, 70);
+  assert.deepEqual(ownedItems(), [
+    ...inventoryBefore,
+    { item_id: firstMaterialId, quantity: 1 },
+  ]);
+});
+
 test("Floor 2 draw ends the trip and preserves the permanent unlock", async (t) => {
-  const encounter = getRuinsEncounter("vault-scavenger");
+  const encounter = getRuinsEncounter("hemovore");
   const originalEnemy = { ...encounter.enemy };
   Object.assign(encounter.enemy, { hp: 100000, attackPower: 1, speed: 1 });
   t.after(() => Object.assign(encounter.enemy, originalEnemy));
   sqlite.exec("UPDATE users SET hp = 322, exp = 5148000");
   await reachScavenger();
-  const rolls = [0, 0];
-  t.mock.method(Math, "random", () => rolls.shift() ?? 0.5);
   await explore("descend");
-  assert.equal(savedRuinsMap()!.floors[1].enemies[0].tile, 2);
-  assert.equal(
-    (await explore("move", 2)).headers.get("location"),
-    "/game/ruins/summary",
+  sqlite.exec(
+    `UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[1].enemies', json('[{"enemyId":"hemovore","tile":2}]'))`,
   );
+  t.mock.method(Math, "random", () => 0.5);
+  assert.equal(savedRuinsMap()!.floors[1].enemies[0].tile, 2);
+  const draw = await explore("move", 2);
+  assert.equal(draw.headers.get("location"), "/game/ruins/summary");
   assert.equal(expeditionSummary().outcome, "draw");
   assert.equal(expeditionSummary().terminalFloor, "floor-2");
   assert.equal(expeditionSummary().goldAcquired, 8);
   assert.equal(expeditionSummary().xpGained, 0);
+  assert.match(
+    (await followAction(draw)).html,
+    /uses Regeneration and restores/,
+  );
   assert.equal(savedRuinsMap(), null);
   await enterFloor("floor-2");
   assert.equal(savedRuinsMap()!.currentFloor, "floor-2");
@@ -3224,7 +3256,7 @@ test("Floor 2 terrain and optional interactions are enforced by the current save
     { id: 1, name: "Lesser Potion", image: null, quantity: 1 },
   ]);
   await enterFloor("floor-2");
-  assert.equal(savedRuinsMap()!.floors[0].definitionVersion, 2);
+  assert.equal(savedRuinsMap()!.floors[0].definitionVersion, 3);
   assert.equal(savedRuinsMap()!.floors[0].claimedInteractions, undefined);
   sqlite.exec(
     `UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[0].enemies', json('[]'))`,
@@ -3235,38 +3267,44 @@ test("Floor 2 terrain and optional interactions are enforced by the current save
   assert.equal(ownedItems().find(({ item_id }) => item_id === 1)?.quantity, 3);
 });
 
-test("an existing Floor 2 v1 visit keeps its geometry, population and summary denominator", async () => {
-  await reachScavenger();
-  await explore("descend");
-  const saved = savedRuinsMap()!;
-  const previous = saved.floors[1];
-  Object.assign(previous, {
-    definitionVersion: 1,
-    explored: [1, 2, 3],
-    enemies: [{ tile: 20, enemyId: "vault-scavenger" }],
+for (const version of [1, 2]) {
+  test(`an existing Floor 2 v${version} visit keeps its geometry, population and summary denominator`, async () => {
+    await reachScavenger();
+    await explore("descend");
+    const saved = savedRuinsMap()!;
+    const previous = saved.floors[1];
+    Object.assign(previous, {
+      definitionVersion: version,
+      explored: version === 1 ? [1, 2, 3] : [1, 2],
+      enemies: [{ tile: 20, enemyId: "vault-scavenger" }],
+    });
+    sqlite
+      .prepare("UPDATE users SET ruins_tile = ?, ruins_state = ?")
+      .run(version === 1 ? 3 : 2, JSON.stringify(saved));
+    const { html } = await viewRuins();
+    assert.equal((await viewRuins()).status, 200);
+    if (version === 2) assert.match(html, /ruins-tile--wall/);
+    else
+      assert.doesNotMatch(
+        html,
+        /ruins-tile--wall|ruins-tile--flooded|supply locker|research apparatus/,
+      );
+    if (version === 1) await explore("move", 2);
+    await explore("move", 1);
+    await explore("ascend");
+    await explore("descend");
+    assert.deepEqual(savedRuinsMap()!.floors[1], previous);
+    await explore("move", 0);
+    await explore("exit");
+    const totalTiles = version === 1 ? 49 : 39;
+    assert.equal(expeditionSummary().floors[1].totalTiles, totalTiles);
+    assert.equal(expeditionSummary().totalTiles, 49 + totalTiles);
+    const entry = await viewRuins();
+    assert.equal(entry.html.match(/<option value="floor-2">/g)?.length, 1);
+    await enterFloor("floor-2");
+    assert.match((await viewRuins()).html, /ruins-tile--wall/);
   });
-  sqlite
-    .prepare("UPDATE users SET ruins_tile = 3, ruins_state = ?")
-    .run(JSON.stringify(saved));
-  const { html } = await viewRuins();
-  assert.equal((await viewRuins()).status, 200);
-  assert.doesNotMatch(
-    html,
-    /ruins-tile--wall|ruins-tile--flooded|supply locker|research apparatus/,
-  );
-  for (const tile of [2, 1]) await explore("move", tile);
-  await explore("ascend");
-  await explore("descend");
-  assert.deepEqual(savedRuinsMap()!.floors[1], previous);
-  await explore("move", 0);
-  await explore("exit");
-  assert.equal(expeditionSummary().floors[1].totalTiles, 49);
-  assert.equal(expeditionSummary().totalTiles, 98);
-  const entry = await viewRuins();
-  assert.equal(entry.html.match(/<option value="floor-2">/g)?.length, 1);
-  await enterFloor("floor-2");
-  assert.match((await viewRuins()).html, /ruins-tile--wall/);
-});
+}
 
 test("historical expedition summaries still render their original denominator", async () => {
   sqlite.prepare("UPDATE users SET ruins_summary = ?").run(
