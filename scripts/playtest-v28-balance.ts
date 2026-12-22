@@ -21,12 +21,11 @@ import {
 import {
   createTrainingDummy,
   getCriticalThresholds,
-  simulateBattle,
   type Combatant,
   type EnemyCombatant,
   type BattleLogEntry,
 } from "../src/services/battle";
-import { classPassives } from "../src/services/class-passives";
+import { classPassives, simulateBattle } from "./r27b1-combat";
 import {
   DAILY_CAST_LIMIT,
   getKoiChancePerCast,

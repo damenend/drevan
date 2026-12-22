@@ -94,3 +94,68 @@ test("different equipped pieces stack through existing stat and aptitude caps", 
   assert.equal(getRareDropChance(0.06, effects.rareRewardBonus), 0.1);
   assert.equal(getCriticalThresholds(effects.criticalBonus, 0).ordinary, 0.25);
 });
+
+test("passive modifiers aggregate as percentage points for the matching active class only", () => {
+  const piece = {
+    effect: "speed",
+    effectValue: 10,
+    equipmentModifiers: [
+      { effect: "iron_resolve_mitigation_bonus", value: 300 },
+      { effect: "piercing_shot_penetration_bonus", value: 1000 },
+      { effect: "arcane_surge_chance_bonus", value: 500 },
+    ],
+  };
+  const vanguard = calculateEquipmentLoadout(0, [piece, piece], "melee");
+  assert.equal(vanguard.stats.speed, 5);
+  assert.equal(
+    vanguard.passive?.id === "iron-resolve" && vanguard.passive.damageReduction,
+    0.16,
+  );
+  const ranger = calculateEquipmentLoadout(
+    0,
+    [piece, piece, piece],
+    "ranged",
+  ).passive;
+  assert.equal(ranger?.id === "piercing-shot" && ranger.penetration, 0.5);
+  const arcanist = calculateEquipmentLoadout(0, [piece], "caster").passive;
+  assert.equal(arcanist?.id === "arcane-surge" && arcanist.chance, 0.25);
+  const cappedVanguard = calculateEquipmentLoadout(
+    0,
+    Array(5).fill(piece),
+    "melee",
+  ).passive;
+  assert.equal(
+    cappedVanguard?.id === "iron-resolve" && cappedVanguard.damageReduction,
+    0.2,
+  );
+  const cappedArcanist = calculateEquipmentLoadout(
+    0,
+    Array(5).fill(piece),
+    "caster",
+  ).passive;
+  assert.equal(
+    cappedArcanist?.id === "arcane-surge" && cappedArcanist.chance,
+    0.4,
+  );
+  assert.equal(
+    calculateEquipmentLoadout(0, [piece], "unaligned").passive,
+    undefined,
+  );
+  assert.deepEqual(
+    calculateEquipmentLoadout(
+      0,
+      [{ equipmentModifiers: [piece.equipmentModifiers[1]] }],
+      "caster",
+    ).passive,
+    calculateEquipmentLoadout(0, [], "caster").passive,
+  );
+  assert.throws(
+    () =>
+      normalizeEquipmentModifiers({
+        equipmentModifiers: [
+          { effect: "arcane_surge_chance_bonus", value: 0.5 },
+        ],
+      }),
+    RangeError,
+  );
+});

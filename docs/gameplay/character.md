@@ -31,13 +31,13 @@ The database retains the original `melee`, `ranged`, and `caster` identifiers so
 
 Each specialization grants one automatic combat passive.
 
-| Class    | Passive      | Provisional effect                                         |
-| -------- | ------------ | ---------------------------------------------------------- |
-| Vanguard | Iron Resolve | Reduces incoming attack damage by 10% after Defense.       |
-| Ranger   | Precision    | Adds 5 percentage points to critical strike chance.        |
-| Arcanist | Arcane Surge | Gives each hit a 10% chance to deal 25% additional damage. |
+| Class    | Passive       | Base effect                                                   | Total with equipment, up to |
+| -------- | ------------- | ------------------------------------------------------------- | --------------------------- |
+| Vanguard | Iron Resolve  | Reduces incoming attack damage by 10% after Defense.          | 20% mitigation              |
+| Ranger   | Piercing Shot | Ignores 25% of the target's Defense on every attack.          | 50% penetration             |
+| Arcanist | Arcane Surge  | Gives each attack a 20% chance to deal 25% additional damage. | 40% activation chance       |
 
-The Conclave previews each passive before selection. The Registry profile shows the player's current passive or **None** if the player is Unaligned. The combat ledger names a passive when it changes a critical roll or the rounded damage. For example, a weak hit can land for the same damage after Iron Resolve rounds the result. [Combat resolution](combat.md#resolve-attacks)
+These values are provisional. The Quarters, The Conclave, and Registry profiles show the active passive with eligible gear applied. The Conclave previews other classes at their base values. Unaligned characters have no passive. [Combat resolution](combat.md#resolve-attacks) · [Balance audit](../audits/r27b2-class-balance.md)
 
 ## Experience and level
 
@@ -52,9 +52,9 @@ At level 2, The Quarters unlocks Aptitudes. You earn one Aptitude Point each tim
 | Aptitude  | Benefit                                                                                     |
 | --------- | ------------------------------------------------------------------------------------------- |
 | Luck      | Improves your odds of catching Astral Koi and finding eligible Rare materials in The Ruins. |
-| Dexterity | Improves critical-hit chance in Dominion and The Ruins. It adds to the Ranger's Precision.  |
+| Dexterity | Improves critical-hit chance in Dominion, The Ruins, and Driftwater.                        |
 | Endurance | Increases the HP your healing potions can restore, up to your missing HP.                   |
 
 In The Quarters, enter the points to add and choose **Review allocation**. Review the resulting ranks, bonuses, and points left before you confirm. Bonuses grow quickly at early ranks and more slowly as you invest. A potion may keep the same capacity for several ranks because healing uses whole HP. **Review free reset** returns every invested point after confirmation. Resets are free and unlimited in alpha.
 
-Aptitude changes are available between expeditions. The points you earn during an expedition are ready when you return. Each aptitude card shows your current total chance or healing capacity. For example, a Ranger with 25 Dexterity ranks and no critical-hit gear has a 20% total critical-hit chance, including the base chance and Precision. Gear that grants a rank or effect bonus uses no points. Its bonus goes away when you remove the piece or no longer meet its requirements. The current catalog includes no aptitude modifiers. Existing characters start with the full points for their level. Retired Attribute Points stay in the legacy record. [Design and exact rules](../planning/character-progression-and-itemization-v2.md#aptitudes)
+Aptitude changes are available between expeditions. The points you earn during an expedition are ready when you return. Each aptitude card shows your current total chance or healing capacity. For example, 25 Dexterity ranks and no critical-hit gear give any class a 15% total critical-hit chance, including the base chance. Gear that grants a rank or effect bonus uses no points. Its bonus goes away when you remove the piece or no longer meet its requirements. The current catalog includes no aptitude modifiers. Existing characters start with the full points for their level. Retired Attribute Points stay in the legacy record. [Design and exact rules](../planning/character-progression-and-itemization-v2.md#aptitudes)

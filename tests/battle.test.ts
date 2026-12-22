@@ -1,3 +1,5 @@
+import { classPassives as historicalPassives } from "../scripts/r27b1-combat";
+import { formatBattleModifiers } from "../src/presentation/battle";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -6,7 +8,7 @@ import {
   simulateBattle,
   type Combatant,
 } from "../src/services/battle";
-import { classPassives } from "../src/services/class-passives";
+import { getClassPassive } from "../src/services/class-passives";
 
 const player: Combatant = {
   name: "Player",
@@ -49,7 +51,7 @@ test("Iron Resolve reduces damage for the defender after Defense", () => {
   assert.equal(normal.damage, 21);
   assert.equal(normal.passiveEffects, undefined);
 
-  const vanguard = { ...defender, passive: classPassives.melee };
+  const vanguard = { ...defender, passive: getClassPassive("melee") };
   const reduced = openingAttack(attacker, vanguard, "enemy", 0, 0.5);
   assert.equal(reduced.damage, 19);
   assert.deepEqual(reduced.passiveEffects, [
@@ -67,8 +69,8 @@ test("Iron Resolve reduces damage for the defender after Defense", () => {
 });
 
 test("Precision only appears in the log when its bonus turns a roll critical", () => {
-  const ranger = { ...player, passive: classPassives.ranged };
-  const unaligned = { ...player, passive: classPassives.unaligned };
+  const ranger = { ...player, passive: historicalPassives.ranged };
+  const unaligned = { ...player, passive: undefined };
   const ordinary = openingAttack(unaligned, enemy, "player", 0, 0.05);
   assert.equal(ordinary.critical, false);
   assert.equal(ordinary.damage, 5);
@@ -86,6 +88,11 @@ test("Precision only appears in the log when its bonus turns a roll critical", (
     { id: "precision", name: "Precision" },
   ]);
 
+  assert.equal(
+    formatBattleModifiers(precise),
+    "Critical hit · Precision (made this hit critical)",
+  );
+
   const missed = openingAttack(ranger, enemy, "player", 0, 0.1);
   assert.equal(missed.critical, false);
   assert.equal(missed.damage, 5);
@@ -96,10 +103,10 @@ test("Arcane Surge rolls once per attack and records its damage after mitigation
   const arcanist = {
     ...player,
     attackPower: 20,
-    passive: classPassives.caster,
+    passive: getClassPassive("caster"),
   };
-  const vanguard = { ...enemy, defense: 10, passive: classPassives.melee };
-  const surged = openingAttack(arcanist, vanguard, "player", 0, 0, 0.099);
+  const vanguard = { ...enemy, defense: 10, passive: getClassPassive("melee") };
+  const surged = openingAttack(arcanist, vanguard, "player", 0, 0, 0.199);
   assert.equal(surged.critical, true);
   assert.equal(surged.damage, 12);
   assert.deepEqual(surged.passiveEffects, [
@@ -107,7 +114,7 @@ test("Arcane Surge rolls once per attack and records its damage after mitigation
     { id: "iron-resolve", name: "Iron Resolve", damage: 1 },
   ]);
 
-  const missed = openingAttack(arcanist, vanguard, "player", 0, 0, 0.1);
+  const missed = openingAttack(arcanist, vanguard, "player", 0, 0, 0.2);
   assert.equal(missed.damage, 10);
   assert.deepEqual(missed.passiveEffects, [
     { id: "iron-resolve", name: "Iron Resolve", damage: 1 },
@@ -122,7 +129,9 @@ test("Arcane Surge rolls once per attack and records its damage after mitigation
     0,
   );
   assert.equal(roundedAway.damage, 1);
-  assert.equal(roundedAway.passiveEffects, undefined);
+  assert.deepEqual(roundedAway.passiveEffects, [
+    { id: "arcane-surge", name: "Arcane Surge", damage: 0 },
+  ]);
 });
 
 test("training dummies scale from the starter to the highest level", () => {
@@ -293,7 +302,7 @@ test("Frenzy triggers once after crossing half HP and uses rounded Attack Power 
       hp: startingHp,
       ability: "frenzy" as const,
     });
-    const defender = { ...player, passive: classPassives.melee };
+    const defender = { ...player, passive: getClassPassive("melee") };
     const fight = () =>
       simulateBattle(defender, opponent, 0, {
         random: () => 0.99,
@@ -397,4 +406,36 @@ test("An enemy critical bonus uses the standard chance cap and damage multiplier
   const capped = { ...wraith, criticalChanceBonus: 0.9 };
   assert.equal(openingAttack(capped, player, "enemy", 0, 0.249).critical, true);
   assert.equal(openingAttack(capped, player, "enemy", 0, 0.25).critical, false);
+});
+
+test("Piercing Shot keeps fractional Defense and leaves ordinary critical rolls intact", () => {
+  const ranger = { ...player, passive: getClassPassive("ranged") };
+  const zeroDefense = openingAttack(ranger, enemy, "player", 0, 0.075);
+  assert.equal(zeroDefense.damage, 5);
+  assert.equal(zeroDefense.critical, false);
+  assert.equal(zeroDefense.passiveEffects, undefined);
+  // Raw roll 5 at effective Defense 2.25 rounds to 4. Truncating Defense to 2 would give 5.
+  const fractional = openingAttack(
+    ranger,
+    { ...enemy, defense: 3 },
+    "player",
+    0,
+    0.5,
+  );
+  assert.equal(fractional.damage, 4);
+  assert.equal(fractional.passiveEffects, undefined);
+  const armored = { ...enemy, defense: 10, passive: getClassPassive("melee") };
+  const critical = openingAttack(
+    { ...ranger, attackPower: 22 },
+    armored,
+    "player",
+    0,
+    0,
+  );
+  assert.equal(critical.damage, 12);
+  assert.equal(critical.critical, true);
+  assert.deepEqual(critical.passiveEffects, [
+    { id: "piercing-shot", name: "Piercing Shot", damage: 1 },
+    { id: "iron-resolve", name: "Iron Resolve", damage: 1 },
+  ]);
 });

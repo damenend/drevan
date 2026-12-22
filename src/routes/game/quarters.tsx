@@ -8,7 +8,6 @@ import {
 import {
   equipmentSlots,
   getEquipmentColumn,
-  getEquippedAptitudeBonuses,
   getFishingEquipmentSelection,
   getStackAvailability,
 } from "../../services/equipment";
@@ -178,7 +177,7 @@ function showQuarters(
   const player = getAuthenticatedPlayer(res);
   const section = readQuartersSection(req);
 
-  const gear = getEquippedAptitudeBonuses(player);
+  const gear = player.aptitudeGear;
   const effects = getAptitudeEffects(player, gear);
   const hasEquipmentAndInventory =
     section === "equipment" || section === "inventory";
@@ -203,7 +202,6 @@ function showQuarters(
     ranks: player,
     gear,
     revision: player.aptitudeRevision,
-    characterClass: player.characterClass,
     potions: section === "aptitudes" ? getExampleHealingPotions() : [],
     draft: draft?.points,
     variant: draft
@@ -265,6 +263,7 @@ function showQuarters(
         }
         inventoryEmpty={playerInventory.length === 0}
         effectiveStats={player.effectiveStats}
+        passive={player.passive}
         baseStats={getNaturalStats(player.exp)}
         progression={progression}
         messageVariant={

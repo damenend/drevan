@@ -4,6 +4,10 @@ import {
   getAptitudeEffects,
   getPotionCapacity,
 } from "../services/aptitude-effects";
+import {
+  classPassiveModifiers,
+  isClassPassiveModifier,
+} from "../services/class-passives";
 import { getEquipmentColumn } from "../services/equipment";
 import {
   isAptitudeEquipmentEffect,
@@ -144,6 +148,12 @@ function describeEquipmentModifier({
     const amount = isRank ? value : value / 100;
     return {
       text: `+${formatNumber(amount)}${unit} ${aptitudeEffectLabels[effect]}`,
+      modifier: value,
+    };
+  }
+  if (isClassPassiveModifier(effect)) {
+    return {
+      text: `+${formatNumber(value / 100)} pp ${classPassiveModifiers[effect].label}`,
       modifier: value,
     };
   }

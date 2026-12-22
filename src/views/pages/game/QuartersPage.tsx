@@ -142,6 +142,7 @@ export function QuartersPage({
   inventoryEmpty,
   protectionQuery,
   effectiveStats,
+  passive,
   baseStats,
   progression,
   message,
@@ -160,6 +161,7 @@ export function QuartersPage({
   inventoryEmpty: boolean;
   protectionQuery: ItemCollectionQuery;
   effectiveStats: ReturnType<typeof getEffectiveStats>;
+  passive: AuthenticatedPlayer["passive"];
   baseStats: Pick<
     ReturnType<typeof getNaturalStats>,
     "attackPower" | "defense" | "maxHp" | "speed"
@@ -299,6 +301,11 @@ export function QuartersPage({
             <h3 className="section-heading" id="combat-stats-heading">
               Combat stats
             </h3>
+            {passive && (
+              <p>
+                <strong>{passive.name}.</strong> {passive.description}
+              </p>
+            )}
             <dl className="character-stats character-stats--compact character-stats--three">
               <div className="character-stat">
                 <dt>Attack Power</dt>

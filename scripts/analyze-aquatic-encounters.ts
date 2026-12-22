@@ -12,16 +12,12 @@ import {
   emptyAptitudeRanks,
   getAptitudeEffects,
 } from "../src/services/aptitude-effects";
-import {
-  createTrainingDummy,
-  simulateBattle,
-  type Combatant,
-} from "../src/services/battle";
+import { createTrainingDummy, type Combatant } from "../src/services/battle";
 import { applyBattleModifiers } from "../src/services/character-stats";
 import { calculateEquipmentLoadout } from "../src/services/equipment-stats";
 import { getLevelStartXp } from "../src/services/progression";
 import { getAquaticCombatEffects } from "../src/services/fishing-v2-combat";
-import { classPassives } from "../src/services/class-passives";
+import { classPassives, simulateBattle } from "./r27b1-combat";
 import {
   getFishingCastProbabilities,
   resolveFishingCast,

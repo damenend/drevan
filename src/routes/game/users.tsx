@@ -3,7 +3,10 @@ import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { users } from "../../db/schema";
 import { renderError } from "../../middleware/errors";
-import { classPassives } from "../../services/class-passives";
+import {
+  equipmentPlayerFields,
+  getEffectiveLoadout,
+} from "../../services/equipment";
 import { getProgression } from "../../services/progression";
 import { formatPlayerName } from "../../utils/format-player-name";
 import { ProfilePage } from "../../views/pages/users/ProfilePage";
@@ -13,10 +16,8 @@ import { renderPage } from "../../views/render";
 const router = Router();
 
 const playerFields = {
-  id: users.id,
+  ...equipmentPlayerFields,
   name: users.name,
-  exp: users.exp,
-  characterClass: users.characterClass,
 };
 
 router.get("/", (_req, res) => {
@@ -61,7 +62,7 @@ router.get("/:id", (req, res) => {
       <ProfilePage
         player={profile}
         level={getProgression(exp).level}
-        classPassive={classPassives[player.characterClass]}
+        classPassive={getEffectiveLoadout(player).passive}
       />
     ),
   });

@@ -6,7 +6,7 @@ import { aptitudePlayerFields } from "../services/aptitudes";
 import { clampCurrentHp } from "../services/character-stats";
 import {
   equipmentPlayerFields,
-  getEffectiveStats,
+  getEffectiveLoadout,
 } from "../services/equipment";
 
 export type AuthenticatedPlayer = NonNullable<ReturnType<typeof findPlayer>>;
@@ -49,11 +49,17 @@ export function findPlayer(userId: number) {
     .where(eq(users.id, userId))
     .get();
   if (!player) return undefined;
-  const effectiveStats = getEffectiveStats(player);
+  const {
+    stats: effectiveStats,
+    aptitudeGear,
+    passive,
+  } = getEffectiveLoadout(player);
   const { maxHp } = effectiveStats;
   return {
     ...player,
     effectiveStats,
+    aptitudeGear,
+    passive,
     maxHp,
     hp: clampCurrentHp(player.hp, maxHp),
   };
