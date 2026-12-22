@@ -6,9 +6,9 @@ Prepare in The Quarters, trade at Curious Emporium, and restore missing HP at Sa
 
 Inventory keeps one stack per player and item. Equipping reserves one owned copy in the matching weapon, armor, or accessory slot. The Quarters shows the equipped copy under Equipment. Stacks with spares also appear in Inventory with the owned and spare counts and the equipped status. Each equipped piece contributes each of its listed modifiers once, even when the stack contains spare copies. Sword +1 grants +1 Attack Power and Armor +1 grants +3 Defense.
 
-Class-passive gear adds percentage points to the matching passive, up to that passive's cap. For example, +3 pp Iron Resolve mitigation brings a Vanguard from 10% to 13%. Another class can equip the item if its requirements allow it and receives any applicable other effects. [Class passives](character.md#class-passives)
+Class-passive gear adds percentage points to the matching passive, up to that passive's cap. For example, the item label `+3% Iron Resolve` adds three percentage points, bringing a Vanguard from 10% to 13% damage reduction after Defense. [Modifier terminology](../world/terminology.md#equipment-modifiers) Another class can equip the item if its requirements allow it and receives any applicable other effects. [Class passives](character.md#class-passives)
 
-Equipment can require both level and class. Item entries show whether the character meets each requirement. Level and class govern equipping. Players of any level or class can buy gear the Emporium stocks, keep gear they loot, and sell gear that qualifies for buyback. A class change or catalog refresh that makes equipped gear ineligible clears its slot and leaves the copy in inventory. A higher maximum HP preserves current HP, and a lower maximum caps it. For example, replacing a +8 maximum HP accessory with a +5 accessory on a level-3 character at 39 HP leaves them at 36 HP.
+Equipment can require both level and class. Item entries show whether the character meets each requirement. Level and class govern equipping. Players of any level or class can buy gear the Emporium stocks, keep gear they loot, and sell gear that qualifies for buyback. A class change or catalog refresh that makes equipped gear ineligible clears its slot and leaves the copy in inventory. A higher maximum HP preserves current HP, and a lower maximum caps it. For example, replacing a +8 Max HP accessory with a +5 accessory on a level-3 character at 39 HP leaves them at 36 HP.
 
 In the Inventory view of The Quarters, use category links to find an item. **Only show equipment I can use** filters gear by the character’s current level and class and keeps other items visible. Inventory lists up to 15 stacks per page. Use and Equip return to Inventory with the current filters and page when possible. Unequip returns to Equipment. When the last stack on a page disappears, Inventory shows the nearest remaining page.
 
@@ -16,8 +16,8 @@ In the Inventory view of The Quarters, use category links to find an item. **Onl
 
 | Item           | Rarity   | Requirement       | Modifier        | Source                          | Buyback |
 | -------------- | -------- | ----------------- | --------------- | ------------------------------- | ------: |
-| Wayfarer Band  | Common   | Level 1           | +5 maximum HP   | Curious Emporium, 35 gold       | 17 gold |
-| Warden Seal    | Uncommon | Level 3, Vanguard | +8 maximum HP   | Alloy Warden, 12% per victory   | 30 gold |
+| Wayfarer Band  | Common   | Level 1           | +5 Max HP       | Curious Emporium, 35 gold       | 17 gold |
+| Warden Seal    | Uncommon | Level 3, Vanguard | +8 Max HP       | Alloy Warden, 12% per victory   | 30 gold |
 | Salvager Charm | Uncommon | Level 2           | +2 Attack Power | Vault Scavenger, 6% per victory | 15 gold |
 
 The Salvager Charm trades the Wayfarer Band's extra HP for stronger attacks. It can be equipped by Unaligned characters and every class.
@@ -32,7 +32,7 @@ Curious Emporium sells each weapon for 55 gold. Each is Uncommon, requires level
 | -------------- | -------- | --------------- |
 | Bulwark Hammer | Vanguard | +7 Defense      |
 | Patrol Longbow | Ranger   | +3 Attack Power |
-| Resonant Staff | Arcanist | +6 maximum HP   |
+| Resonant Staff | Arcanist | +6 Max HP       |
 
 The hammer and staff trade the Attack Power on a comparable sword for protection or more room to recover HP. Equipping the staff does not raise current HP. The longbow offers the same Attack Power as Sword +3 one level sooner.
 
@@ -53,9 +53,9 @@ Catalog seeding clears an equipped slot when a newly applied requirement exceeds
 
 ### Named equipment alternatives
 
-Curious Emporium stocks three class weapons at level 5 for 75 gold each. Brace Maul adds Defense and Iron Resolve mitigation for Vanguards, Breach Bow adds Attack Power and Piercing Shot penetration for Rangers, and Pulse Rod adds Attack Power and Arcane Surge activation chance for Arcanists. At level 10, each class can pair its weapon with a matching 110-gold accessory or use that accessory with a numbered weapon.
+Curious Emporium stocks three class weapons at level 5 for 75 gold each. Brace Maul adds Defense and Iron Resolve for Vanguards, Breach Bow adds Attack Power and Armor Penetration for Rangers, and Pulse Rod adds Attack Power and Surge Chance for Arcanists. At level 10, each class can pair its weapon with a matching 110-gold accessory or use that accessory with a numbered weapon.
 
-Any class can buy and equip Runner's Clasp at level 8, then choose Surveyor Lens for Luck, Field Medic Loop for potion capacity, or Duelist Pin for critical chance at level 10. Surveyor Lens affects eligible rare ordinary catches in The Driftwater and eligible material rolls in The Ruins. The four new named equipment drops have fixed odds. At level 15, Scout Weave offers Speed in exchange for lower Defense than the numbered armor. At level 20, Quicksteel Sabre trades Attack Power for Speed, and Anchor Plate trades some Defense for maximum HP.
+Any class can buy and equip Runner's Clasp at level 8, then choose Surveyor Lens for Luck and Rare Find, Field Medic Loop for Endurance and Potion Healing, or Duelist Pin for Dexterity and Critical Chance at level 10. Surveyor Lens affects eligible rare ordinary catches in The Driftwater and eligible material rolls in The Ruins. The four new named equipment drops have fixed odds. At level 15, Scout Weave offers Speed in exchange for lower Defense than the numbered armor. At level 20, Quicksteel Sabre trades Attack Power for Speed, and Anchor Plate trades some Defense for maximum HP.
 
 Four more alternatives come from [Ruins victories](ruins.md#victory-loot). Vault Runner's Buckle adds Endurance and maximum HP, Containment Vest and Overseer's Counterweight add protection and maximum HP, and Phasewalker Mantle adds Speed and Defense. See the [production catalog](../../src/db/ruins-equipment-catalog.ts) for exact item profiles, prices, and requirements.
 

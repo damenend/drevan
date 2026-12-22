@@ -1,3 +1,4 @@
+import { matchesItemCategory } from "../../../presentation/items";
 import {
   Notification,
   type NotificationVariant,
@@ -17,6 +18,7 @@ import {
   ItemCollectionEmpty,
 } from "../../components/ItemCollectionControls";
 import { ItemList, ItemListEntry } from "../../components/ItemList";
+import { EquipmentModifierHelp } from "../../components/EquipmentModifierHelp";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerGold } from "../../components/PlayerGold";
 
@@ -191,6 +193,9 @@ export function EmporiumPage({
               : "You have nothing available to sell here."
           }
         />
+        {collection.rows.some(({ type }) =>
+          matchesItemCategory(type, "equipment"),
+        ) && <EquipmentModifierHelp />}
         {sale && (
           <BulkSale
             sale={sale}

@@ -3,17 +3,14 @@ import { formatNumber } from "../utils/format-number";
 
 export const classPassiveModifiers = {
   iron_resolve_mitigation_bonus: {
-    label: "Iron Resolve mitigation",
     base: 1000,
     cap: 2000,
   },
   piercing_shot_penetration_bonus: {
-    label: "Piercing Shot penetration",
     base: 2500,
     cap: 5000,
   },
   arcane_surge_chance_bonus: {
-    label: "Arcane Surge activation chance",
     base: 2000,
     cap: 4000,
   },
@@ -33,11 +30,12 @@ const arcaneSurgeDamagePercent = 25;
 function effectiveRate(effect: ClassPassiveModifier, gear: PassiveGear) {
   const { base, cap } = classPassiveModifiers[effect];
   const bonus = Math.min(cap - base, gear[effect] ?? 0);
+  const bonusPoints = bonus / 100;
   return {
     rate: (base + bonus) / 10_000,
     percent: formatNumber((base + bonus) / 100),
     breakdown: bonus
-      ? ` (${formatNumber(base / 100)}% base + ${formatNumber(bonus / 100)} pp from equipment)`
+      ? ` (${formatNumber(base / 100)}% base + ${formatNumber(bonusPoints)} percentage ${bonusPoints === 1 ? "point" : "points"} from equipment)`
       : "",
   };
 }
@@ -84,7 +82,7 @@ export function getClassPassive(
         name: "Arcane Surge",
         flavor:
           "Even the smallest fracture in reality can unleash tremendous power.",
-        description: `Each hit has a ${percent}% chance${breakdown} to deal ${arcaneSurgeDamagePercent}% additional damage.`,
+        description: `Each attack has a ${percent}% chance${breakdown} to deal ${arcaneSurgeDamagePercent}% more damage.`,
         chance: rate,
         damageBonus: arcaneSurgeDamagePercent / 100,
       } as const;

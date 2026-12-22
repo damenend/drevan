@@ -48,9 +48,21 @@ On Node 26.13.1, `yarn check` passed with 278 tests passed and one optional comp
 
 Set `DREVAN_RUINS_SCREENSHOTS` to a writable output directory when running `yarn test:a11y` to capture the candidate views as PNG files. The checked-in images were captured with Chromium headless shell 159.0.8154.6.
 
+## Functional copy and terminology
+
+| Priority | Affected flow                                     | Finding                                                                                                                                                                          | Resolution                                                                                                                                                                                                                                |
+| -------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Medium   | Compare gear in Curious Emporium and The Quarters | Item rows used “pp” for additive changes and long labels such as “Arcane Surge activation chance.” Relative bonuses used “%” with a different meaning and no nearby explanation. | Use shared compact labels and percent formatting. Explain flat bonuses, percentage points, and shares of base values in a keyboard-accessible item help disclosure. Item values carry expanded descriptions in the accessibility tree.    |
+| Medium   | Allocate aptitudes and check healing              | Aptitudes and item rows used separate modifier labels. A potion’s extra HP was always attributed to Endurance, even with direct Potion Healing gear.                             | Reuse item labels and show the effective Rare Find, Critical Chance, and Potion Healing values. Link input descriptions to the visible effect and current total. Show the total bonus HP regardless of source.                            |
+| Low      | Choose a class or read a player profile           | Passive totals used “pp” in their breakdowns, and the terminology guide still ascribed retired primary attributes to classes.                                                    | Use “percentage points” in the shared passive descriptions used by The Quarters, The Conclave, and Registry profiles. Define current class identity, actions, and equipment terms in the [canonical dictionary](../world/terminology.md). |
+
+The terminology follow-up passed 124 Chromium scans and browser interaction checks. Its additions cover the open modifier help at 320 CSS pixels, Enter and Space, a JavaScript-disabled item collection, expanded percentage units in the accessibility tree, and effective passive totals in Registry profiles. Manual screen-reader speech verification remains open.
+
+The named equipment descriptions already describe appearance or use. The modifier labels come from shared rendering, so updating the terms requires no catalog refresh or item data change.
+
 ## Outstanding manual acceptance
 
-- [ ] With VoiceOver and Safari and a Windows screen reader in Chromium or Firefox, verify map position and instructions, result announcements after repeated moves, marker disclosure names, individual equipment eligibility, and the summary's heading and HP.
+- [ ] With VoiceOver and Safari and a Windows screen reader in Chromium or Firefox, verify map position and instructions, result announcements after repeated moves, marker disclosure names, individual equipment eligibility and modifier units, Aptitude field descriptions, and the summary's heading and HP.
 - [ ] With keyboard only, play a first-time trip without route hints. Check the order from HP through supplies, movement, tile actions and retreat, and check that focus stays visible after successive discoveries and battles.
 - [ ] On a physical phone and tablet, try portrait and landscape, tap adjacent squares near walls, use a potion at low HP, travel stairs, and open the ledger. Check missed taps, scrolling effort, pinch zoom, and OS text scaling.
 - [ ] Check native Windows high contrast, 200% text size and desktop zoom up to 400%, and Safari and Firefox reflow for the entrance, active expedition, outcome, and equipment views.

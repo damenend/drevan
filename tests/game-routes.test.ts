@@ -471,7 +471,7 @@ test("The Conclave opens at level 3 and permits free class changes outside exped
   assert.match(available.html, />Arcanist</);
   assert.match(available.html, /Reduces incoming attack damage by 10%/);
   assert.match(available.html, /Ignores 25% of the target/);
-  assert.match(available.html, /20% chance to deal 25% additional damage/);
+  assert.match(available.html, /20% chance to deal 25% more damage/);
   assert.doesNotMatch(available.html, />Melee<|>Ranged<|>Caster</);
 
   for (const characterClass of [undefined, "unaligned", "melee", "invalid"]) {
@@ -598,7 +598,7 @@ test("profiles and encounters follow the current class after changes", async (t)
   await post("/game/inventory/equip", { itemId: 800 });
   assert.match(
     (await request("/game?view=equipment", { headers: { cookie } })).html,
-    /\+5 pp Arcane Surge activation chance/,
+    /\+5% Surge Chance/,
   );
   const random = t.mock.method(Math, "random", () => 0.99);
   const profile = async () =>
@@ -606,12 +606,12 @@ test("profiles and encounters follow the current class after changes", async (t)
   const train = async (level = 1) =>
     (await followAction(await post("/game/training", { level }))).html;
 
-  assert.match(await profile(), /<dt>Class passive<\/dt>\s*<dd>None/);
+  assert.match(await profile(), /<dt>Combat passive<\/dt>\s*<dd>None/);
 
   await post("/game/conclave", { characterClass: "vanguard" });
   assert.match(
     await profile(),
-    /<dt>Class passive<\/dt>\s*<dd>\s*Iron Resolve/,
+    /<dt>Combat passive<\/dt>\s*<dd>\s*Iron Resolve/,
   );
   assert.match(await train(5), /Iron Resolve \(−1 damage taken\)/);
 
@@ -619,7 +619,7 @@ test("profiles and encounters follow the current class after changes", async (t)
   await post("/game/conclave", { characterClass: "ranger" });
   assert.match(
     await profile(),
-    /<dt>Class passive<\/dt>\s*<dd>\s*Piercing Shot/,
+    /<dt>Combat passive<\/dt>\s*<dd>\s*Piercing Shot/,
   );
   const rangerBattle = await train();
   assert.doesNotMatch(rangerBattle, /Critical hit|Precision/);
@@ -627,11 +627,11 @@ test("profiles and encounters follow the current class after changes", async (t)
   await post("/game/conclave", { characterClass: "arcanist" });
   assert.match(
     await profile(),
-    /<dt>Class passive<\/dt>\s*<dd>\s*Arcane Surge/,
+    /<dt>Combat passive<\/dt>\s*<dd>\s*Arcane Surge/,
   );
   assert.match(
     await profile(),
-    /25% chance \(20% base \+ 5 pp from equipment\)/,
+    /25% chance \(20% base \+ 5 percentage points from equipment\)/,
   );
   assert.match(
     (await request("/game", { headers: { cookie } })).html,
@@ -654,7 +654,7 @@ test("profiles and encounters follow the current class after changes", async (t)
   assert.doesNotMatch(arcanistBattle, /Precision \(made this hit critical\)/);
 
   sqlite.exec("UPDATE users SET character_class = 'unaligned'");
-  assert.match(await profile(), /<dt>Class passive<\/dt>\s*<dd>None/);
+  assert.match(await profile(), /<dt>Combat passive<\/dt>\s*<dd>None/);
   assert.doesNotMatch(await train(), /Arcane Surge|Piercing Shot|Iron Resolve/);
 
   await post("/game/conclave", { characterClass: "arcanist" });
@@ -4183,7 +4183,7 @@ test("Named merchant gear specializes the active class and uses normal trade saf
 
   const stock = await get("/game/store?category=weapon");
   assert.match(stock.html, /Pulse Rod/);
-  assert.match(stock.html, /\+5 pp Arcane Surge/);
+  assert.match(stock.html, /\+5% Surge Chance/);
   assert.match(
     (await equip(rod)).headers.get("location") ?? "",
     /do%20not%20have/,
@@ -4214,7 +4214,7 @@ test("Named merchant gear specializes the active class and uses normal trade saf
   assert.equal(equippedAccessory(), lens);
   const equipment = await get("/game?view=equipment");
   assert.match(equipment.html, /\+3 Attack Power/);
-  assert.match(equipment.html, /\+5 pp Arcane Surge/);
+  assert.match(equipment.html, /\+5% Surge Chance/);
   assert.match(equipment.html, /\+4 Luck/);
   assert.match((await get("/game")).html, /25%/);
 
@@ -4337,7 +4337,7 @@ test("accessories stack with weapon and armor, preserve HP and protect the equip
     headers: { cookie },
   });
   assert.match(stock.html, /Wayfarer Band[\s\S]*item-rarity--common/);
-  assert.match(stock.html, /Maximum HP/);
+  assert.match(stock.html, /Max HP/);
   const purchase = await post("/game/store", {
     items: { [`item-${band}`]: 2, [`item-${sword}`]: 1, [`item-${armor}`]: 1 },
   });
@@ -4427,7 +4427,7 @@ test("item lists show each equip requirement while allowing trade in ineligible 
     /Vanguard<span class="visually-hidden"> — requirement not met/,
   );
   assert.match(buy.html, /Gear for a route fixture\./);
-  assert.match(buy.html, /\+2 Maximum HP/);
+  assert.match(buy.html, /\+2 Max HP/);
   assert.equal((await post(`/game/store?${category}`, selectGear)).status, 303);
   assert.deepEqual(ownedItems(), [{ item_id: gear, quantity: 1 }]);
 
@@ -4475,7 +4475,7 @@ test("item lists show each equip requirement while allowing trade in ineligible 
     /Vanguard<span class="visually-hidden"> — requirement not met/,
   );
   assert.match(sale, /Gear for a route fixture\./);
-  assert.match(sale, /\+2 Maximum HP/);
+  assert.match(sale, /\+2 Max HP/);
   assert.match(sale, /Available: 1/);
   assert.equal((await post("/game/store/sell", selectGear)).status, 303);
   assert.deepEqual(ownedItems(), []);
@@ -4913,7 +4913,7 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   assert.match(review.html, /Review aptitude allocation/);
   assert.match(
     review.html,
-    /New total after confirmation<\/strong> · Rank 1 · 12\.5% more selection weight/,
+    /New total after confirmation<\/strong> · Invested rank 1 · 12\.5% Rare Find/,
   );
   assert.match(review.html, /11 HP per Lesser Potion/);
   assert.deepEqual(savedAptitudes(), {
@@ -4988,7 +4988,7 @@ test("The Quarters previews, commits once across sessions, and resets an aptitud
   await post(aptitudeApply, aptitudeChange(2, 0, 25));
   assert.match(
     (await quarters()).html,
-    /Current total<\/strong> · 15% critical-hit chance/,
+    /Current total<\/strong> · 15% Critical Chance/,
   );
 });
 
@@ -5197,12 +5197,12 @@ test("potion capacity follows current Endurance and gear across decision screens
   await post(aptitudeApply, aptitudeChange(0, 0, 0, 9));
   assert.match(
     await view("/game?view=aptitudes"),
-    /12 HP per Lesser Potion \(10 base \+ 2 from Endurance\)/,
+    /12 HP per Lesser Potion \(10 base \+ 2 bonus\)/,
   );
   for (const route of surfaces) {
     const html = await view(route);
-    assert.match(html, /12 HP capacity \(10 base \+ 2 from Endurance\)/);
-    assert.match(html, /59 HP capacity \(50 base \+ 9 from Endurance\)/);
+    assert.match(html, /12 HP capacity \(10 base \+ 2 bonus\)/);
+    assert.match(html, /59 HP capacity \(50 base \+ 9 bonus\)/);
   }
 
   await post("/game/inventory/equip", {
@@ -5212,10 +5212,7 @@ test("potion capacity follows current Endurance and gear across decision screens
   await post(aptitudeApply, aptitudeChange(2, 0, 0, 2));
   // The band raises invested rank 2 to effective rank 9.
   for (const route of surfaces) {
-    assert.match(
-      await view(route),
-      /59 HP capacity \(50 base \+ 9 from Endurance\)/,
-    );
+    assert.match(await view(route), /59 HP capacity \(50 base \+ 9 bonus\)/);
   }
   assert.doesNotMatch(
     await view("/game/store?view=sell"),
@@ -5223,8 +5220,8 @@ test("potion capacity follows current Endurance and gear across decision screens
   );
   await enterWithFixtureCaches();
   const ruins = await view("/game/ruins");
-  assert.match(ruins, /12 HP capacity \(10 base \+ 2 from Endurance\)/);
-  assert.match(ruins, /59 HP capacity \(50 base \+ 9 from Endurance\)/);
+  assert.match(ruins, /12 HP capacity \(10 base \+ 2 bonus\)/);
+  assert.match(ruins, /59 HP capacity \(50 base \+ 9 bonus\)/);
   const used = await post("/game/inventory/use", { itemId: 1 });
   assert.equal(used.status, 303);
   assert.match(await view(used.headers.get("location")!), /Restored 3 HP/);
@@ -5252,8 +5249,8 @@ test("eligible equipment contributes temporary aptitude ranks and capped direct 
   await post(aptitudeApply, aptitudeChange(0, 1, 1, 1));
   const quarters = async () =>
     (await request("/game?view=aptitudes", { headers: { cookie } })).html;
-  assert.match(await quarters(), /\+2 from gear/);
-  assert.match(await quarters(), /25% critical-hit chance/);
+  assert.match(await quarters(), /\+2 Luck<\/span> from gear/);
+  assert.match(await quarters(), /25% Critical Chance/);
   assert.match(await quarters(), /13 HP per Lesser Potion/);
 
   await post(aptitudeApply, { kind: "reset", revision: 1 });
@@ -5263,10 +5260,10 @@ test("eligible equipment contributes temporary aptitude ranks and capped direct 
     endurance: 0,
     revision: 2,
   });
-  assert.match(await quarters(), /\+2 from gear/);
-  assert.match(await quarters(), /25% critical-hit chance/);
+  assert.match(await quarters(), /\+2 Luck<\/span> from gear/);
+  assert.match(await quarters(), /25% Critical Chance/);
   await post("/game/conclave", { characterClass: "arcanist" });
-  assert.doesNotMatch(await quarters(), /\+2 from gear/);
+  assert.doesNotMatch(await quarters(), /\+2 Luck<\/span> from gear/);
   assert.equal(equippedAccessory(), null);
   await post("/game/inventory/unequip", {
     itemId: gearId("Test Potion Bonus"),
@@ -7017,7 +7014,7 @@ test("multi-stat equipment flows through Quarters, Emporium, healing and shared 
     });
     assert.match(
       (await get("/game?view=equipment")).html,
-      /\+5 Maximum HP[\s\S]*\+4 Endurance rank[\s\S]*\+3 pp critical chance[\s\S]*\+8% potion capacity/,
+      /\+5 Max HP[\s\S]*\+4 Endurance[\s\S]*\+3% Critical Chance[\s\S]*\+8% Potion Healing/,
     );
     assert.match(
       (await get("/game")).html,

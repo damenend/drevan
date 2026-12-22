@@ -36,7 +36,7 @@ export function ProfilePage({
             <dd>{formatCharacterClass(player.characterClass)}</dd>
           </div>
           <div className="character-stat">
-            <dt>Class passive</dt>
+            <dt>Combat passive</dt>
             <dd>
               {classPassive ? (
                 <>

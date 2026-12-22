@@ -2,6 +2,11 @@ import {
   Notification,
   type NotificationVariant,
 } from "../../components/Notification";
+import {
+  describeEquipmentModifier,
+  equipmentModifierDisplay,
+} from "../../../presentation/equipment-modifiers";
+import { ItemEffect } from "../../components/ItemEffect";
 import { formatHealingCapacity } from "../../../presentation/items";
 import {
   APTITUDE_RANK_CAP,
@@ -18,23 +23,18 @@ import { getCriticalThresholds } from "../../../services/battle";
 import { getWardenAetherChance } from "../../../services/ruins-loot";
 import { formatNumber } from "../../../utils/format-number";
 
-const labels = {
-  luck: "Luck",
-  dexterity: "Dexterity",
-  endurance: "Endurance",
-} satisfies Record<Aptitude, string>;
+const modifiers = {
+  luck: { rank: "luck_rank", bonus: "rare_reward_bonus" },
+  dexterity: { rank: "dexterity_rank", bonus: "critical_chance_bonus" },
+  endurance: { rank: "endurance_rank", bonus: "potion_healing_bonus" },
+} as const satisfies Record<Aptitude, { rank: string; bonus: string }>;
 
 const descriptions = {
-  luck: "Favors certain rare ordinary creatures when they are eligible to bite. Also improves the odds of rare materials from Ruins victories.",
+  luck: "Rare Find gives eligible rare fish more weight when choosing a catch and boosts eligible Ruins material drop chances by a share of their base chance.",
   dexterity:
-    "Raises your critical-hit chance in combat. Your total includes the base chance and bonuses from your Dexterity rank and gear.",
-  endurance: "Restores more HP with healing potions, up to your missing HP.",
-} satisfies Record<Aptitude, string>;
-
-const directLabels = {
-  luck: "% relative rare reward odds",
-  dexterity: " pp critical chance",
-  endurance: "% potion capacity",
+    "Dexterity and gear add percentage points to your base critical-hit chance, up to the combat limit.",
+  endurance:
+    "Potion Healing adds a share of a healing potion’s base capacity. The bonus rounds up to whole HP, and a potion can only restore missing HP.",
 } satisfies Record<Aptitude, string>;
 
 const percent = new Intl.NumberFormat("en-US", {
@@ -48,22 +48,24 @@ function describeEffects(
   potions: AptitudePanelProps["potions"],
 ) {
   const effects = getAptitudeEffects(ranks, gear);
+  const potionCapacities = potions.flatMap(({ name, capacity }) =>
+    capacity === null
+      ? []
+      : [
+          formatHealingCapacity(
+            capacity,
+            getPotionCapacity(capacity, effects),
+            `HP per ${name}`,
+          ),
+        ],
+  );
   return {
-    luck: `${percent.format(effects.rareRewardBonus)} more selection weight for eligible Luck-sensitive fish · ${percent.format(getWardenAetherChance(effects.rareRewardBonus))} chance of Crystallized Aether per Warden win`,
-    dexterity: `${percent.format(getCriticalThresholds(effects.criticalBonus, 0).ordinary)} critical-hit chance`,
-    endurance: potions
-      .flatMap(({ name, capacity }) =>
-        capacity === null
-          ? []
-          : [
-              formatHealingCapacity(
-                capacity,
-                getPotionCapacity(capacity, effects),
-                `HP per ${name}`,
-              ),
-            ],
-      )
-      .join(" · "),
+    luck: `${percent.format(effects.rareRewardBonus)} ${equipmentModifierDisplay.rare_reward_bonus.label} · ${percent.format(getWardenAetherChance(effects.rareRewardBonus))} chance of Crystallized Aether per Warden win`,
+    dexterity: `${percent.format(getCriticalThresholds(effects.criticalBonus, 0).ordinary)} ${equipmentModifierDisplay.critical_chance_bonus.label}`,
+    endurance: [
+      `${percent.format(effects.healingNumerator / effects.healingDenominator)} ${equipmentModifierDisplay.potion_healing_bonus.label}`,
+      ...potionCapacities,
+    ].join(" · "),
   };
 }
 
@@ -127,7 +129,8 @@ export function AptitudePanel({
           ) : (
             <p>
               Earn one point each level. You can allocate and reset points here
-              between expeditions.
+              between expeditions. Gear can add ranks up to the same{" "}
+              {formatNumber(APTITUDE_RANK_CAP)}-rank limit.
             </p>
           )}
           <form
@@ -151,7 +154,10 @@ export function AptitudePanel({
                   nextRank !== undefined && nextRank !== ranks[key];
                 const fieldId = `aptitude-${key}-points`;
                 const change = review?.change;
-                const hasDirect = gear.direct[key] !== 0;
+                const { rank, bonus } = modifiers[key];
+                const label = equipmentModifierDisplay[rank].label;
+                const effectId = `aptitude-${key}-effect`;
+                const totalId = `aptitude-${key}-total`;
                 return (
                   <section
                     key={key}
@@ -159,35 +165,44 @@ export function AptitudePanel({
                     aria-labelledby={`aptitude-${key}`}
                   >
                     <h3 className="section-heading" id={`aptitude-${key}`}>
-                      {labels[key]}
+                      {label}
                     </h3>
-                    <p>{descriptions[key]}</p>
+                    <p id={effectId}>{descriptions[key]}</p>
                     <p>
                       Invested rank {formatNumber(ranks[key])} of{" "}
                       {APTITUDE_RANK_CAP}
                       {gear.ranks[key] > 0 && (
-                        <span className="stat-change stat-change--positive">
-                          {" "}
-                          +{formatNumber(gear.ranks[key])} from gear
-                        </span>
+                        <>
+                          {" · "}
+                          <ItemEffect
+                            effect={describeEquipmentModifier({
+                              effect: rank,
+                              value: gear.ranks[key],
+                            })}
+                          />{" "}
+                          from gear
+                        </>
                       )}
-                      {hasDirect && (
-                        <span className="stat-change stat-change--positive">
-                          {" "}
-                          · +{formatNumber(gear.direct[key] / 100)}
-                          {directLabels[key]} from gear
-                        </span>
+                      {gear.direct[key] > 0 && (
+                        <>
+                          {" · "}
+                          <ItemEffect
+                            effect={describeEquipmentModifier({
+                              effect: bonus,
+                              value: gear.direct[key],
+                            })}
+                          />{" "}
+                          from gear
+                        </>
                       )}
                     </p>
-                    {current[key] && (
-                      <p>
-                        <strong>Current total</strong> · {current[key]}
-                      </p>
-                    )}
+                    <p id={totalId}>
+                      <strong>Current total</strong> · {current[key]}
+                    </p>
                     {changed && pending && (
                       <p>
-                        <strong>New total after confirmation</strong> · Rank{" "}
-                        {formatNumber(nextRank)} · {pending[key]}
+                        <strong>New total after confirmation</strong> · Invested
+                        rank {formatNumber(nextRank)} · {pending[key]}
                       </p>
                     )}
                     {change?.kind === "allocate" ? (
@@ -199,13 +214,14 @@ export function AptitudePanel({
                     ) : !review && maxToAdd > 0 ? (
                       <div>
                         <label htmlFor={fieldId}>
-                          Points to add to {labels[key]}
+                          Points to add to {label}
                         </label>{" "}
                         <input
                           type="number"
                           size={3}
                           id={fieldId}
                           name={key}
+                          aria-describedby={`${effectId} ${totalId}`}
                           defaultValue={draft?.[key] ?? 0}
                           min={0}
                           max={maxToAdd}

@@ -18,7 +18,7 @@ Consult the [lore reference](lore.md) before adding a claim about the world. Pre
 
 Give each location one or two details specific to its daily life. “A mysterious place full of ancient secrets” gives the player little to picture. The broken wiring a scavenger picks through tells the reader something about the animal and its surroundings.
 
-Use short category placeholders for catalog item descriptions during solo alpha. Show effects and requirements below the description in the shared item figure.
+Keep catalog descriptions brief and grounded in the item’s use or appearance. Show effects and requirements below the description in the shared item figure.
 
 ## Humor
 
@@ -35,3 +35,5 @@ Use [canonical terminology](terminology.md) for names and stats. Follow the [acc
 - Use American English and sentence case for ordinary labels, buttons, and messages. Use “Log in” for the action. Save exclamation marks for exceptional moments.
 - State units, costs, and reset times where players need them. Format dynamic numbers with the shared formatter and check zero, one, and several. Write “Restored 1 HP” and “Restored 50 HP” with the same unit.
 - Use concise action labels and identify the destination in recovery links, as in “Heal at Sanctum.” Keep form instructions beside the inputs they govern.
+
+For equipment, use the [compact modifier labels](terminology.md#equipment-modifiers). Explain where a bonus applies and show a before-and-after value when percentages could be ambiguous. Use visible contextual copy or native disclosures for longer help and give the equivalent explanation to screen-reader users. Keep the effect separate from flavor text so players can scan gear without having to interpret its description.

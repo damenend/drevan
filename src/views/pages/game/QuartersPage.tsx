@@ -11,7 +11,11 @@ import {
   type ItemCollection,
   type ItemCollectionQuery,
 } from "../../../presentation/item-collections";
-import { inventoryCategories } from "../../../presentation/items";
+import { equipmentModifierDisplay } from "../../../presentation/equipment-modifiers";
+import {
+  inventoryCategories,
+  matchesItemCategory,
+} from "../../../presentation/items";
 import type { getNaturalStats } from "../../../services/character-stats";
 import {
   getEquipmentRequirements,
@@ -34,6 +38,7 @@ import {
 } from "../../components/ItemCollectionControls";
 import { ItemFigure } from "../../components/ItemFigure";
 import { ItemList, ItemListEntry } from "../../components/ItemList";
+import { EquipmentModifierHelp } from "../../components/EquipmentModifierHelp";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
 
@@ -218,7 +223,7 @@ export function QuartersPage({
                 id={hpBreakdownId}
                 className="character-stat-breakdown quarters-hp-breakdown"
               >
-                Max HP:{" "}
+                {equipmentModifierDisplay.max_hp.label}:{" "}
                 <StatBreakdown base={baseStats.maxHp} bonus={maxHpBonus} />
               </span>
             )}
@@ -308,7 +313,7 @@ export function QuartersPage({
             )}
             <dl className="character-stats character-stats--compact character-stats--three">
               <div className="character-stat">
-                <dt>Attack Power</dt>
+                <dt>{equipmentModifierDisplay.attack_power.label}</dt>
                 <dd>
                   <StatTotal
                     total={effectiveStats.attackPower}
@@ -318,7 +323,7 @@ export function QuartersPage({
               </div>
 
               <div className="character-stat">
-                <dt>Speed</dt>
+                <dt>{equipmentModifierDisplay.speed.label}</dt>
                 <dd>
                   <StatTotal
                     total={effectiveStats.speed}
@@ -328,7 +333,7 @@ export function QuartersPage({
               </div>
 
               <div className="character-stat">
-                <dt>Defense</dt>
+                <dt>{equipmentModifierDisplay.defense.label}</dt>
                 <dd>
                   <StatTotal
                     total={effectiveStats.defense}
@@ -359,6 +364,7 @@ export function QuartersPage({
         <section id="equipped" tabIndex={-1} aria-labelledby="equipped-heading">
           <h2 id="equipped-heading">Equipment</h2>
           {messageSection === "equipment" && feedback}
+          {equipment.some(({ item }) => item) && <EquipmentModifierHelp />}
           <div className="quarters-equipment">
             {equipment.map(({ slot, item }) => (
               <section
@@ -452,6 +458,9 @@ export function QuartersPage({
               <a href="/game/store">Browse supplies at Curious Emporium</a>
             </p>
           )}
+          {inventory.rows.some(({ type }) =>
+            matchesItemCategory(type, "equipment"),
+          ) && <EquipmentModifierHelp />}
           {inventory.total > 0 && (
             <ItemList headingId="inventory-heading">
               {inventory.rows.map((item) => (

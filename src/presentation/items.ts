@@ -4,17 +4,16 @@ import {
   getAptitudeEffects,
   getPotionCapacity,
 } from "../services/aptitude-effects";
-import {
-  classPassiveModifiers,
-  isClassPassiveModifier,
-} from "../services/class-passives";
 import { getEquipmentColumn } from "../services/equipment";
 import {
-  isAptitudeEquipmentEffect,
   normalizeEquipmentModifiers,
   type EquipmentEffects,
 } from "../services/equipment-stats";
 import { formatNumber } from "../utils/format-number";
+import {
+  describeEquipmentModifier,
+  type PresentedItemEffect,
+} from "./equipment-modifiers";
 
 export const inventoryCategories = {
   all: "All items",
@@ -62,15 +61,6 @@ export function matchesItemCategory(type: string, category: ItemCategory) {
   );
 }
 
-const aptitudeEffectLabels = {
-  luck_rank: "Luck rank",
-  dexterity_rank: "Dexterity rank",
-  endurance_rank: "Endurance rank",
-  rare_reward_bonus: "relative rare reward odds",
-  critical_chance_bonus: "critical chance",
-  potion_healing_bonus: "potion capacity",
-} as const;
-
 export function withHealingCapacity<
   T extends { effect: string | null; effectValue: number | null },
 >(item: T, effects: ReturnType<typeof getAptitudeEffects>) {
@@ -91,16 +81,9 @@ export function formatHealingCapacity(
   const bonus = capacity - base;
   const total = `${formatNumber(capacity)} ${label}`;
   return bonus > 0
-    ? `${total} (${formatNumber(base)} base + ${formatNumber(bonus)} from Endurance)`
+    ? `${total} (${formatNumber(base)} base + ${formatNumber(bonus)} bonus)`
     : total;
 }
-
-const itemEffectLabels = {
-  attack_power: "Attack Power",
-  defense: "Defense",
-  speed: "Speed",
-  max_hp: "Maximum HP",
-} as const;
 
 function describeConsumableEffect(
   effect: string | null | undefined,
@@ -126,7 +109,7 @@ function describeConsumableEffect(
 /** Describes validated equipment modifiers or the item's single consumable effect. */
 export function describeItemEffects(
   item: EquipmentEffects & { type?: string; healingCapacity?: number },
-) {
+): PresentedItemEffect[] {
   if (item.type && getEquipmentColumn(item.type)) {
     return normalizeEquipmentModifiers(item).map(describeEquipmentModifier);
   }
@@ -136,33 +119,6 @@ export function describeItemEffects(
     item.healingCapacity,
   );
   return effect ? [effect] : [];
-}
-
-function describeEquipmentModifier({
-  effect,
-  value,
-}: ReturnType<typeof normalizeEquipmentModifiers>[number]) {
-  if (isAptitudeEquipmentEffect(effect)) {
-    const isRank = effect.endsWith("_rank");
-    const unit = isRank ? "" : effect === "critical_chance_bonus" ? " pp" : "%";
-    const amount = isRank ? value : value / 100;
-    return {
-      text: `+${formatNumber(amount)}${unit} ${aptitudeEffectLabels[effect]}`,
-      modifier: value,
-    };
-  }
-  if (isClassPassiveModifier(effect)) {
-    return {
-      text: `+${formatNumber(value / 100)} pp ${classPassiveModifiers[effect].label}`,
-      modifier: value,
-    };
-  }
-  const label = itemEffectLabels[effect];
-  const sign = value > 0 ? "+" : "";
-  return {
-    text: `${sign}${formatNumber(value)} ${label}`,
-    modifier: value,
-  };
 }
 
 export const itemRarityLabels = {

@@ -107,7 +107,7 @@ export function ConclavePage({
               </legend>
               <p id="class-selection-note" className="text-muted">
                 {characterClass === "unaligned"
-                  ? "You can choose a combat passive or continue playing Unaligned."
+                  ? "Choose a class to gain its combat passive. You can also stay Unaligned."
                   : "Changing class replaces your combat passive."}{" "}
                 Class changes are free.
               </p>

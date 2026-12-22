@@ -353,6 +353,18 @@ try {
     name: "Points to add to Luck",
   });
   await luckPoints.focus();
+  assert.equal(
+    await luckPoints.getAttribute("aria-describedby"),
+    "aptitude-luck-effect aptitude-luck-total",
+  );
+  assert.match(
+    await aptitudes.locator("#aptitude-luck-effect").innerText(),
+    /more weight/,
+  );
+  assert.match(
+    await aptitudes.locator("#aptitude-luck-total").innerText(),
+    /0% Rare Find/,
+  );
   await page.keyboard.press("ArrowUp");
   assert.equal(await luckPoints.inputValue(), "1");
   await reviewAllocation.focus();
@@ -364,7 +376,7 @@ try {
   );
   await aptitudes
     .getByText(
-      /New total after confirmation · Rank 1 · 12\.5% more selection weight/,
+      /New total after confirmation · Invested rank 1 · 12\.5% Rare Find/,
     )
     .waitFor();
   await scan("aptitudes-allocation-review");
@@ -435,9 +447,21 @@ try {
     has: page.getByText("Pulse Rod", { exact: true }),
   });
   await pulseRod.getByText("+3 Attack Power", { exact: true }).waitFor();
-  await pulseRod
-    .getByText("+5 pp Arcane Surge activation chance", { exact: true })
-    .waitFor();
+  await pulseRod.getByText("+5% Surge Chance", { exact: true }).waitFor();
+  assert.match(
+    await pulseRod.ariaSnapshot(),
+    /Surge Chance: \+5 percentage points to Arcane Surge activation chance for Arcanists/,
+  );
+  const modifierHelp = page.locator("summary").filter({
+    hasText: "How equipment bonuses work",
+  });
+  await modifierHelp.press("Enter");
+  const help = page.locator("details[open]").filter({ has: modifierHelp });
+  await help.getByText(/raises a 20% Arcane Surge chance to 25%/).waitFor();
+  await help.getByText(/raises an eligible 4% drop chance to 4.2%/).waitFor();
+  await scan("equipment-bonus-help-mobile");
+  await modifierHelp.press("Space");
+  assert.equal(await help.count(), 0);
   await page.getByLabel("Quantity of Pulse Rod", { exact: true }).focus();
 
   await page.goto(base + "/game?view=inventory");
@@ -1463,7 +1487,7 @@ try {
   await scan("training-result-wide");
   await page.setViewportSize({ width: 320, height: 768 });
 
-  const enhancedCapacity = "12 HP capacity (10 base + 2 from Endurance)";
+  const enhancedCapacity = "12 HP capacity (10 base + 2 bonus)";
   applicationDatabase.exec(
     "UPDATE users SET aptitude_endurance = 9 WHERE id = 1",
   );
@@ -1742,6 +1766,12 @@ try {
   await scan("conclave");
   const ranger = page.getByRole("radio", { name: "Ranger", exact: true });
   await ranger.focus();
+  const rangerDescription = await ranger.getAttribute("aria-describedby");
+  assert.match(rangerDescription, /ranger-passive/);
+  assert.match(
+    await page.locator("#ranger-passive").innerText(),
+    /Ignores 25% of the target/,
+  );
   await page.keyboard.press("Space");
   assert.ok(await ranger.isChecked());
   await page.getByRole("button", { name: "Choose class" }).focus();
@@ -1833,6 +1863,24 @@ try {
   assert.deepEqual(state(), nativeAfter);
 
   await nativePage.setViewportSize({ width: 390, height: 844 });
+  await nativePage.goto(base + "/game/store?category=accessory");
+  const nativeEquipmentHelp = nativePage.getByText(
+    "How equipment bonuses work",
+    { exact: true },
+  );
+  await nativeEquipmentHelp.press("Space");
+  await nativePage
+    .getByText(/raises an eligible 4% drop chance to 4.2%/)
+    .waitFor();
+  const surveyorLens = nativePage.getByRole("listitem").filter({
+    has: nativePage.getByText("Surveyor Lens", { exact: true }),
+  });
+  await surveyorLens.getByText("+4 Luck", { exact: true }).waitFor();
+  await surveyorLens.getByText("+5% Rare Find", { exact: true }).waitFor();
+  assert.match(
+    await surveyorLens.ariaSnapshot(),
+    /Rare Find: \+5 percent of base drop chance or selection weight/,
+  );
   await nativePage.goto(base + "/game/store?eligible=1");
   await chooseCategory(
     nativePage.getByRole("navigation", { name: "Purchase categories" }),
@@ -2744,9 +2792,7 @@ try {
   const breachBow = page.locator(".item-list__entry").filter({
     has: page.getByText("Breach Bow", { exact: true }),
   });
-  await breachBow
-    .getByText("+8 pp Piercing Shot penetration", { exact: true })
-    .waitFor();
+  await breachBow.getByText("+8% Armor Penetration", { exact: true }).waitFor();
   await breachBow
     .getByText("Ranger — requirement met", { exact: false })
     .waitFor();
@@ -2754,6 +2800,10 @@ try {
     .getByRole("link", { name: "Only show equipment I can use" })
     .click();
   await breachBow.waitFor();
+  assert.match(
+    await breachBow.ariaSnapshot(),
+    /Armor Penetration: \+8 percentage points to the share of Defense ignored by Piercing Shot for Rangers/,
+  );
   assert.equal(await page.getByLabel("Quantity of Pulse Rod").count(), 0);
   await page.getByLabel("Quantity of Breach Bow").fill("1");
   await page
@@ -2767,7 +2817,13 @@ try {
   await page.getByRole("button", { name: "Equip Breach Bow" }).press("Enter");
   await page.getByText("Item equipped.", { exact: true }).waitFor();
   await scan("ruins-preparation-effective-passive", "/game");
-  await page.getByText(/25% base \+ 8 pp from equipment/).waitFor();
+  await page
+    .getByText(/25% base \+ 8 percentage points from equipment/)
+    .waitFor();
+  await scan("ruins-preparation-registry-passive", "/game/users/1");
+  await page
+    .getByText(/Ignores 33% \(25% base \+ 8 percentage points from equipment\)/)
+    .waitFor();
   await page.goto(base + "/game?view=equipment");
   await page
     .getByRole("button", { name: "Protect Breach Bow", exact: true })
