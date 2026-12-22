@@ -1,8 +1,27 @@
+import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import type { RuinsDiscovery } from "./ruins-discoveries";
 import type { RuinsEnemyId } from "./ruins-loot";
 
 export type RuinsFloorId = "floor-1" | "floor-2";
 export type RuinsTravel = "ascend" | "descend";
+export type RuinsObstacle = "wall" | "flooded terrain";
+
+export const ruinsInteractionDefinitions = {
+  "supply-locker": {
+    description: "A sealed supply locker is set into the wall.",
+    claimedDescription: "The supply locker is empty.",
+    actionLabel: "Open supply locker",
+    reward: { item: LESSER_POTION, quantity: 1 },
+  },
+  "research-apparatus": {
+    description: "A damaged research apparatus leans against the passage wall.",
+    actionLabel: "Examine research apparatus",
+    feedback:
+      "Etched runes circle a cracked lens. A faded calibration note describes focusing ambient magic through the lens.",
+  },
+} as const;
+export type RuinsInteractionId = keyof typeof ruinsInteractionDefinitions;
+type FixedInteraction = { id: RuinsInteractionId; tile: number };
 
 type Staircase = {
   tile: number;
@@ -20,6 +39,8 @@ export type RuinsFloor = {
   width: number;
   height: number;
   walkable: ReadonlySet<number>;
+  obstacles: ReadonlyMap<number, RuinsObstacle>;
+  interactions: readonly FixedInteraction[];
   entrance: number;
   exits: readonly number[];
   stairs: readonly Staircase[];
@@ -46,6 +67,8 @@ const fullGrid = {
   width: RUINS_SIZE,
   height: RUINS_SIZE,
   walkable: new Set(Array.from({ length: RUINS_SIZE ** 2 }, (_, tile) => tile)),
+  obstacles: new Map<number, RuinsObstacle>(),
+  interactions: [],
   entrance: RUINS_ENTRANCE,
   exits: [RUINS_ENTRANCE],
 };
@@ -74,7 +97,7 @@ export const floorOne: RuinsFloor = {
   completionReward: true,
 };
 
-const floorTwo: RuinsFloor = {
+const floorTwoV1: RuinsFloor = {
   ...fullGrid,
   id: "floor-2",
   name: "Floor 2",
@@ -97,13 +120,88 @@ const floorTwo: RuinsFloor = {
   completionReward: false,
 };
 
+/** Reads authored terrain and fixed placements using stable row-major tile IDs. */
+function floorTwoTopology(rows: readonly string[]) {
+  if (
+    rows.length !== RUINS_SIZE ||
+    rows.some((row) => row.length !== RUINS_SIZE || /[^ES.#WTR]/.test(row))
+  ) {
+    throw new Error("Invalid Floor 2 layout");
+  }
+  const walkable = new Set<number>();
+  const obstacles = new Map<number, RuinsObstacle>();
+  const interactions: FixedInteraction[] = [];
+  const reserved = new Set(floorTwoV1.reserved);
+  for (const [tile, symbol] of [...rows.join("")].entries()) {
+    if (
+      (symbol === "E") !== (tile === floorTwoV1.entrance) ||
+      (symbol === "S") !==
+        floorTwoV1.stairs.some((stairs) => stairs.tile === tile)
+    ) {
+      throw new Error(
+        "Floor 2 layout does not match the checkpoint and stairs",
+      );
+    }
+    if (symbol === "#" || symbol === "W") {
+      obstacles.set(tile, symbol === "#" ? "wall" : "flooded terrain");
+      continue;
+    }
+    walkable.add(tile);
+    if (symbol === "T" || symbol === "R") {
+      interactions.push({
+        id: symbol === "T" ? "supply-locker" : "research-apparatus",
+        tile,
+      });
+      reserved.add(tile);
+    }
+  }
+  return { walkable, obstacles, interactions, reserved };
+}
+
+const floorTwo: RuinsFloor = {
+  ...floorTwoV1,
+  version: 2,
+  ...floorTwoTopology([
+    "ES.#..T",
+    ".#...#.",
+    "..#....",
+    "#...W..",
+    "..#...W",
+    ".#..W..",
+    "R......",
+  ]),
+};
+
 export const ruinsFloors = [floorOne, floorTwo] as const;
+const floorDefinitions = [...ruinsFloors, floorTwoV1];
 
 export function getRuinsFloor(id: unknown, version?: number) {
-  return ruinsFloors.find(
+  return (version === undefined ? ruinsFloors : floorDefinitions).find(
     (floor) =>
       floor.id === id && (version === undefined || floor.version === version),
   );
+}
+
+/** Traversal checks the pair against the actual saved or new destination version. */
+export function hasRuinsReturnStair(
+  floor: RuinsFloor,
+  stairs: Staircase,
+  destination: RuinsFloor,
+) {
+  return (
+    destination.id === stairs.destination &&
+    destination.stairs.some(
+      (back) =>
+        back.tile === stairs.arrival &&
+        back.destination === floor.id &&
+        back.arrival === stairs.tile &&
+        back.action !== stairs.action,
+    )
+  );
+}
+
+export function getRuinsInteraction(floor: RuinsFloor, tile: number) {
+  return floor.interactions.find((interaction) => interaction.tile === tile);
 }
 
 export function isRuinsTile(floor: RuinsFloor, tile: number) {
@@ -118,3 +216,107 @@ export function isRuinsTile(floor: RuinsFloor, tile: number) {
 export function ruinsPopulationTiles(floor: RuinsFloor) {
   return [...floor.walkable].filter((tile) => !floor.reserved.has(tile));
 }
+
+/** Every walkable tile must connect to the entrance. All arrivals are on that same graph. */
+export function validateRuinsFloors(
+  definitions: readonly RuinsFloor[] = floorDefinitions,
+) {
+  const identities = new Set<string>();
+  for (const floor of definitions) {
+    const key = `${floor.id} v${floor.version}`;
+    const fail = (reason: string): never => {
+      throw new Error(`Invalid Ruins definition ${key}: ${reason}`);
+    };
+    if (
+      !/^floor-[1-9][0-9]*$/.test(floor.id) ||
+      !Number.isSafeInteger(floor.version) ||
+      floor.version < 1 ||
+      identities.has(key)
+    )
+      fail("duplicate or invalid identity");
+    identities.add(key);
+
+    const area = floor.width * floor.height;
+    if (
+      !Number.isSafeInteger(area) ||
+      !Number.isInteger(floor.width) ||
+      !Number.isInteger(floor.height) ||
+      floor.width < 1 ||
+      floor.height < 1
+    )
+      fail("invalid dimensions");
+    const inBounds = (tile: number) =>
+      Number.isInteger(tile) && tile >= 0 && tile < area;
+    if (
+      floor.walkable.size + floor.obstacles.size !== area ||
+      [...floor.walkable].some(
+        (tile) => !inBounds(tile) || floor.obstacles.has(tile),
+      ) ||
+      [...floor.obstacles].some(
+        ([tile, terrain]) =>
+          !inBounds(tile) ||
+          (terrain !== "wall" && terrain !== "flooded terrain"),
+      )
+    )
+      fail("invalid terrain");
+
+    const checkpoints = new Set([floor.entrance, ...floor.exits]);
+    const fixedTiles = [
+      ...checkpoints,
+      ...floor.stairs.map(({ tile }) => tile),
+      ...floor.interactions.map(({ tile }) => tile),
+    ];
+    if (
+      !floor.exits.includes(floor.entrance) ||
+      new Set(floor.exits).size !== floor.exits.length ||
+      new Set(fixedTiles).size !== fixedTiles.length ||
+      fixedTiles.some((tile) => !floor.reserved.has(tile)) ||
+      [...floor.reserved].some((tile) => !isRuinsTile(floor, tile)) ||
+      new Set(floor.interactions.map(({ id }) => id)).size !==
+        floor.interactions.length ||
+      floor.interactions.some(
+        ({ id }) => !Object.hasOwn(ruinsInteractionDefinitions, id),
+      )
+    )
+      fail("invalid fixed placement");
+
+    const reached = new Set([floor.entrance]);
+    for (const tile of reached) {
+      const x = tile % floor.width;
+      for (const next of [
+        tile - floor.width,
+        tile + floor.width,
+        ...(x > 0 ? [tile - 1] : []),
+        ...(x < floor.width - 1 ? [tile + 1] : []),
+      ]) {
+        if (isRuinsTile(floor, next)) reached.add(next);
+      }
+    }
+    if (reached.size !== floor.walkable.size) fail("unreachable terrain");
+
+    const eligible = ruinsPopulationTiles(floor).length;
+    const { density, weights, discoveries } = floor.population;
+    const count = Math.round(eligible * density);
+    if (
+      !(density >= 0 && density <= 1) ||
+      count + discoveries.length > eligible ||
+      (count > 0 && !Object.values(weights).some((weight) => weight > 0))
+    )
+      fail("invalid population capacity");
+
+    for (const stairs of floor.stairs) {
+      const destinations = definitions.filter(
+        ({ id }) => id === stairs.destination,
+      );
+      if (
+        destinations.length === 0 ||
+        destinations.some(
+          (destination) => !hasRuinsReturnStair(floor, stairs, destination),
+        )
+      )
+        fail("invalid staircase pair");
+    }
+  }
+}
+
+validateRuinsFloors();

@@ -1,6 +1,6 @@
 # Ruins V2 design specification
 
-**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at merge commit `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. The approved R2.2 contracts below are implemented on the review branch. Later proposals still require approval and playtesting. [Implemented Floor 1 rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
+**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at merge commit `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at merge commit `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 is implemented for maintainer review. Later proposals still require approval and playtesting. [Implemented Floor 1 rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
 
 ## Established scope and rules
 
@@ -20,6 +20,12 @@ The Ruins remains Drevan's primary PvE exploration activity. Players prepare in 
 - A trip generates each floor on first visit and keeps its population, exploration, claims, and completion until the trip ends. Floor 2 uses one existing Scavenger as a provisional encounter, with no caches or clear reward. Full exploration and defeating its surviving ordinary enemy records completion.
 - The upgrade credits an active save with a valid position or explored tile at the first staircase. New reports store floors in first-visit order, floor completion, deepest floor, and the terminal encounter’s floor. Historical reports retain their saved totals. A return to older code requires its matching game backup. [Migration and recovery](../development/database.md#ruins-multi-floor-migration)
 
+## R2.3 contracts
+
+- Floor 2 version 2 uses the proposed 7×7 topology as drawn, with seven walls, three flooded tiles, and 39 connected walkable squares. The checkpoint and stair positions carry forward from version 1. Blocked terrain is visible from entry. Unvisited walkable tiles conceal their encounters and interactions.
+- A sealed supply locker at `(6, 0)` grants one Lesser Potion when opened. A damaged research apparatus at `(0, 6)` provides repeatable examination text. The locker claim persists for the trip. The examination response appears after the action and need not be saved. Either point can be skipped when clearing the floor.
+- New visits use the latest floor definition. Active Floor 2 version 1 visits keep their original fully walkable geometry and per-floor summary denominator of 49 through the end of the trip. Direct entry still shows one choice per unlocked floor.
+
 ## Working proposals
 
 - Reserve fixed interaction points before distributing ordinary encounters. Validate connectivity from every allowed entry. The optional boss must leave a viable path for exploration and safe retreat without engagement.
@@ -29,6 +35,6 @@ The Ruins remains Drevan's primary PvE exploration activity. Players prepare in 
 
 ## Decisions awaiting review
 
-- **R2.3–R2.5.** Decide how terrain becomes visible, which interactions count toward completion, how rare enemies and elites are signaled, and whether a boss rematch is always available per trip. Keep ordinary completion achievable while skipping the boss.
+- **R2.4–R2.5.** Decide how rare enemies and elites are signaled and whether a boss rematch is always available per trip. Keep ordinary completion achievable while skipping the boss.
 - **R2.6–R2.7.** Decide how shovels are obtained, what happens when a mining grant cannot fit, which stacks can be protected from bulk sale, and which rewards make each floor worth returning to.
 - **R2.8–R2.9.** Approve creative names and canonical details, select reference builds and trip goals for Floor 2, and validate the experience with first-time players and assistive technology.

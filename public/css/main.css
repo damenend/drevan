@@ -1475,6 +1475,12 @@ img {
   background: #151a20;
   color: #999999;
 }
+.ruins-map .ruins-tile--wall {
+  background: #171717;
+}
+.ruins-map .ruins-tile--flooded {
+  background: color-mix(in srgb, #242424, #54bdff 22%);
+}
 .ruins-map .ruins-tile--explored {
   background: color-mix(in srgb, #242424, #54bdff 8%);
 }

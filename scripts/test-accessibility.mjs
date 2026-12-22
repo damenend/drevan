@@ -1657,7 +1657,68 @@ try {
   await nativePage
     .getByRole("heading", { name: "Floor 2", exact: true })
     .waitFor();
+  applicationDatabase.exec(`
+    UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[1].enemies', json('[]')) WHERE id = 1;
+  `);
   await scan("ruins-floor-two", "/game/ruins");
+  const nativeMove = (tile) =>
+    nativePage.locator(`button[name="destination"][value="${tile}"]`).click();
+  await nativeMove(2);
+  await page.goto(base + "/game/ruins");
+  const floorTwoMap = page.locator("[data-ruins-map]");
+  assert.doesNotMatch(
+    await floorTwoMap.innerHTML(),
+    /locker|apparatus|Lesser Potion/,
+  );
+  assert.equal(await floorTwoMap.locator(".ruins-tile--wall").count(), 7);
+  assert.equal(await floorTwoMap.locator(".ruins-tile--flooded").count(), 3);
+  assert.equal(await floorTwoMap.locator('button[value="3"]').count(), 0);
+  await page.getByText("Map markers", { exact: true }).click();
+  await page.getByText("(3, 0), wall", { exact: true }).waitFor();
+  await page.getByText("(4, 3), flooded terrain", { exact: true }).waitFor();
+  await page.locator("[data-player-tile]").focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.locator("[data-player-tile]:focus").count(), 1);
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await page.locator(":focus").getAttribute("value"), "9");
+
+  for (const tile of [9, 10, 11, 4, 5, 6]) await nativeMove(tile);
+  const locker = nativePage.getByRole("button", { name: "Open supply locker" });
+  await locker.waitFor();
+  await scan("ruins-supply-locker", "/game/ruins");
+  const potionId = applicationDatabase
+    .prepare("SELECT id FROM items WHERE name = 'Lesser Potion'")
+    .pluck()
+    .get();
+  const readPotions = applicationDatabase
+    .prepare("SELECT quantity FROM inventory WHERE user_id = 1 AND item_id = ?")
+    .pluck();
+  const setPotions = applicationDatabase.prepare(`
+    INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, ?)
+    ON CONFLICT (user_id, item_id) DO UPDATE SET quantity = excluded.quantity
+  `);
+  const previousPotions = readPotions.get(potionId) ?? 0;
+  setPotions.run(potionId, Number.MAX_SAFE_INTEGER);
+  await page.getByRole("button", { name: "Open supply locker" }).click();
+  await page.getByText(/cannot carry any more/).waitFor();
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "ruins-tile-feedback",
+  );
+  await page.getByRole("button", { name: "Open supply locker" }).waitFor();
+  if (previousPotions > 0) {
+    setPotions.run(potionId, previousPotions);
+  } else {
+    applicationDatabase
+      .prepare("DELETE FROM inventory WHERE user_id = 1 AND item_id = ?")
+      .run(potionId);
+  }
+  await locker.click();
+  await nativePage
+    .getByText("The supply locker is empty.", { exact: true })
+    .waitFor();
+  assert.equal(await locker.count(), 0);
+  for (const tile of [5, 4, 11, 10, 9, 2, 1]) await nativeMove(tile);
   await nativePage.getByRole("button", { name: "Ascend to Floor 1" }).click();
   await nativePage
     .getByRole("heading", { name: "Floor 1", exact: true })
@@ -1669,6 +1730,7 @@ try {
   }
   await nativePage.getByRole("button", { name: "Return to Nexaris" }).click();
   await nativePage.getByRole("heading", { name: "Floors visited" }).waitFor();
+  await nativePage.getByText(/Floor 2 · .*39 squares explored/).waitFor();
   await scan("ruins-unlocked-entry", "/game/ruins");
   await nativePage.getByLabel("Entry floor").selectOption("floor-2");
   await nativePage

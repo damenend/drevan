@@ -12,7 +12,15 @@ export function RuinsMap({
   restoreFocus: boolean;
   hasClearBonus: boolean;
 }) {
-  const { position, size, current, tiles, visibleMarkers, visibleStairs } = map;
+  const {
+    position,
+    size,
+    current,
+    tiles,
+    visibleMarkers,
+    visibleStairs,
+    hasObstacles,
+  } = map;
   return (
     <div className="ruins-navigation">
       <form
@@ -66,6 +74,7 @@ export function RuinsMap({
       </form>
       <p className="ruins-map-legend">
         P: Player · E: Entrance and exit
+        {hasObstacles && <span> · #: Wall · ~: Flooded terrain</span>}
         {visibleStairs.map((floor) => (
           <span key={floor.id}>
             {" "}

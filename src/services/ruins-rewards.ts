@@ -49,7 +49,8 @@ function awardGoldCache(player: GoldCacheState, amount: number): CacheAward {
   };
 }
 
-function awardNamedItem(
+/** Adds a trusted named reward within the caller’s transaction. */
+export function awardNamedItem(
   database: RewardDatabase,
   userId: number,
   definition: { item: string; quantity: number },

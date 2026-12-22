@@ -18,6 +18,7 @@ import {
   type RuinsEnemy,
 } from "./ruins-map";
 import {
+  awardNamedItem,
   claimRuinsDiscovery,
   grantRuinsClearBonus,
   grantRuinsLoot,
@@ -34,6 +35,9 @@ import {
 import {
   floorOne,
   getRuinsFloor,
+  getRuinsInteraction,
+  hasRuinsReturnStair,
+  ruinsInteractionDefinitions,
   isRuinsTile,
   ruinsFloors,
   type RuinsFloor,
@@ -44,7 +48,7 @@ import { getRuinsVisit, type RuinsFloorState } from "./ruins-state";
 export type RuinsAction =
   | { kind: "move"; destination: number }
   | { kind: "enter"; floorId?: string }
-  | { kind: "exit" | "recall" | RuinsTravel };
+  | { kind: "exit" | "recall" | "interact" | RuinsTravel };
 
 export type RuinsBattle = PlayerBattleReport & {
   enemyName: string;
@@ -331,7 +335,8 @@ function resolveAction(
         !available ||
         !destination ||
         !isRuinsTile(destination, stairs.arrival) ||
-        !destination.reserved.has(stairs.arrival)
+        !destination.reserved.has(stairs.arrival) ||
+        !hasRuinsReturnStair(floor, stairs, destination)
       ) {
         return { message: "That staircase is unavailable." };
       }
@@ -402,6 +407,37 @@ function resolveAction(
         completeFloor(database, player, floor, visit, result.changes);
       return result;
     }
+    case "interact": {
+      const interaction = getRuinsInteraction(floor, position);
+      if (!interaction)
+        return { message: "There is nothing to interact with here." };
+      const { id } = interaction;
+      const definition = ruinsInteractionDefinitions[id];
+      if ("feedback" in definition) {
+        return { changes: {}, message: definition.feedback };
+      }
+      if (visit.claimedInteractions?.includes(id)) {
+        return { message: definition.claimedDescription };
+      }
+      const award = awardNamedItem(database, player.id, definition.reward);
+      if (!award.awardedItem) return { message: award.message };
+      visit.claimedInteractions = [...(visit.claimedInteractions ?? []), id];
+      const stats = player.ruinsStats ?? emptyRuinsStats();
+      return {
+        changes: {
+          ruinsState: state,
+          ruinsStats: {
+            ...stats,
+            discoveriesMade: stats.discoveriesMade + 1,
+            itemsAcquired: addSummaryItem(
+              stats.itemsAcquired,
+              award.awardedItem,
+            ),
+          },
+        },
+        message: award.message,
+      };
+    }
     case "exit":
       return floor.exits.includes(position)
         ? { changes: {}, left: true }
@@ -409,6 +445,11 @@ function resolveAction(
     case "recall":
       return recallFromRuins(database, player);
   }
+}
+
+function exploredWalkableTiles(floor: RuinsFloor, visit: RuinsFloorState) {
+  return new Set(visit.explored.filter((tile) => isRuinsTile(floor, tile)))
+    .size;
 }
 
 function completeFloor(
@@ -421,7 +462,7 @@ function completeFloor(
   if (
     visit.completed ||
     visit.enemies.length ||
-    new Set(visit.explored).size !== floor.walkable.size
+    exploredWalkableTiles(floor, visit) !== floor.walkable.size
   )
     return;
   visit.completed = true;
@@ -488,8 +529,11 @@ export function actInRuins(
       if (!("changes" in resolution)) return resolution;
 
       const { changes, ...result } = resolution;
-      const travelling = action.kind === "ascend" || action.kind === "descend";
-      if (!travelling) {
+      if (
+        action.kind !== "ascend" &&
+        action.kind !== "descend" &&
+        action.kind !== "interact"
+      ) {
         const { maxHp } = getEffectiveStats(
           { ...player, exp: changes.exp ?? player.exp },
           tx,
@@ -508,7 +552,7 @@ export function actInRuins(
             return {
               floorId,
               name: floor.name,
-              tilesExplored: new Set(visit.explored).size,
+              tilesExplored: exploredWalkableTiles(floor, visit),
               totalTiles: floor.walkable.size,
               completed: visit.completed,
               clearBonus: visit.clearBonus,
