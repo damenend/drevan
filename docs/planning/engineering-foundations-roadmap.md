@@ -1,6 +1,6 @@
 # Engineering Foundations
 
-**ENG.2a is the current candidate.** ENG.2b is pending and ENG.2 acceptance remains open. ENG.1 merged in [PR #101](https://github.com/damenend/drevan/pull/101) at [`313076dcd4c1b89fbf1041f3cde739d70cee694c`](https://github.com/damenend/drevan/commit/313076dcd4c1b89fbf1041f3cde739d70cee694c) after its [CI run passed](https://github.com/damenend/drevan/actions/runs/51427453416). The [December 23 architecture audit](../audits/2026-12-23-architecture-audit.md) evaluated [the merge of PR #100](https://github.com/damenend/drevan/commit/8a7b46a8831eb0d45241c3720107509e4c32d50e). This roadmap owns the response. The audit preserves the original evidence and recommendations.
+**ENG.2b is the current candidate.** ENG.2 acceptance remains open. ENG.2a merged in [PR #102](https://github.com/damenend/drevan/pull/102) at [`f911d0e89180de7e1fe587280e7ba7aa3c3a6cb6`](https://github.com/damenend/drevan/commit/f911d0e89180de7e1fe587280e7ba7aa3c3a6cb6) after its [CI run passed](https://github.com/damenend/drevan/actions/runs/51459747124). ENG.1 merged in [PR #101](https://github.com/damenend/drevan/pull/101) at [`313076dcd4c1b89fbf1041f3cde739d70cee694c`](https://github.com/damenend/drevan/commit/313076dcd4c1b89fbf1041f3cde739d70cee694c) after its [CI run passed](https://github.com/damenend/drevan/actions/runs/51427453416). The [December 23 architecture audit](../audits/2026-12-23-architecture-audit.md) evaluated [the merge of PR #100](https://github.com/damenend/drevan/commit/8a7b46a8831eb0d45241c3720107509e4c32d50e). This roadmap owns the response. The audit preserves the original evidence and recommendations.
 
 Pause Ruins V2 feature work through maintainer acceptance of ENG.6. Keep the current application stack. Focus on the risks below and leave unrelated cleanup for later. Equipment comparison is the first feature to reconsider when work resumes.
 
@@ -10,14 +10,14 @@ Use focused PRs targeting `epic/ruins-v2`. Follow the [handoff workflow](../deve
 
 For each milestone, record the PR and tested revision, checks and limitations, unresolved items and maintainer disposition. After the merge, add the verified merge SHA to the record in the next documentation update. Require passing `validate` and resolve any failed applicable checks. A local test result cannot establish hosted CI status.
 
-| Milestone                              | Audit findings | Status                           | Evidence for the decision                                                                                        |
-| -------------------------------------- | -------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| ENG.1 · Contributor workflow           | D6             | Merged in #101                   | A contributor can find the correct base, identify the decision owner and choose checks from an actual task.      |
-| ENG.2 · CI and accessibility reporting | D3, D4         | ENG.2a candidate, ENG.2b pending | CI catches missing or stale Sass outputs and reports unresolved browser checks separately from violations.       |
-| ENG.3 · Expedition recovery            | D1             | Planned                          | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
-| ENG.4 · Equipment rules                | D2             | Planned                          | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
-| ENG.5 · Tests and readability          | D7, D8         | Planned                          | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
-| ENG.6 · Integrated review              | D1–D8          | Planned                          | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
+| Milestone                              | Audit findings | Status                                  | Evidence for the decision                                                                                        |
+| -------------------------------------- | -------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| ENG.1 · Contributor workflow           | D6             | Merged in #101                          | A contributor can find the correct base, identify the decision owner and choose checks from an actual task.      |
+| ENG.2 · CI and accessibility reporting | D3, D4         | ENG.2a merged in #102, ENG.2b candidate | CI catches missing or stale Sass outputs and reports unresolved browser checks separately from violations.       |
+| ENG.3 · Expedition recovery            | D1             | Planned                                 | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
+| ENG.4 · Equipment rules                | D2             | Planned                                 | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
+| ENG.5 · Tests and readability          | D7, D8         | Planned                                 | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
+| ENG.6 · Integrated review              | D1–D8          | Planned                                 | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
 
 ## ENG.1 — Contributor workflow
 
