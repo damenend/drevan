@@ -86,8 +86,12 @@ Confirmed violations fail the suite. Inconclusive results request human review a
 
 ### Example disposition — equipment requirement mark
 
-The `emporium` scan at 320 × 768 CSS pixels reported `color-contrast` for a met equipment requirement. The selector in the report ended in `.item-requirement--met.item-requirement > span[aria-hidden="true"]`. Axe reported that the element contained only non-text characters.
+The `emporium` scan at 320 × 768 CSS pixels reported `color-contrast` for the met Level 1 requirement on **Sword +1**. Axe reported that the element contained only non-text characters. The complete selector from the report identifies the measured occurrence.
+
+```text
+.item-list__entry:nth-child(8) > .item-group > .item-group__details > .item-requirements > ul[aria-label="Equipment requirements"][role="list"] > .item-requirement--met.item-requirement > span[aria-hidden="true"]
+```
 
 Replaying the captured fixture in Chromium showed a blue check mark beside “Level 1.” The rendered foreground was `#54bdff` over the flat `#171717` body background. The ancestors between the mark and the body were transparent and had no background image. The foreground and background have an 8.62:1 contrast ratio, which exceeds 3:1 for this indicator in the captured state.
 
-Record this occurrence as verified for contrast in that state. Keep the unmet mark, forced-colors mode, other surfaces and viewports, real zoom, and assistive technology output open for review. The contrast measurement covers the visible mark in this fixture.
+This verifies contrast for the Sword +1 mark in that fixture state. The other two met marks in the scan, unmet marks, forced-colors mode, other surfaces and viewports, real zoom, and assistive technology output remain open for review.
