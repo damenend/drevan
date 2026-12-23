@@ -75,6 +75,10 @@ Ruins encounter portraits use the square `3 × 3rem` item icon size. The default
 
 ## Interaction patterns
 
+### Shared error recovery
+
+Label the recovery link with the destination the player can open. The default leads to the homepage for guests and when player context is unavailable, to The Quarters for a signed-in character in Nexaris, and directly to The Ruins during an expedition. Keep a specific recovery destination when it is accessible in that context. Replace a destination blocked by the expedition guard with **Return to The Ruins**. [Shared error renderer](../../src/middleware/errors.tsx)
+
 ### Compact transactions
 
 Use the shell for page alignment and gutters. Apply the compact transaction measure to the content when a player needs to read a short quote and take one action. It caps at the shared 28rem compact measure and shrinks with the available width. The measure comes from layout Sass. Shared components own the panel surface, meter, currency, and button appearance. The page owns the local sequence and spacing of those elements. Authentication uses the same width token within the homepage grid. [Layout composition](../../src/scss/layout/_composition.scss) · [Sanctum layout](../../src/scss/pages/_sanctum.scss)

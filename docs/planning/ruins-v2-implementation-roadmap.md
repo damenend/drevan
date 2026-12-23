@@ -46,7 +46,11 @@ The third Phase B change leads the expedition receipt with the saved outcome and
 
 Phase B step 4a completes A5. Cast line and the neutral heading use the same server-derived readiness state. A saved outcome keeps its heading when later setup or inventory changes prevent another cast. [Readiness comparisons](../audits/r28a1-driftwater-readiness.md)
 
-A8 remains open for the next independent error recovery PR. The collection refinements, artwork relocation, and manual integrated acceptance remain on their respective tracks.
+### Context-aware error recovery
+
+Phase B step 4b completes A8. Shared errors use the loaded player context to name a reachable recovery destination and send active explorers straight to The Ruins, including at the entrance. Contextual links still lead to their intended destinations when available. [Error recovery comparison](../audits/r28a1-error-recovery.md)
+
+The collection refinements, artwork relocation, and manual integrated acceptance remain on their respective tracks.
 
 ## R2.2 verification
 

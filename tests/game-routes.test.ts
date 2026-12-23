@@ -2115,6 +2115,40 @@ async function reachScavenger() {
   assert.equal(ruinsState().ruins_tile, 2);
 }
 
+test("shared 404 recovery follows the current player context, including tile zero", async () => {
+  const missing = "/missing-page";
+  const guest = await request(missing);
+  assert.equal(guest.status, 404);
+  assert.match(guest.html, /<a href="\/">Return to the homepage<\/a>/);
+
+  const signedIn = await request(missing, { headers: { cookie } });
+  assert.equal(signedIn.status, 404);
+  assert.match(signedIn.html, /<a href="\/game">Return to The Quarters<\/a>/);
+
+  await explore("enter");
+  assert.equal(ruinsState().ruins_tile, 0);
+  const before = [ruinsState(), player().hp, ownedItems()];
+  const active = await request(missing, { headers: { cookie } });
+  assert.equal(active.status, 404);
+  const recovery = active.html.match(
+    /<a href="([^"]+)">Return to The Ruins<\/a>/,
+  );
+  assert.equal(recovery?.[1], ruinsPage);
+  assert.doesNotMatch(active.html, /Return to The Quarters/);
+  const resumed = await request(recovery![1], { headers: { cookie } });
+  assert.equal(resumed.status, 200);
+  assert.equal(resumed.headers.get("location"), null);
+  assert.match(resumed.html, /data-position="0"/);
+
+  const blocked = await request("/game", { headers: { cookie } });
+  assert.equal(blocked.status, 303);
+  assert.match(
+    blocked.headers.get("location") ?? "",
+    /^\/game\/ruins\?message=/,
+  );
+  assert.deepEqual([ruinsState(), player().hp, ownedItems()], before);
+});
+
 test("a minimal receipt uses live HP and preserves guarded navigation during another expedition", async () => {
   await explore("enter");
   const exit = await explore("exit");
@@ -4030,6 +4064,28 @@ test("signup rejects invalid addresses and duplicate normalized emails without g
   assert.deepEqual(ownedItems(), []);
 });
 
+test("unavailable signup keeps its account creation recovery link", async () => {
+  sqlite.exec("UPDATE items SET name = 'Unavailable test potion' WHERE id = 5");
+  try {
+    const signup = await post(
+      "/signup",
+      {
+        ...account,
+        email: "unavailable-signup@example.test",
+      },
+      "",
+    );
+    assert.equal(signup.status, 503);
+    assert.match(signup.html, /Signup is temporarily unavailable/);
+    assert.match(
+      signup.html,
+      /<a href="\/\?view=register">Return to account creation<\/a>/,
+    );
+  } finally {
+    sqlite.exec("UPDATE items SET name = 'Revival Potion' WHERE id = 5");
+  }
+});
+
 test("game forms require same-origin submissions before changing state", async () => {
   const baseline = player();
   const baselineItems = ownedItems();
@@ -4045,6 +4101,8 @@ test("game forms require same-origin submissions before changing state", async (
       body,
     });
     assert.equal(result.status, 403);
+    // Origin checks run before a valid session's player is loaded.
+    assert.match(result.html, /<a href="\/">Return to the homepage<\/a>/);
   }
   assert.deepEqual(player(), baseline);
   assert.deepEqual(ownedItems(), baselineItems);
@@ -7048,6 +7106,12 @@ test("Emporium rechecks protected stacks for atomic manual sales and current bul
   assert.equal(
     (await post("/game/store/sell", { items: { "item-2": 1 } })).status,
     409,
+  );
+  const protectedSale = await post("/game/store/sell", selected);
+  assert.equal(protectedSale.status, 409);
+  assert.match(
+    protectedSale.html,
+    /<a href="\/game\?view=inventory#inventory-heading">Open The Quarters inventory<\/a>/,
   );
   assert.match(
     (await followAction(await post("/game/store/sell?view=sell", selected)))
