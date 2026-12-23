@@ -13,6 +13,16 @@ export const ruinsMapIcons = {
   descend: "/images/ruins-descend-stairs.webp",
 } as const;
 
+export const ruinsMapSymbols = {
+  player: "P",
+  exit: "E",
+  wall: "#",
+  "flooded terrain": "~",
+  ascend: "↑",
+  descend: "↓",
+  move: "•",
+} as const;
+
 /** Prepares the visible map and legal movement controls without encounter data. */
 export function getRuinsMap(
   position: number,
@@ -51,6 +61,13 @@ export function getRuinsMap(
         : stairs && destination
           ? ruinsMapIcons[stairs.action]
           : undefined;
+    const symbol = obstacle
+      ? ruinsMapSymbols[obstacle]
+      : entrance
+        ? ruinsMapSymbols.exit
+        : stairs && destination
+          ? `${ruinsMapSymbols[stairs.action]}${destination.depth}`
+          : undefined;
     const isExplored = explored.has(tile);
     const className = cx(ruinsTileBlockClass, {
       [`${ruinsTileBlockClass}--explored`]: !obstacle && isExplored,
@@ -68,7 +85,7 @@ export function getRuinsMap(
       coordinates,
       marker,
       icon,
-      depth: destination?.depth,
+      symbol,
       className,
     };
   }
@@ -96,8 +113,8 @@ export function getRuinsMap(
         ? [
             {
               name: destination.name,
-              depth: destination.depth,
               icon: ruinsMapIcons[link.action],
+              symbol: `${ruinsMapSymbols[link.action]}${destination.depth}`,
             },
           ]
         : [];

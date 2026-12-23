@@ -2137,7 +2137,10 @@ test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit
     /data-player-tile(?:="")? role="img" aria-label="Your position \(0, 0\), entrance and exit"/,
   );
   assert.match(start.html, /<script type="module" src="\/js\/ruins-map\.js"/);
-  assert.match(start.html, /aria-label="Move east to \(1, 0\)"[^>]*>·</);
+  assert.match(
+    start.html,
+    /aria-label="Move east to \(1, 0\)"[^>]*><span class="ruins-tile__symbol ruins-tile__symbol--move" data-symbol="•" aria-hidden="true"></,
+  );
   assert.doesNotMatch(
     start.html,
     /gold discovery|item discovery|gold-cache|potion-cache|ruins-tile--gold|ruins-tile--item|loose slab|cracked supply case/i,
@@ -2165,7 +2168,10 @@ test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit
     start.html,
     /ruins-tile--enemy|>X<|X: Enemy|enemy encounter/i,
   );
-  assert.equal((start.html.match(/class="ruins-tile/g) ?? []).length, 49);
+  assert.equal(
+    (start.html.match(/class="ruins-tile(?: |")/g) ?? []).length,
+    49,
+  );
   assert.equal((start.html.match(/name="destination"/g) ?? []).length, 2);
   assert.deepEqual(ownedItems(), [{ item_id: 4, quantity: 1 }]);
 
@@ -2891,7 +2897,7 @@ test("Ruins marks the discovered stairs and shows descent only on the stairs", a
   assert.match(discovered, /Floor 2 permanently unlocked/);
   assert.match(
     discovered,
-    /ruins-tile--explored ruins-tile--stairs ruins-tile--player" data-player-tile(?:="")? role="img" aria-label="Your position \(2, 0\), stairs to Floor 2"[^>]*><img[^>]*ruins-descend-stairs\.webp[^>]*\/><span class="ruins-tile__depth">2<\/span><img[^>]*ruins-player-marker\.webp/,
+    /ruins-tile--explored ruins-tile--stairs ruins-tile--player" data-player-tile(?:="")? role="img" aria-label="Your position \(2, 0\), stairs to Floor 2"[^>]*><img[^>]*ruins-descend-stairs\.webp[^>]*\/><span class="ruins-tile__symbol" data-symbol="↓2" aria-hidden="true"><\/span><img[^>]*ruins-player-marker\.webp/,
   );
   assert.match(discovered, /id="ruins-floor">Floor 1</);
   assert.match(
@@ -2903,7 +2909,7 @@ test("Ruins marks the discovered stairs and shows descent only on the stairs", a
   const nearby = (await viewRuins()).html;
   assert.match(
     nearby,
-    /aria-label="Move east to \(2, 0\), stairs to Floor 2"[^>]*><img[^>]*ruins-descend-stairs\.webp[^>]*\/><span class="ruins-tile__depth">2</,
+    /aria-label="Move east to \(2, 0\), stairs to Floor 2"[^>]*><img[^>]*ruins-descend-stairs\.webp[^>]*\/><span class="ruins-tile__symbol" data-symbol="↓2" aria-hidden="true"></,
   );
   assert.doesNotMatch(nearby, /Descend to Floor 2/);
 });

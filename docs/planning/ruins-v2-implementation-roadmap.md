@@ -36,6 +36,12 @@ Phase B starts with shared measures and compact Sanctum recovery, then Ruins exp
 
 The first Phase B change separates the shell’s alignment from the compact transaction measure and applies that measure to Sanctum (A1 and A4). It removes the illustration from repeat treatment (the Sanctum portion of A7) and retains the asset for R2.8b. Treatment quotes, native healing and revival, and return to The Driftwater use the existing routes and rules. See the [compact transaction guidance](../design/design-system.md#compact-transactions) and [before-and-after evidence](../audits/r28a1-compact-sanctum.md). Adoption of shared measures at other locations and the rest of A7 remain open. Manual integrated acceptance stays in R2.8c.
 
+### Ruins exploration and entry
+
+The second Phase B change groups floor and HP, map assistance and movement, and puts Surroundings beside that region when space permits (A2 and the Ruins portion of A1). Recall comes before the compact potion rows, and map symbols communicate legal moves and visible landmarks independently of tile artwork. The compact entry form reuses the Sanctum measure. The retired character readout, its display dependency and redundant map styling address the Ruins cleanup identified in A9. The active interior art is retained as an asset and the entrance keeps its banner until R2.8b (A7). [Exploration comparisons](../audits/r28a1-ruins-exploration.md)
+
+Expedition receipts (A3), the independent readiness and error recovery fixes, later collection measures, artwork relocation, and manual integrated acceptance remain on their respective tracks.
+
 ## R2.2 verification
 
 The accepted R2.1 commit and the R2.2 candidate both ran `yarn node --import tsx scripts/playtest-v28-balance.ts --ruins-only` with Node 26.13.1. All 1,500 Floor 1 trips matched for the existing output fields using the same 12 builds, five policies, and seeds 28000–28024. The catalog fingerprint and isolated combat results also matched. The comparison checked the new version, floor list, deepest floor, and terminal floor separately. [Baseline command and fixture details](../audits/2026-12-21-r21-ruins-baseline.md#reproduce-the-balance-baseline)

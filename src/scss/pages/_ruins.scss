@@ -1,35 +1,29 @@
 @use "../abstracts/vars";
 
-$map-width: vars.$activity-narrow-column;
 $exit-color: #719270;
 $unexplored-color: #151a20;
 
-.ruins-overview,
-.ruins-sidebar,
-.ruins-controls {
+.activity-layout--ruins {
+  // Both regions need room for wrapped labels and controls before sharing a row.
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.ruins-exploration,
+.ruins-interactions,
+.ruins-entry,
+.ruins-entry form {
   display: grid;
-  min-width: 0;
-  gap: vars.$space-4;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
+  gap: vars.$space-3;
 }
 
-@media (width >= vars.$breakpoint-columns) {
-  .activity-layout--ruins {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ruins-overview {
-    grid-column: 1 / -1;
-  }
+.ruins-exploration {
+  max-inline-size: vars.$activity-narrow-column;
 }
 
-.ruins-overview,
-.ruins-entry-health {
-  max-inline-size: $map-width;
-}
-
-.ruins-entry-health {
-  margin-block-end: vars.$space-3;
+.ruins-entry p {
+  margin-block: 0;
 }
 
 .ruins-supply-links {
@@ -42,7 +36,6 @@ $unexplored-color: #151a20;
   align-items: baseline;
   justify-content: space-between;
   gap: vars.$space-1 vars.$space-4;
-  max-width: $map-width;
 
   h2,
   p {
@@ -59,14 +52,13 @@ $unexplored-color: #151a20;
   }
 }
 
-.ruins-navigation {
-  max-width: $map-width;
-}
-
 .ruins-map-legend {
-  margin: vars.$space-2 0 0;
   color: vars.$color-muted;
   font-size: vars.$type-support;
+}
+
+p.ruins-map-legend {
+  margin: vars.$space-2 0 0;
 }
 
 ul.ruins-map-key {
@@ -104,8 +96,7 @@ div.ruins-icon-text {
   }
 }
 
-.ruins-controls section > :last-child,
-.ruins-surroundings > :last-child {
+.ruins-interactions section > :last-child {
   margin-bottom: 0;
 }
 
@@ -119,26 +110,18 @@ div.ruins-icon-text {
   li {
     display: flex;
     flex-wrap: wrap;
-    align-items: start;
+    align-items: center;
     gap: vars.$space-1 vars.$space-3;
   }
 
   .item-group {
     flex: 1 1 9rem;
   }
-
-  &__action {
-    display: grid;
-    justify-items: start;
-    gap: vars.$space-1;
-    font-size: vars.$type-support;
-  }
 }
 
 .ruins-map {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  width: min(100%, $map-width);
   gap: vars.$space-1;
 }
 
@@ -163,12 +146,6 @@ div.ruins-icon-text {
     --tile-border: #{vars.$color-blue};
   }
 
-  &--player {
-    background: vars.$color-primary;
-    color: vars.$color-background;
-    font-weight: vars.$weight-bold;
-  }
-
   &--unexplored {
     background: $unexplored-color;
     color: vars.$color-muted;
@@ -185,6 +162,12 @@ div.ruins-icon-text {
   &--explored {
     background: color-mix(in srgb, vars.$color-surface, vars.$color-blue 8%);
   }
+
+  &--player {
+    background: vars.$color-primary;
+    color: vars.$color-background;
+    font-weight: vars.$weight-bold;
+  }
 }
 
 .ruins-tile .ruins-map-icon {
@@ -198,13 +181,13 @@ div.ruins-icon-text {
 }
 
 .ruins-tile .ruins-map-icon + .ruins-map-icon--player,
-.ruins-tile__depth + .ruins-map-icon--player {
+.ruins-tile__symbol + .ruins-map-icon--player {
   inset-block-end: 3%;
   inset-inline-start: 3%;
   inline-size: 48%;
 }
 
-.ruins-tile__depth {
+.ruins-tile__symbol {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: 0;
@@ -212,20 +195,33 @@ div.ruins-icon-text {
   border-radius: vars.$radius-small;
   background: vars.$color-background;
   color: vars.$color-text;
-  font-size: 0.75rem;
+  // Keep map glyphs inside a tile when text is enlarged.
+  font-size: min(0.75rem, 14px);
   font-weight: vars.$weight-bold;
   line-height: 1.15;
   pointer-events: none;
+
+  &::before {
+    content: attr(data-symbol);
+  }
+
+  &--player {
+    inset-block: auto 0;
+  }
+
+  &--move {
+    inset: auto;
+  }
+}
+
+.ruins-tile__symbol + .ruins-tile__symbol--move {
+  inset: auto auto 0 0;
 }
 
 .ruins-map button.ruins-tile {
   border-color: var(--tile-border, #{vars.$color-muted});
   background: color-mix(in srgb, vars.$color-surface, vars.$color-primary 20%);
   color: vars.$color-text;
-}
-
-.ruins-map .ruins-tile--player {
-  background: vars.$color-primary;
 }
 
 .ruins-map button.ruins-tile:hover,
