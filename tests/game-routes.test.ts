@@ -1083,7 +1083,7 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
   assert.doesNotMatch(empty.html, /action="\/game\/store\/sell-all"/);
 });
 
-test("The Quarters section URLs keep shared status and expose only the selected panel", async () => {
+test("The Quarters keeps one summary and uses its compact layout on management views", async () => {
   const get = (path: string) => request(path, { headers: { cookie } });
   const views = [
     ["/game", "Overview", "character-heading"],
@@ -1094,7 +1094,18 @@ test("The Quarters section URLs keep shared status and expose only the selected 
   for (const [url, label, heading] of views) {
     const { status, html } = await get(url);
     assert.equal(status, 200);
-    assert.match(html, /id="quarters-hp"/);
+    const summaryClass =
+      label === "Overview"
+        ? "quarters-summary"
+        : "quarters-summary quarters-summary--compact";
+    assert.deepEqual(html.match(/class="quarters-summary[^"]*"/g), [
+      `class="${summaryClass}"`,
+    ]);
+    assert.equal(html.match(/id="quarters-hp"/g)?.length, 1);
+    assert.match(
+      html,
+      /id="quarters-hp"[^>]*aria-describedby="quarters-hp-value"/,
+    );
     assert.match(html, new RegExp(`aria-current="page">${label}</a>`));
     assert.match(html, new RegExp(`<h2[^>]*id="${heading}"`));
     for (const [, otherLabel, otherHeading] of views) {

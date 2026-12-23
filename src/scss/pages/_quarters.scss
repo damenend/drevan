@@ -66,6 +66,34 @@
   text-align: end;
 }
 
+.quarters-summary--compact {
+  row-gap: vars.$space-2;
+
+  .quarters-identity {
+    gap: vars.$space-2;
+
+    .player-avatar {
+      width: 2rem;
+    }
+
+    > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 vars.$space-2;
+      min-width: 0;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .quarters-balances {
+    column-gap: vars.$space-2;
+  }
+}
+
 .quarters-shortcuts {
   padding-inline-start: vars.$space-5;
 

@@ -1273,6 +1273,29 @@ img {
   text-align: end;
 }
 
+.quarters-summary--compact {
+  row-gap: 0.5rem;
+}
+.quarters-summary--compact .quarters-identity {
+  gap: 0.5rem;
+}
+.quarters-summary--compact .quarters-identity .player-avatar {
+  width: 2rem;
+}
+.quarters-summary--compact .quarters-identity > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  min-width: 0;
+}
+.quarters-summary--compact .quarters-identity p {
+  margin: 0;
+}
+.quarters-summary--compact .quarters-balances {
+  column-gap: 0.5rem;
+}
+
 .quarters-shortcuts {
   padding-inline-start: 1.25rem;
 }

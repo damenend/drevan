@@ -197,7 +197,13 @@ export function QuartersPage({
     <section className="quarters">
       <h1>The Quarters</h1>
 
-      <div className="quarters-summary">
+      <div
+        className={
+          section === "overview"
+            ? "quarters-summary"
+            : "quarters-summary quarters-summary--compact"
+        }
+      >
         <div className="quarters-identity">
           <PlayerAvatar player={user} inline />
           <div>

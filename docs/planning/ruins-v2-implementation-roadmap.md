@@ -54,7 +54,9 @@ Phase B step 4b completes A8. Shared errors use the loaded player context to nam
 
 Phase B step 5a addresses the shared measure and row ownership portions of A6 and A9. Quarters Inventory and Emporium Buy and Sell use a 60rem measure and a shared wrapping row. Emporium owns its quantity field and checkout composition. [Collection comparisons](../audits/r28a1-shared-collections.md)
 
-The compact Quarters header and independent equipment comparison remain open. R2.8b owns artwork relocation and R2.8c owns integrated manual acceptance. The A11 delivery review stays on its own track.
+Phase B step 5b is the compact Quarters header for the remaining A6 header work. The candidate moves the section links and first management controls up by 32 CSS pixels at 390 × 844 and keeps the measured desktop and Overview positions. Acceptance and the merge SHA are pending passing `validate` and maintainer disposition. [Quarters header comparison](../audits/r28a1-quarters-header.md)
+
+After acceptance, the next task is a separate repository-wide architecture audit at the merged epic SHA. Independent equipment comparison remains open. R2.8b owns artwork relocation and R2.8c owns integrated manual acceptance. The A11 delivery review stays on its own track.
 
 ## R2.2 verification
 
