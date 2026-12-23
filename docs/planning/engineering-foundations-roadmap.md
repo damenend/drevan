@@ -1,0 +1,61 @@
+# Engineering Foundations
+
+**ENG.1 is in review preparation.** The [December 23 architecture audit](../audits/2026-12-23-architecture-audit.md) evaluated [the merge of PR #100](https://github.com/damenend/drevan/commit/8a7b46a8831eb0d45241c3720107509e4c32d50e). This roadmap owns the response. The audit preserves the original evidence and recommendations.
+
+Pause Ruins V2 feature work through maintainer acceptance of ENG.6. Keep the current application stack. Focus on the risks below and leave unrelated cleanup for later. Equipment comparison is the first feature to reconsider when work resumes.
+
+## How to close a milestone
+
+Use focused PRs targeting `epic/ruins-v2`. Follow the [handoff workflow](../development/workflow.md#planning-implementation-and-review). ChatGPT normally prepares the brief and reviews the resulting diff. Codex implements the agreed scope and reports evidence. The maintainer decides whether to accept, revise or defer the work.
+
+For each milestone, record the PR and tested revision, checks and limitations, unresolved items and maintainer disposition. After the merge, add the verified merge SHA to the record in the next documentation update. Require passing `validate` and resolve any failed applicable checks. A local test result cannot establish hosted CI status.
+
+| Milestone                              | Audit findings | Status         | Evidence for the decision                                                                                        |
+| -------------------------------------- | -------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| ENG.1 · Contributor workflow           | D6             | In preparation | A contributor can find the correct base, identify the decision owner and choose checks from an actual task.      |
+| ENG.2 · CI and accessibility reporting | D3, D4         | Planned        | CI catches stale generated CSS and reports unresolved browser checks separately from violations.                 |
+| ENG.3 · Expedition recovery            | D1             | Planned        | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
+| ENG.4 · Equipment rules                | D2             | Planned        | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
+| ENG.5 · Tests and readability          | D7, D8         | Planned        | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
+| ENG.6 · Integrated review              | D1–D8          | Planned        | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
+
+## ENG.1 — Contributor workflow
+
+Keep durable rules in [AGENTS.md](../../AGENTS.md), implementation steps in [the repository skill](../../.agents/skills/drevan-implementation/SKILL.md), and contributor handoffs in [the workflow](../development/workflow.md). Keep model choices outside repository policy. The [documentation index](../README.md#information-ownership) identifies where to record behavior, decisions and historical evidence.
+
+- Walk through a Ruins Sass request, a read-only save-format review and an agent-only change. Verify the integration target, native and enhanced UI checks, recovery evidence and deployment classification respectively.
+- Check skill metadata, relative paths and changed anchors. Confirm the workflow can be followed from the repository without this conversation.
+- Keep production code, CI configuration, generated assets and stored data unchanged. Under the [current classification rules](../development/deployment-automation.md#deployment-eligibility), agent paths require controlled handling.
+
+## ENG.2 — CI and accessibility reporting
+
+Use separate PRs so the checks can be reviewed and reverted independently.
+
+1. After generation, verify that both CSS outputs are tracked and match the commit. Demonstrate a missing file, a stale file and a clean build. Give the contributor the repair command.
+2. Preserve failures on axe violations. Retain inconclusive cases by scan, selector and reason. Group repeat controls for manual review and record a representative disposition. Exercise a simulated violation and an unresolved case. Avoid an exact node-count threshold.
+
+Real zoom, assistive technology, physical devices and cross-browser acceptance remain part of the Ruins review gates.
+
+## ENG.3 — Expedition recovery
+
+Start with disposable fixtures. Compare explicit saved versions with fresh entry, a missing version, an unknown version, an invalid position and a bad secondary visit. Exercise map reads, stair travel and failed actions. Preserve rewards, inventory, HP, position and revision on rejected input. A player must be able to leave the error screen without returning to the same failure.
+
+Keep unsupported data available for diagnosis. Any proposed conversion, reset or change in persisted meaning needs its own decision. Document the compatibility check and recovery path for operators. Rehearse on copies under the [deployment guidance](../development/deployment-updates.md).
+
+## ENG.4 — Equipment rules
+
+Use fresh processes to show whether importing ItemFigure, BattleLog and QuartersPage creates a database. Keep slot resolution, eligibility and category membership available without a connection. Keep labels in presentation and writes in transactions. Compare before and after results for class and level limits, legacy and multi-stat gear, protection, equipped copies, unknown categories and bulk sales. Preserve the shared effective-stat calculation. Leave the comparison interface for the later feature.
+
+## ENG.5 — Tests and readability
+
+Choose an existing equipment journey that exercises eligibility and HP changes. Give it explicit setup, deterministic inputs and cleanup. Demonstrate focused and full execution, including cleanup after failure. Preserve a connected browser journey. Show how to trace one input from the form to the rule, write and player feedback.
+
+Improve naming or split a function where this makes that path easier to follow. Require evidence before removing a repeated read. Preserve checks inside transactions. Avoid file-size quotas and unrelated refactors.
+
+## ENG.6 — Integrated review
+
+Pin the epic SHA and compare it with the audit baseline. Rebuild, run repository, compiled-runtime and browser checks, and revisit the focused fixtures from ENG.2–5. Record remaining manual coverage and distinguish historical evidence from fresh results. Request a fresh independent review of the actual diff.
+
+Record every D1–D8 item as verified, still blocking, or explicitly deferred with a reason, owner and next review point. For D5, ask the maintainer whether repeated affordable purchases represent distinct orders or retries. Preserve current behavior until a decision. Any checkout change belongs in a separate brief.
+
+Only resume [Ruins V2](ruins-v2-implementation-roadmap.md#r28a-follow-up-order) after the maintainer accepts the disposition and clears feature blockers. ENG.6 leaves R2.8c and [R2.9 release gates](ruins-v2-implementation-roadmap.md#r29-gates) intact. No milestone here authorizes alpha activation.

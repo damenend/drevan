@@ -23,6 +23,8 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Plan and playtest
 
+- [Engineering Foundations](planning/engineering-foundations-roadmap.md) tracks the work before Ruins V2 feature development resumes.
+
 - [Design refinement roadmap](planning/design-refinement-roadmap.md) tracks the approved UX changes and review gates.
 
 - [Gameplay philosophy](planning/gameplay-philosophy.md) records the durable design principles and direction for major activities.
@@ -36,6 +38,8 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. The [deployment automation plan](planning/deployment-automation.md) records Gate 5, the supervised application-code deployment, and routine automation approval.
 
 ## Read decisions and historical evidence
+
+- [December 23 architecture audit](audits/2026-12-23-architecture-audit.md) records the post-PR #100 baseline, reproduction evidence and findings D1–D8.
 
 - [R2.8a.1 frontend architecture and design audit](audits/r28a1-frontend-architecture.md) records the PR #92 baseline, browser captures and proposed implementation sequence.
 
