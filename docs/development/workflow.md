@@ -2,6 +2,25 @@
 
 Run commands from the repository root with the pinned Node version. [Package scripts](../../package.json) and repository configuration define the current tooling.
 
+## Planning, implementation and review
+
+The maintainer can assign any of these tasks directly. For a small fix, one sentence describing the expected behavior may be enough.
+
+1. **ChatGPT prepares the brief.** Identify the player or contributor problem, base branch, owning reference, expected behavior, exclusions and observable acceptance examples. Flag decisions that affect saved data or game rules.
+2. **Codex implements.** Use the [Drevan implementation skill](../../.agents/skills/drevan-implementation/SKILL.md) by invoking `$drevan-implementation` when available or reading the file directly. Return the tested revision, changes, commands, results, known gaps and deployment implications. Distinguish proposed work from completed changes.
+3. **ChatGPT reviews independently.** Compare the actual base and head revisions. Follow a successful and a failed request where relevant. For each finding give the affected file and line, evidence, consequence and smallest useful correction. Separate blocking findings, optional improvements and open questions. Say when no blocker was found and identify missing evidence. Review fixes against the new head. For a read-only saved-format review, inspect candidate reads of existing saves, previous-release reads of candidate-written saves, and evidence that unsupported saves are preserved and players have a reachable recovery action. Report gaps and leave repository files unchanged.
+4. **The maintainer decides.** Record the disposition. For milestone merges, verify the PR and merge SHA on the integration branch before updating the roadmap. Passing checks alone cannot accept a milestone or authorize deployment.
+
+For example, a brief for a gear preview could require the displayed maximum HP to match the result of equipping the item. Codex would demonstrate both results on the same disposable character. The reviewer would check an empty slot and a capped bonus as counterexamples.
+
+### What to include in a handoff
+
+Use only the fields that affect the task. A brief should tell the implementer what would demonstrate success.
+
+- **Brief** — State the goal and base branch, link the owning rule, give an example of success and a failure to guard against, and list exclusions or decisions still open.
+- **PR** — Explain the problem, what changed and why. Include evidence for the examples, known gaps and deployment implications. Link the owning documentation. Mark manual checks that have not run.
+- **Review** — Identify the revisions compared, list blockers with source references and observable consequences, then separate suggestions and decisions for the maintainer. State which evidence was verified independently.
+
 ## Write and review changes
 
 - Follow existing route, service, and view patterns. Use strict TypeScript and keep game state and report data typed. The [TypeScript configuration](../../tsconfig.json) uses NodeNext semantics.
@@ -39,6 +58,8 @@ Run `yarn check` before committing. Each stage must succeed, ending with a Node 
 ## Branches, pull requests, and CI
 
 Use a branch and pull request for changes going into `main`. Reserve updates to `main` for pull request merges.
+
+For a milestone with a designated integration branch, use that branch as the base and PR target instead. See [Ruins V2 integration](../planning/ruins-v2-implementation-roadmap.md#integration-and-approval). The following steps describe the normal main branch flow.
 
 1. Start from the latest `origin/main` and create a branch for the change.
 2. Run the relevant local checks, commit your work, and push your branch to GitHub.
