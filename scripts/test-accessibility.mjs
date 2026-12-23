@@ -138,18 +138,19 @@ try {
     for (const width of widths) {
       await page.setViewportSize({ width, height: 768 });
       await page.evaluate(() => window.scrollTo(0, 0));
-      if (width === 1280 && ["mining", "boss", "stairs"].includes(name)) {
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      if (
+        width === 1280 &&
+        ["mining", "boss", "stairs", "mining-four-potions"].includes(name)
+      ) {
         await page.screenshot({
           path: path.join(ruinsScreenshotDir, `${name}-1280x768.png`),
         });
       }
       if (name === "boss" || name === "stairs") continue;
-      const height = await page.evaluate(
-        () => document.documentElement.scrollHeight,
-      );
-      await page.setViewportSize({ width, height });
       await page.screenshot({
         path: path.join(ruinsScreenshotDir, `${name}-${width}.png`),
+        fullPage: true,
       });
     }
     await page.setViewportSize(originalViewport);
@@ -2046,6 +2047,9 @@ try {
   assert.equal(await nativePage.locator(":focus").getAttribute("value"), "1");
   await nativePage.keyboard.press("Space");
   await nativePage.locator('[data-position="1"]').waitFor();
+  await nativePage
+    .getByText("There’s nothing to do here.", { exact: true })
+    .waitFor();
   await nativePage.locator('button[name="destination"][value="2"]').click();
   await nativePage.getByText(/Floor 2 permanently unlocked/).waitFor();
   const nativePlayerTile = nativePage.locator("[data-player-tile]");
@@ -2055,7 +2059,13 @@ try {
     await nativePlayerTile.getAttribute("aria-label"),
     /stairs to Floor 2/,
   );
-  assert.equal(await nativePlayerTile.innerText(), "2");
+  assert.equal(
+    await nativePlayerTile
+      .locator(".ruins-tile__symbol")
+      .first()
+      .getAttribute("data-symbol"),
+    "↓2",
+  );
   await nativePage.getByRole("button", { name: "Descend to Floor 2" }).click();
   await nativePage
     .getByRole("heading", { name: "Floor 2", exact: true })
@@ -2068,9 +2078,34 @@ try {
   await captureRuinsLayouts("stairs", [1280]);
   await assertDesktopRuinsAction("Ascend to Floor 1");
   await assertRuinsIcon(nativePlayerTile, "ruins-ascend-stairs");
-  await assertRuinsIcon(page, "ruins-wall");
-  await assertRuinsIcon(page, "ruins-flooded-terrain");
+  const floorTwoMap = page.locator("[data-ruins-map]");
+  await assertRuinsIcon(floorTwoMap, "ruins-wall");
+  await assertRuinsIcon(floorTwoMap, "ruins-flooded-terrain");
   await captureRuins("ruins-map-mobile");
+  await nativePage.route("**/images/ruins-*.webp", (route) => route.abort());
+  await nativePage.reload();
+  const visibleMap = nativePage.locator("[data-ruins-map]");
+  const position = visibleMap.locator("[data-player-tile]");
+  const playerImage = position.locator(
+    'img[src="/images/ruins-player-marker.webp"]',
+  );
+  assert.equal(await playerImage.evaluate((img) => img.naturalWidth), 0);
+  for (const [cell, symbol] of [
+    [position, "P"],
+    [position, "↑1"],
+    [visibleMap.locator(".ruins-tile--exit"), "E"],
+    [visibleMap.getByRole("button", { name: "Move east to (2, 0)" }), "•"],
+  ]) {
+    const marker = cell.locator(`[data-symbol="${symbol}"]`);
+    assert.equal(await marker.isVisible(), true);
+    assert.equal(
+      await marker.evaluate(
+        (element) => getComputedStyle(element, "::before").content,
+      ),
+      JSON.stringify(symbol),
+    );
+    assert.equal(await marker.getAttribute("aria-hidden"), "true");
+  }
   const nativeMove = (tile) =>
     nativePage.locator(`button[name="destination"][value="${tile}"]`).click();
   assert.doesNotMatch(
@@ -2078,13 +2113,14 @@ try {
     /Primal Cobalt|primal-cobalt\.webp|Mine deposit|supply-locker\.webp|research-apparatus\.webp/,
   );
   await nativeMove(2);
+  await nativePage.unroute("**/images/ruins-*.webp");
   await scan("ruins-mineral-deposit", "/game/ruins");
   await assertRuinsIcon(page, "primal-cobalt");
   await captureRuinsLayouts("mining");
   await assertDesktopRuinsAction("Mine deposit");
   await page.getByText("2 / 39 squares explored", { exact: true }).waitFor();
-  for (const width of [320, 640, 1280]) {
-    await page.setViewportSize({ width, height: 768 });
+  for (const width of [320, 640, 703, 704, 844, 1280]) {
+    await page.setViewportSize({ width, height: width === 844 ? 390 : 768 });
     await scan(`ruins-mining-layout-${width}`);
     const moves = page.getByRole("button", { name: /^Move / });
     const mapBounds = await page.locator("[data-ruins-map]").boundingBox();
@@ -2092,16 +2128,14 @@ try {
       .getByRole("region", { name: "Surroundings" })
       .boundingBox();
     const hpBounds = await page.locator("#ruins-hp").boundingBox();
-    const mineBounds = await page
-      .getByRole("button", { name: "Mine deposit" })
-      .boundingBox();
+    const floorBounds = await page.locator("#ruins-floor").boundingBox();
     const markerBounds = await page
       .getByText("Map markers", { exact: true })
       .boundingBox();
     assert.ok(hpBounds.y < mapBounds.y, "HP should precede movement");
     assert.ok(
-      mineBounds.y < markerBounds.y,
-      "Mining should precede the map reference",
+      hpBounds.y < markerBounds.y && markerBounds.y < mapBounds.y,
+      "Map markers should be accessible before entering the movement grid",
     );
     assert.ok(
       await moves.evaluateAll(
@@ -2114,15 +2148,83 @@ try {
       ),
       "Every legal move meets the minimum target size",
     );
-    if (width === 1280) {
+    if (width >= 704) {
       assert.ok(surroundingsBounds.x >= mapBounds.x + mapBounds.width);
+      assert.ok(Math.abs(surroundingsBounds.y - floorBounds.y) <= 2);
       await moves.last().press("Tab");
       assert.equal(await page.locator(":focus").innerText(), "Mine deposit");
     } else {
       assert.ok(surroundingsBounds.y >= mapBounds.y + mapBounds.height);
     }
   }
+  // Exercise the same square with a populated supply list and both Recall states.
+  applicationDatabase.exec("SAVEPOINT browser_ruins_supplies");
+  try {
+    const addSupply = applicationDatabase.prepare(`
+      INSERT INTO inventory (user_id, item_id, quantity)
+      SELECT 1, id, ? FROM items WHERE name = ?
+      ON CONFLICT (user_id, item_id) DO UPDATE SET quantity = excluded.quantity
+    `);
+    for (const [name, count] of [
+      ["Lesser Potion", 2],
+      ["Potion", 12],
+      ["Greater Potion", 123],
+      ["Superior Potion", 4],
+    ]) {
+      addSupply.run(count, name);
+    }
+    const recall = page.getByRole("button", { name: "Activate Recall Beacon" });
+    await page.setViewportSize({ width: 1280, height: 520 });
+    await scan("ruins-four-potions-cooldown", "/game/ruins");
+    assert.equal(await recall.isDisabled(), true);
+    await page.getByText(/Recall Beacon on cooldown/).waitFor();
+    applicationDatabase.exec(
+      "UPDATE users SET recall_date = NULL WHERE id = 1",
+    );
+    await scan("ruins-four-potions-recall-available", "/game/ruins");
+    await page.getByText("Recall Beacon available.", { exact: true }).waitFor();
+    const recallBounds = await recall.boundingBox();
+    assert.equal(await recall.isEnabled(), true);
+    assert.ok(recallBounds.y + recallBounds.height <= 520);
+    const potions = page.getByRole("form", { name: "Use a healing potion" });
+    assert.equal(await potions.getByRole("button").count(), 4);
+    assert.match(
+      await potions
+        .getByRole("button", { name: "Use Greater Potion" })
+        .getAttribute("aria-describedby"),
+      /^potion-effect-/,
+    );
+    assert.ok(recallBounds.y < (await potions.boundingBox()).y);
+    await captureRuinsLayouts("mining-four-potions", [390, 1280]);
+
+    applicationDatabase.exec(`
+      DELETE FROM inventory WHERE user_id = 1 AND item_id IN
+      (SELECT id FROM items WHERE name IN ('Recall Beacon', 'Shovel'))
+    `);
+    await scan("ruins-no-beacon-or-shovel", "/game/ruins");
+    await page.getByText("You do not have a Recall Beacon.").waitFor();
+    assert.equal(await recall.isDisabled(), true);
+    assert.equal(
+      await page.getByRole("button", { name: "Mine deposit" }).isDisabled(),
+      true,
+    );
+    await page.getByText(/shovel/i).waitFor();
+  } finally {
+    applicationDatabase.exec(
+      "ROLLBACK TO browser_ruins_supplies; RELEASE browser_ruins_supplies",
+    );
+  }
+
   await page.setViewportSize({ width: 320, height: 768 });
+  await page.goto(base + "/game/ruins");
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await scan("ruins-mining-enlarged");
+  const enlargedMap = await page.locator("[data-ruins-map]").boundingBox();
+  const enlargedSurroundings = await page
+    .locator("#ruins-surroundings")
+    .boundingBox();
+  assert.ok(enlargedSurroundings.y >= enlargedMap.y + enlargedMap.height);
+  await page.reload();
   await page.getByRole("link", { name: "Healing potions" }).press("Enter");
   assert.equal(await page.locator(":focus").getAttribute("id"), "ruins-items");
   const mine = nativePage.getByRole("button", { name: "Mine deposit" });
@@ -2152,7 +2254,6 @@ try {
   );
   await scan("ruins-mineral-depleted", "/game/ruins");
   await page.goto(base + "/game/ruins");
-  const floorTwoMap = page.locator("[data-ruins-map]");
   assert.doesNotMatch(
     await floorTwoMap.innerHTML(),
     /locker|apparatus|Lesser Potion/,
@@ -2225,7 +2326,12 @@ try {
   await assertRuinsIcon(page, "primal-cobalt");
   await page.goto(base + "/game/store?view=sell&category=materials");
   await assertRuinsIcon(page, "primal-cobalt");
+  await page.setViewportSize({ width: 1440, height: 900 });
   await scan("ruins-unlocked-entry", "/game/ruins");
+  const floorSelect = await page.getByLabel("Entry floor").boundingBox();
+  assert.ok(floorSelect.width <= 448);
+  await captureRuinsLayouts("entrance-unlocked", [320, 1440]);
+  await page.setViewportSize({ width: 320, height: 768 });
   await nativePage.getByLabel("Entry floor").selectOption("floor-2");
   await nativePage
     .getByRole("button", { name: "Begin another expedition" })

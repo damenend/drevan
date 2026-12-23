@@ -1,4 +1,3 @@
-import { GoldAmount } from "../../../components/GoldAmount";
 import { Notification } from "../../../components/Notification";
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
 import type {
@@ -7,7 +6,6 @@ import type {
 } from "../../../../services/ruins-floors";
 import { RuinsEntryFloor } from "./RuinsEntryFloor";
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
-import type { getProgression } from "../../../../services/progression";
 import type { RuinsEncounterClass } from "../../../../services/ruins-encounters";
 import { getRuinsEnemyPortrait } from "../../../../services/ruins-map";
 import type { getRuinsSupplies, RuinsBattle } from "../../../../services/ruins";
@@ -53,7 +51,6 @@ type Expedition = {
     })[];
   };
   recalledToday: boolean;
-  progression: ReturnType<typeof getProgression>;
   battle?: RuinsBattle;
   clearBonus?: ClearBonus;
 };
@@ -80,7 +77,7 @@ function RuinsIcon({ src }: { src: string }) {
 
 type Explorer = Pick<
   AuthenticatedPlayer,
-  "name" | "hp" | "maxHp" | "exp" | "gold" | "ruinsRevision"
+  "name" | "hp" | "maxHp" | "ruinsRevision"
 >;
 
 function RuinsControls({
@@ -90,8 +87,7 @@ function RuinsControls({
   player: Explorer;
   expedition: Expedition;
 }) {
-  const consumablesBlockClass = "ruins-consumables";
-  const { progression, supplies, recalledToday } = expedition;
+  const { supplies, recalledToday } = expedition;
   const { potions, hasBeacon } = supplies;
   const recallAvailable = hasBeacon && !recalledToday;
   const recallNotice = recallAvailable
@@ -100,7 +96,25 @@ function RuinsControls({
       ? "Recall Beacon on cooldown until midnight Central time."
       : "You do not have a Recall Beacon.";
   return (
-    <div className="ruins-controls">
+    <>
+      <section aria-labelledby="ruins-beacon">
+        <h2 id="ruins-beacon" tabIndex={-1}>
+          Recall Beacon
+        </h2>
+        <p>{recallNotice}</p>
+        <form action="/game/ruins/action" method="post">
+          <input type="hidden" name="revision" value={player.ruinsRevision} />
+          <button
+            className="button--secondary"
+            type="submit"
+            name="action"
+            value="recall"
+            disabled={!recallAvailable}
+          >
+            Activate Recall Beacon
+          </button>
+        </form>
+      </section>
       <section aria-labelledby="ruins-items">
         <h2 id="ruins-items" tabIndex={-1}>
           Consumables
@@ -114,7 +128,7 @@ function RuinsControls({
             aria-label="Use a healing potion"
           >
             {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Preserve list semantics in Safari with hidden markers. */}
-            <ul className={consumablesBlockClass} role="list">
+            <ul className="ruins-consumables" role="list">
               {potions.map((potion) => (
                 <li key={potion.id}>
                   <ItemFigure
@@ -122,8 +136,8 @@ function RuinsControls({
                     compact
                     effectId={`potion-effect-${potion.id}`}
                   />
-                  <div className={`${consumablesBlockClass}__action`}>
-                    <span className="text-muted">
+                  <div className="cluster cluster--gap-small">
+                    <span className="support-text">
                       Quantity: {formatNumber(potion.quantity)}
                     </span>
                     <button
@@ -146,54 +160,7 @@ function RuinsControls({
           </form>
         )}
       </section>
-
-      <section aria-labelledby="ruins-beacon">
-        <h2 id="ruins-beacon" tabIndex={-1}>
-          Recall Beacon
-        </h2>
-        <p>{recallNotice}</p>
-        <form action="/game/ruins/action" method="post">
-          <input type="hidden" name="revision" value={player.ruinsRevision} />
-          <button
-            className="button--secondary"
-            type="submit"
-            name="action"
-            value="recall"
-            disabled={!recallAvailable}
-          >
-            Activate Recall Beacon
-          </button>
-        </form>
-      </section>
-      <section aria-labelledby="ruins-character">
-        <h2 id="ruins-character">Character</h2>
-        <dl className="data-list">
-          <dt>Level</dt>
-          <dd>{formatNumber(progression.level)}</dd>
-          <dt>Lifetime XP</dt>
-          <dd>{formatNumber(player.exp)}</dd>
-          {progression.nextLevelXp !== null && (
-            <>
-              <dt>XP toward next level</dt>
-              <dd>
-                {formatNumber(progression.currentLevelXp)} /{" "}
-                {formatNumber(progression.nextLevelXp)}
-              </dd>
-            </>
-          )}
-          <dt>Gold</dt>
-          <GoldAmount as="dd" amount={player.gold} />
-        </dl>
-      </section>
-
-      <LocationImage
-        src="/images/drevan-ruins-interior.webp"
-        width={959}
-        height={540}
-        flush
-        alt="Blue crystals light a stone passage."
-      />
-    </div>
+    </>
   );
 }
 
@@ -231,35 +198,37 @@ function RuinsEntrance({
 }) {
   return (
     <>
-      {message && <RuinsNotice message={message} discovery={discovery} focus />}
-      <p className={iconTextClass}>
-        <RuinsIcon src="/images/ruins-entrance-icon.webp" />
-        <span>
-          The depths of the Ruins conceal dangers unseen. Tread carefully, tend
-          to your wounds, and know when to turn back.
-        </span>
-      </p>
-      <div className="ruins-entry-health">
-        <HealthMeter id="ruins-entry-hp" hp={player.hp} maxHp={player.maxHp} />
-      </div>
-      {player.hp > 0 ? (
-        <form action="/game/ruins/action" method="post">
-          <input type="hidden" name="revision" value={player.ruinsRevision} />
-          <RuinsEntryFloor floors={entryFloors} />
-          <div className="cluster">
-            <button type="submit" name="action" value="enter">
-              Enter The Ruins
-            </button>
-            {player.hp < player.maxHp && (
-              <a href="/game/hospital">Heal at Sanctum</a>
-            )}
-          </div>
-        </form>
-      ) : (
-        <p>
-          <a href="/game/hospital">Heal at Sanctum</a> before entering.
+      <div className="compact-transaction ruins-entry">
+        {message && (
+          <RuinsNotice message={message} discovery={discovery} focus />
+        )}
+        <p className={iconTextClass}>
+          <RuinsIcon src="/images/ruins-entrance-icon.webp" />
+          <span>
+            The depths of the Ruins conceal dangers unseen. Tread carefully,
+            tend to your wounds, and know when to turn back.
+          </span>
         </p>
-      )}
+        <HealthMeter id="ruins-entry-hp" hp={player.hp} maxHp={player.maxHp} />
+        {player.hp > 0 ? (
+          <form action="/game/ruins/action" method="post">
+            <input type="hidden" name="revision" value={player.ruinsRevision} />
+            <RuinsEntryFloor floors={entryFloors} />
+            <div className="cluster">
+              <button type="submit" name="action" value="enter">
+                Enter The Ruins
+              </button>
+              {player.hp < player.maxHp && (
+                <a href="/game/hospital">Heal at Sanctum</a>
+              )}
+            </div>
+          </form>
+        ) : (
+          <p>
+            <a href="/game/hospital">Heal at Sanctum</a> before entering.
+          </p>
+        )}
+      </div>
       <LocationImage
         src="/images/drevan-ruins-banner.webp"
         caption="The entrance to Floor 1 of The Ruins."
@@ -308,7 +277,7 @@ function RuinsExploration({
 
   return (
     <div className="activity-layout activity-layout--ruins">
-      <div className="ruins-overview">
+      <div className="ruins-exploration">
         <div className={floorBlockClass}>
           <h2 id="ruins-floor">{floorName}</h2>
           <p>Position {map.current.coordinates}</p>
@@ -345,14 +314,15 @@ function RuinsExploration({
             </nav>
           )}
         </div>
+        <RuinsMapMarkers map={map} />
+        <RuinsMap
+          map={map}
+          revision={player.ruinsRevision}
+          restoreFocus={restoreMapFocus}
+          hasClearBonus={Boolean(clearBonus)}
+        />
       </div>
-      <RuinsMap
-        map={map}
-        revision={player.ruinsRevision}
-        restoreFocus={restoreMapFocus}
-        hasClearBonus={Boolean(clearBonus)}
-      />
-      <div className="ruins-sidebar">
+      <div className="ruins-interactions">
         <section
           className="ruins-surroundings"
           aria-labelledby="ruins-surroundings"
@@ -469,7 +439,6 @@ function RuinsExploration({
             />
           )}
         </section>
-        <RuinsMapMarkers map={map} />
         <RuinsControls player={player} expedition={expedition} />
       </div>
     </div>

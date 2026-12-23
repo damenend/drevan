@@ -35,7 +35,7 @@ The page shell uses a centered `1320px` container with `1rem` inline padding. Th
 | Breakpoint                         | Layout transition                                                               |
 | ---------------------------------- | ------------------------------------------------------------------------------- |
 | `$breakpoint-equipment` at `36rem` | Equipment slots and the Quarters resource summary gain columns                  |
-| `$breakpoint-columns` at `44rem`   | The Ruins and item rows gain columns                                            |
+| `$breakpoint-columns` at `44rem`   | Item rows gain columns                                                          |
 | `$breakpoint-wide` at `60rem`      | Homepage and Driftwater gain columns, and the equipment grid fits three columns |
 
 Use range syntax such as `@media (width >= vars.$breakpoint-columns)`. Keep component geometry, such as the map tile aspect ratio and meter track height, separate from ordinary spacing.
@@ -48,7 +48,7 @@ Use Roboto for body text and Rajdhani for headings and buttons. Follow the share
 
 ### Imagery
 
-Location images are generally WebP, displayed in a figure with a caption. The standard illustration is capped at `30rem` and a banner can span its container. Location artwork normally follows the page heading. Inside The Ruins, the interior art follows the gameplay controls and report. Item icons are `3 × 3rem` and sit beside the item name. Player portraits display at `10rem` wide with a `2:3` crop. Provide meaningful alt text when the image conveys information. Use empty alt text when the image is decorative or the adjacent text supplies its identity. [Image styles](../../src/scss/components/_images.scss)
+Location images are generally WebP, displayed in a figure with a caption. The standard illustration is capped at `30rem` and a banner can span its container. Location artwork normally follows the page heading. The Ruins entrance uses a banner after its entry controls. Item icons are `3 × 3rem` and sit beside the item name. Player portraits display at `10rem` wide with a `2:3` crop. Provide meaningful alt text when the image conveys information. Use empty alt text when the image is decorative or the adjacent text supplies its identity. [Image styles](../../src/scss/components/_images.scss)
 
 Ruins encounter portraits use the square `3 × 3rem` item icon size. The default is a [256 × 256 WebP](../../public/images/enemy-placeholder.webp). Assign dedicated portrait paths in the [Ruins enemy definitions](../../src/services/ruins-map.ts).
 
@@ -159,7 +159,9 @@ Keep body-sized text and wrap names and modifier text. If the table exceeds the 
 
 ### Ruins map
 
-Keep the entry floor, current HP, and entry or recovery action above the entrance banner. During an expedition, show the floor, explored-square count, and HP before the movement grid. Group legend symbols and known coordinates in the compact Map markers disclosure after Surroundings. Keep stairs, exits, and other actions for the current square in Surroundings. On wide screens, place Surroundings alongside the map. Keep the reading and keyboard order from the map to Surroundings, markers, and supplies at every width. Place the interior illustration after supplies and character information.
+Use the compact transaction measure for the entry HP, floor field and action. Keep the entrance banner beneath that group at its existing measure. During an expedition, group floor, position, progress, completion, HP, Map markers and the movement grid in one exploration region. Put Surroundings, the current-square action, Recall and Consumables in the interaction region. When both regions can fit, align their first headings. Stack them in the same reading order when space is limited. The map-help disclosure precedes movement so the next Tab after the last legal move reaches the current-square action when one is present.
+
+Keep Recall status and activation before the potion list. Show each potion’s identity, healing capacity and quantity beside its Use control. Links next to the HP meter can jump past the map to available supplies. Keep expedition rewards and level changes in their action feedback and receipts. The active expedition leaves the character totals and environmental artwork to other views.
 
 The expedition summary leads with the outcome, remaining HP at expedition end, and next actions. On wide screens, put rewards and acquired items in the first column and expedition statistics and resource consumption in the second. Present both groups before the optional final battle ledger.
 
@@ -167,7 +169,7 @@ Put discovery feedback and exit or stair actions in Surroundings. Mandatory enco
 
 The outcome heading carries its meaning alongside the semantic border color. Show gold and XP, grouped item figures, and compact description lists for exploration and resource statistics. At narrow widths the summary reads as one column. The native progress element supplements the exact explored-tile fraction.
 
-Use a compact illustrated key alongside the textual Map markers disclosure. A player standing on a checkpoint or discovered stair keeps both markers visible, and stairs retain their destination floor number. Surroundings pairs square artwork with the existing text for discoveries and optional encounters. Encounter emblems identify the classification, while the battle introduction continues to use the enemy portrait.
+The Map markers disclosure gives both the illustrated key and the known coordinates. Tile symbols keep the player, entrance and exit, discovered stairs, and available moves recognizable if the artwork fails. A player standing on a checkpoint or stair shows both symbols. Stair arrows include the destination floor. Surroundings pairs square artwork with the existing text for discoveries and optional encounters. Encounter emblems identify the classification, while the battle introduction continues to use the enemy portrait.
 
 See [The Ruins](../gameplay/ruins.md) for event visibility and [keyboard and reporting requirements](accessibility.md#maps-and-combat-reports) for accessible interaction.
 

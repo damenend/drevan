@@ -1,6 +1,7 @@
 import cx from "classnames";
 import {
   ruinsMapIcons,
+  ruinsMapSymbols,
   ruinsTileBlockClass,
   type getRuinsMap,
 } from "../../../../presentation/ruins-map";
@@ -20,12 +21,16 @@ function MapIcon({ src, player = false }: { src: string; player?: boolean }) {
   );
 }
 
-function TileMarker({ icon, depth }: { icon?: string; depth?: number }) {
+function TileMarker({ icon, symbol }: { icon?: string; symbol?: string }) {
   return (
     <>
       {icon && <MapIcon src={icon} />}
-      {depth !== undefined && (
-        <span className={`${ruinsTileBlockClass}__depth`}>{depth}</span>
+      {symbol && (
+        <span
+          className="ruins-tile__symbol"
+          data-symbol={symbol}
+          aria-hidden="true"
+        />
       )}
     </>
   );
@@ -71,12 +76,25 @@ export function RuinsMap({
               : "ruins-map-keys ruins-tile-feedback"
           }
         >
-          <TileMarker icon={current.icon} depth={current.depth} />
+          <TileMarker icon={current.icon} symbol={current.symbol} />
           <MapIcon src={ruinsMapIcons.player} player />
+          <span
+            className="ruins-tile__symbol ruins-tile__symbol--player"
+            data-symbol={ruinsMapSymbols.player}
+            aria-hidden="true"
+          />
         </span>
         {/* oxlint-enable jsx-a11y/prefer-tag-over-role, jsx-a11y/no-noninteractive-tabindex */}
         {tiles.map(
-          ({ tile, className, direction, coordinates, marker, icon, depth }) =>
+          ({
+            tile,
+            className,
+            direction,
+            coordinates,
+            marker,
+            icon,
+            symbol,
+          }) =>
             direction ? (
               <button
                 key={tile}
@@ -86,11 +104,16 @@ export function RuinsMap({
                 value={tile}
                 aria-label={`Move ${direction} to ${coordinates}${marker ? `, ${marker}` : ""}`}
               >
-                {icon ? <TileMarker icon={icon} depth={depth} /> : "·"}
+                <TileMarker icon={icon} symbol={symbol} />
+                <span
+                  className="ruins-tile__symbol ruins-tile__symbol--move"
+                  data-symbol={ruinsMapSymbols.move}
+                  aria-hidden="true"
+                />
               </button>
             ) : (
               <span key={tile} className={className} aria-hidden="true">
-                <TileMarker icon={icon} depth={depth} />
+                <TileMarker icon={icon} symbol={symbol} />
               </span>
             ),
         )}
@@ -109,29 +132,46 @@ export function RuinsMapMarkers({
 }) {
   const { visibleMarkers, visibleStairs, hasObstacles } = map;
   if (visibleMarkers.length === 0) return null;
+  const key = [
+    {
+      name: "Player",
+      symbol: ruinsMapSymbols.player,
+      icon: ruinsMapIcons.player,
+    },
+    {
+      name: "Entrance and exit",
+      symbol: ruinsMapSymbols.exit,
+      icon: ruinsMapIcons.exit,
+    },
+    ...(hasObstacles
+      ? [
+          {
+            name: "Wall",
+            symbol: ruinsMapSymbols.wall,
+            icon: ruinsMapIcons.wall,
+          },
+          {
+            name: "Flooded terrain",
+            symbol: ruinsMapSymbols["flooded terrain"],
+            icon: ruinsMapIcons["flooded terrain"],
+          },
+        ]
+      : []),
+    ...visibleStairs.map(({ name, symbol, icon }) => ({
+      name: `Stairs to ${name}`,
+      symbol,
+      icon,
+    })),
+    { name: "Available move", symbol: ruinsMapSymbols.move, icon: undefined },
+  ];
   return (
     <details className={`disclosure disclosure--compact ${mapLegendClass}`}>
       <summary>Map markers</summary>
       <ul className="ruins-map-key" aria-label="Map legend">
-        <li>
-          <MapIcon src={ruinsMapIcons.player} /> Player
-        </li>
-        <li>
-          <MapIcon src={ruinsMapIcons.exit} /> Entrance and exit
-        </li>
-        {hasObstacles && (
-          <>
-            <li>
-              <MapIcon src={ruinsMapIcons.wall} /> Wall
-            </li>
-            <li>
-              <MapIcon src={ruinsMapIcons["flooded terrain"]} /> Flooded terrain
-            </li>
-          </>
-        )}
-        {visibleStairs.map(({ name, depth, icon }) => (
-          <li key={depth}>
-            <MapIcon src={icon} /> Stairs to {name}
+        {key.map(({ name, symbol, icon }) => (
+          <li key={name}>
+            {icon && <MapIcon src={icon} />}
+            <strong aria-hidden="true">{symbol}</strong> {name}
           </li>
         ))}
       </ul>

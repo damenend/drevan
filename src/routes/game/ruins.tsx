@@ -9,7 +9,6 @@ import { getEquippedAptitudeBonuses } from "../../services/equipment";
 import { withHealingCapacity } from "../../presentation/items";
 import { getRuinsMap } from "../../presentation/ruins-map";
 import { Router } from "express";
-import { getProgression } from "../../services/progression";
 import {
   describeRuinsDiscovery,
   getRuinsDiscovery,
@@ -212,7 +211,6 @@ router.get("/", (req, res) => {
             restoreMapFocus: req.query.focus === "map",
             supplies: getExplorerSupplies(player),
             recalledToday: player.recallDate === getGameDate(),
-            progression: getProgression(player.exp),
             battle,
             completed: visit.completed,
             hasCompletionReward: floor.completionReward,
