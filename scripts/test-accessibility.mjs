@@ -1004,6 +1004,17 @@ try {
     `);
     for (const key of keys) add.run(key);
   }
+  await scan("driftwater-missing-tackle", "/game/fishing");
+  await page
+    .getByRole("heading", { name: "Tackle needed", exact: true })
+    .waitFor();
+  assert.ok(await castLine.isDisabled());
+  assert.equal(
+    await castLine.getAttribute("aria-describedby"),
+    "driftwater-cast-requirement",
+  );
+  assert.equal(await page.getByText(/Cast your line at/).count(), 0);
+  await page.getByText(/Equip a rod and hook in Fishing setup/).waitFor();
   stockTackle("simple-fishing-rod", "iron-hook");
   applicationDatabase.exec(`
     INSERT INTO fishing_state (user_id, rod_id, hook_id) VALUES (1, 'simple-fishing-rod', 'iron-hook')
@@ -1336,7 +1347,19 @@ try {
   const afterRelease = state();
   await page.getByRole("button", { name: "Dismiss result" }).focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("heading", { name: "Ready to fish" }).waitFor();
+  await page
+    .getByRole("heading", { name: "Bait exhausted", exact: true })
+    .waitFor();
+  assert.ok(await castLine.isDisabled());
+  assert.equal(
+    await castLine.getAttribute("aria-describedby"),
+    "driftwater-exhausted",
+  );
+  assert.equal(
+    await page.locator("[data-announcement]").getAttribute("data-announcement"),
+    "Bait exhausted",
+  );
+
   assert.equal(
     await page.locator(":focus").getAttribute("id"),
     "driftwater-feedback",
@@ -1352,6 +1375,8 @@ try {
   await page.keyboard.press("Enter");
   await castLine.waitFor();
   assert.ok(await castLine.isEnabled());
+  await page.getByRole("heading", { name: "Ready to fish" }).waitFor();
+  await page.getByText(/Cast your line at/).waitFor();
 
   stockTackle("hunters-scent", "bread-ball", "amplified-lure");
   applicationDatabase.exec(

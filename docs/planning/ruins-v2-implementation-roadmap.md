@@ -42,7 +42,11 @@ The second Phase B change groups floor and HP, map assistance and movement, and 
 
 The third Phase B change leads the expedition receipt with the saved outcome and health, then offers the next action based on the character’s current state (A3 and receipt cleanup in A9). It groups earned rewards, condenses empty results, and retains the full floor and final battle records. [Receipt comparisons](../audits/r28a1-expedition-receipt.md)
 
-The independent readiness and error recovery fixes, later collection measures, artwork relocation, and manual integrated acceptance remain on their respective tracks.
+### Driftwater readiness
+
+Phase B step 4a completes A5. Cast line and the neutral heading use the same server-derived readiness state. A saved outcome keeps its heading when later setup or inventory changes prevent another cast. [Readiness comparisons](../audits/r28a1-driftwater-readiness.md)
+
+A8 remains open for the next independent error recovery PR. The collection refinements, artwork relocation, and manual integrated acceptance remain on their respective tracks.
 
 ## R2.2 verification
 
