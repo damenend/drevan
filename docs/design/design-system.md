@@ -30,12 +30,12 @@ Shared design tokens are Sass variables in [`src/scss/abstracts/_vars.scss`](../
 
 The shell sets the alignment and gutters for navigation and content. Give each region a measure that fits its task. Prose, a map, and a short transaction may each need a different measure.
 
-The page shell uses a centered `1320px` container with `1rem` inline padding. The activity grid caps at `60rem` with location and map columns up to `30rem` and `28rem`. Tables that need horizontal scrolling use local wrappers. Inventory and Emporium entries place their metadata and controls below the item details at narrower widths. Check reflow in both layouts. The default stat grid fits as many columns as it can at a `140px` minimum. Compact grids opt into explicit column variants. [Item list accessibility](accessibility.md#forms-feedback-tables-and-meters)
+The page shell uses a centered `1320px` container with `1rem` inline padding. The activity grid caps at `60rem` with location and map columns up to `30rem` and `28rem`. Tables that need horizontal scrolling use local wrappers. Inventory and Emporium use the shared `60rem` collection measure for their content and controls. Item rows wrap according to available space. Check reflow in both layouts. The default stat grid fits as many columns as it can at a `140px` minimum. Compact grids opt into explicit column variants. [Item list accessibility](accessibility.md#forms-feedback-tables-and-meters)
 
 | Breakpoint                         | Layout transition                                                               |
 | ---------------------------------- | ------------------------------------------------------------------------------- |
 | `$breakpoint-equipment` at `36rem` | Equipment slots and the Quarters resource summary gain columns                  |
-| `$breakpoint-columns` at `44rem`   | Item rows gain columns                                                          |
+| `$breakpoint-columns` at `44rem`   | Collection category links replace the select form, and Nexaris gains columns    |
 | `$breakpoint-wide` at `60rem`      | Homepage and Driftwater gain columns, and the equipment grid fits three columns |
 
 Use range syntax such as `@media (width >= vars.$breakpoint-columns)`. Keep component geometry, such as the map tile aspect ratio and meter track height, separate from ordinary spacing.
@@ -139,11 +139,11 @@ Show the thumbnail and name first, followed by visible rarity, muted description
 
 Group level and class requirements under Requirements and evaluate each independently using the equipment service. Use a check or cross with the shared positive or error color, and include equivalent text for assistive technology. Keep the symbols and visible rarity labels readable in forced colors with system text color. Eligibility controls Equip. Merchants can trade in ineligible gear.
 
-Let each view supply its own quantities, unit prices, and controls. On wider screens, align them in a secondary area. Below `44rem`, place them beneath the item details in reading order. Allow long names and descriptions to wrap and give each quantity input a label that identifies the item. [Item list](../../src/views/components/ItemList.tsx) · [Item figure](../../src/views/components/ItemFigure.tsx) · [Item styles](../../src/scss/components/_items.scss)
+Use the shared collection measure for the heading, feedback, controls, pagination, and list. The item list owns the gap and wrap between the item figure and its context. Give the figure more room for descriptions and requirements. When both regions cannot fit, put the context below the figure in reading order. Inventory supplies availability and immediate item actions. Emporium supplies transaction values and compact quantity inputs labeled by item. [Item list](../../src/views/components/ItemList.tsx) · [Item figure](../../src/views/components/ItemFigure.tsx) · [Item styles](../../src/scss/components/_items.scss)
 
 Keep primary task links and collection controls before the first row so they stay reachable as stock grows. Use named navigation, visible current states, and wrapping controls that work without horizontal scrolling. Filter using the catalog’s existing categories and reset to the first page on a filter change. Show the result count and visible range, and distinguish a truly empty collection from an empty filter result. Offer a way to clear filters. Keep eligibility optional and reuse the equipment service for its decisions. Apply these patterns to future crafting, item rewards, equipment comparisons, and merchants where they fit the player’s task. [Collection controls](../../src/views/components/ItemCollectionControls.tsx)
 
-Batch transactions need access to their total and action while players browse. Keep the bar visible only for an active selection, allow its contents to wrap, and reserve space so focused controls stay visible. Offer review and correction for selections outside the current list. Use immediate item actions in places like The Quarters. [Emporium](../../src/views/pages/game/EmporiumPage.tsx) · [Decision record](../development/decisions/0003-item-collection-navigation.md)
+Batch transactions need access to their total and action while players browse. Keep the bar visible for an active selection and align its contents with the collection measure while fixed. Allow its controls to wrap and reserve space so focused fields stay visible. Keep the in-flow bar usable on short viewports. Offer review and correction for selections outside the current list. Use immediate item actions in places like The Quarters. [Emporium](../../src/views/pages/game/EmporiumPage.tsx) · [Decision record](../development/decisions/0003-item-collection-navigation.md)
 
 ### Forms and results
 

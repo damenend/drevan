@@ -429,7 +429,10 @@ export function QuartersPage({
       )}
 
       {section === "inventory" && (
-        <section aria-labelledby="inventory-heading">
+        <section
+          className="item-collection"
+          aria-labelledby="inventory-heading"
+        >
           <h2 id="inventory-heading" tabIndex={-1}>
             Inventory
           </h2>

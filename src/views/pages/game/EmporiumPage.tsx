@@ -18,11 +18,7 @@ import {
   ItemCollectionControls,
   ItemCollectionEmpty,
 } from "../../components/ItemCollectionControls";
-import {
-  ItemList,
-  ItemListEntry,
-  itemListBlockClass,
-} from "../../components/ItemList";
+import { ItemList, ItemListEntry } from "../../components/ItemList";
 import { EquipmentModifierHelp } from "../../components/EquipmentModifierHelp";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerGold } from "../../components/PlayerGold";
@@ -36,7 +32,7 @@ function CartQuantity({ item }: { item: StockItem }) {
   const buy = "price" in item;
   const fieldId = `${buy ? "item" : "sell"}-${item.id}`;
   return (
-    <div className={`${itemListBlockClass}__quantity`}>
+    <div className="emporium-quantity">
       <label htmlFor={fieldId}>
         Quantity
         <span className="visually-hidden">
@@ -143,7 +139,7 @@ export function EmporiumPage({
 
   return (
     <section
-      className="emporium"
+      className="item-collection"
       data-draft-scope={draftScope}
       data-store-view={view}
       data-cart-receipt={receipt}

@@ -590,6 +590,31 @@ try {
   await review.getByRole("button", { name: "Back to transaction" }).click();
   assert.equal(await page.locator(":focus").innerText(), "Review items");
 
+  const unavailableStorage = await context.newPage();
+  try {
+    await unavailableStorage.addInitScript(() => {
+      Object.defineProperty(window, "sessionStorage", {
+        get() {
+          throw new DOMException("Storage is unavailable", "SecurityError");
+        },
+      });
+    });
+    await unavailableStorage.goto(base + "/game/store?category=consumables");
+    await unavailableStorage.getByLabel("Quantity of Lesser Potion").fill("1");
+    assert.equal(
+      await unavailableStorage.locator("#total-gold").innerText(),
+      "5",
+    );
+    await unavailableStorage
+      .getByRole("button", { name: "Review items" })
+      .click();
+    await unavailableStorage
+      .getByText("Lesser Potion × 1 · 5 gold", { exact: true })
+      .waitFor();
+  } finally {
+    await unavailableStorage.close();
+  }
+
   applicationDatabase.exec(`
     INSERT INTO inventory (user_id, item_id, quantity)
     SELECT 1, id, 1 FROM items WHERE name = 'Murkfin';
@@ -2860,9 +2885,13 @@ try {
     INSERT INTO inventory (user_id, item_id, quantity)
     SELECT 1, id, 2 FROM items WHERE name = 'Unmarked Relic';
   `);
-  for (const width of [320, 375, 390, 430, 768, 1280]) {
+  const collectionWidths = [320, 390, 640, 679, 680, 768, 1024, 1280, 1440];
+  const collection = page.locator(".item-collection");
+  for (const width of collectionWidths) {
     await page.setViewportSize({ width, height: 800 });
     await scan(`inventory-reflow-${width}`, "/game?view=inventory");
+    const inventoryBounds = await collection.boundingBox();
+    assert.equal(inventoryBounds.width, Math.min(width - 32, 960));
     const inventory = page.getByRole("list", { name: "Inventory" });
     const longEntry = inventory.getByRole("listitem").filter({
       has: page.getByText(longName, { exact: true }),
@@ -2888,8 +2917,8 @@ try {
         })
         .then(
           ({ lines, detailsBottom, detailsRight, contextTop, contextLeft }) =>
-            width < 768
-              ? lines > 1 && contextTop >= detailsBottom
+            width < 680
+              ? (width > 390 || lines > 1) && contextTop >= detailsBottom
               : contextLeft >= detailsRight,
         ),
       true,
@@ -2910,8 +2939,31 @@ try {
         .count(),
       0,
     );
+    await scan(
+      `purchase-reflow-${width}`,
+      "/game/store?category=weapon#buy-heading",
+    );
+    let bounds = await collection.boundingBox();
+    assert.equal(bounds.x, inventoryBounds.x);
+    assert.equal(bounds.width, inventoryBounds.width);
     await scan(`sale-reflow-${width}`, "/game/store?view=sell#sell-heading");
+    bounds = await collection.boundingBox();
+    assert.equal(bounds.x, inventoryBounds.x);
+    assert.equal(bounds.width, inventoryBounds.width);
   }
+  for (const width of [320, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [name, route] of [
+      ["inventory", "/game?view=inventory"],
+      ["purchase", "/game/store?category=weapon#buy-heading"],
+      ["sale", "/game/store?view=sell#sell-heading"],
+    ]) {
+      await page.goto(base + route);
+      await page.addStyleTag({ content: "html { font-size: 200%; }" });
+      await scan(`${name}-collection-enlarged-${width}`);
+    }
+  }
+  await page.reload();
   const touch = await browser.newContext({
     storageState: await context.storageState(),
     viewport: { width: 390, height: 844 },
@@ -2973,7 +3025,7 @@ try {
   assert.equal(await wardenSale.count(), 0);
   await relicSale.fill("2");
   assert.equal(await page.locator("#sell-total").innerText(), "34");
-  for (const width of [320, 375, 390, 430, 768, 1280]) {
+  for (const width of collectionWidths) {
     await page.setViewportSize({ width, height: 800 });
     await scan(`sale-summary-reflow-${width}`);
     await relicSale.focus();
@@ -3001,6 +3053,34 @@ try {
       );
     });
   }
+  const collectionBounds = await collection.boundingBox();
+  const saleTotal = await checkoutBar
+    .locator("[data-cart-totals]")
+    .boundingBox();
+  const sellButton = page.getByRole("button", { name: "Sell", exact: true });
+  const sellBounds = await sellButton.boundingBox();
+  assert.equal(saleTotal.x, collectionBounds.x);
+  assert.equal(
+    sellBounds.x + sellBounds.width,
+    collectionBounds.x + collectionBounds.width,
+  );
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await scan("sale-summary-landscape");
+  assert.equal(
+    await checkoutBar.evaluate((bar) => getComputedStyle(bar).position),
+    "fixed",
+  );
+  await page.setViewportSize({ width: 1280, height: 160 });
+  await page.waitForFunction(
+    () =>
+      getComputedStyle(document.querySelector("[data-cart-summary]"))
+        .position === "static",
+  );
+  await sellButton.focus();
+  const shortBounds = await sellButton.boundingBox();
+  assert.ok(shortBounds.y >= 0 && shortBounds.y + shortBounds.height <= 160);
+  await scan("sale-summary-short-viewport");
   await page.setViewportSize({ width: 320, height: 800 });
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
   await scan("sale-summary-large-text");

@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { ItemFigure } from "./ItemFigure";
 
-export const itemListBlockClass = "item-list";
+const itemListBlockClass = "item-list";
 
 export function ItemList({
   headingId,
