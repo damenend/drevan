@@ -4,6 +4,10 @@
   max-inline-size: vars.$compact-content-max;
 }
 
+.item-collection {
+  max-inline-size: vars.$collection-max;
+}
+
 .cluster {
   display: flex;
   flex-wrap: wrap;

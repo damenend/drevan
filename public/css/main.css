@@ -177,6 +177,10 @@ main {
   max-inline-size: 28rem;
 }
 
+.item-collection {
+  max-inline-size: 60rem;
+}
+
 .cluster {
   display: flex;
   flex-wrap: wrap;
@@ -831,37 +835,30 @@ img {
   list-style: none;
 }
 .item-list__entry {
-  display: grid;
-  gap: 0.5rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
   align-items: start;
+  gap: 0.5rem 1.5rem;
   padding-block: 0.75rem;
   overflow-wrap: anywhere;
+}
+.item-list__entry > .item-group {
+  flex: 3 1 26rem;
 }
 .item-list__entry + .item-list__entry {
   border-block-start: 1px solid rgb(26.1176470588%, 26.1176470588%, 26.1176470588%);
 }
 .item-list__context {
-  display: grid;
-  justify-items: start;
-  gap: 0.5rem;
+  flex: 1 1 13rem;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 .item-list__context form {
   margin: 0;
-}
-.item-list__quantity {
-  position: relative;
-  display: grid;
-  gap: 0.25rem;
-}
-.item-list__quantity input {
-  inline-size: 5rem;
-  max-inline-size: 100%;
-}
-@media (width >= 44rem) {
-  .item-list__entry {
-    grid-template-columns: minmax(0, 1fr) minmax(10rem, 25%);
-  }
 }
 
 .item-group {
@@ -920,81 +917,6 @@ img {
   }
 }
 
-.emporium-heading {
-  scroll-margin-block-start: 3.5rem;
-}
-
-.cart-summary {
-  background: #242424;
-  border-block: 1px solid rgb(26.1176470588%, 26.1176470588%, 26.1176470588%);
-  overflow-wrap: anywhere;
-}
-.cart-summary__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  max-inline-size: 1320px;
-  margin-inline: auto;
-  padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
-}
-.cart-summary__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.cart-summary__message {
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.cart-summary-fixed {
-  scroll-padding-block-end: calc(var(--cart-summary-height) + 0.5rem);
-}
-.cart-summary-fixed body {
-  padding-block-end: var(--cart-summary-height);
-}
-.cart-summary-fixed .cart-summary {
-  position: fixed;
-  z-index: 1;
-  inset-inline: 0;
-  inset-block-end: 0;
-}
-
-.cart-review {
-  overflow-wrap: anywhere;
-}
-.cart-review li {
-  margin-block-end: 0.5rem;
-}
-.cart-review li button {
-  margin-inline-start: 0.5rem;
-}
-
-.emporium {
-  max-inline-size: 64rem;
-}
-.emporium .item-list__context {
-  gap: 0.25rem 0.75rem;
-}
-
-.emporium-introduction {
-  max-inline-size: 30rem;
-}
-
-@media (width < 44rem) {
-  .emporium .item-list__context {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-  }
-  .emporium .item-list__quantity {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-}
 .resource-meter__label {
   display: flex;
   flex-wrap: wrap;
@@ -1369,6 +1291,78 @@ img {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+.emporium-quantity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+.emporium-quantity input {
+  inline-size: 5rem;
+  max-inline-size: 100%;
+}
+.emporium-quantity > .text-error {
+  flex-basis: 100%;
+}
+
+.emporium-heading {
+  scroll-margin-block-start: 3.5rem;
+}
+
+.cart-summary {
+  background: #242424;
+  border-block: 1px solid rgb(26.1176470588%, 26.1176470588%, 26.1176470588%);
+  overflow-wrap: anywhere;
+}
+.cart-summary__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  max-inline-size: 62rem;
+  padding: 0.5rem 1rem max(0.5rem, env(safe-area-inset-bottom));
+}
+.cart-summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.cart-summary__message {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.cart-summary-fixed {
+  scroll-padding-block-end: calc(var(--cart-summary-height) + 0.5rem);
+}
+.cart-summary-fixed body {
+  padding-block-end: var(--cart-summary-height);
+}
+.cart-summary-fixed .cart-summary {
+  position: fixed;
+  z-index: 1;
+  inset-inline: 0;
+  inset-block-end: 0;
+}
+.cart-summary-fixed .cart-summary__inner {
+  margin-inline-start: max(0px, (100% - 1320px) / 2);
+}
+
+.cart-review {
+  overflow-wrap: anywhere;
+}
+.cart-review li {
+  margin-block-end: 0.5rem;
+}
+.cart-review li button {
+  margin-inline-start: 0.5rem;
+}
+
+.emporium-introduction {
+  max-inline-size: 30rem;
+}
+
 .activity-layout--ruins {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 }

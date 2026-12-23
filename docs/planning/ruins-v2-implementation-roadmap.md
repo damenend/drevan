@@ -50,7 +50,11 @@ Phase B step 4a completes A5. Cast line and the neutral heading use the same ser
 
 Phase B step 4b completes A8. Shared errors use the loaded player context to name a reachable recovery destination and send active explorers straight to The Ruins, including at the entrance. Contextual links still lead to their intended destinations when available. [Error recovery comparison](../audits/r28a1-error-recovery.md)
 
-The collection refinements, artwork relocation, and manual integrated acceptance remain on their respective tracks.
+### Shared collection layouts
+
+Phase B step 5a addresses the shared measure and row ownership portions of A6 and A9. Quarters Inventory and Emporium Buy and Sell use a 60rem measure and a shared wrapping row. Emporium owns its quantity field and checkout composition. [Collection comparisons](../audits/r28a1-shared-collections.md)
+
+The compact Quarters header and independent equipment comparison remain open. R2.8b owns artwork relocation and R2.8c owns integrated manual acceptance. The A11 delivery review stays on its own track.
 
 ## R2.2 verification
 
