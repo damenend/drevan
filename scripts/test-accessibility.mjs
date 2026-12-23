@@ -2843,6 +2843,13 @@ try {
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await scan("equipped-accessory-wide");
+  await page.setViewportSize({ width: 320, height: 768 });
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await scan("equipped-accessory-enlarged-text");
+  await page.emulateMedia({ forcedColors: "active" });
+  await hpBreakdown.waitFor({ state: "visible" });
+  await page.emulateMedia({ forcedColors: "none" });
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.goto(base + "/game/arena");
   try {
