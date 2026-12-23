@@ -68,6 +68,12 @@ For a milestone with a designated integration branch, use that branch as the bas
 
 A push to a feature branch triggers CI when that branch has an open pull request. A direct push to `main` triggers CI after the change has landed. To enforce the merge workflow, configure GitHub branch protection for `main` to require a pull request and a passing `validate` check. [CI workflow](../../.github/workflows/ci.yml)
 
+### Verify generated Sass outputs
+
+After `yarn build`, CI checks that `public/css/main.css` and `public/css/main.css.map` are both tracked and match the checked-out commit. The check fails if either output is untracked, missing, or differs after regeneration.
+
+Run `yarn sass:build` to regenerate the pair. Use `git status --short -- public/css/main.css public/css/main.css.map` to spot untracked or missing files and `git diff HEAD -- public/css/main.css public/css/main.css.map` to review changes to tracked files. Add any missing outputs and commit the regenerated changes with the Sass source. Intentional local changes to the outputs will show as differences from `HEAD` until committed.
+
 ### Review application deployment compatibility
 
 In each application-code PR, add a short **Deployment compatibility** entry. State whether the change is eligible for automation or requires a controlled update, with the reason and the checks you ran. Authors identify changed persisted identifiers, values, states, or serialized formats and any migration, catalog refresh, session reset, conversion or backfill. Reviewers confirm both that the candidate reads existing saves and sessions and that the previous release can read what the candidate writes before rollback. A compatible change can say, for example, that an existing Dominion dummy now awards a different amount of XP using the same stored fields and valid values.
