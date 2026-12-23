@@ -5,6 +5,7 @@ export type RecoveryLink = {
     | "/game"
     | "/game?view=equipment#equipped"
     | "/game?view=inventory#inventory-heading"
+    | "/game/ruins"
     | "/game/users"
     | "/?view=register";
   label: string;
@@ -15,20 +16,12 @@ export function ErrorPage({
   title,
   message,
   recoveryLink,
-  signedIn,
 }: {
   status: number;
   title: string;
   message: string;
-  recoveryLink?: RecoveryLink;
-  signedIn: boolean;
+  recoveryLink: RecoveryLink;
 }) {
-  const link =
-    recoveryLink ??
-    (signedIn
-      ? { href: "/game", label: "Return to The Quarters" }
-      : { href: "/", label: "Return to the homepage" });
-
   return (
     <section aria-labelledby="error-heading">
       <h1
@@ -43,7 +36,7 @@ export function ErrorPage({
         {message}
       </Notification>
       <p>
-        <a href={link.href}>{link.label}</a>
+        <a href={recoveryLink.href}>{recoveryLink.label}</a>
       </p>
     </section>
   );

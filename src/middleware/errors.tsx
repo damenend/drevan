@@ -49,6 +49,25 @@ const errorCopy = new Map([
   ],
 ]);
 
+function resolveRecoveryLink(
+  player: PageResponse["locals"]["user"],
+  explicit?: RecoveryLink,
+): RecoveryLink {
+  // Recovery links use GET. During an expedition the guard redirects
+  // other gameplay destinations to The Ruins.
+  const guarded =
+    explicit?.href.startsWith("/game") && explicit.href !== "/game/ruins";
+  if (player && player.ruinsTile !== null && (!explicit || guarded)) {
+    return { href: "/game/ruins", label: "Return to The Ruins" };
+  }
+  return (
+    explicit ??
+    (player
+      ? { href: "/game", label: "Return to The Quarters" }
+      : { href: "/", label: "Return to the homepage" })
+  );
+}
+
 /**
  * Renders an error with its HTTP status and player-facing copy. The layout
  * also works when a request fails before the session and navigation load.
@@ -82,8 +101,10 @@ export function renderError(
         status={status}
         title={title}
         message={details?.message ?? copy.message}
-        recoveryLink={details?.recoveryLink}
-        signedIn={Boolean(res.locals.user)}
+        recoveryLink={resolveRecoveryLink(
+          res.locals.user,
+          details?.recoveryLink,
+        )}
       />
     ),
   });

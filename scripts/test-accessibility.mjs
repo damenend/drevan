@@ -450,6 +450,19 @@ try {
     await page.locator(":focus").innerText(),
     "404 · Player not found",
   );
+  assert.equal(
+    await page
+      .getByRole("link", { name: "Back to The Registry" })
+      .getAttribute("href"),
+    "/game/users",
+  );
+  await scan("quarters-not-found", "/missing-page", 404);
+  assert.equal(
+    await page
+      .getByRole("link", { name: "Return to The Quarters" })
+      .getAttribute("href"),
+    "/game",
+  );
   await scan("nexaris-feedback", "/game/nexaris?message=Expedition+feedback");
   assert.equal(
     await page.locator(":focus").innerText(),
@@ -2066,6 +2079,52 @@ try {
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();
   await nativePage.locator("[data-player-tile]").waitFor();
+  const readExpedition = applicationDatabase.prepare(
+    "SELECT hp, ruins_tile, ruins_revision, ruins_state, ruins_stats FROM users WHERE id = 1",
+  );
+  const readExpeditionInventory = applicationDatabase.prepare(
+    "SELECT item_id, quantity FROM inventory WHERE user_id = 1 ORDER BY item_id",
+  );
+  const expeditionBeforeError = readExpedition.get();
+  const inventoryBeforeError = readExpeditionInventory.all();
+  assert.equal(expeditionBeforeError.ruins_tile, 0);
+
+  await scan("expedition-not-found", "/missing-page", 404);
+  const recoveryHeading = page.getByRole("heading", {
+    name: "404 · Page not found",
+  });
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "error-heading",
+  );
+  assert.equal(
+    await recoveryHeading.getAttribute("aria-describedby"),
+    "error-message",
+  );
+  const returnToRuins = page.getByRole("link", { name: "Return to The Ruins" });
+  assert.equal(await returnToRuins.getAttribute("href"), "/game/ruins");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").innerText(), "Return to The Ruins");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(base + "/game/ruins");
+  await page.locator('[data-position="0"]').waitFor();
+  await page.reload();
+  await page.locator('[data-position="0"]').waitFor();
+  await page.goBack();
+  await recoveryHeading.waitFor();
+  assert.equal((await page.reload()).status(), 404);
+  await returnToRuins.press("Enter");
+  await page.waitForURL(base + "/game/ruins");
+
+  assert.equal((await nativePage.goto(base + "/missing-page")).status(), 404);
+  await nativePage
+    .getByRole("link", { name: "Return to The Ruins" })
+    .press("Enter");
+  await nativePage.waitForURL(base + "/game/ruins");
+  await nativePage.locator('[data-position="0"]').waitFor();
+  assert.deepEqual(readExpedition.get(), expeditionBeforeError);
+  assert.deepEqual(readExpeditionInventory.all(), inventoryBeforeError);
+
   await nativePage.getByRole("button", { name: "Return to Nexaris" }).click();
   await nativePage.getByText("No rewards earned.", { exact: true }).waitFor();
   const minimalReceipt = page.getByRole("article", {
