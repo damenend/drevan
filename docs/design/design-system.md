@@ -75,7 +75,13 @@ Ruins encounter portraits use the square `3 × 3rem` item icon size. The default
 
 ## Interaction patterns
 
-Show recovery readiness with the shared HP meter, the cost of the available action and the projected balance in the same panel. Put the next valid action immediately after an expedition outcome, followed by the recorded rewards and statistics. Keep combat loot in a compact labeled list populated from the saved report.
+### Compact transactions
+
+Use the shell for page alignment and gutters. Apply the compact transaction measure to the content when a player needs to read a short quote and take one action. It caps at the shared 28rem compact measure and shrinks with the available width. The measure comes from layout Sass. Shared components own the panel surface, meter, currency, and button appearance. The page owns the local sequence and spacing of those elements. Authentication uses the same width token within the homepage grid. [Layout composition](../../src/scss/layout/_composition.scss) · [Sanctum layout](../../src/scss/pages/_sanctum.scss)
+
+Sanctum shows current and maximum HP first, followed by the treatment quote, available gold, and projected balance when treatment is affordable. Pair long labels and values vertically when the panel gets narrow relative to the text. Give the button an action name and use the quoted cost as its description. Explain full health or insufficient gold where treatment is unavailable. Put the Driftwater return link after the treatment decision. Keep repeat treatment focused on recovery and reserve environmental art for locations where it adds context. [Sanctum page](../../src/views/pages/game/SanctumPage.tsx)
+
+Put the next valid action immediately after an expedition outcome, followed by the recorded rewards and statistics. Keep combat loot in a compact labeled list populated from the saved report.
 
 ### Location pages and navigation
 

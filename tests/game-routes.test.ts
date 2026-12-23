@@ -1569,8 +1569,14 @@ test("Sanctum quotes the available recovery and retains only the Driftwater retu
     headers: { cookie },
   });
   assert.match(view.html, /id="sanctum-hp" min="0" max="25" value="20"/);
-  assert.match(view.html, /<dt>Healing cost<\/dt><dd>5 gold<\/dd>/);
-  assert.match(view.html, /<dt>Gold after healing<\/dt><dd>4<\/dd>/);
+  assert.match(
+    view.html,
+    /<dt>Healing cost<\/dt><dd id="sanctum-treatment-cost" class="currency">5 gold<\/dd>/,
+  );
+  assert.match(
+    view.html,
+    /<dt>Gold after healing<\/dt><dd class="currency">4<\/dd>/,
+  );
   assert.match(view.html, /Return to The Driftwater/);
   assert.equal(player().gold, 9);
   const healed = await post("/game/hospital/heal?from=driftwater");
@@ -1599,7 +1605,13 @@ test("Sanctum emergency revival takes only the gold a defeated player has", asyn
     });
     assert.match(
       sanctum.html,
-      new RegExp(`Revive \\(${Math.min(gold, 10)} gold\\)`),
+      new RegExp(
+        `id="sanctum-treatment-cost" class="currency">${Math.min(gold, 10)} gold</dd>`,
+      ),
+    );
+    assert.match(
+      sanctum.html,
+      /aria-describedby="sanctum-treatment-cost">Revive<\/button>/,
     );
     assert.doesNotMatch(sanctum.html, /action="\/game\/hospital\/heal"/);
     const revived = await post("/game/hospital/revive");

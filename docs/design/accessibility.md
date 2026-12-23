@@ -31,6 +31,8 @@ Give protection buttons item-specific names such as **Protect Copper Ore**. Keep
 
 Use the [native resource meter](../../src/views/components/ResourceMeter.tsx) for bounded values. Supply a visible label and exact count, and use native value and maximum attributes. Show low HP with a Critical label alongside the changed fill.
 
+Sanctum keeps its quoted amount visible in the recovery details and uses that amount as the native Heal or Revive button’s accessible description. The return link follows treatment in keyboard order. After either submission, the shared result receives focus when JavaScript is enabled and remains visible in the returned document without it. Check the stacked quote with enlarged text and grouped numbers. [Sanctum page](../../src/views/pages/game/SanctumPage.tsx)
+
 The Driftwater uses a qualitative native abundance meter with a text label and a reset description. An in-place ordinary cast keeps keyboard focus on **Cast line** and announces a short result in a polite status region. When a hostile decision replaces the cast button or encounter resolution or dismissal removes the focused button, move focus to the result heading and let that heading announce the change. Exhausted bait is described from the focused result heading, with the switch to unbaited fishing next in the Tab order. Tackle selectors use short effect descriptions and native disclosures for comparison lists. Put the pending player HP meter just before the encounter actions. The Journal keeps the count in the habitat summary and expands habitats with matching results after a filter submission. After a network failure, focus the recovery message with its refresh link. [Driftwater module](../../src/client/driftwater.ts)
 
 ## Maps and combat reports

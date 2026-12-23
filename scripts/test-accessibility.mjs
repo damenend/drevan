@@ -962,10 +962,32 @@ try {
     await page.locator(":focus").getAttribute("id"),
     "inventory-result",
   );
-  await page.goto(base + "/game/hospital");
-  await page.getByRole("button", { name: "Heal", exact: true }).click();
+  await page.setViewportSize({ width: 1024, height: 520 });
+  await scan("sanctum-treatment-short", "/game/hospital");
+  const heal = page.getByRole("button", { name: "Heal", exact: true });
+  await heal.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const healBounds = await heal.boundingBox();
+  assert.ok(healBounds.y + healBounds.height <= 520);
+  assert.equal(
+    await heal.evaluate(
+      (button) =>
+        button.matches(":focus-visible") &&
+        getComputedStyle(button).outlineStyle === "solid",
+    ),
+    true,
+  );
+  await page.keyboard.press("Enter");
   await page.waitForURL("**/game/hospital?healed=*");
   await scan("healing-result");
+  assert.match(
+    await page.locator(":focus").innerText(),
+    /Success\. Sanctum restored/,
+  );
+  assert.equal(await heal.count(), 0);
+  await page.getByText("You’re at full health.", { exact: true }).waitFor();
+  await page.setViewportSize({ width: 320, height: 768 });
 
   const fishingUrl = base + "/game/fishing";
   const castLine = page.getByRole("button", { name: "Cast line", exact: true });
@@ -1287,6 +1309,13 @@ try {
   await scan("driftwater-hostile");
   await driftwaterScreenshot("hostile-320");
   await page.getByRole("link", { name: "Sanctum", exact: true }).last().click();
+  await page.waitForURL("**/game/hospital?from=driftwater");
+  assert.equal(
+    await page
+      .getByRole("link", { name: "Return to The Driftwater" })
+      .getAttribute("href"),
+    "/game/fishing",
+  );
   await page.goBack();
   assert.equal(await page.locator("#driftwater-hp").count(), 1);
   await page.getByRole("button", { name: "Release", exact: true }).focus();
@@ -2919,6 +2948,64 @@ try {
   await page.getByLabel("Quantity of Breach Bow to sell").fill("1");
   await page.getByRole("button", { name: "Sell", exact: true }).press("Enter");
   await page.getByText("Sale complete.", { exact: true }).waitFor();
+
+  const setSanctumVitals = applicationDatabase.prepare(
+    "UPDATE users SET hp = ?, gold = ? WHERE id = 1",
+  );
+  setSanctumVitals.run(1, 0);
+  await page.setViewportSize({ width: 320, height: 768 });
+  await scan("sanctum-unaffordable", "/game/hospital");
+  await page.getByText("You do not have enough gold to heal.").waitFor();
+  assert.equal(await heal.count(), 0);
+  assert.equal(await page.getByText("Gold after healing").count(), 0);
+
+  setSanctumVitals.run(1, Number.MAX_SAFE_INTEGER);
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto(base + "/game/hospital?from=driftwater");
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await scan("sanctum-enlarged-balance");
+  const balanceLabel = await page
+    .getByText("Available gold", { exact: true })
+    .boundingBox();
+  const balanceValue = await page
+    .getByText("9,007,199,254,740,991", { exact: true })
+    .boundingBox();
+  assert.ok(balanceValue.y >= balanceLabel.y + balanceLabel.height);
+
+  setSanctumVitals.run(0, 214);
+  const recoveryContext = await browser.newContext({
+    storageState: await context.storageState(),
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 768 },
+  });
+  await recoveryContext.route("https://fonts.googleapis.com/**", (route) =>
+    route.abort(),
+  );
+  const recoveryPage = await recoveryContext.newPage();
+  await recoveryPage.goto(base + "/game/hospital?from=driftwater");
+  const revive = recoveryPage.getByRole("button", {
+    name: "Revive",
+    exact: true,
+  });
+  assert.equal(
+    await revive.getAttribute("aria-describedby"),
+    "sanctum-treatment-cost",
+  );
+  await revive.press("Enter");
+  await recoveryPage.waitForURL("**/game/hospital?revived=10&from=driftwater");
+  await recoveryPage.getByText("Revived with 1 HP for 10 gold.").waitFor();
+  await recoveryPage
+    .getByRole("button", { name: "Heal", exact: true })
+    .press("Space");
+  await recoveryPage.waitForURL("**/game/hospital?healed=*&from=driftwater");
+  await recoveryPage
+    .getByText("You’re at full health.", { exact: true })
+    .waitFor();
+  await recoveryPage
+    .getByRole("link", { name: "Return to The Driftwater" })
+    .press("Enter");
+  await recoveryPage.waitForURL("**/game/fishing");
+  await recoveryContext.close();
 
   assert.deepEqual(violations, []);
   console.log(
