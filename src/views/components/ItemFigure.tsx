@@ -9,6 +9,9 @@ import {
 import { ItemEffect } from "./ItemEffect";
 import { ItemRequirements, type ItemRequirement } from "./ItemRequirements";
 
+export const itemGroupBlockClass = "item-group";
+export const itemIconBlockClass = "item-icon";
+
 /** Resolves catalog artwork, including paths saved before the fish icon refresh. */
 export function getCatalogImage(image: string | null) {
   switch (image) {
@@ -58,28 +61,27 @@ export function ItemFigure({
 }) {
   const effects = describeItemEffects(item);
   const image = getCatalogImage(item.image);
-  const iconBlockClass = "item-icon";
   return (
-    <div className="item-group">
+    <div className={itemGroupBlockClass}>
       {image && (
         <img
           src={image}
           alt=""
           width={48}
           height={48}
-          className={cx(iconBlockClass, {
-            [`${iconBlockClass}--compact`]: compact,
+          className={cx(itemIconBlockClass, {
+            [`${itemIconBlockClass}--compact`]: compact,
           })}
         />
       )}
-      <div className="item-group__details">
+      <div className={`${itemGroupBlockClass}__details`}>
         <strong>{item.name}</strong>
         <ItemRarityLabel rarity={item.rarity} />
         {!compact && item.description?.trim() && (
           <span className="item-description">{item.description}</span>
         )}
         {effects.length > 0 && (
-          <div className="item-group__effects" id={effectId}>
+          <div className={`${itemGroupBlockClass}__effects`} id={effectId}>
             {effects.map((effect, index) => (
               <Fragment key={effect.text}>
                 {index > 0 && <br />}

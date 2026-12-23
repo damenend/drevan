@@ -10,10 +10,7 @@ export function RegistryPage({
   return (
     <section className="registry">
       <h1>The Registry</h1>
-      <p>
-        Browse player names and levels. Select a name to open that player’s
-        profile.
-      </p>
+      <p>Select a player to see their class and combat passive.</p>
       {players.length === 0 ? (
         <p>No players are listed yet.</p>
       ) : (

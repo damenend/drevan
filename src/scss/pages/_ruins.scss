@@ -4,7 +4,8 @@ $map-width: vars.$activity-narrow-column;
 $exit-color: #719270;
 $unexplored-color: #151a20;
 
-.ruins-exploration,
+.ruins-overview,
+.ruins-sidebar,
 .ruins-controls {
   display: grid;
   min-width: 0;
@@ -14,30 +15,25 @@ $unexplored-color: #151a20;
 
 @media (width >= vars.$breakpoint-columns) {
   .activity-layout--ruins {
-    grid-template-columns: minmax(0, $map-width) minmax(
-        0,
-        vars.$location-image-max
-      );
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ruins-overview {
+    grid-column: 1 / -1;
   }
 }
 
-@media (width < vars.$breakpoint-columns) {
-  .ruins-exploration,
-  .ruins-controls {
-    display: contents;
-  }
+.ruins-overview,
+.ruins-entry-health {
+  max-inline-size: $map-width;
+}
 
-  .ruins-floor {
-    order: -2;
-  }
+.ruins-entry-health {
+  margin-block-end: vars.$space-3;
+}
 
-  .ruins-controls .resource-meter {
-    order: -1;
-  }
-
-  .ruins-controls .location-image--flush {
-    order: 1;
-  }
+.ruins-supply-links {
+  margin-block-start: vars.$space-2;
 }
 
 .ruins-floor {
@@ -51,6 +47,10 @@ $unexplored-color: #151a20;
   h2,
   p {
     margin: 0;
+  }
+
+  &__progress {
+    flex-basis: 100%;
   }
 
   p {
@@ -252,9 +252,17 @@ div.ruins-icon-text {
   max-width: vars.$activity-max;
   gap: vars.$space-6;
 
-  section,
-  header {
-    max-width: $map-width;
+  &__totals,
+  &__column {
+    display: grid;
+    align-content: start;
+    gap: vars.$space-6;
+  }
+
+  @media (width >= vars.$breakpoint-columns) {
+    &__totals {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   h1,

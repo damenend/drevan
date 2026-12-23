@@ -132,6 +132,46 @@ try {
     }
   }
 
+  async function captureRuinsLayouts(name, widths = [320, 640, 1280]) {
+    if (!ruinsScreenshotDir) return;
+    const originalViewport = page.viewportSize();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 768 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      if (width === 1280 && ["mining", "boss", "stairs"].includes(name)) {
+        await page.screenshot({
+          path: path.join(ruinsScreenshotDir, `${name}-1280x768.png`),
+        });
+      }
+      if (name === "boss" || name === "stairs") continue;
+      const height = await page.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      await page.setViewportSize({ width, height });
+      await page.screenshot({
+        path: path.join(ruinsScreenshotDir, `${name}-${width}.png`),
+      });
+    }
+    await page.setViewportSize(originalViewport);
+  }
+
+  async function assertDesktopRuinsAction(name) {
+    const originalViewport = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 768 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const action = page.getByRole("button", { name, exact: true });
+    const bounds = await action.boundingBox();
+    assert.ok(await action.isEnabled());
+    assert.ok(
+      bounds.y >= 0 && bounds.y + bounds.height <= 768,
+      `${name} should be visible from the top of the desktop fixture`,
+    );
+    if (ruinsScreenshotDir) {
+      console.log(`${name} at 1280 × 768: y=${Math.round(bounds.y)}`);
+    }
+    await page.setViewportSize(originalViewport);
+  }
+
   async function chooseCategory(scope, label) {
     const selector = scope.getByRole("combobox", { name: "Category" });
     if (await selector.isVisible()) {
@@ -335,6 +375,18 @@ try {
     name: "Points to add to Luck",
   });
   await luckPoints.focus();
+  assert.equal(
+    await luckPoints.getAttribute("aria-describedby"),
+    "aptitude-luck-effect aptitude-luck-total",
+  );
+  assert.match(
+    await aptitudes.locator("#aptitude-luck-effect").innerText(),
+    /more weight/,
+  );
+  assert.match(
+    await aptitudes.locator("#aptitude-luck-total").innerText(),
+    /0% Rare Find/,
+  );
   await page.keyboard.press("ArrowUp");
   assert.equal(await luckPoints.inputValue(), "1");
   await reviewAllocation.focus();
@@ -346,7 +398,7 @@ try {
   );
   await aptitudes
     .getByText(
-      /New total after confirmation · Rank 1 · 12\.5% more selection weight/,
+      /New total after confirmation · Invested rank 1 · 12\.5% Rare Find/,
     )
     .waitFor();
   await scan("aptitudes-allocation-review");
@@ -417,9 +469,21 @@ try {
     has: page.getByText("Pulse Rod", { exact: true }),
   });
   await pulseRod.getByText("+3 Attack Power", { exact: true }).waitFor();
-  await pulseRod
-    .getByText("+5 pp Arcane Surge activation chance", { exact: true })
-    .waitFor();
+  await pulseRod.getByText("+5% Surge Chance", { exact: true }).waitFor();
+  assert.match(
+    await pulseRod.ariaSnapshot(),
+    /Surge Chance: \+5 percentage points to Arcane Surge activation chance for Arcanists/,
+  );
+  const modifierHelp = page.locator("summary").filter({
+    hasText: "How equipment bonuses work",
+  });
+  await modifierHelp.press("Enter");
+  const help = page.locator("details[open]").filter({ has: modifierHelp });
+  await help.getByText(/raises a 20% Arcane Surge chance to 25%/).waitFor();
+  await help.getByText(/raises an eligible 4% drop chance to 4.2%/).waitFor();
+  await scan("equipment-bonus-help-mobile");
+  await modifierHelp.press("Space");
+  assert.equal(await help.count(), 0);
   await page.getByLabel("Quantity of Pulse Rod", { exact: true }).focus();
 
   await page.goto(base + "/game?view=inventory");
@@ -1445,7 +1509,7 @@ try {
   await scan("training-result-wide");
   await page.setViewportSize({ width: 320, height: 768 });
 
-  const enhancedCapacity = "12 HP capacity (10 base + 2 from Endurance)";
+  const enhancedCapacity = "12 HP capacity (10 base + 2 bonus)";
   applicationDatabase.exec(
     "UPDATE users SET aptitude_endurance = 9 WHERE id = 1",
   );
@@ -1460,6 +1524,15 @@ try {
   }
   await page.goto(base + "/game/ruins");
   await assertRuinsIcon(page, "ruins-entrance-icon");
+  await page.getByRole("meter", { name: "HP" }).waitFor();
+  assert.ok(
+    await page
+      .getByRole("button", { name: "Enter The Ruins" })
+      .evaluate(
+        (button) => button.getBoundingClientRect().bottom <= window.innerHeight,
+      ),
+  );
+  await captureRuinsLayouts("entrance", [320, 1280]);
   const originalRandom = Math.random;
   const playerTile = page.locator("[data-player-tile]");
   try {
@@ -1715,6 +1788,12 @@ try {
   await scan("conclave");
   const ranger = page.getByRole("radio", { name: "Ranger", exact: true });
   await ranger.focus();
+  const rangerDescription = await ranger.getAttribute("aria-describedby");
+  assert.match(rangerDescription, /ranger-passive/);
+  assert.match(
+    await page.locator("#ranger-passive").innerText(),
+    /Ignores 25% of the target/,
+  );
   await page.keyboard.press("Space");
   assert.ok(await ranger.isChecked());
   await page.getByRole("button", { name: "Choose class" }).focus();
@@ -1806,6 +1885,24 @@ try {
   assert.deepEqual(state(), nativeAfter);
 
   await nativePage.setViewportSize({ width: 390, height: 844 });
+  await nativePage.goto(base + "/game/store?category=accessory");
+  const nativeEquipmentHelp = nativePage.getByText(
+    "How equipment bonuses work",
+    { exact: true },
+  );
+  await nativeEquipmentHelp.press("Space");
+  await nativePage
+    .getByText(/raises an eligible 4% drop chance to 4.2%/)
+    .waitFor();
+  const surveyorLens = nativePage.getByRole("listitem").filter({
+    has: nativePage.getByText("Surveyor Lens", { exact: true }),
+  });
+  await surveyorLens.getByText("+4 Luck", { exact: true }).waitFor();
+  await surveyorLens.getByText("+5% Rare Find", { exact: true }).waitFor();
+  assert.match(
+    await surveyorLens.ariaSnapshot(),
+    /Rare Find: \+5 percent of base drop chance or selection weight/,
+  );
   await nativePage.goto(base + "/game/store?eligible=1");
   await chooseCategory(
     nativePage.getByRole("navigation", { name: "Purchase categories" }),
@@ -1939,6 +2036,8 @@ try {
       '$.floors[1].discoveries', json('[{"id":"cobalt-deposit","tile":2,"claimed":false}]')) WHERE id = 1;
   `);
   await scan("ruins-floor-two", "/game/ruins");
+  await captureRuinsLayouts("stairs", [1280]);
+  await assertDesktopRuinsAction("Ascend to Floor 1");
   await assertRuinsIcon(nativePlayerTile, "ruins-ascend-stairs");
   await assertRuinsIcon(page, "ruins-wall");
   await assertRuinsIcon(page, "ruins-flooded-terrain");
@@ -1952,11 +2051,51 @@ try {
   await nativeMove(2);
   await scan("ruins-mineral-deposit", "/game/ruins");
   await assertRuinsIcon(page, "primal-cobalt");
-  if (ruinsScreenshotDir) {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await captureRuins("ruins-mineral-desktop");
-    await page.setViewportSize({ width: 320, height: 768 });
+  await captureRuinsLayouts("mining");
+  await assertDesktopRuinsAction("Mine deposit");
+  await page.getByText("2 / 39 squares explored", { exact: true }).waitFor();
+  for (const width of [320, 640, 1280]) {
+    await page.setViewportSize({ width, height: 768 });
+    await scan(`ruins-mining-layout-${width}`);
+    const moves = page.getByRole("button", { name: /^Move / });
+    const mapBounds = await page.locator("[data-ruins-map]").boundingBox();
+    const surroundingsBounds = await page
+      .getByRole("region", { name: "Surroundings" })
+      .boundingBox();
+    const hpBounds = await page.locator("#ruins-hp").boundingBox();
+    const mineBounds = await page
+      .getByRole("button", { name: "Mine deposit" })
+      .boundingBox();
+    const markerBounds = await page
+      .getByText("Map markers", { exact: true })
+      .boundingBox();
+    assert.ok(hpBounds.y < mapBounds.y, "HP should precede movement");
+    assert.ok(
+      mineBounds.y < markerBounds.y,
+      "Mining should precede the map reference",
+    );
+    assert.ok(
+      await moves.evaluateAll(
+        (buttons) =>
+          buttons.length > 0 &&
+          buttons.every((button) => {
+            const { width, height } = button.getBoundingClientRect();
+            return width >= 24 && height >= 24;
+          }),
+      ),
+      "Every legal move meets the minimum target size",
+    );
+    if (width === 1280) {
+      assert.ok(surroundingsBounds.x >= mapBounds.x + mapBounds.width);
+      await moves.last().press("Tab");
+      assert.equal(await page.locator(":focus").innerText(), "Mine deposit");
+    } else {
+      assert.ok(surroundingsBounds.y >= mapBounds.y + mapBounds.height);
+    }
   }
+  await page.setViewportSize({ width: 320, height: 768 });
+  await page.getByRole("link", { name: "Healing potions" }).press("Enter");
+  assert.equal(await page.locator(":focus").getAttribute("id"), "ruins-items");
   const mine = nativePage.getByRole("button", { name: "Mine deposit" });
   await mine.focus();
   await nativePage.keyboard.press("Space");
@@ -2090,7 +2229,17 @@ try {
     /Containment Architect|Boss/,
   );
   await scan("ruins-boss-discovery", "/game/ruins");
+  await captureRuinsLayouts("boss", [1280]);
+  await assertDesktopRuinsAction("Engage");
   await nativePage.goto(base + "/game/ruins");
+  await nativeMove(47);
+  assert.equal(
+    await nativePage
+      .getByRole("button", { name: "Engage", exact: true })
+      .count(),
+    0,
+  );
+  await nativeMove(48);
   const engage = nativePage.getByRole("button", {
     name: "Engage",
     exact: true,
@@ -2124,6 +2273,47 @@ try {
     await page.locator(":focus").innerText(),
     /Expedition ended in defeat/,
   );
+  await captureRuinsLayouts("defeat");
+  const outcome = page.locator("header[data-result-focus]");
+  assert.match(await outcome.innerText(), /Remaining HP 0 \/ /);
+  const rewards = page.getByRole("region", { name: "Rewards acquired" });
+  const items = page.getByRole("region", { name: "Items acquired" });
+  const statistics = page.getByRole("region", {
+    name: "Expedition statistics",
+  });
+  const resources = page.getByRole("region", { name: "Resource consumption" });
+  const finalEncounter = page.getByRole("region", { name: "Final encounter" });
+  for (const width of [320, 640, 1280]) {
+    await page.setViewportSize({ width, height: 768 });
+    await scan(`expedition-defeat-layout-${width}`);
+    const rewardsBounds = await rewards.boundingBox();
+    const itemsBounds = await items.boundingBox();
+    const statisticsBounds = await statistics.boundingBox();
+    const resourcesBounds = await resources.boundingBox();
+    const finalBounds = await finalEncounter.boundingBox();
+    if (width === 1280) {
+      assert.equal(rewardsBounds.y, statisticsBounds.y);
+      assert.ok(statisticsBounds.x >= rewardsBounds.x + rewardsBounds.width);
+    } else {
+      assert.ok(statisticsBounds.y >= itemsBounds.y + itemsBounds.height);
+    }
+    assert.ok(
+      finalBounds.y >=
+        Math.max(
+          itemsBounds.y + itemsBounds.height,
+          resourcesBounds.y + resourcesBounds.height,
+        ),
+    );
+  }
+  assert.equal(
+    await page.getByRole("table", { name: "Combat actions" }).count(),
+    0,
+  );
+  await page.setViewportSize({ width: 640, height: 768 });
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await scan("expedition-defeat-intermediate-enlarged");
+  await page.reload();
+  await page.setViewportSize({ width: 320, height: 768 });
   const defeatLog = page.locator(".battle-details > summary");
   await defeatLog.focus();
   await page.keyboard.press("Enter");
@@ -2653,6 +2843,82 @@ try {
       output: process.env.DREVAN_F28A_BROWSER_OUTPUT,
     });
   }
+
+  // Prepare a level-5 Ranger with a numbered sword, then trade through the real forms.
+  const { getLevelStartXp } = require("../src/services/progression.ts");
+  applicationDatabase
+    .prepare(
+      `
+    UPDATE users SET exp = ?, character_class = 'ranged', gold = 500,
+      equipped_weapon_id = (SELECT id FROM items WHERE name = 'Sword +3') WHERE id = 1
+  `,
+    )
+    .run(getLevelStartXp(5));
+  applicationDatabase.exec(`
+    INSERT OR IGNORE INTO inventory (user_id, item_id, quantity)
+    SELECT 1, id, 1 FROM items WHERE name = 'Sword +3';
+  `);
+  await scan("ruins-preparation-weapon-stock", "/game/store?category=weapon");
+  const breachBow = page.locator(".item-list__entry").filter({
+    has: page.getByText("Breach Bow", { exact: true }),
+  });
+  await breachBow.getByText("+8% Armor Penetration", { exact: true }).waitFor();
+  await breachBow
+    .getByText("Ranger — requirement met", { exact: false })
+    .waitFor();
+  await page
+    .getByRole("link", { name: "Only show equipment I can use" })
+    .click();
+  await breachBow.waitFor();
+  assert.match(
+    await breachBow.ariaSnapshot(),
+    /Armor Penetration: \+8 percentage points to the share of Defense ignored by Piercing Shot for Rangers/,
+  );
+  assert.equal(await page.getByLabel("Quantity of Pulse Rod").count(), 0);
+  await page.getByLabel("Quantity of Breach Bow").fill("1");
+  await page
+    .getByRole("button", { name: "Purchase", exact: true })
+    .press("Enter");
+  await page.getByText("Purchase complete.", { exact: true }).waitFor();
+  await scan(
+    "ruins-preparation-inventory",
+    "/game?view=inventory&category=weapon",
+  );
+  await page.getByRole("button", { name: "Equip Breach Bow" }).press("Enter");
+  await page.getByText("Item equipped.", { exact: true }).waitFor();
+  await scan("ruins-preparation-effective-passive", "/game");
+  await page
+    .getByText(/25% base \+ 8 percentage points from equipment/)
+    .waitFor();
+  await scan("ruins-preparation-registry-passive", "/game/users/1");
+  await page
+    .getByText(/Ignores 33% \(25% base \+ 8 percentage points from equipment\)/)
+    .waitFor();
+  await page.goto(base + "/game?view=equipment");
+  await page
+    .getByRole("button", { name: "Protect Breach Bow", exact: true })
+    .press("Enter");
+  await page
+    .getByText("Breach Bow is now protected from sales.", { exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Unequip Breach Bow" }).press("Enter");
+  await page.getByText("Item unequipped.", { exact: true }).waitFor();
+  await page.goto(base + "/game/store?view=sell&category=weapon");
+  assert.equal(
+    await page.getByLabel("Quantity of Breach Bow to sell").count(),
+    0,
+  );
+  await page.goto(base + "/game?view=inventory&category=weapon");
+  await page
+    .getByRole("button", { name: "Unprotect Breach Bow" })
+    .press("Enter");
+  await page
+    .getByText("Breach Bow is no longer protected from sales.", { exact: true })
+    .waitFor();
+  await page.goto(base + "/game/store?view=sell&category=weapon");
+  await page.getByLabel("Quantity of Breach Bow to sell").fill("1");
+  await page.getByRole("button", { name: "Sell", exact: true }).press("Enter");
+  await page.getByText("Sale complete.", { exact: true }).waitFor();
 
   assert.deepEqual(violations, []);
   console.log(

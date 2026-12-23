@@ -1,3 +1,5 @@
+import { GoldAmount } from "../../components/GoldAmount";
+import { matchesItemCategory } from "../../../presentation/items";
 import {
   Notification,
   type NotificationVariant,
@@ -16,7 +18,12 @@ import {
   ItemCollectionControls,
   ItemCollectionEmpty,
 } from "../../components/ItemCollectionControls";
-import { ItemList, ItemListEntry } from "../../components/ItemList";
+import {
+  ItemList,
+  ItemListEntry,
+  itemListBlockClass,
+} from "../../components/ItemList";
+import { EquipmentModifierHelp } from "../../components/EquipmentModifierHelp";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerGold } from "../../components/PlayerGold";
 
@@ -29,7 +36,7 @@ function CartQuantity({ item }: { item: StockItem }) {
   const buy = "price" in item;
   const fieldId = `${buy ? "item" : "sell"}-${item.id}`;
   return (
-    <div className="item-list__quantity">
+    <div className={`${itemListBlockClass}__quantity`}>
       <label htmlFor={fieldId}>
         Quantity
         <span className="visually-hidden">
@@ -123,6 +130,7 @@ export function EmporiumPage({
   draftScope: string;
   receipt?: string;
 }) {
+  const cartSummaryBlockClass = "cart-summary";
   const buy = view === "buy";
   const heading = buy ? "buy-heading" : "sell-heading";
   const context = buy ? undefined : { view };
@@ -191,6 +199,9 @@ export function EmporiumPage({
               : "You have nothing available to sell here."
           }
         />
+        {collection.rows.some(({ type }) =>
+          matchesItemCategory(type, "equipment"),
+        ) && <EquipmentModifierHelp />}
         {sale && (
           <BulkSale
             sale={sale}
@@ -223,8 +234,7 @@ export function EmporiumPage({
             </h3>
             {buy && (
               <p>
-                Available gold:{" "}
-                <span className="currency">{formatNumber(gold)}</span>
+                Available gold: <GoldAmount amount={gold} />
               </p>
             )}
             <ul data-cart-lines="" />
@@ -237,11 +247,11 @@ export function EmporiumPage({
             </button>
           </section>
           <div
-            className="cart-summary"
+            className={cartSummaryBlockClass}
             data-cart-summary=""
             hidden={!hasQuantity}
           >
-            <div className="cart-summary__inner">
+            <div className={`${cartSummaryBlockClass}__inner`}>
               <div data-cart-totals="" hidden>
                 <span data-cart-count="" /> selected
                 <br />
@@ -253,7 +263,7 @@ export function EmporiumPage({
                 />{" "}
                 gold
               </div>
-              <div className="cart-summary__actions">
+              <div className={`${cartSummaryBlockClass}__actions`}>
                 <button
                   type="button"
                   className="button--secondary"
@@ -268,7 +278,7 @@ export function EmporiumPage({
               </div>
               <Notification
                 id="cart-message"
-                className="cart-summary__message"
+                className={`${cartSummaryBlockClass}__message`}
                 variant="error"
                 hidden
               >
@@ -285,12 +295,11 @@ export function EmporiumPage({
                   requirements={item.requirements}
                 >
                   <span>
-                    <strong className="currency">
-                      {formatNumber(
-                        "price" in item ? item.price : item.sellPrice,
-                      )}{" "}
-                      gold
-                    </strong>{" "}
+                    <GoldAmount
+                      as="strong"
+                      amount={"price" in item ? item.price : item.sellPrice}
+                      showUnit
+                    />{" "}
                     each
                   </span>
                   {"quantity" in item && (

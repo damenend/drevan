@@ -2,6 +2,8 @@ import cx from "classnames";
 import { canMoveInRuins } from "../services/ruins-map";
 import { floorOne, getRuinsFloor } from "../services/ruins-floors";
 
+export const ruinsTileBlockClass = "ruins-tile";
+
 export const ruinsMapIcons = {
   player: "/images/ruins-player-marker.webp",
   exit: "/images/ruins-exit-icon.webp",
@@ -17,7 +19,6 @@ export function getRuinsMap(
   exploredTiles: readonly number[],
   floor = floorOne,
 ) {
-  const tileBlockClass = "ruins-tile";
   const size = floor.width;
   const explored = new Set([...exploredTiles, position]);
   const directions = new Map([
@@ -51,13 +52,13 @@ export function getRuinsMap(
           ? ruinsMapIcons[stairs.action]
           : undefined;
     const isExplored = explored.has(tile);
-    const className = cx(tileBlockClass, {
-      [`${tileBlockClass}--explored`]: !obstacle && isExplored,
-      [`${tileBlockClass}--unexplored`]: !obstacle && !isExplored,
-      [`${tileBlockClass}--wall`]: obstacle === "wall",
-      [`${tileBlockClass}--flooded`]: obstacle === "flooded terrain",
-      [`${tileBlockClass}--exit`]: entrance,
-      [`${tileBlockClass}--stairs`]: !entrance && stairs,
+    const className = cx(ruinsTileBlockClass, {
+      [`${ruinsTileBlockClass}--explored`]: !obstacle && isExplored,
+      [`${ruinsTileBlockClass}--unexplored`]: !obstacle && !isExplored,
+      [`${ruinsTileBlockClass}--wall`]: obstacle === "wall",
+      [`${ruinsTileBlockClass}--flooded`]: obstacle === "flooded terrain",
+      [`${ruinsTileBlockClass}--exit`]: entrance,
+      [`${ruinsTileBlockClass}--stairs`]: !entrance && stairs,
     });
 
     return {
