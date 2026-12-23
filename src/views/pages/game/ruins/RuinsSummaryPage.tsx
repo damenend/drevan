@@ -137,82 +137,90 @@ export function RuinsSummaryPage({
           </>
         )}
       </nav>
-      <section aria-labelledby="ruins-summary-rewards">
-        <h2 id="ruins-summary-rewards">Rewards acquired</h2>
-        {summary.clearBonus && <RuinsClearBonus bonus={summary.clearBonus} />}
-        <p className={`${blockClass}__rewards`}>
-          <GoldAmount as="strong" amount={summary.goldAcquired} showUnit />
-          <span aria-hidden="true"> · </span>
-          <strong>{formatNumber(summary.xpGained)} XP</strong>
-        </p>
-        {summary.levelsGained > 0 && (
-          <p>Levels gained: {formatNumber(summary.levelsGained)}</p>
-        )}
-      </section>
-      <section aria-labelledby="ruins-summary-items">
-        <h2 id="ruins-summary-items">Items acquired</h2>
-        <SummaryItems
-          items={summary.itemsAcquired}
-          empty="No items acquired."
-        />
-      </section>
-      <section aria-labelledby="ruins-summary-exploration">
-        <h2 id="ruins-summary-exploration">Expedition statistics</h2>
-        {deepest && (
-          <>
-            <p>Deepest floor reached: {deepest.name}</p>
-            <h3>Floors visited</h3>
-            <ol>
-              {floors.map((floor) => (
-                <li key={floor.floorId}>
-                  {floor.name} · {formatNumber(floor.tilesExplored)} /{" "}
-                  {formatNumber(floor.totalTiles)} squares explored
-                  {floor.completed ? " · Cleared" : " · Incomplete"}
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-        <dl className="data-list">
-          <dt>Enemies encountered</dt>
-          <dd>{formatNumber(summary.enemiesEncountered)}</dd>
-          <dt>Enemies defeated</dt>
-          <dd>{formatNumber(summary.enemiesDefeated)}</dd>
-          {summary.specialVictories?.length ? (
-            <>
-              <dt>Special encounters defeated</dt>
-              <dd>{summary.specialVictories.join(", ")}</dd>
-            </>
-          ) : null}
-          <dt>Tiles explored</dt>
-          <dd>
-            {formatNumber(summary.tilesExplored)} /{" "}
-            {formatNumber(summary.totalTiles)}
-          </dd>
-          <dt>Discoveries made</dt>
-          <dd>{formatNumber(summary.discoveriesMade)}</dd>
-        </dl>
-        <progress
-          className={`${blockClass}__progress`}
-          max={summary.totalTiles}
-          value={summary.tilesExplored}
-          aria-label="Tiles explored"
-        >
-          {summary.tilesExplored} of {summary.totalTiles}
-        </progress>
-      </section>
-      <section aria-labelledby="ruins-summary-resources">
-        <h2 id="ruins-summary-resources">Resource consumption</h2>
-        <dl className="data-list">
-          <dt>Total HP lost</dt>
-          <dd>{formatNumber(summary.hpLost)}</dd>
-        </dl>
-        <h3>Consumables used</h3>
-        <SummaryItems
-          items={summary.consumablesUsed}
-          empty="No consumables used."
-        />
-      </section>
+      <div className={`${blockClass}__totals`}>
+        <div className={`${blockClass}__column`}>
+          <section aria-labelledby="ruins-summary-rewards">
+            <h2 id="ruins-summary-rewards">Rewards acquired</h2>
+            {summary.clearBonus && (
+              <RuinsClearBonus bonus={summary.clearBonus} />
+            )}
+            <p className={`${blockClass}__rewards`}>
+              <GoldAmount as="strong" amount={summary.goldAcquired} showUnit />
+              <span aria-hidden="true"> · </span>
+              <strong>{formatNumber(summary.xpGained)} XP</strong>
+            </p>
+            {summary.levelsGained > 0 && (
+              <p>Levels gained: {formatNumber(summary.levelsGained)}</p>
+            )}
+          </section>
+          <section aria-labelledby="ruins-summary-items">
+            <h2 id="ruins-summary-items">Items acquired</h2>
+            <SummaryItems
+              items={summary.itemsAcquired}
+              empty="No items acquired."
+            />
+          </section>
+        </div>
+        <div className={`${blockClass}__column`}>
+          <section aria-labelledby="ruins-summary-exploration">
+            <h2 id="ruins-summary-exploration">Expedition statistics</h2>
+            {deepest && (
+              <>
+                <p>Deepest floor reached: {deepest.name}</p>
+                <h3>Floors visited</h3>
+                <ol>
+                  {floors.map((floor) => (
+                    <li key={floor.floorId}>
+                      {floor.name} · {formatNumber(floor.tilesExplored)} /{" "}
+                      {formatNumber(floor.totalTiles)} squares explored
+                      {floor.completed ? " · Cleared" : " · Incomplete"}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+            <dl className="data-list">
+              <dt>Enemies encountered</dt>
+              <dd>{formatNumber(summary.enemiesEncountered)}</dd>
+              <dt>Enemies defeated</dt>
+              <dd>{formatNumber(summary.enemiesDefeated)}</dd>
+              {summary.specialVictories?.length ? (
+                <>
+                  <dt>Special encounters defeated</dt>
+                  <dd>{summary.specialVictories.join(", ")}</dd>
+                </>
+              ) : null}
+              <dt>Tiles explored</dt>
+              <dd>
+                {formatNumber(summary.tilesExplored)} /{" "}
+                {formatNumber(summary.totalTiles)}
+              </dd>
+              <dt>Discoveries made</dt>
+              <dd>{formatNumber(summary.discoveriesMade)}</dd>
+            </dl>
+            <progress
+              className={`${blockClass}__progress`}
+              max={summary.totalTiles}
+              value={summary.tilesExplored}
+              aria-label="Tiles explored"
+            >
+              {summary.tilesExplored} of {summary.totalTiles}
+            </progress>
+          </section>
+          <section aria-labelledby="ruins-summary-resources">
+            <h2 id="ruins-summary-resources">Resource consumption</h2>
+            <dl className="data-list">
+              <dt>Total HP lost</dt>
+              <dd>{formatNumber(summary.hpLost)}</dd>
+            </dl>
+            <h3>Consumables used</h3>
+            <SummaryItems
+              items={summary.consumablesUsed}
+              empty="No consumables used."
+            />
+          </section>
+        </div>
+      </div>
       {battle && (
         <section aria-label="Final encounter">
           {terminal && <p>Final encounter on {terminal.name}.</p>}

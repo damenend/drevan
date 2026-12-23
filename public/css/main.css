@@ -1359,7 +1359,8 @@ img {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.ruins-exploration,
+.ruins-overview,
+.ruins-sidebar,
 .ruins-controls {
   display: grid;
   min-width: 0;
@@ -1369,11 +1370,18 @@ img {
 
 @media (width >= 44rem) {
   .activity-layout--ruins {
-    grid-template-columns: minmax(0, 28rem) minmax(0, 30rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ruins-overview {
+    grid-column: 1/-1;
   }
 }
+.ruins-overview,
 .ruins-entry-health {
-  max-width: 28rem;
+  max-inline-size: 28rem;
+}
+
+.ruins-entry-health {
   margin-block-end: 0.75rem;
 }
 
@@ -1580,9 +1588,15 @@ div.ruins-icon-text .notification {
   max-width: 60rem;
   gap: 1.5rem;
 }
-.ruins-summary section,
-.ruins-summary header {
-  max-width: 28rem;
+.ruins-summary__totals, .ruins-summary__column {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+}
+@media (width >= 44rem) {
+  .ruins-summary__totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .ruins-summary h1:last-child,
 .ruins-summary h2:last-child,

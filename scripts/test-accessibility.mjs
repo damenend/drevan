@@ -132,20 +132,42 @@ try {
     }
   }
 
-  async function captureRuinsPair(name) {
+  async function captureRuinsLayouts(name, widths = [320, 640, 1280]) {
     if (!ruinsScreenshotDir) return;
     const originalViewport = page.viewportSize();
-    for (const width of [320, 1280]) {
-      await page.setViewportSize({ width, height: width === 320 ? 768 : 900 });
-      // Keep the entire document in one viewport capture after changing widths.
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 768 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      if (width === 1280 && ["mining", "boss", "stairs"].includes(name)) {
+        await page.screenshot({
+          path: path.join(ruinsScreenshotDir, `${name}-1280x768.png`),
+        });
+      }
+      if (name === "boss" || name === "stairs") continue;
       const height = await page.evaluate(
         () => document.documentElement.scrollHeight,
       );
       await page.setViewportSize({ width, height });
-      await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({
         path: path.join(ruinsScreenshotDir, `${name}-${width}.png`),
       });
+    }
+    await page.setViewportSize(originalViewport);
+  }
+
+  async function assertDesktopRuinsAction(name) {
+    const originalViewport = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 768 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const action = page.getByRole("button", { name, exact: true });
+    const bounds = await action.boundingBox();
+    assert.ok(await action.isEnabled());
+    assert.ok(
+      bounds.y >= 0 && bounds.y + bounds.height <= 768,
+      `${name} should be visible from the top of the desktop fixture`,
+    );
+    if (ruinsScreenshotDir) {
+      console.log(`${name} at 1280 × 768: y=${Math.round(bounds.y)}`);
     }
     await page.setViewportSize(originalViewport);
   }
@@ -1510,7 +1532,7 @@ try {
         (button) => button.getBoundingClientRect().bottom <= window.innerHeight,
       ),
   );
-  await captureRuinsPair("entrance");
+  await captureRuinsLayouts("entrance", [320, 1280]);
   const originalRandom = Math.random;
   const playerTile = page.locator("[data-player-tile]");
   try {
@@ -2014,6 +2036,8 @@ try {
       '$.floors[1].discoveries', json('[{"id":"cobalt-deposit","tile":2,"claimed":false}]')) WHERE id = 1;
   `);
   await scan("ruins-floor-two", "/game/ruins");
+  await captureRuinsLayouts("stairs", [1280]);
+  await assertDesktopRuinsAction("Ascend to Floor 1");
   await assertRuinsIcon(nativePlayerTile, "ruins-ascend-stairs");
   await assertRuinsIcon(page, "ruins-wall");
   await assertRuinsIcon(page, "ruins-flooded-terrain");
@@ -2027,14 +2051,17 @@ try {
   await nativeMove(2);
   await scan("ruins-mineral-deposit", "/game/ruins");
   await assertRuinsIcon(page, "primal-cobalt");
-  await captureRuinsPair("mining");
+  await captureRuinsLayouts("mining");
+  await assertDesktopRuinsAction("Mine deposit");
   await page.getByText("2 / 39 squares explored", { exact: true }).waitFor();
   for (const width of [320, 640, 1280]) {
     await page.setViewportSize({ width, height: 768 });
     await scan(`ruins-mining-layout-${width}`);
-    const move = page.getByRole("button", { name: /^Move / }).first();
+    const moves = page.getByRole("button", { name: /^Move / });
     const mapBounds = await page.locator("[data-ruins-map]").boundingBox();
-    const moveBounds = await move.boundingBox();
+    const surroundingsBounds = await page
+      .getByRole("region", { name: "Surroundings" })
+      .boundingBox();
     const hpBounds = await page.locator("#ruins-hp").boundingBox();
     const mineBounds = await page
       .getByRole("button", { name: "Mine deposit" })
@@ -2047,7 +2074,24 @@ try {
       mineBounds.y < markerBounds.y,
       "Mining should precede the map reference",
     );
-    assert.ok(moveBounds.width >= 24 && moveBounds.height >= 24);
+    assert.ok(
+      await moves.evaluateAll(
+        (buttons) =>
+          buttons.length > 0 &&
+          buttons.every((button) => {
+            const { width, height } = button.getBoundingClientRect();
+            return width >= 24 && height >= 24;
+          }),
+      ),
+      "Every legal move meets the minimum target size",
+    );
+    if (width === 1280) {
+      assert.ok(surroundingsBounds.x >= mapBounds.x + mapBounds.width);
+      await moves.last().press("Tab");
+      assert.equal(await page.locator(":focus").innerText(), "Mine deposit");
+    } else {
+      assert.ok(surroundingsBounds.y >= mapBounds.y + mapBounds.height);
+    }
   }
   await page.setViewportSize({ width: 320, height: 768 });
   await page.getByRole("link", { name: "Healing potions" }).press("Enter");
@@ -2185,6 +2229,8 @@ try {
     /Containment Architect|Boss/,
   );
   await scan("ruins-boss-discovery", "/game/ruins");
+  await captureRuinsLayouts("boss", [1280]);
+  await assertDesktopRuinsAction("Engage");
   await nativePage.goto(base + "/game/ruins");
   await nativeMove(47);
   assert.equal(
@@ -2227,14 +2273,38 @@ try {
     await page.locator(":focus").innerText(),
     /Expedition ended in defeat/,
   );
-  await captureRuinsPair("defeat");
+  await captureRuinsLayouts("defeat");
   const outcome = page.locator("header[data-result-focus]");
   assert.match(await outcome.innerText(), /Remaining HP 0 \/ /);
-  const rewards = page.getByRole("heading", { name: "Rewards acquired" });
+  const rewards = page.getByRole("region", { name: "Rewards acquired" });
+  const items = page.getByRole("region", { name: "Items acquired" });
+  const statistics = page.getByRole("region", {
+    name: "Expedition statistics",
+  });
+  const resources = page.getByRole("region", { name: "Resource consumption" });
   const finalEncounter = page.getByRole("region", { name: "Final encounter" });
-  assert.ok(
-    (await rewards.boundingBox()).y < (await finalEncounter.boundingBox()).y,
-  );
+  for (const width of [320, 640, 1280]) {
+    await page.setViewportSize({ width, height: 768 });
+    await scan(`expedition-defeat-layout-${width}`);
+    const rewardsBounds = await rewards.boundingBox();
+    const itemsBounds = await items.boundingBox();
+    const statisticsBounds = await statistics.boundingBox();
+    const resourcesBounds = await resources.boundingBox();
+    const finalBounds = await finalEncounter.boundingBox();
+    if (width === 1280) {
+      assert.equal(rewardsBounds.y, statisticsBounds.y);
+      assert.ok(statisticsBounds.x >= rewardsBounds.x + rewardsBounds.width);
+    } else {
+      assert.ok(statisticsBounds.y >= itemsBounds.y + itemsBounds.height);
+    }
+    assert.ok(
+      finalBounds.y >=
+        Math.max(
+          itemsBounds.y + itemsBounds.height,
+          resourcesBounds.y + resourcesBounds.height,
+        ),
+    );
+  }
   assert.equal(
     await page.getByRole("table", { name: "Combat actions" }).count(),
     0,

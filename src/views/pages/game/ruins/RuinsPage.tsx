@@ -308,7 +308,7 @@ function RuinsExploration({
 
   return (
     <div className="activity-layout activity-layout--ruins">
-      <div className="ruins-exploration">
+      <div className="ruins-overview">
         <div className={floorBlockClass}>
           <h2 id="ruins-floor">{floorName}</h2>
           <p>Position {map.current.coordinates}</p>
@@ -345,12 +345,14 @@ function RuinsExploration({
             </nav>
           )}
         </div>
-        <RuinsMap
-          map={map}
-          revision={player.ruinsRevision}
-          restoreFocus={restoreMapFocus}
-          hasClearBonus={Boolean(clearBonus)}
-        />
+      </div>
+      <RuinsMap
+        map={map}
+        revision={player.ruinsRevision}
+        restoreFocus={restoreMapFocus}
+        hasClearBonus={Boolean(clearBonus)}
+      />
+      <div className="ruins-sidebar">
         <section
           className="ruins-surroundings"
           aria-labelledby="ruins-surroundings"
@@ -468,8 +470,8 @@ function RuinsExploration({
           )}
         </section>
         <RuinsMapMarkers map={map} />
+        <RuinsControls player={player} expedition={expedition} />
       </div>
-      <RuinsControls player={player} expedition={expedition} />
     </div>
   );
 }
