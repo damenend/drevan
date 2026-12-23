@@ -2115,6 +2115,67 @@ async function reachScavenger() {
   assert.equal(ruinsState().ruins_tile, 2);
 }
 
+test("a minimal receipt uses live HP and preserves guarded navigation during another expedition", async () => {
+  await explore("enter");
+  const exit = await explore("exit");
+  assert.equal(exit.headers.get("location"), "/game/ruins/summary");
+  const readReceipt = () =>
+    request("/game/ruins/summary", { headers: { cookie } });
+  const minimal = await readReceipt();
+  assert.match(
+    minimal.html,
+    /Returned to Nexaris[\s\S]*HP at expedition end<\/strong> 25 \/ 25/,
+  );
+  assert.match(
+    minimal.html,
+    /Begin another expedition[\s\S]*href="\/game\/nexaris">Return to Nexaris/,
+  );
+  assert.match(
+    minimal.html,
+    /No rewards earned\.[\s\S]*Tiles explored[\s\S]*1 \/ 49/,
+  );
+  assert.doesNotMatch(
+    minimal.html,
+    /Current HP|Rewards acquired|Consumables used/,
+  );
+  const saved = ruinsState().ruins_summary;
+
+  sqlite.exec("UPDATE users SET hp = 14");
+  const injured = await readReceipt();
+  assert.match(
+    injured.html,
+    /HP at expedition end<\/strong> 25 \/ 25[\s\S]*Current HP<\/strong> 14 \/ 25/,
+  );
+  assert.match(
+    injured.html,
+    /href="\/game\/hospital">Heal at Sanctum[\s\S]*Begin another expedition/,
+  );
+  await post("/game/hospital/heal");
+  assert.equal(player().hp, 25);
+  assert.doesNotMatch((await readReceipt()).html, /Heal at Sanctum|Current HP/);
+
+  await explore("enter");
+  assert.equal(ruinsState().ruins_summary, null);
+  // Normal entry replaces the latest receipt. Restore a snapshot to exercise
+  // the guarded view when existing data contains both records.
+  sqlite.prepare("UPDATE users SET ruins_summary = ?").run(saved);
+  assert.match(
+    (await readReceipt()).html,
+    /href="\/game\/ruins">Resume expedition[\s\S]*href="\/game\/nexaris">Return to Nexaris/,
+  );
+  assert.doesNotMatch(
+    (await readReceipt()).html,
+    /Begin another expedition|at Sanctum/,
+  );
+  const guarded = await request("/game/nexaris", { headers: { cookie } });
+  assert.equal(guarded.status, 303);
+  assert.match(
+    guarded.headers.get("location") ?? "",
+    /^\/game\/ruins\?message=/,
+  );
+  assert.equal(ruinsState().ruins_summary, saved);
+});
+
 test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit", async (t) => {
   const rolls = [0, 0.24];
   const random = t.mock.method(Math, "random", () => rolls.shift() ?? 0.99);
@@ -2769,7 +2830,8 @@ test("Ruins defeat preserves earlier rewards, returns to Nexaris, and requires h
   assert.deepEqual(ownedItems(), [{ item_id: 4, quantity: 1 }]);
   const defeat = await request("/game/ruins/summary", { headers: { cookie } });
   assert.match(defeat.html, /Expedition ended in defeat/);
-  assert.match(defeat.html, /Visit Sanctum/);
+  assert.match(defeat.html, /href="\/game\/hospital">Revive at Sanctum/);
+  assert.doesNotMatch(defeat.html, /Begin another expedition/);
   assert.match(defeat.html, /Battle summary/);
   assert.match(defeat.html, /Vault Scavenger/);
   assert.equal(
@@ -2793,6 +2855,16 @@ test("Ruins defeat preserves earlier rewards, returns to Nexaris, and requires h
   await post("/game/inventory/use", { itemId: 1 });
   assert.equal(player().hp, 0);
   await post("/game/hospital/revive");
+  const revived = await request("/game/ruins/summary", { headers: { cookie } });
+  assert.match(
+    revived.html,
+    /Expedition ended in defeat[\s\S]*HP at expedition end<\/strong> 0 \/ 25/,
+  );
+  assert.match(
+    revived.html,
+    /Current HP<\/strong> 1 \/ 25[\s\S]*Heal at Sanctum[\s\S]*Begin another expedition/,
+  );
+  assert.doesNotMatch(revived.html, /Revive at Sanctum/);
   await explore("enter");
   assert.equal(ruinsState().ruins_tile, 0);
 });

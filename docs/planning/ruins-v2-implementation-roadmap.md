@@ -40,7 +40,9 @@ The first Phase B change separates the shell’s alignment from the compact tran
 
 The second Phase B change groups floor and HP, map assistance and movement, and puts Surroundings beside that region when space permits (A2 and the Ruins portion of A1). Recall comes before the compact potion rows, and map symbols communicate legal moves and visible landmarks independently of tile artwork. The compact entry form reuses the Sanctum measure. The retired character readout, its display dependency and redundant map styling address the Ruins cleanup identified in A9. The active interior art is retained as an asset and the entrance keeps its banner until R2.8b (A7). [Exploration comparisons](../audits/r28a1-ruins-exploration.md)
 
-Expedition receipts (A3), the independent readiness and error recovery fixes, later collection measures, artwork relocation, and manual integrated acceptance remain on their respective tracks.
+The third Phase B change leads the expedition receipt with the saved outcome and health, then offers the next action based on the character’s current state (A3 and receipt cleanup in A9). It groups earned rewards, condenses empty results, and retains the full floor and final battle records. [Receipt comparisons](../audits/r28a1-expedition-receipt.md)
+
+The independent readiness and error recovery fixes, later collection measures, artwork relocation, and manual integrated acceptance remain on their respective tracks.
 
 ## R2.2 verification
 
