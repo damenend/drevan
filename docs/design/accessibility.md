@@ -58,7 +58,7 @@ For future rarity displays, check visible text labels alongside recognizable col
 ## Regression procedure
 
 1. From the repository root, select the pinned Node with `nvm use`, install dependencies, and run `yarn build` and `yarn check`.
-2. Run `yarn playwright-core install chromium` once, then `yarn test:a11y`. To use an installed Chromium-based browser, set `DREVAN_CHROMIUM` to its executable. The tests open a loopback server and use a temporary database. The suite fails for detected axe violations, unexpected response statuses, document overflow, or a failed interaction assertion. It checks the receipt at 320, 390, 768, and 1280 CSS pixels, and checks 200% root text at 320 and 768 CSS pixels. It exercises defeat focus, keyboard-operated floor and battle records, native re-entry, and returning from Sanctum.
+2. Run `yarn playwright-core install chromium` once, then `yarn test:a11y`. To use an installed Chromium-based browser, set `DREVAN_CHROMIUM` to its executable. The tests open a loopback server and use a temporary database. The suite fails for detected axe violations, unexpected response statuses, document overflow, or a failed interaction assertion. Follow the [axe review procedure](#review-inconclusive-axe-results) for checks that need human judgment. It checks the receipt at 320, 390, 768, and 1280 CSS pixels, and checks 200% root text at 320 and 768 CSS pixels. It exercises defeat focus, keyboard-operated floor and battle records, native re-entry, and returning from Sanctum.
 3. To validate raw server HTML, set `DREVAN_A11Y_HTML_DIR` to an empty output directory when running the suite. Pass the captured files to a local Nu installation.
 
    ```sh
@@ -71,3 +71,23 @@ For future rarity displays, check visible text labels alongside recognizable col
 6. At 200% text sizing and 400% browser zoom, check that ordinary content fits the viewport. Verify local table scrolling and focus indicators. Apply line height 1.5, paragraph spacing 2em, letter spacing 0.12em, and word spacing 0.16em. Repeat with Windows High Contrast, reduced motion, and a touch device in both orientations. Confirm selected states, move boundaries, target spacing, and meter values remain distinguishable. Add VoiceOver/iOS or TalkBack/Chrome for touch screen reader coverage.
 
 Record any untested platforms or flows. The November 24 audit left native screen reader output (including map feedback and meter values), Windows High Contrast, real browser zoom, touch, and cross-browser checks open. Include these when checking the affected flow.
+
+## Review inconclusive axe results
+
+Run the browser suite with an explicit report path from the repository root.
+
+```sh
+DREVAN_A11Y_REPORT=.cache/drevan-a11y/report.json yarn test:a11y
+```
+
+The terminal shows how many scan states need manual review, how many occurrences axe found, and how many groups combine equivalent occurrences. The JSON includes the scan name, viewport and forced-colors setting, rule, selector path, and reason. Repeated equipment requirement marks are split by met and unmet state. Open the named scan in the [browser runner](../../scripts/test-accessibility.mjs) to reproduce its setup, then inspect the selector in the documented viewport and state.
+
+Confirmed violations fail the suite. Inconclusive results request human review and allow an otherwise successful run to pass. The report distinguishes runs that finished the browser journeys from partial runs that stopped early. A completed report can still contain violations. The GitHub Actions job summary points to the `accessibility-report` artifact for details. The upload step runs after a browser test failure when a report is available. The JSON leaves out raw HTML and fixture data.
+
+### Example disposition — equipment requirement mark
+
+The `emporium` scan at 320 × 768 CSS pixels reported `color-contrast` for a met equipment requirement. The selector in the report ended in `.item-requirement--met.item-requirement > span[aria-hidden="true"]`. Axe reported that the element contained only non-text characters.
+
+Replaying the captured fixture in Chromium showed a blue check mark beside “Level 1.” The rendered foreground was `#54bdff` over the flat `#171717` body background. The ancestors between the mark and the body were transparent and had no background image. The foreground and background have an 8.62:1 contrast ratio, which exceeds 3:1 for this indicator in the captured state.
+
+Record this occurrence as verified for contrast in that state. Keep the unmet mark, forced-colors mode, other surfaces and viewports, real zoom, and assistive technology output open for review. The contrast measurement covers the visible mark in this fixture.

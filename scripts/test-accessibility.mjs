@@ -11,6 +11,10 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { chromium } from "playwright-core";
+import {
+  buildAccessibilityReport,
+  publishAccessibilityReport,
+} from "./accessibility-report.ts";
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, "..");
@@ -18,11 +22,30 @@ const directory = mkdtempSync(path.join(tmpdir(), "drevan-accessibility-"));
 const htmlDirectory = process.env.DREVAN_A11Y_HTML_DIR
   ? path.resolve(process.env.DREVAN_A11Y_HTML_DIR)
   : null;
+const reportPath = process.env.DREVAN_A11Y_REPORT
+  ? path.resolve(process.env.DREVAN_A11Y_REPORT)
+  : undefined;
+const summaryPath = process.env.GITHUB_STEP_SUMMARY
+  ? path.resolve(process.env.GITHUB_STEP_SUMMARY)
+  : undefined;
+const scans = [];
+const violations = [];
+let journeysComplete = false;
 let server;
 let browser;
 let applicationDatabase;
 
+function publishReport(complete) {
+  publishAccessibilityReport(
+    buildAccessibilityReport(scans, violations, complete),
+    reportPath,
+    summaryPath,
+  );
+}
+
 try {
+  // Remove the previous report so an interrupted run cannot leave stale results.
+  if (reportPath) rmSync(reportPath, { force: true });
   mkdirSync(path.join(directory, "data"));
   if (htmlDirectory) mkdirSync(htmlDirectory, { recursive: true });
   process.chdir(directory);
@@ -71,35 +94,86 @@ try {
     }
   });
 
-  const violations = [];
-  let scans = 0;
   /** Scans the current page or the given route and optionally saves the raw response HTML. */
   async function scan(name, route, expectedStatus = 200) {
     if (route) await page.goto(base + route);
     await page.waitForLoadState();
     assert.equal(documentResponse.status(), expectedStatus, name);
-    scans++;
-    const result = await page.evaluate(async () => {
-      const results = await window.axe.run({
-        runOnly: {
-          type: "tag",
-          values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
-        },
-      });
-      return {
-        violations: results.violations.map(({ id, nodes }) => ({
-          id,
-          targets: nodes.map(({ target }) => target.join(" ")),
-          summaries: nodes.map(({ failureSummary }) => failureSummary),
-        })),
-        width: document.documentElement.scrollWidth,
-      };
-    });
-    if (result.violations.length) violations.push({ name, ...result });
-    assert.ok(
-      result.width <= page.viewportSize().width,
-      `${name} overflows the page`,
+    const { incomplete, forcedColors, ...result } = await page.evaluate(
+      async () => {
+        const results = await window.axe.run({
+          elementRef: true,
+          runOnly: {
+            type: "tag",
+            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+          },
+        });
+        return {
+          violations: results.violations.map(({ id, nodes }) => ({
+            id,
+            targets: nodes.map(({ target }) => target),
+            summaries: nodes.map(
+              ({ failureSummary, any, all, none }) =>
+                failureSummary?.trim() ||
+                [...any, ...all, ...none]
+                  .map(({ message }) => message)
+                  .filter(Boolean)
+                  .join("\n") ||
+                "Axe did not provide a failure explanation.",
+            ),
+          })),
+          incomplete: results.incomplete.map(({ id, nodes, error, help }) => ({
+            id,
+            help,
+            error: error?.message,
+            nodes: nodes.map(
+              ({ target, failureSummary, any, all, none, element }) => {
+                let control;
+                // Use component state from the node itself. Unknown and nested controls keep their selector paths.
+                if (
+                  element?.matches(
+                    ".item-requirement--met > span[aria-hidden='true']",
+                  )
+                ) {
+                  control = "Equipment requirement mark (met)";
+                } else if (
+                  element?.matches(
+                    ".item-requirement--unmet > span[aria-hidden='true']",
+                  )
+                ) {
+                  control = "Equipment requirement mark (unmet)";
+                } else if (
+                  element?.matches(
+                    ".item-category-nav__form select[name='category']",
+                  )
+                ) {
+                  const state = element.matches(":disabled")
+                    ? "disabled"
+                    : element.matches(":focus")
+                      ? "focused"
+                      : "enabled";
+                  control = `Item category select (${state})`;
+                }
+                return {
+                  target,
+                  failureSummary,
+                  messages: [...any, ...all, ...none].map(
+                    ({ message }) => message,
+                  ),
+                  control,
+                };
+              },
+            ),
+          })),
+          forcedColors: matchMedia("(forced-colors: active)").matches,
+          width: document.documentElement.scrollWidth,
+        };
+      },
     );
+    const viewport = page.viewportSize();
+    scans.push({ name, viewport, forcedColors, incomplete });
+    if (result.violations.length) violations.push({ name, ...result });
+    assert.ok(result.width <= viewport.width, `${name} overflows the page`);
     if (htmlDirectory) {
       writeFileSync(
         path.join(htmlDirectory, `${name}.html`),
@@ -3413,10 +3487,27 @@ try {
   await recoveryPage.waitForURL("**/game/fishing");
   await recoveryContext.close();
 
-  assert.deepEqual(violations, []);
+  journeysComplete = true;
+  try {
+    publishReport(true);
+  } finally {
+    assert.deepEqual(violations, []);
+  }
   console.log(
-    `${scans} accessibility scans and browser interaction checks passed.`,
+    `${scans.length} accessibility scans and browser interaction checks passed.`,
   );
+} catch (error) {
+  if (!journeysComplete) {
+    try {
+      publishReport(false);
+    } catch (reportError) {
+      console.error(
+        "Could not publish the partial accessibility report",
+        reportError,
+      );
+    }
+  }
+  throw error;
 } finally {
   await browser?.close();
   if (server?.listening) {
