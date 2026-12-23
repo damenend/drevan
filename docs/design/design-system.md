@@ -83,9 +83,9 @@ Sanctum shows current and maximum HP first, followed by the treatment quote, ava
 
 ### Expedition receipts
 
-Lead with the outcome and historical HP. Add current HP when it differs, then place the next valid action before the recorded rewards and statistics. Put navigation in links and group the entry floor and submission in one compact native form. For injured characters, put the Sanctum link before the optional re-entry form.
+Lead with the outcome and historical HP. Add current HP when it differs, then place the next valid action before the recorded rewards and statistics. Use the filled primary action treatment for recovery and resume links. Group the entry floor and submission in one compact native form. For injured characters, put the filled Sanctum link before the outlined re-entry action. Keep the Nexaris return as a text link.
 
-Show earned currency, XP, level gains, clear bonuses, and compact item figures in one reward section. Use a short empty state when nothing was earned. Let populated item rewards and statistics share a row when both have room, with rewards first in the reading order. Keep multi-floor exploration records and the complete final combat ledger below the totals in native disclosures. Keep final battle loot in a compact labeled list populated from the saved report. [Expedition receipt](../../src/views/pages/game/ruins/RuinsSummaryPage.tsx)
+Show earned currency, XP, level gains, clear bonuses, and compact item figures in one reward section. Use a short empty state when nothing was earned. Give the statistics description list and exploration bar the same compact measure. Let populated item rewards and statistics share a row when both have room, with rewards first in the reading order. Keep multi-floor exploration records and the complete final combat ledger below the totals in native disclosures. Keep final battle loot in a compact labeled list populated from the saved report. [Expedition receipt](../../src/views/pages/game/ruins/RuinsSummaryPage.tsx)
 
 ### Location pages and navigation
 

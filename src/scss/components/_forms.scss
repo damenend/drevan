@@ -46,7 +46,8 @@ select:not([multiple])[size="1"] {
   }
 }
 
-// Buttons
+// Buttons and primary navigation actions
+a#{$button-class},
 button,
 input[type="button"],
 input[type="submit"] {
@@ -66,6 +67,10 @@ input[type="submit"] {
   &:hover:not(:disabled) {
     background: vars.$color-action-hover;
   }
+}
+
+a#{$button-class} {
+  display: inline-block;
 }
 
 // Disabled controls

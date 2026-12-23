@@ -289,10 +289,13 @@ div.ruins-icon-text {
     }
   }
 
+  &__statistics > :is(.data-list, progress) {
+    max-inline-size: vars.$compact-content-max;
+  }
+
   &__progress {
     display: block;
     inline-size: 100%;
-    max-inline-size: vars.$compact-content-max;
     margin-block-start: vars.$space-2;
     accent-color: vars.$color-primary;
 

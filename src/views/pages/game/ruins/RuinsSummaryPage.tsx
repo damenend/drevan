@@ -144,9 +144,9 @@ export function RuinsSummaryPage({
         aria-label="Expedition next actions"
       >
         {destination && (
-          <strong>
-            <a href={destination.href}>{destination.label}</a>
-          </strong>
+          <a className="button" href={destination.href}>
+            {destination.label}
+          </a>
         )}
         {entryFloors.length > 0 && (
           <form
@@ -203,7 +203,10 @@ export function RuinsSummaryPage({
         ) : (
           <p className="text-muted">No rewards earned.</p>
         )}
-        <section aria-labelledby="ruins-summary-exploration">
+        <section
+          className={`${blockClass}__statistics`}
+          aria-labelledby="ruins-summary-exploration"
+        >
           <h2 id="ruins-summary-exploration">Expedition statistics</h2>
           {deepest && (
             <p>

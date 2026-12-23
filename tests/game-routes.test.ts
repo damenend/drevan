@@ -2148,7 +2148,7 @@ test("a minimal receipt uses live HP and preserves guarded navigation during ano
   );
   assert.match(
     injured.html,
-    /href="\/game\/hospital">Heal at Sanctum[\s\S]*Begin another expedition/,
+    /<a class="button" href="\/game\/hospital">Heal at Sanctum[\s\S]*Begin another expedition/,
   );
   await post("/game/hospital/heal");
   assert.equal(player().hp, 25);
@@ -2161,7 +2161,7 @@ test("a minimal receipt uses live HP and preserves guarded navigation during ano
   sqlite.prepare("UPDATE users SET ruins_summary = ?").run(saved);
   assert.match(
     (await readReceipt()).html,
-    /href="\/game\/ruins">Resume expedition[\s\S]*href="\/game\/nexaris">Return to Nexaris/,
+    /<a class="button" href="\/game\/ruins">Resume expedition[\s\S]*href="\/game\/nexaris">Return to Nexaris/,
   );
   assert.doesNotMatch(
     (await readReceipt()).html,
@@ -2830,7 +2830,10 @@ test("Ruins defeat preserves earlier rewards, returns to Nexaris, and requires h
   assert.deepEqual(ownedItems(), [{ item_id: 4, quantity: 1 }]);
   const defeat = await request("/game/ruins/summary", { headers: { cookie } });
   assert.match(defeat.html, /Expedition ended in defeat/);
-  assert.match(defeat.html, /href="\/game\/hospital">Revive at Sanctum/);
+  assert.match(
+    defeat.html,
+    /<a class="button" href="\/game\/hospital">Revive at Sanctum/,
+  );
   assert.doesNotMatch(defeat.html, /Begin another expedition/);
   assert.match(defeat.html, /Battle summary/);
   assert.match(defeat.html, /Vault Scavenger/);

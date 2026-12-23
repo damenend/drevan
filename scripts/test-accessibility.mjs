@@ -2053,6 +2053,16 @@ try {
       await minimalReceipt.getByRole("heading", { level: 2 }).count(),
       1,
     );
+    const statsList = minimalReceipt.locator(".data-list");
+    const exploration = minimalReceipt.getByRole("progressbar", {
+      name: "Tiles explored",
+    });
+    const listBounds = await statsList.boundingBox();
+    const progressBounds = await exploration.boundingBox();
+    const entryBounds = await minimalReceipt.locator("form").boundingBox();
+    assert.equal(listBounds.x, progressBounds.x);
+    assert.equal(listBounds.width, progressBounds.width);
+    assert.equal(listBounds.width, entryBounds.width);
   }
   await page.setViewportSize({ width: 320, height: 768 });
   await nativePage
