@@ -173,6 +173,10 @@ main {
   max-inline-size: 60rem;
 }
 
+.compact-transaction {
+  max-inline-size: 28rem;
+}
+
 .cluster {
   display: flex;
   flex-wrap: wrap;
@@ -1646,6 +1650,27 @@ div.ruins-icon-text .notification {
     outline-color: Highlight;
   }
 }
+.sanctum-recovery {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.sanctum-recovery > :is(h2, p) {
+  margin: 0;
+}
+@container (inline-size < 15rem) {
+  .sanctum-recovery .data-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sanctum-recovery .data-list dd {
+    text-align: start;
+  }
+  .sanctum-recovery .data-list dd:not(:last-child) {
+    margin-block-end: 0.5rem;
+  }
+}
+
 .activity-layout--driftwater {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

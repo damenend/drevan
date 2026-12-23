@@ -1,5 +1,9 @@
 @use "../abstracts/vars";
 
+.compact-transaction {
+  max-inline-size: vars.$compact-content-max;
+}
+
 .cluster {
   display: flex;
   flex-wrap: wrap;

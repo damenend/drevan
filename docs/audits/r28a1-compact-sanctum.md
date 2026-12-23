@@ -1,0 +1,22 @@
+# Compact Sanctum recovery verification
+
+The baseline is the `epic/ruins-v2` merge of [PR #93](https://github.com/damenend/drevan/pull/93) at `2ec5b7bbe2a0ceb7a160bc257c5ae758fc33ac0a`. The candidate applies the compact transaction measure to Sanctum, addresses the Sanctum portion of A1 and A4, and removes the repeat-visit illustration identified in A7. The asset is available for R2.8b. [Phase A findings](r28a1-frontend-architecture.md#prioritized-findings) · [Layout guidance](../design/design-system.md#compact-transactions)
+
+## Matched browser captures
+
+Both revisions used Chromium 159.0.8154.6 on macOS with the same cached Roboto and Rajdhani web fonts. Each scenario starts from a seeded disposable save with 25 maximum HP and the specified current HP and gold. An authenticated GET opens the live Sanctum page. The enlarged-text fixture sets the root font size to 200% and records the full page. The other captures show the viewport from the top at normal text size.
+
+| Fixture                                                                        | Baseline                                                       | Candidate                                                    | Observation                                                                                                      |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Injured, 20 HP and 214 gold at 1440 × 900                                      | [Before](r28a1-compact-sanctum/injured-desktop-before.jpg)     | [After](r28a1-compact-sanctum/injured-desktop-after.jpg)     | The panel shrinks from 1288px to 448px. The quote is 5 gold and the projected balance is 209.                    |
+| Defeated, 5 gold, arriving from The Driftwater at 1024 × 520                   | [Before](r28a1-compact-sanctum/revival-short-before.jpg)       | [After](r28a1-compact-sanctum/revival-short-after.jpg)       | Revive and the return link both fit in the viewport. The quote remains 5 gold and the projected balance is zero. |
+| Injured, 10 HP and 4 gold at 320 × 768                                         | [Before](r28a1-compact-sanctum/unaffordable-mobile-before.jpg) | [After](r28a1-compact-sanctum/unaffordable-mobile-after.jpg) | Cost and available gold are visible. The explanation appears in place of an unavailable Heal button.             |
+| Injured, 20 HP and 9,007,199,254,740,991 gold at 390 × 600 with 200% root text | [Before](r28a1-compact-sanctum/large-text-before.jpg)          | [After](r28a1-compact-sanctum/large-text-after.jpg)          | Labels and values stack. All digits remain visible and the document stays within 390 CSS px.                     |
+
+## Verification
+
+On Node 26.13.1 and Yarn 4.18.1, `yarn build` rebuilt the production output, tracked stylesheet, and map. `yarn check` passed with 278 tests and one optional compiled case skipped. The separate compiled-runtime run passed all four cases, and `yarn test:a11y` passed 130 Chromium and axe scans and interaction checks.
+
+The targeted browser coverage exercises keyboard focus, the focus indicator on Heal, server feedback focus, full health, insufficient gold, and reflow with a large balance at 200% root text. It follows the recovery link from a Driftwater encounter and checks that it supplies the return destination. In a separate JavaScript-disabled browser context it submits Revive and Heal with the keyboard and follows the return link after both transactions. The existing integration tests exercise the unchanged server rules, including revival with 10, 5 or 0 gold, healing refusal and treatment affordability. Ordinary tests use local assets or fallback fonts and run without font network requests. [Browser suite](../../scripts/test-accessibility.mjs) · [Route tests](../../tests/game-routes.test.ts)
+
+These checks verify focus and the accessible treatment control and description in Chromium. Screen-reader speech, real browser zoom, Safari, Firefox, and physical touch are left to integrated acceptance. Root text enlargement checks text reflow separately from browser zoom. [Manual acceptance procedure](../design/accessibility.md#regression-procedure)

@@ -130,7 +130,7 @@ Materials share the same inventory rules and placeholder icon. [Mining catalog](
 
 ## Heal
 
-Sanctum shows missing HP, the current gold balance, the cost of the available treatment, and the projected gold balance if you can afford it. A recovery visit from The Driftwater includes a link back to the water before and after treatment.
+Sanctum shows current and maximum HP, the cost of the available treatment, the current gold balance, and the projected gold balance if you can afford treatment. A recovery visit from The Driftwater includes a link back to the water before and after treatment.
 
 | Potion          | Maximum HP restored | Purchase (gold) |
 | --------------- | ------------------: | --------------: |

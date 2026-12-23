@@ -1,0 +1,27 @@
+@use "../abstracts/vars";
+
+.sanctum-recovery {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: vars.$space-3;
+
+  > :is(h2, p) {
+    margin: 0;
+  }
+
+  // Give each amount its own line when larger text crowds the label column.
+  @container (inline-size < 15rem) {
+    .data-list {
+      grid-template-columns: minmax(0, 1fr);
+
+      dd {
+        text-align: start;
+
+        &:not(:last-child) {
+          margin-block-end: vars.$space-2;
+        }
+      }
+    }
+  }
+}
