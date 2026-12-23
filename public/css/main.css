@@ -244,6 +244,7 @@ select:not([multiple])[size="1"] {
   }
 }
 
+a.button,
 button,
 input[type=button],
 input[type=submit] {
@@ -259,10 +260,15 @@ input[type=submit] {
   font-weight: 600;
   line-height: 1.2;
 }
+a.button:hover:not(:disabled),
 button:hover:not(:disabled),
 input[type=button]:hover:not(:disabled),
 input[type=submit]:hover:not(:disabled) {
   background: rgb(75.6602340541%, 61.845772301%, 41.1240796714%);
+}
+
+a.button {
+  display: inline-block;
 }
 
 :where(input, select, textarea, button):disabled {
@@ -1587,24 +1593,20 @@ div.ruins-icon-text .notification {
   max-width: 60rem;
   gap: 1.5rem;
 }
-.ruins-summary__totals, .ruins-summary__column {
+.ruins-summary__totals {
   display: grid;
-  align-content: start;
-  gap: 1.5rem;
+  align-items: start;
+  gap: 1rem 1.5rem;
 }
-@media (width >= 44rem) {
-  .ruins-summary__totals {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.ruins-summary__totals--with-items {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 }
-.ruins-summary h1:last-child,
-.ruins-summary h2:last-child,
-.ruins-summary h3:last-child,
-.ruins-summary p:last-child {
-  margin-bottom: 0;
+.ruins-summary :is(h1, h2, h3, p):last-child,
+.ruins-summary header p {
+  margin-block-end: 0;
 }
-.ruins-summary__outcome {
-  padding-inline-start: 1rem;
+.ruins-summary header > p {
+  margin-block-end: 0.5rem;
 }
 .ruins-summary__rewards {
   font-family: "Rajdhani", sans-serif;
@@ -1625,12 +1627,32 @@ div.ruins-icon-text .notification {
   align-items: center;
   gap: 0.25rem 0.75rem;
 }
+.ruins-summary__statistics > :is(.data-list, progress) {
+  max-inline-size: 28rem;
+}
 .ruins-summary__progress {
-  width: 100%;
-  margin-block-start: 0.75rem;
+  display: block;
+  inline-size: 100%;
+  margin-block-start: 0.5rem;
   accent-color: #b58b4c;
 }
+.ruins-summary__progress + h3 {
+  margin-block-start: 1rem;
+}
+.ruins-summary__actions {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.ruins-summary__actions label {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+.ruins-summary__actions select {
+  display: block;
+}
 .ruins-summary__actions form {
+  inline-size: 100%;
   margin: 0;
 }
 

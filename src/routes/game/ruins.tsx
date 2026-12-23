@@ -51,25 +51,6 @@ const interactionImages = {
   "research-apparatus": "/images/research-apparatus.webp",
 };
 
-const summaryOutcomes = {
-  exit: {
-    heading: "Returned to Nexaris",
-    text: "You emerge from the Ruins, carrying the spoils of your journey.",
-  },
-  recall: {
-    heading: "Emergency extraction",
-    text: "Your Recall Beacon carries you safely from the depths.",
-  },
-  defeat: {
-    heading: "Expedition ended in defeat",
-    text: "The Ruins have claimed another adventurer. Your journey ends here, for now.",
-  },
-  draw: {
-    heading: "Expedition ended in stalemate",
-    text: "Neither combatant prevailed. Your expedition has come to an end.",
-  },
-} as const;
-
 router.get("/summary", (_req, res) => {
   const player = getAuthenticatedPlayer(res);
   const row = db
@@ -79,18 +60,25 @@ router.get("/summary", (_req, res) => {
     .get();
   const summary = row?.summary;
   if (!summary) return res.redirect(303, "/game/ruins");
-  const outcome = summaryOutcomes[summary.outcome];
+  const nextAction =
+    player.ruinsTile !== null
+      ? "resume"
+      : player.hp <= 0
+        ? "revive"
+        : player.hp < player.maxHp
+          ? "heal"
+          : "enter";
   return renderPage(res, {
     title: "Expedition summary",
     content: (
       <RuinsSummaryPage
         player={player}
         summary={summary}
-        entryFloors={getRuinsEntryFloors(player.id)}
-        outcome={
-          summary.outcome === "exit" && summary.clearBonus
-            ? { ...outcome, heading: "Expedition complete" }
-            : outcome
+        nextAction={nextAction}
+        entryFloors={
+          nextAction === "enter" || nextAction === "heal"
+            ? getRuinsEntryFloors(player.id)
+            : []
         }
       />
     ),

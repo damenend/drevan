@@ -1757,11 +1757,15 @@ try {
 
   await page.setViewportSize({ width: 320, height: 768 });
   await scan("expedition-summary");
-  await page
-    .getByRole("region", { name: "Resource consumption" })
-    .getByText("Lesser Potion", { exact: false })
+  const recallStatistics = page.getByRole("region", {
+    name: "Expedition statistics",
+  });
+  await recallStatistics
+    .getByRole("heading", { name: "Consumables used" })
     .waitFor();
-  await page.getByRole("button", { name: "Return to Nexaris" }).click();
+  await recallStatistics.getByText("Lesser Potion", { exact: true }).waitFor();
+  const receiptNexaris = page.getByRole("link", { name: "Return to Nexaris" });
+  await receiptNexaris.press("Enter");
   assert.match(page.url(), /\/game\/nexaris\??$/);
   await page.goto(base + "/game?view=inventory");
   const inventoryCategories = page.getByRole("navigation", {
@@ -2036,6 +2040,34 @@ try {
 
   await nativePage.goto(base + "/game/ruins");
   await nativePage.getByRole("button", { name: "Enter The Ruins" }).click();
+  await nativePage.locator("[data-player-tile]").waitFor();
+  await nativePage.getByRole("button", { name: "Return to Nexaris" }).click();
+  await nativePage.getByText("No rewards earned.", { exact: true }).waitFor();
+  const minimalReceipt = page.getByRole("article", {
+    name: "Returned to Nexaris",
+  });
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 768 });
+    await scan(`expedition-minimal-${width}`, "/game/ruins/summary");
+    assert.equal(
+      await minimalReceipt.getByRole("heading", { level: 2 }).count(),
+      1,
+    );
+    const statsList = minimalReceipt.locator(".data-list");
+    const exploration = minimalReceipt.getByRole("progressbar", {
+      name: "Tiles explored",
+    });
+    const listBounds = await statsList.boundingBox();
+    const progressBounds = await exploration.boundingBox();
+    const entryBounds = await minimalReceipt.locator("form").boundingBox();
+    assert.equal(listBounds.x, progressBounds.x);
+    assert.equal(listBounds.width, progressBounds.width);
+    assert.equal(listBounds.width, entryBounds.width);
+  }
+  await page.setViewportSize({ width: 320, height: 768 });
+  await nativePage
+    .getByRole("button", { name: "Begin another expedition" })
+    .press("Enter");
   await nativePage.locator("[data-player-tile]").waitFor();
   // Start this disposable native-form scenario with an undiscovered staircase.
   applicationDatabase.exec(`
@@ -2319,8 +2351,27 @@ try {
       .click();
   }
   await nativePage.getByRole("button", { name: "Return to Nexaris" }).click();
-  await nativePage.getByRole("heading", { name: "Floors visited" }).waitFor();
-  await nativePage.getByText(/Floor 2 · .*39 squares explored/).waitFor();
+  const floorRecord = nativePage
+    .locator("summary")
+    .filter({ hasText: "Floors visited" });
+  const firstFloor = nativePage.getByText(/Floor 1 · .*49 squares explored/);
+  const secondFloor = nativePage.getByText(/Floor 2 · .*39 squares explored/);
+  await floorRecord.waitFor();
+  assert.equal(await secondFloor.isVisible(), false);
+  await floorRecord.press("Space");
+  await secondFloor.waitFor();
+  assert.ok(
+    await firstFloor.evaluate((floor) =>
+      floor.nextElementSibling?.textContent.startsWith("Floor 2"),
+    ),
+  );
+  await scan("expedition-mining-receipt", "/game/ruins/summary");
+  for (const width of [320, 768]) {
+    await page.setViewportSize({ width, height: 768 });
+    await page.reload();
+    await page.addStyleTag({ content: "html { font-size: 200%; }" });
+    await scan(`expedition-mining-receipt-enlarged-${width}`);
+  }
   await assertRuinsIcon(nativePage, "primal-cobalt");
   await page.goto(base + "/game?view=inventory&category=materials");
   await assertRuinsIcon(page, "primal-cobalt");
@@ -2332,10 +2383,15 @@ try {
   assert.ok(floorSelect.width <= 448);
   await captureRuinsLayouts("entrance-unlocked", [320, 1440]);
   await page.setViewportSize({ width: 320, height: 768 });
-  await nativePage.getByLabel("Entry floor").selectOption("floor-2");
-  await nativePage
-    .getByRole("button", { name: "Begin another expedition" })
-    .click();
+  const receiptFloor = nativePage.getByLabel("Entry floor");
+  await receiptFloor.selectOption("floor-2");
+  await receiptFloor.focus();
+  await nativePage.keyboard.press("Tab");
+  assert.equal(
+    await nativePage.locator(":focus").innerText(),
+    "Begin another expedition",
+  );
+  await nativePage.keyboard.press("Enter");
   await nativePage.locator('[data-position="0"]').waitFor();
   await nativePage
     .getByRole("heading", { name: "Floor 2", exact: true })
@@ -2410,34 +2466,31 @@ try {
   );
   await captureRuinsLayouts("defeat");
   const outcome = page.locator("header[data-result-focus]");
-  assert.match(await outcome.innerText(), /Remaining HP 0 \/ /);
-  const rewards = page.getByRole("region", { name: "Rewards acquired" });
-  const items = page.getByRole("region", { name: "Items acquired" });
+  assert.match(await outcome.innerText(), /HP at expedition end 0 \/ /);
+  const receiptActions = page.getByRole("navigation", {
+    name: "Expedition next actions",
+  });
+  const reviveFromReceipt = receiptActions.getByRole("link", {
+    name: "Revive at Sanctum",
+  });
   const statistics = page.getByRole("region", {
     name: "Expedition statistics",
   });
-  const resources = page.getByRole("region", { name: "Resource consumption" });
   const finalEncounter = page.getByRole("region", { name: "Final encounter" });
-  for (const width of [320, 640, 1280]) {
+  assert.equal(await receiptActions.getByRole("button").count(), 0);
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await reviveFromReceipt.evaluate((link) => document.activeElement === link),
+    true,
+  );
+  for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 768 });
     await scan(`expedition-defeat-layout-${width}`);
-    const rewardsBounds = await rewards.boundingBox();
-    const itemsBounds = await items.boundingBox();
-    const statisticsBounds = await statistics.boundingBox();
-    const resourcesBounds = await resources.boundingBox();
-    const finalBounds = await finalEncounter.boundingBox();
-    if (width === 1280) {
-      assert.equal(rewardsBounds.y, statisticsBounds.y);
-      assert.ok(statisticsBounds.x >= rewardsBounds.x + rewardsBounds.width);
-    } else {
-      assert.ok(statisticsBounds.y >= itemsBounds.y + itemsBounds.height);
-    }
     assert.ok(
-      finalBounds.y >=
-        Math.max(
-          itemsBounds.y + itemsBounds.height,
-          resourcesBounds.y + resourcesBounds.height,
-        ),
+      (await reviveFromReceipt.boundingBox()).y <
+        (await statistics.boundingBox()).y &&
+        (await statistics.boundingBox()).y <
+          (await finalEncounter.boundingBox()).y,
     );
   }
   assert.equal(
@@ -2463,16 +2516,28 @@ try {
   await page.reload();
   await page.getByRole("heading", { name: "Battle summary" }).waitFor();
   assert.equal(await enemyPortrait.count(), 1);
-  await page.getByRole("button", { name: "Visit Sanctum" }).click();
+  await reviveFromReceipt.press("Enter");
   await scan("sanctum-defeated");
   await page.goBack();
   await page
     .getByRole("heading", { name: "Expedition ended in defeat" })
     .waitFor();
-  await page.getByRole("button", { name: "Visit Sanctum" }).click();
+  await reviveFromReceipt.press("Enter");
   await page.getByRole("button", { name: /Revive/ }).click();
   await page.getByText(/Revived with 1 HP/).waitFor();
   await scan("sanctum-revived");
+  await scan("expedition-revived", "/game/ruins/summary");
+  assert.match(
+    await outcome.innerText(),
+    /HP at expedition end 0 \/ .*Current HP 1 \/ /s,
+  );
+  assert.equal(await reviveFromReceipt.count(), 0);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(":focus").innerText(), "Heal at Sanctum");
+  await receiptActions
+    .getByRole("button", { name: "Begin another expedition" })
+    .waitFor();
+
   assert.equal(
     applicationDatabase
       .prepare("SELECT hp FROM users WHERE id = 1")
@@ -2480,6 +2545,70 @@ try {
       .get(),
     1,
   );
+
+  // Keep the long fight deterministic without changing the persisted catalog.
+  await receiptActions
+    .getByRole("button", { name: "Begin another expedition" })
+    .click();
+  await page.locator("[data-player-tile]").waitFor();
+  applicationDatabase.exec(`
+    UPDATE users SET hp = 22, exp = 210, ruins_state = json_set(ruins_state,
+      '$.floors[0].enemies', json('[{"enemyId":"vault-scavenger","tile":1}]'),
+      '$.floors[0].discoveries', json('[]')) WHERE id = 1;
+  `);
+  const { getRuinsEncounter } = require("../src/services/ruins-encounters.ts");
+  const longOpponent = getRuinsEncounter("vault-scavenger").enemy;
+  const originalOpponent = { ...longOpponent };
+  try {
+    Object.assign(longOpponent, { hp: 100000, attackPower: 1, speed: 3 });
+    Math.random = () => 0.5;
+    await page.locator('button[name="destination"][value="1"]').click();
+    await page.waitForURL("**/game/ruins/summary");
+  } finally {
+    Object.assign(longOpponent, originalOpponent);
+    Math.random = originalRandom;
+  }
+  const savedReceipt = JSON.parse(
+    applicationDatabase
+      .prepare("SELECT ruins_summary FROM users WHERE id = 1")
+      .pluck()
+      .get(),
+  );
+  const savedActions = savedReceipt.terminalBattle.battleLog.filter(
+    ({ type }) => type === "attack" || type === "ability",
+  );
+  assert.ok(savedActions.length > 50);
+  await defeatLog.press("Space");
+  const combatTable = page.getByRole("table", { name: "Combat actions" });
+  await combatTable.waitFor();
+  const rows = combatTable
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader") });
+  assert.deepEqual(
+    await rows.getByRole("rowheader").allTextContents(),
+    savedActions.map((_, index) => String(index + 1)),
+  );
+  assert.deepEqual(
+    await combatTable.locator("tbody tr td:nth-child(2)").allTextContents(),
+    savedActions.map(({ player }) => player),
+  );
+  await scan("expedition-long-combat-ledger");
+  // The saved names fit at this viewport. Constrain the wrapper to test
+  // keyboard access to the local scroll region with the same complete ledger.
+  await ledgerWrapper.evaluate((wrapper) => {
+    wrapper.style.inlineSize = "160px";
+  });
+  await scrollableLedger.waitFor();
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await scrollableLedger.evaluate(
+      (region) => document.activeElement === region,
+    ),
+    true,
+  );
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  assert.equal(await combatTable.count(), 0);
 
   applicationDatabase.exec(`
     UPDATE users SET gold = 100, hp = 97, exp = 97490 WHERE id = 1;
