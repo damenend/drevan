@@ -28,13 +28,15 @@ Shared design tokens are Sass variables in [`src/scss/abstracts/_vars.scss`](../
 | `$space-8`  | `2rem`    | Activity and character column gutters        |
 | `$space-10` | `2.5rem`  | Wide homepage column gutter                  |
 
+The shell sets the alignment and gutters for navigation and content. Give each region a measure that fits its task. Prose, a map, and a short transaction may each need a different measure.
+
 The page shell uses a centered `1320px` container with `1rem` inline padding. The activity grid caps at `60rem` with location and map columns up to `30rem` and `28rem`. Tables that need horizontal scrolling use local wrappers. Inventory and Emporium entries place their metadata and controls below the item details at narrower widths. Check reflow in both layouts. The default stat grid fits as many columns as it can at a `140px` minimum. Compact grids opt into explicit column variants. [Item list accessibility](accessibility.md#forms-feedback-tables-and-meters)
 
-| Breakpoint                         | Layout transition                                                            |
-| ---------------------------------- | ---------------------------------------------------------------------------- |
-| `$breakpoint-equipment` at `36rem` | Equipment slots sit side by side                                             |
-| `$breakpoint-columns` at `44rem`   | Activities and character overview gain columns                               |
-| `$breakpoint-wide` at `60rem`      | Homepage uses a two-column layout, and the attributes grid fits four columns |
+| Breakpoint                         | Layout transition                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| `$breakpoint-equipment` at `36rem` | Equipment slots and the Quarters resource summary gain columns                  |
+| `$breakpoint-columns` at `44rem`   | The Ruins and item rows gain columns                                            |
+| `$breakpoint-wide` at `60rem`      | Homepage and Driftwater gain columns, and the equipment grid fits three columns |
 
 Use range syntax such as `@media (width >= vars.$breakpoint-columns)`. Keep component geometry, such as the map tile aspect ratio and meter track height, separate from ordinary spacing.
 
@@ -155,11 +157,9 @@ Keep the entry floor, current HP, and entry or recovery action above the entranc
 
 The expedition summary leads with the outcome, remaining HP at expedition end, and next actions. On wide screens, put rewards and acquired items in the first column and expedition statistics and resource consumption in the second. Present both groups before the optional final battle ledger.
 
-Group the map and Surroundings on the left at wide widths. Place the interior art and expedition resources beside them. At narrow widths place the HP meter before the map and the interior art after the Recall Beacon. Preserve the keyboard order at both widths. Keep the floor and coordinates above the map, and the legend and instructions below it.
-
 Put discovery feedback and exit or stair actions in Surroundings. Mandatory encounters resolve on movement; place their victory report after the tile actions. Give unexplored squares a dark surface and explored or cleared squares a subtle blue tint without encoding enemy information. Keep HP, potions in strength order, and Recall status easy to find. Use an outlined Recall action. The entrance illustration and action introduce the expedition. At zero HP, guide the player to Sanctum.
 
-On completion, replace exploration with the expedition summary. Lead with a text-labeled outcome, emphasize gold and XP, then show grouped item figures, compact definition lists for exploration and resource statistics, and next actions. Outcome borders may use semantic color but the heading must carry the meaning. Keep the summary as a readable single-column report rather than a dashboard; its native progress element supplements the numeric explored-tile fraction.
+The outcome heading carries its meaning alongside the semantic border color. Show gold and XP, grouped item figures, and compact description lists for exploration and resource statistics. At narrow widths the summary reads as one column. The native progress element supplements the exact explored-tile fraction.
 
 Use a compact illustrated key alongside the textual Map markers disclosure. A player standing on a checkpoint or discovered stair keeps both markers visible, and stairs retain their destination floor number. Surroundings pairs square artwork with the existing text for discoveries and optional encounters. Encounter emblems identify the classification, while the battle introduction continues to use the enemy portrait.
 

@@ -2,6 +2,8 @@
 
 Build and evaluate player-facing flows against WCAG 2.2 Level AA. Use the [design system](design-system.md) for visual and component patterns. The [November 24 audit](../audits/2026-11-24-accessibility.md) records earlier findings, remediation, and evidence gaps. Automated checks cover part of the target. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
+For layout changes, check keyboard order and focus at the viewport transitions as well as at the narrow and wide endpoints. Include one short desktop window and a populated fixture with longer content, such as a multi-potion expedition or a checkout review. Evaluate CSS text enlargement separately from browser zoom because they can produce different layout transitions. Record browser and device details with the results.
+
 ## Structure, names, and focus
 
 - Use one descriptive page `h1`, a descriptive document title, a main landmark, and the shared skip link to focus main. Name navigation landmarks by purpose when a page has more than one.
