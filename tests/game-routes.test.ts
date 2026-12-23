@@ -5660,6 +5660,81 @@ test("native and enhanced casts share one durable result and reject obsolete req
   assert.equal(player().fishing_casts_used, 0);
 });
 
+test("Driftwater readiness follows available tackle, bait and revision without requiring HP", async () => {
+  seedCatalog();
+  sqlite.exec("UPDATE users SET gold = 0, hp = 0 WHERE id = 1");
+  const read = () => request(driftwater, { headers: { cookie } });
+  const missing = await read();
+  assert.match(missing.html, /id="driftwater-feedback"[^>]*>Tackle needed/);
+  assert.match(missing.html, /Equip a rod and hook in Fishing setup/);
+  assert.match(
+    missing.html,
+    /id="driftwater-cast" disabled="" aria-describedby="driftwater-cast-requirement"/,
+  );
+  assert.doesNotMatch(missing.html, /Ready to fish|Cast your line at/);
+
+  const recovered = await postFishing(`${driftwater}/recover`);
+  assert.equal(recovered.status, 303);
+  assert.match((await followAction(recovered)).html, /Tackle needed/);
+  const item = sqlite
+    .prepare<[string], number>("SELECT id FROM items WHERE fishing_key = ?")
+    .pluck();
+  const rod = item.get("simple-fishing-rod")!;
+  const hook = item.get("iron-hook")!;
+  const [bait] = stockFishing("bread-ball");
+  await postFishing(`${driftwater}/setup`, { rod, hook, bait, revision: 0 });
+  const ready = await read();
+  assert.match(ready.html, /Ready to fish/);
+  assert.match(ready.html, /id="driftwater-cast">Cast line/);
+  assert.match(
+    ready.html,
+    /Recover at Sanctum<\/a> before engaging hostile creatures/,
+  );
+
+  const remove = sqlite.prepare("DELETE FROM inventory WHERE item_id = ?");
+  remove.run(hook);
+  assert.match((await read()).html, /Equip a hook in Fishing setup/);
+  stockFishing("iron-hook");
+  remove.run(rod);
+  assert.match((await read()).html, /Equip a rod in Fishing setup/);
+  stockFishing("simple-fishing-rod");
+  remove.run(bait);
+  const exhausted = await read();
+  assert.match(exhausted.html, /id="driftwater-feedback"[^>]*>Bait exhausted/);
+  assert.match(
+    exhausted.html,
+    /id="driftwater-cast" disabled="" aria-describedby="driftwater-exhausted"/,
+  );
+  assert.match(exhausted.html, /Switch to unbaited/);
+  await postFishing(`${driftwater}/unbait`, { revision: 1 });
+  assert.match((await read()).html, /Ready to fish/);
+
+  sqlite
+    .prepare("UPDATE fishing_state SET revision = ?")
+    .run(Number.MAX_SAFE_INTEGER);
+  const capped = await read();
+  assert.match(
+    capped.html,
+    /id="driftwater-feedback"[^>]*>Casting unavailable/,
+  );
+  assert.match(capped.html, /reached its limit for saved changes/);
+  assert.match(capped.html, /id="driftwater-cast" disabled/);
+  const before = [fishingState(), player(), ownedItems()];
+  const cast = await postFishing(driftwater, castForm(Number.MAX_SAFE_INTEGER));
+  assert.match(
+    cast.headers.get("location") ?? "",
+    /feedback=revision-exhausted/,
+  );
+  assert.deepEqual([fishingState(), player(), ownedItems()], before);
+  sqlite.exec("UPDATE fishing_state SET bait_id = 'bread-ball'");
+  const cappedWithBait = await read();
+  assert.match(
+    cappedWithBait.html,
+    /Casting unavailable[\s\S]*out of Bread Ball/,
+  );
+  assert.doesNotMatch(cappedWithBait.html, /Switch to unbaited/);
+});
+
 test("completed fishing results stay with the immediate view and never rewrite the receipt", async (t) => {
   const [rod, spareRod, hook, bait] = stockFishing(
     "simple-fishing-rod",
@@ -5747,14 +5822,27 @@ test("completed fishing results stay with the immediate view and never rewrite t
   );
   assert.match(catchWithBait.html, /Caught Murkfin/);
   assert.match(catchWithBait.html, /out of Bread Ball/);
-  const beforeDismiss = [fishingState(), player(), ownedItems()];
+  assert.match(
+    catchWithBait.html,
+    /id="driftwater-cast" disabled="" aria-describedby="driftwater-exhausted"/,
+  );
+  assert.doesNotMatch(catchWithBait.html, /Ready to fish/);
+  const castRecords = () => [
+    fishingState(),
+    player(),
+    ownedItems(),
+    sqlite.prepare("SELECT * FROM fishing_abundance").all(),
+    sqlite.prepare("SELECT * FROM fishing_observations").all(),
+    sqlite.prepare("SELECT * FROM fishing_catch_observations").all(),
+  ];
+  const beforeDismiss = castRecords();
   const dismissed = await followAction(
     await postFishing(`${driftwater}/dismiss`),
   );
-  assert.match(dismissed.html, /Ready to fish/);
+  assert.match(dismissed.html, /Bait exhausted/);
   assert.match(dismissed.html, /out of Bread Ball/);
   assert.doesNotMatch(dismissed.html, /Caught Murkfin|Dismiss result/);
-  assert.deepEqual([fishingState(), player(), ownedItems()], beforeDismiss);
+  assert.deepEqual(castRecords(), beforeDismiss);
   assert.equal(
     sqlite
       .prepare("SELECT sum(catch_count) FROM fishing_catch_observations")

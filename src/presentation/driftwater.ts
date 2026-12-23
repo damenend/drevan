@@ -103,6 +103,23 @@ export function getDriftwater(
   const hook = setup?.hooks.find((item) => item.selected);
   const bait = setup?.baits.find((item) => item.selected);
   const pending = getPendingAquaticEncounter(db, player.id);
+  const missingTackle = !rod?.quantity
+    ? hook?.quantity
+      ? "a rod"
+      : "a rod and hook"
+    : !hook?.quantity
+      ? "a hook"
+      : undefined;
+  const exhaustedBait = !pending && bait?.quantity === 0 ? bait : undefined;
+  const castBlock: "revision" | "tackle" | "bait" | undefined = pending
+    ? undefined
+    : state?.revision === Number.MAX_SAFE_INTEGER
+      ? "revision"
+      : missingTackle
+        ? "tackle"
+        : exhaustedBait
+          ? "bait"
+          : undefined;
   const receipt =
     state && (pending || showResult(state)) ? state.latestReceipt : null;
   const resolution =
@@ -140,12 +157,9 @@ export function getDriftwater(
     revision: state?.revision ?? 0,
     progress: journal.overall,
     journalEntry,
-    canCast: Boolean(
-      !pending &&
-      rod?.quantity &&
-      hook?.quantity &&
-      (!bait || bait.quantity > 0) &&
-      state?.revision !== Number.MAX_SAFE_INTEGER,
-    ),
+    missingTackle,
+    exhaustedBait,
+    castBlock,
+    canCast: !pending && !castBlock,
   };
 }
