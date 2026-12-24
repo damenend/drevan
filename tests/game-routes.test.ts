@@ -29,7 +29,7 @@ import {
   type RuinsSummaryItem,
 } from "../src/services/ruins-summary";
 import { mineralDeposits, shovel } from "../src/db/ruins-mining-catalog";
-import type { RuinsState } from "../src/services/ruins-state";
+import { readExpedition, type RuinsState } from "../src/services/ruins-state";
 import type { RuinsDiscovery } from "../src/services/ruins-discoveries";
 import { getRuinsFloor } from "../src/services/ruins-floors";
 import { getRuinsEncounter } from "../src/services/ruins-map";
@@ -1902,6 +1902,15 @@ test("R2.2 migrates active Floor 1 saves and grants only evidenced unlocks", () 
       [number],
       { ruins_state: string | null; ruins_stats: string | null }
     >("SELECT ruins_state, ruins_stats FROM users WHERE id = ?");
+    const migrated = legacy
+      .prepare<[], Parameters<typeof readExpedition>[0]>(
+        "SELECT ruins_tile AS ruinsTile, ruins_revision AS ruinsRevision, ruins_state AS ruinsState, ruins_stats AS ruinsStats FROM users ORDER BY id",
+      )
+      .all();
+    assert.deepEqual(
+      migrated.map((row) => readExpedition(row).kind),
+      ["active", "active", "outside", "active", "active"],
+    );
     const visit = (id: number) =>
       (JSON.parse(read.get(id)!.ruins_state!) as RuinsState).floors[0];
     assert.deepEqual(visit(1), {
@@ -2047,6 +2056,13 @@ test("R2.2 rejects malformed active saves transactionally", () => {
 });
 
 const ruinsPage = "/game/ruins";
+
+/** A migrated visit without counters isolates location guards from entry rewards. */
+function setGuardVisit() {
+  sqlite.exec(`UPDATE users SET ruins_tile = 0,
+    ruins_state = '{"version":1,"currentFloor":"floor-1","floors":[{"floorId":"floor-1","definitionVersion":1,"explored":[0],"enemies":[],"discoveries":[],"completed":false}]}'
+    WHERE id = 1`);
+}
 
 function ruinsState() {
   return sqlite
@@ -3283,7 +3299,7 @@ test("Floor 2 movement resolves a concealed ordinary encounter and grants only i
   await reachScavenger();
   await explore("descend");
   sqlite.exec(
-    `UPDATE users SET exp = 6300, hp = 52, ruins_state = json_set(ruins_state, '$.floors[1].enemies', json('[{"enemyId":"ruptured-specimen","tile":2}]'))`,
+    `UPDATE users SET exp = 6300, hp = 52, ruins_state = json_set(ruins_state, '$.floors[1].discoveries', json('[]'), '$.floors[1].enemies', json('[{"enemyId":"ruptured-specimen","tile":2}]'))`,
   );
   assert.doesNotMatch(
     (await viewRuins()).html,
@@ -3316,7 +3332,7 @@ test("Floor 2 draw ends the trip and preserves the permanent unlock", async (t) 
   await reachScavenger();
   await explore("descend");
   sqlite.exec(
-    `UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[1].enemies', json('[{"enemyId":"hemovore","tile":2}]'))`,
+    `UPDATE users SET ruins_state = json_set(ruins_state, '$.floors[1].discoveries', json('[]'), '$.floors[1].enemies', json('[{"enemyId":"hemovore","tile":2}]'))`,
   );
   t.mock.method(Math, "random", () => 0.5);
   assert.equal(savedRuinsMap()!.floors[1].enemies[0].tile, 2);
@@ -5520,11 +5536,11 @@ test("starter recovery and setup forms require sign-in and preserve the expediti
   const guest = await post("/game/fishing/recover", {}, "");
   assert.equal(guest.headers.get("location"), "/");
 
-  sqlite.exec("UPDATE users SET ruins_tile = 1");
+  setGuardVisit();
   const blocked = await post("/game/fishing/recover");
   assert.match(blocked.headers.get("location") ?? "", /\/game\/ruins/);
   assert.deepEqual(ownedItems(), []);
-  sqlite.exec("UPDATE users SET ruins_tile = NULL");
+  sqlite.exec("UPDATE users SET ruins_tile = NULL, ruins_state = NULL");
 
   const recovery = await followAction(
     await postFishing("/game/fishing/recover"),
@@ -5573,7 +5589,7 @@ test("the Fishing Journal requires sign-in and its entries obey the expedition g
     hidden.html.replaceAll("aether-whale", "unknown-creature"),
     absent.html,
   );
-  sqlite.exec("UPDATE users SET ruins_tile = 0 WHERE id = 1");
+  setGuardVisit();
   assert.match(
     (await request(journal, signedIn)).headers.get("location") ?? "",
     /^\/game\/ruins\?/,
@@ -7025,13 +7041,15 @@ test("Quarters protection is owned, explicit, idempotent and preserved by purcha
     );
   }
   assert.deepEqual(readStacks(), before);
-  sqlite.exec("UPDATE users SET ruins_tile = 0 WHERE id = 1");
+  setGuardVisit();
   assert.match(
     (await post(protect, { itemId: 2 })).headers.get("location") ?? "",
     /^\/game\/ruins/,
   );
   assert.deepEqual(readStacks(), before);
-  sqlite.exec("UPDATE users SET ruins_tile = NULL WHERE id = 1");
+  sqlite.exec(
+    "UPDATE users SET ruins_tile = NULL, ruins_state = NULL WHERE id = 1",
+  );
   const context = "?view=equipment&category=weapon&eligible=1&page=2";
   for (let i = 0; i < 2; i++) {
     const result = await post(protect + context, { itemId: 2 });
@@ -7385,4 +7403,393 @@ test("multi-stat migration preserves protected loadouts, fishing state, and acti
   } finally {
     legacy.close();
   }
+});
+
+// Keep JSON as stored text. Even parsing and reserializing a rejected visit is a change.
+function rawExpeditionRows() {
+  return [
+    sqlite.prepare("SELECT * FROM users WHERE id = 1").get(),
+    sqlite
+      .prepare("SELECT * FROM inventory WHERE user_id = 1 ORDER BY id")
+      .all(),
+    sqlite
+      .prepare(
+        "SELECT * FROM ruins_floor_unlocks WHERE user_id = 1 ORDER BY floor_id",
+      )
+      .all(),
+    sqlite
+      .prepare(
+        "SELECT * FROM ruins_boss_victories WHERE user_id = 1 ORDER BY boss_id",
+      )
+      .all(),
+  ];
+}
+
+function assertRecovery(
+  response: Awaited<ReturnType<typeof request>>,
+  status = 409,
+) {
+  assert.equal(response.status, status);
+  assert.match(
+    response.html,
+    /<title>Your expedition cannot be opened \| Drevan<\/title>/,
+  );
+  assert.match(response.html, /<h1[^>]*data-result-focus/);
+  assert.match(
+    response.html,
+    /saved expedition unchanged.*contact the maintainer/,
+  );
+  assert.match(response.html, /<form action="\/logout" method="POST">/);
+  assert.doesNotMatch(
+    response.html,
+    /href="\/game|definitionVersion|SyntaxError|ruins_state/,
+  );
+}
+
+for (const [fault, mutation] of [
+  [
+    "missing version",
+    "ruins_state = json_remove(ruins_state,'$.floors[0].definitionVersion')",
+  ],
+  [
+    "unknown version",
+    "ruins_state = json_set(ruins_state,'$.floors[0].definitionVersion',999)",
+  ],
+  ["malformed JSON", "ruins_state = '{'"],
+  ["invalid counters", "ruins_stats = '{'"],
+  ["missing position", "ruins_tile = NULL"],
+  ["missing visit", "ruins_state = NULL"],
+  ["invalid position", "ruins_tile = 49"],
+  [
+    "duplicate visit",
+    "ruins_state = json_insert(ruins_state,'$.floors[#]',json_extract(ruins_state,'$.floors[0]'))",
+  ],
+] as const)
+  test("expedition recovery preserves " + fault, async (t) => {
+    await explore("enter");
+    assert.equal(ruinsState().ruins_revision, 1);
+    assert.equal(ruinsState().ruins_tile, 0);
+    assert.equal((await viewRuins()).status, 200);
+    sqlite.exec(`INSERT INTO inventory(user_id,item_id,quantity) VALUES(1,1,1),(1,2,1),(1,5,1);
+    INSERT INTO ruins_floor_unlocks VALUES(1,'floor-2');
+    INSERT INTO ruins_boss_victories VALUES(1,'containment-architect');
+    UPDATE users SET hp=1,equipped_weapon_id=2,ruins_summary='{"outcome":"exit"}',${mutation} WHERE id=1`);
+    const before = rawExpeditionRows();
+    const random = t.mock.method(Math, "random", () => 0);
+    for (const route of [
+      ruinsPage,
+      ruinsPage + "/summary",
+      "/game",
+      "/game/store",
+      "/missing",
+    ]) {
+      assertRecovery(
+        await request(route, { headers: { cookie } }),
+        route === "/missing" ? 404 : 409,
+      );
+      assert.deepEqual(rawExpeditionRows(), before);
+    }
+    const { actInRuins } = await import("../src/services/ruins.js");
+    const { useInventoryItem } = await import("../src/services/inventory.js");
+    for (const kind of [
+      "enter",
+      "exit",
+      "recall",
+      "move",
+      "ascend",
+      "descend",
+      "engage",
+      "mine",
+      "interact",
+    ] as const) {
+      for (const revision of [0, 1, 1]) {
+        assertRecovery(await explore(kind, 1, revision));
+        // Bypass the HTTP guard to exercise a write after a previously healthy read.
+        assert.equal(
+          actInRuins(
+            1,
+            revision,
+            kind === "move" ? { kind, destination: 1 } : { kind },
+          ).revision,
+          undefined,
+        );
+        assert.deepEqual(rawExpeditionRows(), before);
+      }
+    }
+    for (const itemId of [1, 1, 5]) {
+      assertRecovery(
+        await post(
+          "/game/inventory/use",
+          new URLSearchParams({ itemId: String(itemId) }),
+        ),
+      );
+      assert.equal(useInventoryItem(1, itemId), null);
+      assert.deepEqual(rawExpeditionRows(), before);
+    }
+    assert.equal(random.mock.callCount(), 0);
+  });
+
+test("expedition recovery allows logout only for the session and isolates another player", async () => {
+  await explore("enter");
+  sqlite.exec("UPDATE users SET ruins_state = '{' WHERE id=1");
+  const before = rawExpeditionRows();
+  const other = sessionCookie(
+    await post(
+      "/signup",
+      { ...account, name: "healthy-player", email: "healthy@example.test" },
+      "",
+    ),
+  );
+  assert.equal(
+    (await post(ruinsPage + "/action", { action: "enter", revision: 0 }, other))
+      .status,
+    303,
+  );
+  assert.match((await viewRuins(other)).html, /data-position="0"/);
+  assert.equal(
+    (
+      await request("/logout", {
+        method: "POST",
+        headers: { cookie, origin: "https://example.invalid" },
+      })
+    ).status,
+    403,
+  );
+  assertRecovery(await viewRuins());
+  const logout = await post("/logout", new URLSearchParams());
+  assert.equal(logout.headers.get("location"), "/");
+  assert.equal((await viewRuins()).headers.get("location"), "/");
+  const login = await post("/login", account, "");
+  cookie = sessionCookie(login);
+  assert.equal(login.headers.get("location"), ruinsPage);
+  assertRecovery(await viewRuins());
+  assert.equal((await viewRuins(other)).status, 200);
+  assert.deepEqual(rawExpeditionRows(), before);
+});
+
+test("expedition recovery blocks a damaged return visit before travel and in the transaction", async () => {
+  await reachScavenger();
+  await explore("descend");
+  await explore("ascend");
+  const revision = ruinsState().ruins_revision;
+  assert.equal(ruinsState().ruins_tile, 2);
+  assert.match((await viewRuins()).html, /Descend to Floor 2/);
+  sqlite.exec(
+    "UPDATE users SET ruins_state=json_remove(ruins_state,'$.floors[1].definitionVersion') WHERE id=1",
+  );
+  const before = rawExpeditionRows();
+  const { actInRuins } = await import("../src/services/ruins.js");
+  for (const action of ["descend", "move", "recall"] as const) {
+    assertRecovery(await viewRuins());
+    assertRecovery(await explore(action, 1));
+    actInRuins(
+      1,
+      revision,
+      action === "move" ? { kind: action, destination: 1 } : { kind: action },
+    );
+    assert.deepEqual(rawExpeditionRows(), before);
+  }
+});
+
+test("healthy expedition moves, travels, heals and exits", async () => {
+  await reachScavenger();
+  await explore("descend");
+  assert.equal(savedRuinsMap()?.currentFloor, "floor-2");
+  sqlite.exec(
+    "UPDATE users SET hp=1 WHERE id=1; INSERT INTO inventory(user_id,item_id,quantity) VALUES(1,1,1)",
+  );
+  await post("/game/inventory/use", { itemId: 1 });
+  assert.equal(player().hp, 11);
+  assert.equal(expeditionStats().consumablesUsed[0].quantity, 1);
+  await explore("ascend");
+  for (const tile of [1, 0]) await explore("move", tile);
+  await explore("exit");
+  assert.equal(ruinsState().ruins_state, null);
+  assert.equal(expeditionSummary().outcome, "exit");
+});
+
+const maxSafe = Number.MAX_SAFE_INTEGER;
+
+function setTripStats(patch: Partial<ReturnType<typeof emptyRuinsStats>>) {
+  sqlite
+    .prepare("UPDATE users SET ruins_stats = ? WHERE id = 1")
+    .run(JSON.stringify({ ...emptyRuinsStats(), ...patch }));
+}
+
+async function assertUnsafeAction(submit: () => ReturnType<typeof post>) {
+  const before = rawExpeditionRows();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await followAction(await submit());
+    assert.equal(result.status, 200);
+    assert.match(result.html, /Drevan cannot save this action safely/);
+    assert.deepEqual(rawExpeditionRows(), before);
+  }
+}
+
+test("numeric boundary rejects exit before advancing beyond the last readable revision", async () => {
+  await explore("enter");
+  sqlite
+    .prepare("UPDATE users SET ruins_revision = ? WHERE id = 1")
+    .run(maxSafe - 1);
+  assert.equal((await viewRuins()).status, 200);
+  await assertUnsafeAction(() => explore("exit"));
+  sqlite
+    .prepare("UPDATE users SET ruins_revision = ? WHERE id = 1")
+    .run(maxSafe - 2);
+  const exit = await followAction(await explore("exit"));
+  assert.equal(exit.status, 200);
+  assert.equal(ruinsState().ruins_revision, maxSafe - 1);
+  assert.equal(ruinsState().ruins_tile, null);
+  assert.equal((await viewRuins()).status, 200);
+  await assertUnsafeAction(() => explore("enter"));
+});
+
+test("numeric boundary refuses potion overflow before spending the stack", async () => {
+  await explore("enter");
+  sqlite.exec(
+    "UPDATE users SET hp=1 WHERE id=1; INSERT INTO inventory(user_id,item_id,quantity) VALUES(1,1,1)",
+  );
+  const use = () =>
+    post("/game/inventory/use", new URLSearchParams({ itemId: "1" }));
+  const potion = {
+    id: 1,
+    name: "Lesser Potion",
+    image: null,
+    quantity: maxSafe,
+  };
+  setTripStats({ consumablesUsed: [potion] });
+  assert.equal((await viewRuins()).status, 200);
+  await assertUnsafeAction(use);
+  setTripStats({ consumablesUsed: [{ ...potion, quantity: maxSafe - 1 }] });
+  // Potion use changes counters but does not advance the map revision.
+  sqlite
+    .prepare("UPDATE users SET ruins_revision = ? WHERE id=1")
+    .run(maxSafe - 1);
+  assert.equal((await followAction(await use())).status, 200);
+  assert.equal(ruinsState().ruins_revision, maxSafe - 1);
+  assert.equal(player().hp, 11);
+  assert.deepEqual(expeditionStats().consumablesUsed, [potion]);
+  assert.ok(!ownedItems().some((item) => item.item_id === 1));
+});
+
+test("numeric boundary checks the whole cache award and daily claim", async () => {
+  await enterWithFixtureCaches();
+  const move = () => explore("move", 1);
+  setTripStats({ goldAcquired: maxSafe - 7 });
+  await assertUnsafeAction(move);
+  setTripStats({ discoveriesMade: maxSafe });
+  await assertUnsafeAction(move);
+  setTripStats({ goldAcquired: maxSafe - 8, discoveriesMade: maxSafe - 1 });
+  assert.equal((await followAction(await move())).status, 200);
+  assert.equal(expeditionStats().goldAcquired, maxSafe);
+  assert.equal(expeditionStats().discoveriesMade, maxSafe);
+  assert.equal(player().gold, 108);
+  assert.ok(ruinsState().ruins_gold_claim_date);
+});
+
+test("numeric boundary rolls back a stair unlock and floor bonus together", async () => {
+  await enterWithFixtureCaches();
+  const explored = Array.from({ length: 49 }, (_, tile) => tile).filter(
+    (tile) => tile !== 2,
+  );
+  sqlite
+    .prepare(
+      `UPDATE users SET ruins_tile=1,ruins_state=json_set(ruins_state,
+    '$.floors[0].explored',json(?),'$.floors[0].enemies',json('[]')) WHERE id=1`,
+    )
+    .run(JSON.stringify(explored));
+  const move = () => explore("move", 2);
+  const potion = {
+    id: 1,
+    name: "Lesser Potion",
+    image: null,
+    quantity: maxSafe,
+  };
+  setTripStats({ itemsAcquired: [potion] });
+  await assertUnsafeAction(move);
+  setTripStats({ xpGained: maxSafe - 59 });
+  await assertUnsafeAction(move);
+  setTripStats({ levelsGained: maxSafe });
+  await assertUnsafeAction(move);
+  setTripStats({
+    xpGained: maxSafe - 60,
+    itemsAcquired: [{ ...potion, quantity: maxSafe - 1 }],
+  });
+  assert.equal((await followAction(await move())).status, 200);
+  assert.equal(expeditionStats().xpGained, maxSafe);
+  assert.equal(expeditionStats().itemsAcquired[0].quantity, maxSafe);
+  assert.equal(ruinsState().ruins_tile, 2);
+  assert.deepEqual(
+    ownedItems().find((item) => item.item_id === 1),
+    { item_id: 1, quantity: 1 },
+  );
+  assert.equal(
+    sqlite
+      .prepare("SELECT count(*) FROM ruins_floor_unlocks WHERE user_id=1")
+      .pluck()
+      .get(),
+    1,
+  );
+});
+
+test("numeric boundary rolls back boss rewards and milestone", async (t) => {
+  sqlite.exec(`INSERT INTO ruins_floor_unlocks VALUES (1,'floor-2');
+    INSERT OR IGNORE INTO items (name,description,type,rarity) VALUES ('Architect''s Core','Fixture','material','rare');
+    UPDATE users SET exp=5148000,hp=40 WHERE id=1`);
+  t.mock.method(Math, "random", () => 0.05);
+  await enterFloor("floor-2");
+  sqlite.exec("UPDATE users SET ruins_tile=48 WHERE id=1");
+  const engage = () => explore("engage");
+  setTripStats({ enemiesDefeated: maxSafe });
+  await assertUnsafeAction(engage);
+  setTripStats({
+    enemiesDefeated: maxSafe - 1,
+    enemiesEncountered: maxSafe - 1,
+  });
+  assert.equal((await followAction(await engage())).status, 200);
+  assert.equal(expeditionStats().enemiesDefeated, maxSafe);
+  assert.equal(expeditionStats().enemiesEncountered, maxSafe);
+  assert.equal(
+    sqlite
+      .prepare("SELECT count(*) FROM ruins_boss_victories WHERE user_id=1")
+      .pluck()
+      .get(),
+    1,
+  );
+  assert.ok(expeditionStats().itemsAcquired.length);
+});
+
+test("numeric boundary checks Recall totals before creating a receipt", async () => {
+  await explore("enter");
+  const beacon = {
+    id: 4,
+    name: "Recall Beacon",
+    image: null,
+    quantity: maxSafe,
+  };
+  const recall = () => explore("recall");
+  setTripStats({ consumablesUsed: [beacon] });
+  await assertUnsafeAction(recall);
+  setTripStats({ consumablesUsed: [{ ...beacon, quantity: maxSafe - 1 }] });
+  assert.equal((await followAction(await recall())).status, 200);
+  assert.deepEqual(expeditionSummary().consumablesUsed, [beacon]);
+  assert.ok(ruinsState().recall_date);
+  assert.equal((await viewRuins()).status, 200);
+});
+
+test("numeric boundary checks defeat counters before clearing the trip", async (t) => {
+  sqlite.exec("UPDATE users SET hp=1 WHERE id=1");
+  t.mock.method(Math, "random", () => 0);
+  await reachScavenger();
+  const fight = () => explore("move", 9);
+  setTripStats({ hpLost: maxSafe });
+  await assertUnsafeAction(fight);
+  setTripStats({ enemiesEncountered: maxSafe });
+  await assertUnsafeAction(fight);
+  setTripStats({ hpLost: maxSafe - 1, enemiesEncountered: maxSafe - 1 });
+  assert.equal((await followAction(await fight())).status, 200);
+  assert.equal(expeditionSummary().outcome, "defeat");
+  assert.equal(expeditionSummary().hpLost, maxSafe);
+  assert.equal(expeditionSummary().enemiesEncountered, maxSafe);
+  assert.equal((await viewRuins()).status, 200);
 });

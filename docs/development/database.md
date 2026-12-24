@@ -154,6 +154,14 @@ This is a controlled persistence transition. Stop writes and back up the game an
 
 ### Ruins topology save compatibility
 
+The [expedition reader](../../src/services/ruins-state.ts) accepts Floor 1 versions 1–2 and Floor 2 versions 1–5. Each visit needs its explicit floor key and integer definition version. Only first visits use current definitions. The player can stand on tile zero. The current floor must be present once and the position must be walkable on that version. Every visit must have readable exploration, enemies, discoveries and completion status. Placement checks allow historical ordinary enemy populations without regenerating them. Claims, clear bonuses, special victories and item rarity can be absent. Migration 0027 also permits absent trip counters. An empty trip has SQL NULL for tile, state and counters. A historical receipt is independent of the active trip.
+
+The reader and offline checker assess stored values. Following migration 0027, revisions range from 0 through 9,007,199,254,740,990. Trip counters range from 0 through JavaScript’s largest safe integer (9,007,199,254,740,991). Recorded item quantities start at 1 and have the same upper bound as counters. A readable trip can still have an action refused. At the last readable revision, an exit or entry cannot advance the revision. A potion can still be used if its quantity can increase safely because it leaves the revision alone.
+
+The action transaction checks the next revision before resolving the action. It checks accumulated totals after all awards and before writing an active trip or final receipt. An unsafe total rolls back the entire action, including any inventory grants, floor unlocks and boss victories. Item use checks the new totals before consuming a unit. The original save remains readable. No counter is truncated or reset.
+
+ENG.3 changes how the application handles unreadable rows. It adds no migration or backfill. Run the [offline check](deployment-recovery.md#check-saved-expeditions) before considering a controlled update.
+
 R2.3 adds Floor 2 definition version 2 and optional fixed interaction claims to active visit JSON. It requires no SQL migration, catalog refresh, or session schema change. Existing version 1 visits use their original definition until conclusion. R2.3 introduced version 2 for new visits and kept its claims with the rest of the floor state. Historical summary rows remain as written.
 
 R2.4 adds Floor 2 definition version 3 and six stable enemy IDs for new visits. Saved versions 1 and 2 keep the enemies and terrain recorded for the visit. New battle logs can include ability actions. Existing summary and session reports render with their stored entries. The new rewards reference items already in the catalog, so R2.4 needs no SQL migration, catalog refresh, or report backfill. Use the controlled update procedure and keep the matching pre-update game backup for rollback to pre-R2.4 code.

@@ -1,3 +1,4 @@
+import { readExpedition, expeditionFields } from "../services/ruins-state";
 import { eq } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
 import { db } from "../db";
@@ -40,9 +41,7 @@ export function findPlayer(userId: number) {
       avatarModel: users.avatarModel,
       gold: users.gold,
       hp: users.hp,
-      ruinsTile: users.ruinsTile,
-      ruinsRevision: users.ruinsRevision,
-      ruinsState: users.ruinsState,
+      ...expeditionFields,
       recallDate: users.recallDate,
     })
     .from(users)
@@ -55,8 +54,12 @@ export function findPlayer(userId: number) {
     passive,
   } = getEffectiveLoadout(player);
   const { maxHp } = effectiveStats;
+  const expedition = readExpedition(player);
   return {
     ...player,
+    ruinsStats: expedition.kind === "active" ? expedition.ruinsStats : null,
+    ruinsState: expedition.kind === "active" ? expedition.ruinsState : null,
+    expeditionUnsupported: expedition.kind === "unsupported",
     effectiveStats,
     aptitudeGear,
     passive,
