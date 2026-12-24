@@ -1,6 +1,8 @@
 # Engineering Foundations
 
-**ENG.5 is the current candidate.** Separate maintainer decisions on ENG.2, ENG.3 and ENG.4 acceptance remain unrecorded.
+**ENG.5a is the current candidate.** Separate maintainer decisions on ENG.2, ENG.3, ENG.4 and ENG.5 acceptance remain unrecorded.
+
+ENG.5 merged in [PR #106](https://github.com/damenend/drevan/pull/106) at [`9c7c6522dd1d56122f74b7c84e1a6f47bd94ba94`](https://github.com/damenend/drevan/commit/9c7c6522dd1d56122f74b7c84e1a6f47bd94ba94). [CI run #195](https://github.com/damenend/drevan/actions/runs/51481420594) passed on PR head `6f7e2f54a746ce69ae06820b42edbd85471f08ae`.
 
 ENG.4 merged in [PR #105](https://github.com/damenend/drevan/pull/105) at [`2a1167063f29f519c1425dcc5462d8eeebd39120`](https://github.com/damenend/drevan/commit/2a1167063f29f519c1425dcc5462d8eeebd39120). [CI run #194](https://github.com/damenend/drevan/actions/runs/51478128199) passed on PR head `16fdc0804a24fcf367bbc2f02e331073856595cf`.
 
@@ -24,7 +26,8 @@ For each milestone, record the PR and tested revision, checks and limitations, u
 | ENG.2 · CI and accessibility reporting | D3, D4         | Merged in #102 and #103 | CI catches missing or stale Sass outputs and reports unresolved browser checks separately from violations.       |
 | ENG.3 · Expedition recovery            | D1             | Merged in #104          | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
 | ENG.4 · Equipment rules                | D2             | Merged in #105          | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
-| ENG.5 · Tests and readability          | D7, D8         | Candidate               | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
+| ENG.5 · Tests and readability          | D7, D8         | Merged in #106          | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
+| ENG.5a · Deployment test isolation     | Publication    | Candidate               | Both deployment fixtures leave the contributor’s branch, refs, index and files intact during a commit.           |
 | ENG.6 · Integrated review              | D1–D8          | Planned                 | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
 
 ## ENG.1 — Contributor workflow
@@ -62,13 +65,19 @@ Use fresh processes to show whether importing ItemFigure, BattleLog and Quarters
 
 The [focused journey](../../tests/equipment-journey.test.ts) owns its player, session, database and server. It checks both sword rejections, successful equipment changes and the HP cap. The [request walkthrough](../development/architecture.md#follow-an-equip-request) connects the form to the saved row and feedback. The [connected route test](../../tests/game-routes.test.ts) still exercises Quarters, Emporium, healing, combat, legacy gear and reseeding.
 
-The [browser runner](../../scripts/test-accessibility.mjs) keeps the native boss fight and ensures one Architect’s Signet for subsequent scans. Independent review, hosted CI, manual accessibility review and maintainer acceptance remain open. Keep transactional checks and require measurements before removing repeated reads.
+The [browser runner](../../scripts/test-accessibility.mjs) keeps the native boss fight and ensures one Architect’s Signet for subsequent scans. Manual accessibility review and maintainer acceptance remain open. Keep transactional checks and require measurements before removing repeated reads.
+
+## ENG.5a — Deployment test isolation
+
+During ENG.3 and ENG.5 publication, fixture commits landed on the contributor’s branch. ENG.5 also moved the local tracking ref for `origin/main`. Git passes repository paths to hooks, so changing directories alone can still direct writes to the contributor’s index (the staged changes) and history.
+
+The [deployment tests](../../tests/deployment.test.ts) clear those settings for the classification repository, the bundle source and the Bash process that checks out the build. The [linked worktree regression](../../tests/deployment-isolation.test.ts) runs both cases against a disposable parent. Verify both checkouts after success and forced failure, then repeat the normal pre-commit checks in a disposable linked worktree. Keep hooks and secret scanning enabled. Independent review, hosted CI and maintainer acceptance remain open.
 
 ## ENG.6 — Integrated review
 
-Before requesting maintainer acceptance, publish a junior-friendly Engineering Foundations change guide covering ENG.1 through ENG.6, including submilestones and corrections. Explain what changed, why, how it affects players or contributors, where the relevant code or documentation lives, and how the result was checked. Reconcile the guide with the actual integration-branch changes and link it from the roadmap and documentation index. Separate completed work from remaining risks, deferred decisions and release checks.
+Before requesting maintainer acceptance, publish a junior-friendly Engineering Foundations change guide covering ENG.1 through ENG.6, including ENG.5a’s correction for inherited Git settings and the other submilestones. Explain what changed, why, how it affects players or contributors, where the relevant code or documentation lives, and how the result was checked. Reconcile the guide with the actual integration-branch changes and link it from the roadmap and documentation index. Separate completed work from remaining risks, deferred decisions and release checks.
 
-Pin the epic SHA and compare it with the audit baseline. Rebuild, run repository, compiled-runtime and browser checks, and revisit the focused fixtures from ENG.2–5. Record remaining manual coverage and distinguish historical evidence from fresh results. Request a fresh independent review of the actual diff.
+Pin the epic SHA and compare it with the audit baseline. Rebuild, run repository, compiled-runtime and browser checks, and revisit the focused fixtures from ENG.2–5. Rerun the ENG.5a linked worktree regression and confirm the normal pre-commit checks preserve both disposable checkouts. Record remaining manual coverage and distinguish historical evidence from fresh results. Request a fresh independent review of the actual diff.
 
 Record every D1–D8 item as verified, still blocking, or explicitly deferred with a reason, owner and next review point. For D5, ask the maintainer whether repeated affordable purchases represent distinct orders or retries. Preserve current behavior until a decision. Any checkout change belongs in a separate brief.
 
