@@ -1,6 +1,8 @@
 # Engineering Foundations
 
-**ENG.5a is the current candidate.** Separate maintainer decisions on ENG.2, ENG.3, ENG.4 and ENG.5 acceptance remain unrecorded.
+**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1. Historical receipt recovery (ENG.6b.2) is [next in sequence](#eng6--integrated-review) and awaits its own implementation brief. Ruins V2 feature work remains paused through ENG.6d.
+
+Separate maintainer decisions on ENG.2, ENG.3, ENG.4, ENG.5 and ENG.5a acceptance remain unrecorded.
 
 ENG.5 merged in [PR #106](https://github.com/damenend/drevan/pull/106) at [`9c7c6522dd1d56122f74b7c84e1a6f47bd94ba94`](https://github.com/damenend/drevan/commit/9c7c6522dd1d56122f74b7c84e1a6f47bd94ba94). [CI run #195](https://github.com/damenend/drevan/actions/runs/51481420594) passed on PR head `6f7e2f54a746ce69ae06820b42edbd85471f08ae`.
 
@@ -12,7 +14,7 @@ ENG.2b merged in [PR #103](https://github.com/damenend/drevan/pull/103) at [`7be
 
 ENG.2a merged in [PR #102](https://github.com/damenend/drevan/pull/102) at [`f911d0e89180de7e1fe587280e7ba7aa3c3a6cb6`](https://github.com/damenend/drevan/commit/f911d0e89180de7e1fe587280e7ba7aa3c3a6cb6) after its [CI run passed](https://github.com/damenend/drevan/actions/runs/51459747124). ENG.1 merged in [PR #101](https://github.com/damenend/drevan/pull/101) at [`313076dcd4c1b89fbf1041f3cde739d70cee694c`](https://github.com/damenend/drevan/commit/313076dcd4c1b89fbf1041f3cde739d70cee694c) after its [CI run passed](https://github.com/damenend/drevan/actions/runs/51427453416). The [December 23 architecture audit](../audits/2026-12-23-architecture-audit.md) evaluated [the merge of PR #100](https://github.com/damenend/drevan/commit/8a7b46a8831eb0d45241c3720107509e4c32d50e). This roadmap owns the response. The audit preserves the original evidence and recommendations.
 
-Pause Ruins V2 feature work through maintainer acceptance of ENG.6. Keep the current application stack. Focus on the risks below and leave unrelated cleanup for later. Equipment comparison is the first feature to reconsider when work resumes.
+Keep the current application stack. Focus on the risks below and leave unrelated cleanup for later.
 
 ## How to close a milestone
 
@@ -27,8 +29,8 @@ For each milestone, record the PR and tested revision, checks and limitations, u
 | ENG.3 · Expedition recovery            | D1             | Merged in #104          | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
 | ENG.4 · Equipment rules                | D2             | Merged in #105          | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
 | ENG.5 · Tests and readability          | D7, D8         | Merged in #106          | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
-| ENG.5a · Deployment test isolation     | Publication    | Candidate               | Both deployment fixtures leave the contributor’s branch, refs, index and files intact during a commit.           |
-| ENG.6 · Integrated review              | D1–D8          | Planned                 | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
+| ENG.5a · Deployment test isolation     | Publication    | Merged in #107          | Both deployment fixtures leave the contributor’s branch, refs, index and files intact during a commit.           |
+| ENG.6 · Integrated review              | D1–D8          | In progress             | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
 
 ## ENG.1 — Contributor workflow
 
@@ -71,14 +73,44 @@ The [browser runner](../../scripts/test-accessibility.mjs) keeps the native boss
 
 During ENG.3 and ENG.5 publication, fixture commits landed on the contributor’s branch. ENG.5 also moved the local tracking ref for `origin/main`. Git passes repository paths to hooks, so changing directories alone can still direct writes to the contributor’s index (the staged changes) and history.
 
-The [deployment tests](../../tests/deployment.test.ts) clear those settings for the classification repository, the bundle source and the Bash process that checks out the build. The [linked worktree regression](../../tests/deployment-isolation.test.ts) runs both cases against a disposable parent. Verify both checkouts after success and forced failure, then repeat the normal pre-commit checks in a disposable linked worktree. Keep hooks and secret scanning enabled. Independent review, hosted CI and maintainer acceptance remain open.
+The [deployment tests](../../tests/deployment.test.ts) clear those settings for the classification repository, the bundle source and the Bash process that checks out the build. The [linked worktree regression](../../tests/deployment-isolation.test.ts) runs both cases against a disposable parent. Verify both checkouts after success and forced failure, then repeat the normal pre-commit checks in a disposable linked worktree. Keep hooks and secret scanning enabled.
+
+[PR #107](https://github.com/damenend/drevan/pull/107) merged at [`d1b9e0b8f31cfd8b24e5d7682760b4f074a8cdba`](https://github.com/damenend/drevan/commit/d1b9e0b8f31cfd8b24e5d7682760b4f074a8cdba). PR head `afa25085392744fd8929fb82363d54eb531a8ab5` triggered [CI #196](https://github.com/damenend/drevan/actions/runs/51485681489). Validation tested the temporary merge `5b720655ccade646ee500a09f35c32625576bdb5`. Both `validate` and `dependency-review` passed. GitHub skipped `deploy-alpha`.
 
 ## ENG.6 — Integrated review
 
-Before requesting maintainer acceptance, publish a junior-friendly Engineering Foundations change guide covering ENG.1 through ENG.6, including ENG.5a’s correction for inherited Git settings and the other submilestones. Explain what changed, why, how it affects players or contributors, where the relevant code or documentation lives, and how the result was checked. Reconcile the guide with the actual integration-branch changes and link it from the roadmap and documentation index. Separate completed work from remaining risks, deferred decisions and release checks.
+ENG.6a completed verification and evidence collection at #107. ENG.6b completed the independent review of the seven PRs after [#100](https://github.com/damenend/drevan/pull/100) (`8a7b46a8831eb0d45241c3720107509e4c32d50e`) through #107. The maintainer approved the following order. Each implementation needs its own brief.
 
-Pin the epic SHA and compare it with the audit baseline. Rebuild, run repository, compiled-runtime and browser checks, and revisit the focused fixtures from ENG.2–5. Rerun the ENG.5a linked worktree regression and confirm the normal pre-commit checks preserve both disposable checkouts. Record remaining manual coverage and distinguish historical evidence from fresh results. Request a fresh independent review of the actual diff.
+| Milestone                                                  | Outcome required before moving on                                                                                                                                                                            |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ENG.6b.1 · Expedition save integrity                       | Accepted and merged in #108. Reject conflicting awards without writes and preserve supported visits.                                                                                                         |
+| ENG.6b.2 · Historical receipt recovery                     | Next, pending a separate brief. Render supported old and current summaries. Damaged summaries preserve progress and allow safe navigation without replaying rewards or blocking unrelated gameplay.          |
+| ENG.6b.3a · Commerce design                                | Agree on testable purchase and sale rules for native and enhanced forms, multiple tabs, expiry, failures and rollback. Settle the [open design questions](#commerce-decisions) before implementing checkout. |
+| ENG.6b.3b · Retry-safe purchases                           | Charge and grant once per order, even after a double submission or a lost response. Allow a deliberate repeat. Reject changed contents on retry or insufficient funds without partial writes.                |
+| ENG.6b.3c · Reviewed bulk sales                            | Require a fresh review for stale selections. Unchanged selections work across pages. Test protected stacks, equipped copies and equal-value substitutions.                                                   |
+| ENG.6b.4 · Equipment reads and calculations                | Reuse the shared calculation for eligible gear and remove demonstrated duplicate display reads. Preserve HP, caps, eligibility and fresh checks inside transactions. Leave comparison UI for later.          |
+| ENG.6b.5 · Analysis tooling                                | Distinguish maintained decision tools from historical reproductions. Verify current inputs, assumptions, type coverage and representative outputs. Preserve historical procedures.                           |
+| ENG.6b.6 · Documentation and workflow reconciliation       | Reconcile ownership, historical guidance, onboarding, independent tests, CI enforcement and agent handoffs. A contributor can find the current rule, command, base and owner.                                |
+| ENG.6b.7 · Integrated regression and independent re-review | After all preceding fixes, verify the updated epic and obtain a fresh independent review. Account for D1–D8 and ENG.5a with evidence.                                                                        |
+| ENG.6c · Junior-friendly change guide                      | Publish the guide after integrated review and before requesting acceptance. Link it from this roadmap and the documentation index.                                                                           |
+| ENG.6d · Maintainer disposition                            | Record acceptance, requested revisions or explicit deferrals. Keep feature work paused until the maintainer accepts ENG.6 and explicitly clears feature blockers.                                            |
 
-Record every D1–D8 item as verified, still blocking, or explicitly deferred with a reason, owner and next review point. For D5, ask the maintainer whether repeated affordable purchases represent distinct orders or retries. Preserve current behavior until a decision. Any checkout change belongs in a separate brief.
+### Accepted expedition correction
 
-Only resume [Ruins V2](ruins-v2-implementation-roadmap.md#r28a-follow-up-order) after the maintainer accepts the disposition and clears feature blockers. ENG.6 leaves R2.8c and [R2.9 release gates](ruins-v2-implementation-roadmap.md#r29-gates) intact. No milestone here authorizes alpha activation.
+[PR #108](https://github.com/damenend/drevan/pull/108) passed independent review and received maintainer acceptance. It merged at [`36d77078ddf9cbcc0c02db11454a16e778eb1f56`](https://github.com/damenend/drevan/commit/36d77078ddf9cbcc0c02db11454a16e778eb1f56). A recorded clear bonus requires a completed visit and a [saved floor version that awards a bonus](../development/database.md#ruins-topology-save-compatibility), even on a floor the player has left. Missing bonuses remain supported. Stop rollout for [review of flagged saves](../development/deployment-recovery.md#check-saved-expeditions) because the previous reader can still pay a contradictory visit again.
+
+Local checks covered the reader, routes and offline checker. No UI changed. PR head `357d6888e4e9b8a13d79efe18b917cf0571fdcda` triggered [CI #197](https://github.com/damenend/drevan/actions/runs/51495110558). Validation tested the temporary merge `5e580cc4907890b5b4d9a72c22dc78de976d7fcb`. Both `validate` and `dependency-review` passed. GitHub skipped `deploy-alpha`. The hosted browser run recorded 178 axe scans with no confirmed violations and 39 groups for manual review.
+
+### Commerce decisions
+
+**Purchases (D5).** Today, two affordable submissions can both charge the player. The approved rule lets a player recover the original result after a lost response without another charge or grant. A deliberately new order with identical contents can still succeed. ENG.6b.3a must define how to identify and store an order, when it expires and how changed contents, multiple tabs and login changes affect retries. This step covers design only.
+
+**Bulk sales.** Today, checkout selects eligible items when the sale runs. The approved rule sells only the eligible selection the player reviewed, at the reviewed prices. If the eligible items, quantities or prices change, refuse the whole sale without writes and require a fresh review. Equal totals can hide different items. Keep equipped copies and protected stacks safe. Unrelated changes outside the selected category should leave the review valid.
+
+### Integrated review and acceptance
+
+For ENG.6b.7, pin the updated epic SHA. Compare the full range with #100 and review changes since #107 for interactions with earlier foundations. Rebuild, run repository, compiled-runtime and browser checks, and revisit the focused fixtures from ENG.2–5. Rerun the ENG.5a linked worktree regression and confirm the normal pre-commit checks preserve both disposable checkouts. Record remaining manual coverage and distinguish fresh results from historical evidence. Submit the actual diff for independent review. Mark each of D1–D8 and ENG.5a as verified, still blocking or explicitly deferred. Give each open item a reason, owner and next review point.
+
+For ENG.6c, reconcile the actual integration changes since #100 with ENG.1–6 and every submilestone, including ENG.5a’s correction for inherited Git settings and the ENG.6b extension. Explain each correction, why it matters, how it affects players or contributors, where to find the code or documentation and how it was checked. Separate completed work from remaining risks, deferrals and release checks.
+
+After ENG.6d acceptance and explicit clearance, reconsider [equipment comparison](ruins-v2-implementation-roadmap.md#r28a-follow-up-order) first. R2.8c and the [R2.9 gates](ruins-v2-implementation-roadmap.md#r29-gates) still require human accessibility checks, compatibility and rollback verification for the actual release pair, and separate approval for alpha activation.
