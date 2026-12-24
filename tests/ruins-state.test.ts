@@ -92,7 +92,73 @@ test("only an empty expedition permits entry and all visits must resolve", () =>
   );
 });
 
-test("malformed placement, claim and bonus records cannot reach gameplay", () => {
+function readVisits(currentFloor: string, ...floors: unknown[]) {
+  return readExpedition({
+    ...row,
+    ruinsState: JSON.stringify({ ...state, currentFloor, floors }),
+  }).kind;
+}
+
+test("a recorded bonus requires completion even on a previous floor", () => {
+  const floor = getSavedRuinsFloor("floor-1", 2)!;
+  const first = {
+    ...visit,
+    definitionVersion: floor.version,
+    explored: [...floor.walkable],
+  };
+  const second = { ...visit, floorId: "floor-2", definitionVersion: 5 };
+  const paid = { ...first, clearBonus: { gold: 50, xp: 60 } };
+  assert.equal(readVisits(first.floorId, first), "active");
+  assert.equal(readVisits(first.floorId, paid), "unsupported");
+  assert.equal(
+    readVisits(first.floorId, { ...first, clearBonus: { gold: 0, xp: 0 } }),
+    "unsupported",
+  );
+  assert.equal(readVisits(second.floorId, first, second), "active");
+  assert.equal(readVisits(second.floorId, paid, second), "unsupported");
+});
+
+test("completed visits allow absent bonuses and only reward floors can record one", () => {
+  const clearBonus = { gold: 0, xp: 12 };
+  for (const definitionVersion of [1, 2]) {
+    const first = { ...visit, definitionVersion, completed: true };
+    assert.equal(readVisits(first.floorId, first), "active");
+    assert.equal(readVisits(first.floorId, { ...first, clearBonus }), "active");
+    assert.equal(
+      readVisits(first.floorId, { ...first, clearBonus: { gold: 0, xp: 0 } }),
+      "active",
+    );
+  }
+  for (const definitionVersion of [1, 2, 3, 4, 5]) {
+    const second = {
+      ...visit,
+      floorId: "floor-2",
+      definitionVersion,
+      completed: true,
+    };
+    assert.equal(readVisits(second.floorId, second), "active");
+    assert.equal(
+      readVisits(second.floorId, { ...second, clearBonus }),
+      "unsupported",
+    );
+  }
+});
+
+test("completed reward floors still require valid bonus amounts and potion data", () => {
+  const bonus = {
+    gold: 2,
+    xp: 1,
+    potion: { id: 1, name: "Lesser Potion", image: null, quantity: 1 },
+  };
+  const read = (clearBonus: unknown) =>
+    readVisits(visit.floorId, { ...visit, completed: true, clearBonus });
+  assert.equal(read(bonus), "active");
+  assert.equal(read({ ...bonus, gold: 2 ** 53 }), "unsupported");
+  assert.equal(read({ ...bonus, xp: -1 }), "unsupported");
+  assert.equal(read({ ...bonus, potion: {} }), "unsupported");
+});
+
+test("malformed placement and claim records cannot reach gameplay", () => {
   const enemy = { tile: 1, enemyId: "vault-scavenger" };
   const cache = { tile: 1, id: "gold-cache", claimed: false };
   for (const patch of [
@@ -113,8 +179,6 @@ test("malformed placement, claim and bonus records cannot reach gameplay", () =>
     { discoveries: null },
     { claimedInteractions: ["other"] },
     { claimedInteractions: {} },
-    { clearBonus: { gold: 2, xp: -1 } },
-    { clearBonus: { gold: 2, xp: 1, potion: {} } },
   ])
     assert.equal(
       readExpedition({
