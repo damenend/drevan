@@ -1,4 +1,18 @@
-import { createHash } from "node:crypto";
+import {
+  purchaseBuyer,
+  purchaseForm,
+  readPurchaseForm,
+  pendingPurchases,
+  replacementId,
+  getPurchase,
+  reviewPurchase,
+  finishPurchase,
+  recentPurchases,
+} from "../../services/purchases";
+import {
+  PurchaseReview,
+  RecentPurchases,
+} from "../../views/pages/game/PurchasePage";
 import { Router, type Request, type Response } from "express";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { renderError } from "../../middleware/errors";
@@ -15,7 +29,6 @@ import { isSaleCategory, type SaleCategory } from "../../services/item-rules";
 import { getAptitudeEffects } from "../../services/aptitude-effects";
 import { getEquippedAptitudeBonuses } from "../../services/equipment";
 import {
-  buyEmporiumItems,
   getEmporiumPurchaseItems,
   getEmporiumSalePreview,
   sellEmporiumItems,
@@ -23,7 +36,10 @@ import {
 } from "../../services/emporium";
 import { getProgression } from "../../services/progression";
 import { parseFormInteger } from "../../utils/parse-form-integer";
-import { EmporiumPage } from "../../views/pages/game/EmporiumPage";
+import {
+  EmporiumPage,
+  PurchaseEditor,
+} from "../../views/pages/game/EmporiumPage";
 import { renderPage } from "../../views/render";
 
 const router = Router();
@@ -41,7 +57,12 @@ const purchaseCategories = {
 };
 
 const purchaseErrors = {
-  owned: "You already own that fishing equipment.",
+  expired:
+    "This form has expired. Check your quantities and current prices, then review again.",
+  changed: "Prices changed. Review your selection again.",
+  unavailable:
+    "This order is unavailable. Check Recent transactions before starting another purchase.",
+  owned: "You already own that permanent item.",
   gold: "You do not have enough gold.",
   quantity: "Enter a whole quantity of at least 1 for an item you want to buy.",
   invalid:
@@ -67,10 +88,62 @@ function readFeedback(value: unknown, messages: Record<string, string>) {
     : undefined;
 }
 
-function readReceipt(value: unknown) {
+function readIdentity(value: unknown) {
   return typeof value === "string" && /^[a-f0-9]{32}$/.test(value)
     ? value
     : undefined;
+}
+
+/** Render every submitted line together. Only current stock can supply a
+ * price or a quantity field. No browser draft is needed to edit this form. */
+function renderEditor(
+  req: Request,
+  res: Response,
+  source: string,
+  selection: readonly (ItemSelection & { name?: string })[],
+  error?: string,
+  initial?: keyof typeof purchaseErrors,
+) {
+  const player = getAuthenticatedPlayer(res);
+  const buyer = purchaseBuyer(player.id, req.sessionID);
+  // Only an unexpired, owner-checked saved order can reissue a fixed
+  // replacement ID. An expired initiation must never mint a purged ID.
+  const replacement = replacementId(buyer, source);
+  if (!initial && getPurchase(buyer, replacement))
+    return checkoutRedirect(req, res, "buy", { order: replacement });
+  const token = purchaseForm(buyer, initial ? undefined : source);
+  const catalog = new Map(
+    getEmporiumPurchaseItems(player.id).map((item) => [item.id, item]),
+  );
+  const lines = selection.map((line) => {
+    const item = catalog.get(line.itemId);
+    return {
+      ...line,
+      item:
+        item && !item.alreadyOwned && Number.isSafeInteger(item.price)
+          ? item
+          : undefined,
+      name: item?.name ?? line.name ?? "An item",
+    };
+  });
+  if (initial && !lines.some((line) => line.item))
+    return checkoutRedirect(req, res, "buy", { err: initial });
+  const query = readItemCollectionQuery(req.query, purchaseCategories, true);
+  return renderPage(res, {
+    title: "Edit purchase",
+    script: "/js/store.js",
+    content: (
+      <PurchaseEditor
+        lines={lines}
+        source={source}
+        review={token}
+        scope={buyer.signIn}
+        gold={player.gold}
+        search={itemCollectionSearch(query)}
+        error={error}
+      />
+    ),
+  });
 }
 
 router.get("/", (req, res) => {
@@ -78,6 +151,34 @@ router.get("/", (req, res) => {
   const view = req.query.view === "sell" ? "sell" : "buy";
   const categories = view === "buy" ? purchaseCategories : inventoryCategories;
   const query = readItemCollectionQuery(req.query, categories, view === "buy");
+  const buyer = purchaseBuyer(player.id, req.sessionID);
+  const id = readIdentity(req.query.order);
+  const order = view === "buy" && id ? getPurchase(buyer, id) : undefined;
+  if (order?.status === "pending") {
+    return renderPage(res, {
+      title: "Review purchase",
+      content: (
+        <PurchaseReview
+          order={order}
+          gold={player.gold}
+          search={itemCollectionSearch(query)}
+        />
+      ),
+    });
+  }
+  const receipt = order?.status === "completed" ? order : undefined;
+  const editId = readIdentity(req.query.edit);
+  const previous =
+    view === "buy" && !id && editId ? getPurchase(buyer, editId) : undefined;
+  if (previous?.status === "cancelled" || previous?.status === "rejected") {
+    return renderEditor(
+      req,
+      res,
+      previous.id,
+      previous.lines,
+      readFeedback(req.query.err, purchaseErrors),
+    );
+  }
   const character = [
     getProgression(player.exp).level,
     player.characterClass,
@@ -104,13 +205,23 @@ router.get("/", (req, res) => {
       rows: stock.rows.map((item) => withHealingCapacity(item, effects)),
     };
   }
-  const completed =
-    view === "buy" ? req.query.purchased === "1" : req.query.sold === "1";
-  const error = readFeedback(
-    req.query.err,
-    view === "buy" ? purchaseErrors : saleErrors,
-  );
+  const completed = view === "buy" ? Boolean(receipt) : req.query.sold === "1";
+  const error =
+    view === "buy" && req.query.order !== undefined && !receipt
+      ? purchaseErrors.unavailable
+      : readFeedback(
+          req.query.err,
+          view === "buy" ? purchaseErrors : saleErrors,
+        );
 
+  let feedback = error;
+  if (completed) feedback = receipt ? "Purchase complete." : "Sale complete.";
+  else if (!error) {
+    if (view === "sell" && req.query.sold === "empty")
+      feedback = "You have nothing available to sell here.";
+    else if (view === "buy" && req.query.cancelled === "1")
+      feedback = "Purchase cancelled.";
+  }
   return renderPage(res, {
     title: "Curious Emporium",
     script: "/js/store.js",
@@ -124,19 +235,19 @@ router.get("/", (req, res) => {
           view === "buy" ? purchaseErrors.gold : saleGoldLimitMessage
         }
         sale={sale}
-        feedback={
-          completed
-            ? view === "buy"
-              ? "Purchase complete."
-              : "Sale complete."
-            : (error ??
-              (view === "sell" && req.query.sold === "empty"
-                ? "You have nothing available to sell here."
-                : undefined))
-        }
+        feedback={feedback}
         variant={completed ? "success" : error ? "error" : "info"}
-        draftScope={createHash("sha256").update(req.sessionID).digest("hex")}
-        receipt={completed ? readReceipt(req.query.receipt) : undefined}
+        draftScope={buyer.signIn}
+        reviewToken={view === "buy" ? purchaseForm(buyer) : undefined}
+        purchase={receipt}
+        pending={view === "buy" ? pendingPurchases(buyer) : []}
+        receipt={
+          view === "buy"
+            ? receipt?.id
+            : completed
+              ? readIdentity(req.query.receipt)
+              : undefined
+        }
       />
     ),
   });
@@ -186,7 +297,7 @@ function checkoutRedirect(
     buy ? purchaseCategories : inventoryCategories,
     buy,
   );
-  const receipt = completed ? readReceipt(req.body?.receipt) : undefined;
+  const receipt = completed ? readIdentity(req.body?.receipt) : undefined;
   const context = { ...feedback };
   if (!buy) context.view = "sell";
   if (receipt) context.receipt = receipt;
@@ -196,20 +307,96 @@ function checkoutRedirect(
   );
 }
 
-router.post("/", (req, res) => {
-  const selectedItems = parseItemSelection(req.body?.items);
-  if (!selectedItems?.length) {
-    return checkoutRedirect(req, res, "buy", { err: "quantity" });
-  }
-
-  const result = buyEmporiumItems(
-    getAuthenticatedPlayer(res).id,
-    selectedItems,
+router.get("/recent", (req, res) => {
+  const player = getAuthenticatedPlayer(res);
+  const page = Math.min(
+    Math.max(1, parseFormInteger(req.query.page) ?? 1),
+    1_000_000,
   );
-  return result === "success"
-    ? checkoutRedirect(req, res, "buy", { purchased: "1" }, true)
-    : checkoutRedirect(req, res, "buy", { err: result });
+  return renderPage(res, {
+    title: "Recent transactions",
+    content: (
+      <RecentPurchases
+        orders={recentPurchases(player.id, page)}
+        page={page}
+        gold={player.gold}
+      />
+    ),
+  });
 });
+
+// A cached pre-migration form must never bypass review.
+router.post("/", (req, res) =>
+  checkoutRedirect(req, res, "buy", { err: "unavailable" }),
+);
+
+router.post("/review", (req, res) => {
+  const selection = parseItemSelection(req.body?.items);
+  if (!selection?.length)
+    return checkoutRedirect(req, res, "buy", { err: "quantity" });
+  const buyer = purchaseBuyer(getAuthenticatedPlayer(res).id, req.sessionID);
+  const token = req.body?.review;
+  if (typeof token !== "string")
+    return checkoutRedirect(req, res, "buy", { err: "invalid" });
+  const result = reviewPurchase(buyer, token, selection);
+  if (typeof result !== "string")
+    return checkoutRedirect(req, res, "buy", { order: result.id });
+  const request = readPurchaseForm(buyer, token);
+  if (request && selection.length <= 256 && !getPurchase(buyer, request.id)) {
+    const source = readIdentity(req.body?.editing);
+    const prior =
+      source && replacementId(buyer, source) === request.id
+        ? getPurchase(buyer, source)
+        : undefined;
+    if (prior?.status === "cancelled" || prior?.status === "rejected")
+      return renderEditor(
+        req,
+        res,
+        prior.id,
+        selection,
+        purchaseErrors[result],
+      );
+    return renderEditor(
+      req,
+      res,
+      request.id,
+      selection,
+      purchaseErrors[result],
+      result,
+    );
+  }
+  return checkoutRedirect(req, res, "buy", { err: result });
+});
+
+for (const action of ["confirm", "edit", "cancel"] as const) {
+  router.post("/" + action, (req, res) => {
+    const id = readIdentity(req.body?.order);
+    if (!id || Object.keys(req.body).length !== 1) return renderError(res, 400);
+    const buyer = purchaseBuyer(getAuthenticatedPlayer(res).id, req.sessionID);
+    let result;
+    try {
+      result = finishPurchase(buyer, id, action);
+    } catch (error) {
+      console.error(error);
+      return renderError(res, 500, {
+        message:
+          "Check this order before starting another purchase. If it is still pending, you can try again.",
+        recoveryLink: {
+          href: `/game/store?order=${id}`,
+          label: "Check this order",
+        },
+      });
+    }
+    // Reopening a superseded editor would follow its replacement order.
+    if (result === "success" || result === "unavailable")
+      return checkoutRedirect(req, res, "buy", { order: id });
+    if (result === "cancel")
+      return checkoutRedirect(req, res, "buy", { cancelled: "1" });
+    if (result === "edit")
+      return checkoutRedirect(req, res, "buy", { edit: id });
+    return checkoutRedirect(req, res, "buy", { err: result, edit: id });
+  });
+}
 
 function sellItems(
   req: Request,

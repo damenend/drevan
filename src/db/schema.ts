@@ -301,3 +301,45 @@ export const fishingCatchObservations = sqliteTable(
     ),
   ],
 );
+
+export const commerceOrders = sqliteTable(
+  "commerce_orders",
+  {
+    id: text("id").primaryKey().notNull(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    operation: text("operation").notNull(),
+    signIn: text("sign_in").notNull(),
+    status: text("status", {
+      enum: ["pending", "completed", "cancelled", "rejected"],
+    }).notNull(),
+    reviewedAt: integer("reviewed_at").notNull(),
+    completedAt: integer("completed_at"),
+    expiresAt: integer("expires_at").notNull(),
+    snapshot: text("snapshot").notNull(),
+    isolated: integer("isolated", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [
+    index("commerce_history").on(
+      t.userId,
+      t.operation,
+      t.status,
+      t.completedAt,
+      t.id,
+    ),
+    index("commerce_expiry").on(t.isolated, t.expiresAt),
+    check(
+      "commerce_identity",
+      sql`length(${t.id}) = 32 AND length(${t.signIn}) = 64 AND length(${t.operation}) > 0`,
+    ),
+    check(
+      "commerce_state",
+      sql`${t.status} IN ('pending','completed','cancelled','rejected') AND (${t.status} = 'completed') = (${t.completedAt} IS NOT NULL) AND ${t.expiresAt} > ${t.reviewedAt} AND ${t.isolated} IN (0,1)`,
+    ),
+    check(
+      "commerce_size",
+      sql`length(cast(${t.snapshot} as blob)) BETWEEN 1 AND 65536`,
+    ),
+  ],
+);

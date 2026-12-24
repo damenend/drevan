@@ -1,3 +1,5 @@
+import type { Purchase } from "../../../services/purchases";
+import { PurchaseDetails } from "./PurchasePage";
 import { GoldAmount } from "../../components/GoldAmount";
 import { matchesItemCategory } from "../../../services/item-rules";
 import {
@@ -28,7 +30,13 @@ type StockItem =
   | ReturnType<typeof getEmporiumPurchaseItems>[number]
   | SalePreview["sellableItems"][number];
 
-function CartQuantity({ item }: { item: StockItem }) {
+function CartQuantity({
+  item,
+  quantity,
+}: {
+  item: StockItem;
+  quantity?: number;
+}) {
   const buy = "price" in item;
   const fieldId = `${buy ? "item" : "sell"}-${item.id}`;
   return (
@@ -45,7 +53,7 @@ function CartQuantity({ item }: { item: StockItem }) {
         type="number"
         id={fieldId}
         name={`items[item-${item.id}]`}
-        defaultValue={0}
+        defaultValue={quantity ?? 0}
         min={0}
         max={buy ? item.purchaseLimit : item.available}
         step={1}
@@ -58,6 +66,75 @@ function CartQuantity({ item }: { item: StockItem }) {
         Enter a whole quantity within the allowed range.
       </span>
     </div>
+  );
+}
+
+export function PurchaseEditor({
+  lines,
+  source,
+  review,
+  scope,
+  gold,
+  search,
+  error,
+}: {
+  lines: {
+    itemId: number;
+    quantity: number;
+    name: string;
+    item?: ReturnType<typeof getEmporiumPurchaseItems>[number];
+  }[];
+  source: string;
+  review: string;
+  scope: string;
+  gold: number;
+  search: string;
+  error?: string;
+}) {
+  return (
+    <section className="item-collection">
+      <h1>Edit purchase</h1>
+      <PlayerGold gold={gold} />
+      <Notification
+        id="purchase-result"
+        focus
+        variant={error ? "error" : "info"}
+      >
+        {error ?? "Edit your selection and review it again."}
+      </Notification>
+      <p>
+        Set a quantity to zero to remove an item. Unavailable items are left out
+        of the next review.
+      </p>
+      <form
+        method="POST"
+        action={`/game/store/review${search}`}
+        data-purchase-editor={scope}
+      >
+        <input type="hidden" name="review" value={review} />
+        <input type="hidden" name="editing" value={source} />
+        <ul>
+          {lines.map(({ itemId, item, name, quantity }) => (
+            <li key={itemId}>
+              <strong>{name}</strong>
+              {" · "}
+              {item ? (
+                <>
+                  <GoldAmount amount={item.price} showUnit /> each
+                  <CartQuantity item={item} quantity={quantity} />
+                </>
+              ) : (
+                "Unavailable"
+              )}
+            </li>
+          ))}
+        </ul>
+        {lines.some((line) => line.item) && (
+          <button type="submit">Review purchase</button>
+        )}
+      </form>
+      <a href={`/game/store${search}#buy-heading`}>Return to Buy items</a>
+    </section>
   );
 }
 
@@ -113,6 +190,9 @@ export function EmporiumPage({
   feedback,
   variant,
   draftScope,
+  reviewToken,
+  purchase,
+  pending,
   receipt,
 }: {
   view: "buy" | "sell";
@@ -124,6 +204,9 @@ export function EmporiumPage({
   feedback?: string;
   variant: NotificationVariant;
   draftScope: string;
+  reviewToken?: string;
+  purchase?: Purchase;
+  pending: Purchase[];
   receipt?: string;
 }) {
   const cartSummaryBlockClass = "cart-summary";
@@ -162,6 +245,7 @@ export function EmporiumPage({
         >
           Sell items
         </a>
+        <a href="/game/store/recent">Recent transactions</a>
       </nav>
       <section id={buy ? "buy" : "sell"} aria-labelledby={heading}>
         <h2 id={heading} className="emporium-heading" tabIndex={-1}>
@@ -176,6 +260,30 @@ export function EmporiumPage({
           >
             {feedback}
           </Notification>
+        )}
+        {purchase && <PurchaseDetails order={purchase} />}
+        {pending.length > 0 && (
+          <section aria-labelledby="pending-heading">
+            <h3 id="pending-heading">Pending purchases</h3>
+            <p>
+              Open a review to edit or cancel it. Starting a separate purchase
+              leaves earlier reviews open.
+            </p>
+            <ul>
+              {pending.map((order) => (
+                <li key={order.id}>
+                  <a
+                    href={`/game/store${itemCollectionSearch(collection.query, { order: order.id })}`}
+                  >
+                    Review {order.lines[0].name} ×{" "}
+                    {formatNumber(order.lines[0].quantity)}
+                    {order.lines.length > 1 ? " and more" : ""} ·{" "}
+                    {formatNumber(order.total)} gold
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         <ItemCollectionControls
           collection={collection}
@@ -213,11 +321,14 @@ export function EmporiumPage({
         <form
           id={buy ? "purchase-form" : "sell-form"}
           aria-labelledby={heading}
-          action={`/game/store${buy ? "" : "/sell"}${search}`}
+          action={`/game/store${buy ? "/review" : "/sell"}${search}`}
           method="POST"
           data-cart-max-total={buy ? gold : Number.MAX_SAFE_INTEGER - gold}
           data-cart-limit-message={limitMessage}
         >
+          {reviewToken && (
+            <input type="hidden" name="review" value={reviewToken} />
+          )}
           <section
             id="cart-review"
             aria-labelledby="cart-review-heading"
@@ -270,7 +381,13 @@ export function EmporiumPage({
                 >
                   Review items
                 </button>
-                <button type="submit">{buy ? "Purchase" : "Sell"}</button>
+                <button type="submit">
+                  {!buy
+                    ? "Sell"
+                    : pending.length
+                      ? "Review separate purchase"
+                      : "Review purchase"}
+                </button>
               </div>
               <Notification
                 id="cart-message"

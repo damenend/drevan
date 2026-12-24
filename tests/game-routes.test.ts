@@ -156,6 +156,7 @@ after(async () => {
 
 beforeEach(() => {
   sqlite.exec(`
+    DELETE FROM commerce_orders;
     DELETE FROM inventory;
     DELETE FROM ruins_floor_unlocks;
     DELETE FROM ruins_boss_victories;
@@ -206,6 +207,28 @@ function post(
     },
     body: form ? body : JSON.stringify(body),
   });
+}
+
+async function purchaseToken() {
+  const { html } = await request("/game/store", { headers: { cookie } });
+  const token = /name="review" value="([^"]+)"/.exec(html)?.[1];
+  assert.ok(token);
+  return token;
+}
+
+async function buyThroughReview(route: string, body: object) {
+  const review = await purchaseToken();
+  if (body instanceof URLSearchParams) body.set("review", review);
+  const response = await post(
+    route.replace("/store", "/store/review"),
+    body instanceof URLSearchParams ? body : { ...body, review },
+  );
+  const location = response.headers.get("location") ?? "";
+  const order = new URL(location, baseUrl).searchParams.get("order");
+  if (!order) return response;
+  const page = await followAction(response);
+  assert.match(page.html, /Confirm purchase/);
+  return post(route.replace("/store", "/store/confirm"), { order });
 }
 
 /** Follows a gameplay action's result page as the signed-in player. */
@@ -879,23 +902,23 @@ test("Emporium charges catalog prices and rejects invalid or unaffordable carts"
     { "item-1": 2, "item-3": 1 },
     { "1": 2 },
   ]) {
-    await post("/game/store", { items });
+    await buyThroughReview("/game/store", { items });
     assert.deepEqual(player(), initial);
     assert.deepEqual(ownedItems(), []);
   }
 
-  const tooExpensive = await post("/game/store", {
+  const tooExpensive = await buyThroughReview("/game/store", {
     items: { "item-1": 1, "item-2": 1 },
   });
-  assert.equal(tooExpensive.headers.get("location"), "/game/store?err=gold");
+  assert.match(tooExpensive.html, /You do not have enough gold/);
   assert.deepEqual(player(), initial);
   assert.deepEqual(ownedItems(), []);
 
-  await post(
+  await buyThroughReview(
     "/game/store",
     new URLSearchParams({ "items[item-1]": "2", price: "0" }),
   );
-  await post("/game/store", { items: { "item-1": 1 } });
+  await buyThroughReview("/game/store", { items: { "item-1": 1 } });
   assert.deepEqual(ownedItems(), [{ item_id: 1, quantity: 3 }]);
   assert.equal(player().gold, 85);
 });
@@ -905,7 +928,7 @@ test("Emporium filters purchase stock and keeps the selected category at checkou
     request(`/game/store?category=${category}`, { headers: { cookie } });
   const weapons = (await shop("weapon")).html;
   assert.match(weapons, /category=weapon#buy-heading" aria-current="page"/);
-  assert.match(weapons, /action="\/game\/store\?category=weapon"/);
+  assert.match(weapons, /action="\/game\/store\/review\?category=weapon"/);
   assert.match(weapons, / of Sword \+1/);
   assert.doesNotMatch(weapons, / of Lesser Potion| of Armor \+2/);
   assert.match((await shop("armor")).html, / of Armor \+2/);
@@ -922,15 +945,15 @@ test("Emporium filters purchase stock and keeps the selected category at checkou
     );
   }
   const checkout = "/game/store?category=weapon";
-  const empty = await post(checkout, {});
+  const empty = await buyThroughReview(checkout, {});
   assert.equal(
     empty.headers.get("location"),
     "/game/store?err=quantity&category=weapon",
   );
-  const order = await post(checkout, { items: { "item-2": 1 } });
-  assert.equal(
-    order.headers.get("location"),
-    "/game/store?purchased=1&category=weapon",
+  const order = await buyThroughReview(checkout, { items: { "item-2": 1 } });
+  assert.match(
+    order.headers.get("location")!,
+    /^\/game\/store\?order=[a-f0-9]{32}&category=weapon$/,
   );
   assert.deepEqual(ownedItems(), [{ item_id: 2, quantity: 1 }]);
   assert.equal(player().gold, 0);
@@ -1178,9 +1201,9 @@ test("The Quarters filters materials and Emporium sells them at the direct catal
   );
 
   assert.equal(
-    (await post("/game/store", { items: { [field]: 1 } })).headers.get(
-      "location",
-    ),
+    (
+      await buyThroughReview("/game/store", { items: { [field]: 1 } })
+    ).headers.get("location"),
     "/game/store?err=invalid",
   );
   const owned = ownedItems();
@@ -1270,7 +1293,9 @@ test("a failed or skipped inventory grant rolls back the Emporium gold deduction
     `);
 
     try {
-      const purchase = await post("/game/store", { items: { "item-1": 1 } });
+      const purchase = await buyThroughReview("/game/store", {
+        items: { "item-1": 1 },
+      });
       assert.equal(purchase.status, 500, failure);
       assert.match(purchase.html, /Server error/);
       assert.deepEqual(player(), initial);
@@ -1423,7 +1448,7 @@ test("equipment requires the catalog level on the server", async () => {
 });
 
 test("consumption, gear and Sanctum use current player state", async () => {
-  await post("/game/store", { items: { "item-1": 1 } });
+  await buyThroughReview("/game/store", { items: { "item-1": 1 } });
   await post("/game/inventory/use", { itemId: 1 });
   assert.deepEqual(ownedItems(), [{ item_id: 1, quantity: 1 }]);
   sqlite.exec("UPDATE users SET hp = 3;");
@@ -1447,7 +1472,7 @@ test("consumption, gear and Sanctum use current player state", async () => {
   sqlite
     .prepare("UPDATE users SET gold = 100 WHERE email = ?")
     .run(account.email);
-  await post("/game/store", { items: { "item-2": 1 } });
+  await buyThroughReview("/game/store", { items: { "item-2": 1 } });
   await post("/game/inventory/equip", { itemId: 2 });
   sqlite.exec(`
     INSERT INTO items (id, name, description, type, effect, effect_value)
@@ -1463,7 +1488,7 @@ test("consumption, gear and Sanctum use current player state", async () => {
 });
 
 test("Revival Potions revive defeated players once and preserve normal healing", async () => {
-  await post("/game/store?category=consumables", {
+  await buyThroughReview("/game/store?category=consumables", {
     items: { "item-1": 1, "item-5": 2 },
   });
   assert.equal(player().gold, 45);
@@ -1520,7 +1545,7 @@ test("Revival Potions revive defeated players once and preserve normal healing",
 });
 
 test("a failed revival write leaves the Revival Potion in inventory", async (t) => {
-  await post("/game/store", { items: { "item-5": 1 } });
+  await buyThroughReview("/game/store", { items: { "item-5": 1 } });
   sqlite.exec("UPDATE users SET hp = 0;");
   const initial = player();
   t.mock.method(console, "error", () => {});
@@ -1544,7 +1569,7 @@ test("a failed revival write leaves the Revival Potion in inventory", async (t) 
 });
 
 test("at zero HP, potions and healing are blocked until Sanctum revival", async () => {
-  await post("/game/store", { items: { "item-1": 1 } });
+  await buyThroughReview("/game/store", { items: { "item-1": 1 } });
   sqlite.exec("UPDATE users SET hp = 0, gold = 100;");
   const initial = player();
 
@@ -1647,7 +1672,7 @@ test("Sanctum emergency revival takes only the gold a defeated player has", asyn
 });
 
 test("a failed healing write leaves the potion in inventory", async (t) => {
-  await post("/game/store", { items: { "item-1": 1 } });
+  await buyThroughReview("/game/store", { items: { "item-1": 1 } });
   sqlite.exec("UPDATE users SET hp = 5;");
   const initial = player();
   t.mock.method(console, "error", () => {});
@@ -3614,14 +3639,16 @@ test("rendered pages expose a primary heading, main landmark, and skip target", 
 });
 
 test("Emporium gives explicit result feedback for purchase and empty selection", async () => {
-  const empty = await followAction(await post("/game/store", { items: {} }));
+  const empty = await followAction(
+    await buyThroughReview("/game/store", { items: {} }),
+  );
   assert.match(
     empty.html,
     /data-result-focus(?:="")?>.*Enter a whole quantity/,
   );
 
   const purchased = await followAction(
-    await post("/game/store", { items: { "item-1": 1 } }),
+    await buyThroughReview("/game/store", { items: { "item-1": 1 } }),
   );
   assert.match(
     purchased.html,
@@ -3910,12 +3937,15 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
     purchased.push({ item_id: id, quantity: 1 });
     total += item.price;
   }
-  const tooExpensive = await post("/game/store", { items: cart });
-  assert.equal(tooExpensive.headers.get("location"), "/game/store?err=gold");
+  const tooExpensive = await buyThroughReview("/game/store", { items: cart });
+  assert.match(tooExpensive.html, /You do not have enough gold/);
   assert.deepEqual(ownedItems(), []);
   sqlite.exec("UPDATE users SET gold = 1000");
-  const purchase = await post("/game/store", { items: cart });
-  assert.equal(purchase.headers.get("location"), "/game/store?purchased=1");
+  const purchase = await buyThroughReview("/game/store", { items: cart });
+  assert.match(
+    purchase.headers.get("location")!,
+    /^\/game\/store\?order=[a-f0-9]{32}$/,
+  );
   assert.equal(player().gold, 1000 - total);
   assert.deepEqual(
     ownedItems(),
@@ -3968,7 +3998,7 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
   assert.doesNotMatch(weaponStock, / of Armor \+15/);
 
   sqlite.exec("UPDATE users SET gold = 5000, exp = 5147999");
-  await post("/game/store", {
+  await buyThroughReview("/game/store", {
     items: { [`item-${sword}`]: 2, [`item-${armor}`]: 1 },
   });
   assert.equal(player().gold, 1220);
@@ -4046,7 +4076,7 @@ test("larger Emporium potions heal living players, including in The Ruins", asyn
   assert.match(stock, / of Superior Potion/);
   assert.match(stock, / of Supreme Potion/);
   sqlite.exec("UPDATE users SET gold = 500, hp = 0");
-  await post("/game/store?category=consumables", {
+  await buyThroughReview("/game/store?category=consumables", {
     items: { [`item-${superior}`]: 1, [`item-${supreme}`]: 2 },
   });
   assert.equal(player().gold, 110);
@@ -4135,8 +4165,11 @@ test("unavailable signup keeps its account creation recovery link", async () => 
 test("game forms require same-origin submissions before changing state", async () => {
   const baseline = player();
   const baselineItems = ownedItems();
-  const route = "/game/store";
-  const body = new URLSearchParams({ "items[item-1]": "1" });
+  const route = "/game/store/review";
+  const body = new URLSearchParams({
+    "items[item-1]": "1",
+    review: await purchaseToken(),
+  });
   for (const origin of [undefined, "null", "http://other.example.test"]) {
     const result = await request(route, {
       method: "POST",
@@ -4157,7 +4190,13 @@ test("game forms require same-origin submissions before changing state", async (
     headers: { cookie, referer: baseUrl + route },
     body,
   });
-  assert.equal(sameOrigin.headers.get("location"), "/game/store?purchased=1");
+  const order = new URL(
+    sameOrigin.headers.get("location")!,
+    baseUrl,
+  ).searchParams.get("order");
+  assert.ok(order);
+  assert.equal(player().gold, baseline.gold);
+  await post("/game/store/confirm", { order });
   assert.equal(player().gold, baseline.gold - 5);
   assert.deepEqual(ownedItems(), [{ item_id: 1, quantity: 1 }]);
 });
@@ -4166,12 +4205,20 @@ test("concurrent purchases can only spend the same gold once", async () => {
   sqlite.exec("UPDATE users SET gold = (SELECT price FROM items WHERE id = 2)");
   const responses = await Promise.all(
     Array.from({ length: 2 }, () =>
-      post("/game/store", { items: { "item-2": 1 } }),
+      buyThroughReview("/game/store", { items: { "item-2": 1 } }),
     ),
   );
   assert.deepEqual(
-    responses.map(({ headers }) => headers.get("location")).sort(),
-    ["/game/store?err=gold", "/game/store?purchased=1"],
+    responses
+      .map(({ headers, html }) => {
+        if (html.includes("You do not have enough gold")) return "gold";
+        const result = new URL(headers.get("location")!, baseUrl);
+        return result.searchParams.has("order")
+          ? "ordered"
+          : result.searchParams.get("err");
+      })
+      .sort(),
+    ["gold", "ordered"],
   );
   assert.equal(player().gold, 0);
   assert.deepEqual(ownedItems(), [{ item_id: 2, quantity: 1 }]);
@@ -4317,17 +4364,17 @@ test("early class weapons are stocked, enforce eligibility, and survive catalog 
   ).html;
   for (const { name } of classWeapons)
     assert.ok(stock.includes(` of ${name}</span></label>`));
-  assert.equal(
+  assert.match(
     (
-      await post("/game/store", {
+      await buyThroughReview("/game/store", {
         items: {
           [`item-${hammer}`]: 1,
           [`item-${bow}`]: 1,
           [`item-${staff}`]: 1,
         },
       })
-    ).headers.get("location"),
-    "/game/store?purchased=1",
+    ).headers.get("location")!,
+    /order=[a-f0-9]{32}/,
   );
   assert.equal(player().gold, 35);
   assert.match(
@@ -4387,7 +4434,7 @@ test("Named merchant gear specializes the active class and uses normal trade saf
   );
   assert.equal(
     (
-      await post("/game/store", {
+      await buyThroughReview("/game/store", {
         items: { [`item-${rod}`]: 2, [`item-${lens}`]: 1 },
       })
     ).status,
@@ -4535,10 +4582,13 @@ test("accessories stack with weapon and armor, preserve HP and protect the equip
   });
   assert.match(stock.html, /Wayfarer Band[\s\S]*item-rarity--common/);
   assert.match(stock.html, /Max HP/);
-  const purchase = await post("/game/store", {
+  const purchase = await buyThroughReview("/game/store", {
     items: { [`item-${band}`]: 2, [`item-${sword}`]: 1, [`item-${armor}`]: 1 },
   });
-  assert.equal(purchase.headers.get("location"), "/game/store?purchased=1");
+  assert.match(
+    purchase.headers.get("location")!,
+    /^\/game\/store\?order=[a-f0-9]{32}$/,
+  );
   for (const itemId of [sword, armor, band]) {
     assert.match(
       (await post("/game/inventory/equip", { itemId })).headers.get(
@@ -4625,7 +4675,10 @@ test("item lists show each equip requirement while allowing trade in ineligible 
   );
   assert.match(buy.html, /Gear for a route fixture\./);
   assert.match(buy.html, /\+2 Max HP/);
-  assert.equal((await post(`/game/store?${category}`, selectGear)).status, 303);
+  assert.equal(
+    (await buyThroughReview(`/game/store?${category}`, selectGear)).status,
+    303,
+  );
   assert.deepEqual(ownedItems(), [{ item_id: gear, quantity: 1 }]);
 
   const rejected = await post("/game/inventory/equip", { itemId: gear });
@@ -4690,7 +4743,7 @@ test("Warden Seal rarity follows loot and ineligible gear goes back to inventory
   seedCatalog();
   const band = gearId("Wayfarer Band");
   const seal = gearId("Warden Seal");
-  await post("/game/store?category=accessory", {
+  await buyThroughReview("/game/store?category=accessory", {
     items: { [`item-${band}`]: 1 },
   });
   await post("/game/inventory/equip", { itemId: band });
@@ -5984,10 +6037,13 @@ test("Emporium purchases and sales honor permanent tackle ownership", async () =
   const rod = lookup.get("axe-rod")!;
   const hook = lookup.get("barbed-hook")!;
   const buy = (id: number, quantity = 1) =>
-    post("/game/store", { items: { [`item-${id}`]: quantity } });
-  assert.match((await buy(rod, 2)).headers.get("location")!, /err=invalid/);
-  assert.match((await buy(rod)).headers.get("location")!, /purchased=1/);
-  assert.match((await buy(hook)).headers.get("location")!, /purchased=1/);
+    buyThroughReview("/game/store", { items: { [`item-${id}`]: quantity } });
+  assert.match((await buy(rod, 2)).html, /Check the items and quantities/);
+  assert.match((await buy(rod)).headers.get("location")!, /order=[a-f0-9]{32}/);
+  assert.match(
+    (await buy(hook)).headers.get("location")!,
+    /order=[a-f0-9]{32}/,
+  );
   for (const itemId of [rod, hook]) {
     assert.match(
       (await followAction(await post("/game/inventory/protect", { itemId })))
@@ -6838,13 +6894,10 @@ test("the Shovel is a permanent Emporium purchase and minerals are buyback only"
   const shovelId = lookup.get("Shovel")!;
   const copperId = lookup.get("Copper Ore")!;
   const buy = (itemId: number, quantity: number) =>
-    post("/game/store?category=other", {
+    buyThroughReview("/game/store?category=other", {
       items: { [`item-${itemId}`]: quantity },
     });
-  assert.match(
-    (await buy(shovelId, 2)).headers.get("location")!,
-    /err=invalid/,
-  );
+  assert.match((await buy(shovelId, 2)).html, /Check the items and quantities/);
   assert.match(
     (await buy(copperId, 1)).headers.get("location")!,
     /err=invalid/,
@@ -6852,7 +6905,7 @@ test("the Shovel is a permanent Emporium purchase and minerals are buyback only"
   const purchases = await Promise.all([buy(shovelId, 1), buy(shovelId, 1)]);
   assert.equal(
     purchases.filter((result) =>
-      /purchased=1/.test(result.headers.get("location")!),
+      /order=[a-f0-9]{32}/.test(result.headers.get("location")!),
     ).length,
     1,
   );
@@ -7215,7 +7268,7 @@ test("Quarters protection is owned, explicit, idempotent and preserved by purcha
       };
     }),
   );
-  await post("/game/store", { items: { "item-2": 1 } });
+  await buyThroughReview("/game/store", { items: { "item-2": 1 } });
   await post("/game/inventory/unequip", { itemId: 2 });
   const stack = () =>
     sqlite
@@ -7233,7 +7286,7 @@ test("Quarters protection is owned, explicit, idempotent and preserved by purcha
   assert.deepEqual(stack(), { quantity: 2, protected: 0 });
   await post("/game/store/sell", { items: { "item-2": 2 } });
   assert.equal(stack(), undefined);
-  await post("/game/store", { items: { "item-2": 1 } });
+  await buyThroughReview("/game/store", { items: { "item-2": 1 } });
   assert.deepEqual(stack(), { quantity: 1, protected: 0 });
 });
 

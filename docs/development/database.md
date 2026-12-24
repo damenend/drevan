@@ -184,6 +184,16 @@ R2.5 cannot interpret the new floor versions. To roll back, stop writes and rest
 
 R2.6a refreshes the Shovel and four mineral image paths through the same seed. Existing databases need `yarn db:seed` to display the new artwork in inventory, trade, and future item receipts. Use the existing [controlled update procedure](deployment-updates.md) for a release containing this refresh. The seed updates the existing rows in place, preserving item IDs and inventory. The artwork refresh adds no SQL migration or session change. Previously finalized summaries retain their saved image paths, and the prior release can still read summaries written by R2.6a.
 
+### Emporium purchase orders
+
+Migration [0031](../../drizzle/0031_commerce_orders.sql) adds `commerce_orders` and indexes for owner history and cleanup. Existing characters start with no historical orders. Production startup checks the new columns. Authentication stays in the separate session store. Orders hold a digest of the sign-in and a versioned snapshot of up to 256 distinct lines and 65,536 bytes. The [reader](../../src/services/purchases.ts) checks identities, quantities, prices, totals and deadlines before use. It runs only for commerce.
+
+Pending reviews expire after 30 minutes. Cancelled and rejected orders retain the original deadline. Receipts expire seven days after completion. Reads enforce expiry immediately. Each signed review submission examines up to 16 expired rows, preserving unreadable records outside the cleanup queue. Do not replay purchases to repair receipts.
+
+**Controlled application update required.** Follow the [update procedure](deployment-updates.md) with a verified paired backup and matching application revision. Apply `yarn db:migrate` before starting the candidate. No catalog refresh or session reset is needed for this change. The migration and schema are already [protected paths](deployment-automation.md#deployment-eligibility), so the marker for otherwise eligible paths stays unchanged.
+
+Rehearse the actual release pair with disposable copies. Compare players, protected inventory, equipment, active expeditions and signed-in sessions. Verify integrity, foreign keys, restart recovery and restoration with the matching release. Old purchase forms must stop at the candidate. New review and confirmation paths must be harmless on the fallback. An older build can read the database while lacking receipt recovery and still accepting direct purchases. Repeating a trade there can charge again. Restoring a backup discards subsequent purchases and other progress. Release approval remains separate.
+
 ### Inventory protection migration
 
 [Migration 0029](../../drizzle/0029_inventory_protection.sql) adds a required boolean to each inventory stack with a default of false. The migration adds a column in place and preserves stack IDs, quantities, ownership, equipped gear, fishing state and active expeditions. Inventory grants update quantities on existing rows and preserve protection. A catalog refresh updates item rows by stable name and leaves stack protection in place.

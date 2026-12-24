@@ -177,6 +177,8 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
   const scope = `${draftPrefix}${draftScope}:`;
   const key = scope + storeView;
   clearPreviousSessions(scope);
+  if (storeView === "buy" && cartReceipt)
+    writeDraft(scope + "edit:" + cartReceipt, { lines: [] });
   const fields = new Map(
     Array.from(
       form.querySelectorAll<HTMLInputElement>("input[data-item]"),
@@ -264,6 +266,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     const adjacent = row?.nextElementSibling ?? row?.previousElementSibling;
     const field = fields.get(id);
     if (field) field.value = "0";
+    receipt = undefined;
     lines.delete(id);
     row?.remove();
     save();
@@ -313,6 +316,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
   form.addEventListener("input", (event) => {
     const field = event.target;
     if (!(field instanceof HTMLInputElement) || !field.dataset.item) return;
+    receipt = undefined;
     updateLine(field.dataset.item, field);
     save();
     closeReview();
@@ -336,7 +340,10 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
         addFormField(form, `items[item-${line.id}]`, String(line.quantity));
       }
     }
-    receipt = markSubmitted(form);
+    receipt =
+      form
+        .querySelector<HTMLInputElement>('input[name="review"]')
+        ?.value.split(".")[0] ?? markSubmitted(form);
     save();
   });
 
@@ -359,6 +366,8 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
       } else {
         for (const line of draft.lines) lines.set(line.id, line);
       }
+    } else {
+      for (const [id, field] of fields) updateLine(id, field);
     }
     for (const [id, field] of fields) {
       const line = lines.get(id);
@@ -377,6 +386,63 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
   });
   restore();
 }
+
+/** The editor owns only the rows the server rendered. Keep its changes
+ * separate from an unrelated Buy draft, including an intentionally empty edit. */
+function connectEditor(form: HTMLFormElement) {
+  const scope = draftPrefix + form.dataset.purchaseEditor + ":";
+  const source =
+    form.querySelector<HTMLInputElement>('[name="editing"]')!.value;
+  const receipt = form
+    .querySelector<HTMLInputElement>('[name="review"]')!
+    .value.split(".")[0];
+  const key = scope + "edit:" + receipt;
+  const fields = Array.from(
+    form.querySelectorAll<HTMLInputElement>("input[data-item]"),
+  );
+  const restore = () => {
+    const draft = readDraft(key);
+    if (draft?.receipt !== receipt) return;
+    for (const field of fields) {
+      const line = draft.lines.find((line) => line.id === field.dataset.item);
+      field.value = String(line?.quantity ?? 0);
+    }
+  };
+  const save = () => {
+    const lines = fields.flatMap((field) => {
+      const quantity = readQuantity(field);
+      return quantity
+        ? [
+            {
+              id: field.dataset.item!,
+              name: field.dataset.itemName!,
+              price: Number(field.dataset.price),
+              quantity,
+            },
+          ]
+        : [];
+    });
+    const draft = { lines, receipt };
+    writeDraft(key, draft);
+    return draft;
+  };
+  form.addEventListener("input", save);
+  form.addEventListener("submit", () => {
+    const draft = save();
+    const buy = readDraft(scope + "buy");
+    if (buy?.receipt === source || buy?.receipt === receipt)
+      writeDraft(scope + "buy", draft);
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) restore();
+  });
+  restore();
+}
+
+const editor = document.querySelector<HTMLFormElement>(
+  "form[data-purchase-editor]",
+);
+if (editor) connectEditor(editor);
 
 const store = document.querySelector<HTMLElement>("[data-draft-scope]");
 const form = store?.querySelector<HTMLFormElement>("form[data-cart-max-total]");
