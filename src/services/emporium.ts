@@ -247,9 +247,9 @@ function seller(tx: SaleTransaction, userId: number) {
     .get();
 }
 
-export type BulkQuote = {
+export type BulkQuote = ManualQuote & { category: SaleCategory };
+export type ManualQuote = {
   version: 1;
-  category: SaleCategory;
   total: number;
   lines: (ItemSelection & { stackId: number; name: string; price: number })[];
 };
@@ -307,43 +307,73 @@ export function applyBulkSale(
     })
   )
     return "changed";
-  return writeSale(tx, player, stacks, quote.lines);
+  const sale = prepareSale(player, stacks, quote.lines);
+  if (typeof sale === "string") return sale;
+  return writeSale(tx, userId, sale);
 }
 
-/** Manual sales remain one-step. A category cannot enter this path. */
-export function sellEmporiumItems(
+/** Read only selected rows under the caller's lock. Surplus copies can
+ * change, so the remainder must be computed from the live stack. */
+export function prepareManualSale(
+  tx: SaleTransaction,
   userId: number,
   selection: readonly ItemSelection[],
-  database = db,
 ) {
-  if (!Array.isArray(selection) || !validSelection(selection))
-    return "unavailable";
-  return database.transaction(
-    (tx) => {
-      const player = seller(tx, userId);
-      if (!player) return "unavailable";
-      return writeSale(
-        tx,
-        player,
-        getBuybackItems(
-          tx,
-          player,
-          selection.map((line) => line.itemId),
-        ),
-        selection,
-      );
-    },
-    { behavior: "immediate" },
+  if (
+    !Array.isArray(selection) ||
+    !selection.length ||
+    !validSelection(selection)
+  )
+    return "unavailable" as const;
+  const player = seller(tx, userId);
+  if (!player) return "unavailable" as const;
+  return prepareSale(
+    player,
+    getBuybackItems(
+      tx,
+      player,
+      selection.map((line) => line.itemId),
+    ),
+    selection,
   );
 }
 
-function writeSale(
-  tx: SaleTransaction,
+/** Include missing and ineligible rows so a failed review can be corrected
+ * even when the browser has no draft storage. */
+export function manualEditorLines(
+  player: Seller,
+  selection: readonly ItemSelection[],
+) {
+  const ids = selection.map((line) => line.itemId);
+  const stock = new Map(
+    getBuybackItems(db, player, ids).map((item) => [item.id, item]),
+  );
+  const names = new Map(
+    db
+      .select({ id: items.id, name: items.name })
+      .from(items)
+      .where(inArray(items.id, ids))
+      .all()
+      .map((item) => [item.id, item.name]),
+  );
+  return selection.map((line) => {
+    const item = stock.get(line.itemId);
+    return {
+      ...line,
+      name: names.get(line.itemId) ?? `Item ${line.itemId}`,
+      price: item?.sellPrice ?? 0,
+      available: item?.available ?? 0,
+      protected: item?.protected,
+    };
+  });
+}
+
+function prepareSale(
   player: Seller,
   stacks: ReturnType<typeof getBuybackItems>,
   selectedItems: readonly ItemSelection[],
 ) {
-  const playerFilter = eq(users.id, player.id);
+  const lines: ManualQuote["lines"] = [];
   const stacksByItemId = new Map(stacks.map((stack) => [stack.id, stack]));
   if (selectedItems.length === 0) {
     return "empty";
@@ -364,6 +394,13 @@ function writeSale(
       return "equipped";
     }
 
+    lines.push({
+      itemId,
+      quantity,
+      stackId: stack.stackId,
+      name: stack.name,
+      price: stack.sellPrice,
+    });
     totalPayout += stack.sellPrice * quantity;
     remainingStacks.push({
       id: stack.stackId,
@@ -376,6 +413,35 @@ function writeSale(
     return "overflow";
   }
 
+  const quote: ManualQuote = { version: 1, lines, total: totalPayout };
+  return { quote, remainingStacks, gold };
+}
+
+type PreparedSale = Exclude<ReturnType<typeof prepareSale>, string>;
+export function applyManualSale(
+  tx: SaleTransaction,
+  userId: number,
+  order: ManualQuote,
+) {
+  const current = prepareManualSale(tx, userId, order.lines);
+  if (typeof current === "string") return current;
+  if (
+    current.quote.lines.some(
+      (line, i) =>
+        line.stackId !== order.lines[i].stackId ||
+        line.price !== order.lines[i].price,
+    )
+  )
+    return "changed";
+  return writeSale(tx, userId, current);
+}
+
+function writeSale(
+  tx: SaleTransaction,
+  userId: number,
+  { gold, remainingStacks }: PreparedSale,
+) {
+  const playerFilter = eq(users.id, userId);
   for (const stack of remainingStacks) {
     const stackFilter = eq(inventory.id, stack.id);
     const saved =

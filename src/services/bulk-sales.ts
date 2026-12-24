@@ -50,7 +50,14 @@ export function reviewBulkSale(
           : "invalid";
       const current = quoteBulkSale(tx, buyer.userId, category);
       if (typeof current === "string") return current;
-      const saved = saveReview(tx, buyer, request.id, now, current.quote);
+      const saved = saveReview(
+        tx,
+        buyer,
+        request.id,
+        now,
+        "bulk-sale",
+        current.quote,
+      );
       return saved?.operation === "bulk-sale" ? saved : "large";
     },
     { behavior: "immediate" },

@@ -467,6 +467,82 @@ test("production binds to loopback and preserves an isolated character and sessi
     return { order, url };
   }
   const swordOrder = await purchase(sword.id);
+  // Discard the manual confirmation response with spare copies still available.
+  const fish = game
+    .prepare<[], { id: number; sell_price: number }>(
+      "SELECT id,sell_price FROM items WHERE name='Murkfin'",
+    )
+    .get()!;
+  game.prepare("UPDATE items SET sell_price=2 WHERE id=?").run(fish.id);
+  game.prepare("UPDATE users SET gold=125 WHERE id=?").run(row.id);
+  const stackId = game
+    .prepare("INSERT INTO inventory(user_id,item_id,quantity) VALUES (?,?,10)")
+    .run(row.id, fish.id).lastInsertRowid;
+  const manualState = () =>
+    game
+      .prepare(
+        "SELECT gold,inventory.id,quantity FROM users JOIN inventory ON users.id=user_id WHERE user_id=? AND item_id=?",
+      )
+      .get(row.id, fish.id);
+  const manualReview = async () => {
+    const sell = await request("/game/store?view=sell&category=fish", {
+      cookie,
+    });
+    const review = /name="review" value="([^"]+)"/.exec(sell.html)![1];
+    const order = review.split(".")[0];
+    const result = await request("/game/store/manual/review", {
+      cookie,
+      body: { review, items: { [`item-${fish.id}`]: 2 } },
+    });
+    const url = result.headers.get("location")!;
+    assert.equal(url, "/game/store/manual?order=" + order);
+    assert.match(
+      (await request(url, { cookie })).html,
+      /Murkfin × 2.*Confirm sale/,
+    );
+    return {
+      url,
+      confirm: () =>
+        request("/game/store/manual/confirm", { cookie, body: { order } }),
+    };
+  };
+  const firstManual = await manualReview();
+  assert.deepEqual(manualState(), { gold: 125, id: stackId, quantity: 10 });
+  await firstManual.confirm();
+  // Restore the seeded catalog for production startup validation.
+  game
+    .prepare("UPDATE items SET sell_price=? WHERE id=?")
+    .run(fish.sell_price, fish.id);
+  const once = { gold: 129, id: stackId, quantity: 8 };
+  assert.deepEqual(manualState(), once);
+  await stopApplication(child);
+  child = startApplication(appArgs, env);
+  await waitForListening(child, base);
+  assert.equal(
+    (await firstManual.confirm()).headers.get("location"),
+    firstManual.url,
+  );
+  assert.deepEqual(manualState(), once);
+  game.prepare("UPDATE items SET sell_price=2 WHERE id=?").run(fish.id);
+  const secondManual = await manualReview();
+  assert.notEqual(secondManual.url, firstManual.url);
+  await secondManual.confirm();
+  const twice = { gold: 133, id: stackId, quantity: 6 };
+  assert.deepEqual(manualState(), twice);
+  game.prepare("UPDATE items SET sell_price=9 WHERE id=?").run(fish.id);
+  assert.equal(
+    (await firstManual.confirm()).headers.get("location"),
+    firstManual.url,
+  );
+  assert.match(
+    (await request(firstManual.url, { cookie })).html,
+    /Manual sale receipt.*Murkfin × 2.*2 gold.*4 gold/,
+  );
+  assert.deepEqual(manualState(), twice);
+  game
+    .prepare("UPDATE items SET sell_price=? WHERE id=?")
+    .run(fish.sell_price, fish.id);
+  game.prepare("DELETE FROM inventory WHERE id=?").run(stackId);
   // Lose the response, replace the stack, then retry after a real restart.
   game.prepare("UPDATE users SET gold=125 WHERE id=?").run(row.id);
   const stack = () =>

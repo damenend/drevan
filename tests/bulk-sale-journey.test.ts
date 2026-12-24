@@ -139,7 +139,7 @@ test("reviewed bulk sales", async (t) => {
         ["UPDATE items SET sell_price=11 WHERE id=4", /prices changed/],
       ] as const) {
         reset();
-        const { order } = await reviewWeapon();
+        const { order, url: original } = await reviewWeapon();
         exec(sql);
         const before = state();
         const url = location(await act(order));
@@ -155,6 +155,23 @@ test("reviewed bulk sales", async (t) => {
           assert.deepEqual(state(), before);
           assert.equal(status(order), "rejected");
         }
+        for (const reopened of [original, original + "&err=unknown&sold=1"]) {
+          const page = await get(reopened);
+          assert.match(page, /Nothing sold. This review is closed/);
+          assert.doesNotMatch(
+            page,
+            /Confirm sale|Sale complete|prices changed|gold limit|no eligible copies/,
+          );
+          assert.deepEqual(state(), before);
+        }
+        exec(
+          "UPDATE users SET gold=125;UPDATE inventory SET protected=0 WHERE item_id=4;UPDATE items SET sell_price=10 WHERE id=4",
+        );
+        const restored = state();
+        await act(order);
+        assert.equal(status(order), "rejected");
+        assert.deepEqual(state(), restored);
+        assert.equal(status((await reviewWeapon()).order), "pending");
       }
       reset();
       const { order, url } = await reviewWeapon();

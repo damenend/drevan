@@ -1,4 +1,7 @@
-import type { BulkSale as SaleOrder } from "../../../services/commerce-orders";
+import type {
+  ManualSale,
+  BulkSale as SaleOrder,
+} from "../../../services/commerce-orders";
 import { inventoryCategories } from "../../../presentation/items";
 import type { Purchase } from "../../../services/purchases";
 import { PurchaseDetails } from "./PurchasePage";
@@ -197,6 +200,7 @@ export function EmporiumPage({
   draftScope,
   reviewToken,
   bulkToken,
+  pendingManual,
   pendingSales,
   purchase,
   pending,
@@ -213,6 +217,7 @@ export function EmporiumPage({
   draftScope: string;
   reviewToken?: string;
   bulkToken?: string;
+  pendingManual: ManualSale[];
   pendingSales: SaleOrder[];
   purchase?: Purchase;
   pending: Purchase[];
@@ -305,6 +310,29 @@ export function EmporiumPage({
             </ul>
           </section>
         )}
+        {pendingManual.length > 0 && (
+          <section aria-label="Pending manual sales">
+            <h3>Pending manual sales</h3>
+            <p>
+              Continue a review below or submit quantities for a separate sale.
+            </p>
+            <ul>
+              {pendingManual.map((order) => (
+                <li key={order.id}>
+                  <a
+                    className="pending-sale"
+                    href={`/game/store/manual?order=${order.id}`}
+                  >
+                    Review {order.lines[0].name} ×{" "}
+                    {formatNumber(order.lines[0].quantity)}
+                    {order.lines.length > 1 ? " and more" : ""} ·{" "}
+                    {formatNumber(order.total)} gold · {order.id.slice(0, 8)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {pendingSales.length > 0 && (
           <section aria-label="Pending bulk sales">
             <h3>Pending bulk sales</h3>
@@ -360,7 +388,7 @@ export function EmporiumPage({
         <form
           id={buy ? "purchase-form" : "sell-form"}
           aria-labelledby={heading}
-          action={`/game/store${buy ? "/review" : "/sell"}${search}`}
+          action={`/game/store${buy ? "/review" : "/manual/review"}${search}`}
           method="POST"
           data-cart-max-total={buy ? gold : Number.MAX_SAFE_INTEGER - gold}
           data-cart-limit-message={limitMessage}
@@ -422,7 +450,9 @@ export function EmporiumPage({
                 </button>
                 <button type="submit">
                   {!buy
-                    ? "Sell"
+                    ? pendingManual.length
+                      ? "Review separate sale"
+                      : "Review sale"
                     : pending.length
                       ? "Review separate purchase"
                       : "Review purchase"}
