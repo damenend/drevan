@@ -66,7 +66,9 @@ export function PurchaseReview({
           </button>
         </form>
       ))}
-      <a href="/game/store/recent">Recent transactions</a>
+      <a className="purchase-history-link" href="/game/store/recent">
+        Recent transactions
+      </a>
     </section>
   );
 }

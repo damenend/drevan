@@ -20,6 +20,13 @@
   scroll-margin-block-start: 3.5rem;
 }
 
+.purchase-history-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  margin-block-start: vars.$space-1;
+}
+
 .cart-summary {
   background: vars.$color-surface;
   border-block: vars.$border-width solid vars.$color-surface-border;

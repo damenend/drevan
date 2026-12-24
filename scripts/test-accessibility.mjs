@@ -747,6 +747,18 @@ try {
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Confirm purchase" }).waitFor();
   await scan("purchase-confirmation");
+  assert.equal(page.viewportSize().width, 320);
+  const historyLink = page.getByRole("link", {
+    name: "Recent transactions",
+    exact: true,
+  });
+  assert.ok(await historyLink.isVisible());
+  assert.equal(await historyLink.getAttribute("href"), "/game/store/recent");
+  const historyBounds = await historyLink.boundingBox();
+  assert.ok(
+    historyBounds.width >= 24 && historyBounds.height >= 24,
+    `Recent transactions target is ${historyBounds.width} × ${historyBounds.height} CSS pixels, expected at least 24 × 24`,
+  );
   assert.equal(await page.locator(":focus").innerText(), "Review purchase");
   await page.getByRole("button", { name: "Edit selection" }).click();
   await swordQuantity.waitFor();
