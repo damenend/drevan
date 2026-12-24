@@ -27,6 +27,21 @@
   margin-block-start: vars.$space-1;
 }
 
+.pending-sale,
+.bulk-sale nav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
+
+.bulk-sale {
+  overflow-wrap: anywhere;
+
+  nav {
+    margin-block-start: vars.$space-2;
+  }
+}
+
 .cart-summary {
   background: vars.$color-surface;
   border-block: vars.$border-width solid vars.$color-surface-border;

@@ -55,6 +55,7 @@ let encounters: typeof import("../src/services/fishing-v2-encounters");
 let setup: typeof import("../src/services/fishing-v2-setup");
 let catalog: typeof import("../src/services/fishing-v2-catalog");
 let cast: typeof import("../src/services/fishing-v2-cast");
+let bulk: typeof import("../src/services/bulk-sales");
 let purchases: typeof import("../src/services/purchases");
 let emporium: typeof import("../src/services/emporium");
 let equipment: typeof import("../src/services/equipment");
@@ -85,6 +86,7 @@ before(async () => {
   seed(seededFile);
   process.env.NODE_ENV = "test";
   process.env.DATABASE_URL = path.join(directory, "runtime.sqlite");
+  bulk = await import("../src/services/bulk-sales.js");
   purchases = await import("../src/services/purchases.js");
   [setup, catalog, cast, emporium, equipment, bags, encounters] =
     await Promise.all([
@@ -167,6 +169,19 @@ function checkout(game: Game, items: { itemId: number; quantity: number }[]) {
 function buy(game: Game, key: string, quantity = 1) {
   return checkout(game, [{ itemId: row(game, key).id, quantity }]);
 }
+function sellAll(game: Game) {
+  const buyer = purchases.purchaseBuyer(1, "test");
+  const order = bulk.reviewBulkSale(
+    buyer,
+    "all",
+    bulk.bulkSaleForm(buyer, "all"),
+    game.db,
+  );
+  return typeof order === "string"
+    ? order
+    : bulk.finishBulkSale(buyer, order.id, "all", "confirm", game.db);
+}
+
 function sell(game: Game, key: string, quantity = 1) {
   return emporium.sellEmporiumItems(
     1,
@@ -446,7 +461,7 @@ test("permanent tackle stays out of sales and consumption while equipped and une
     preview.sellableItems.find(({ id }) => id === row(game, "axe-rod").id),
     undefined,
   );
-  assert.equal(emporium.sellEmporiumItems(1, "all", game.db), "sold");
+  assert.equal(sellAll(game), "success");
   assert.equal(qty(game, "axe-rod"), 2);
   assert.equal(qty(game, "merchants-rod"), 2);
   assert.equal(qty(game, "barbed-hook"), 2);
@@ -470,7 +485,7 @@ test("zero-gold recovery restores missing pieces once, with no sell-back or setu
   assert.equal(qty(game, "simple-fishing-rod"), 1);
   assert.equal(qty(game, "iron-hook"), 1);
   assert.equal(sell(game, "simple-fishing-rod"), "unavailable");
-  assert.equal(emporium.sellEmporiumItems(1, "all", game.db), "empty");
+  assert.equal(sellAll(game), "empty");
   assert.equal(player(game).gold, 0);
   assert.equal(cast.getFishingCastState(game.db, 1), undefined);
 });

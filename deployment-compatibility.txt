@@ -1,2 +1,2 @@
-equipment-modifiers
-Migration 0030 adds an optional equipment modifier list. Use a controlled update. Earlier builds read the legacy fields and omit explicit lists. Code rollback preserves existing equipment behavior while explicit lists are unused. For a later release that uses lists, review compatibility and retain the matching backup and release.
+reviewed-bulk-sales
+Bulk sales now store reviewed stacks and receipts in commerce_orders. Use a controlled update. The previous build cannot recover those sales and can sell current inventory immediately from cached Sell all forms.

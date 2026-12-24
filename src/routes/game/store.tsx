@@ -1,4 +1,16 @@
 import {
+  bulkSaleForm,
+  reviewBulkSale,
+  getBulkSale,
+  finishBulkSale,
+  pendingSales,
+} from "../../services/bulk-sales";
+import {
+  recentTransactions,
+  manualSaleProof,
+} from "../../services/commerce-orders";
+import { BulkSalePage } from "../../views/pages/game/BulkSalePage";
+import {
   purchaseBuyer,
   purchaseForm,
   readPurchaseForm,
@@ -7,11 +19,10 @@ import {
   getPurchase,
   reviewPurchase,
   finishPurchase,
-  recentPurchases,
 } from "../../services/purchases";
 import {
   PurchaseReview,
-  RecentPurchases,
+  RecentTransactions,
 } from "../../views/pages/game/PurchasePage";
 import { Router, type Request, type Response } from "express";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
@@ -25,7 +36,7 @@ import {
   inventoryCategories,
   withHealingCapacity,
 } from "../../presentation/items";
-import { isSaleCategory, type SaleCategory } from "../../services/item-rules";
+import { isSaleCategory } from "../../services/item-rules";
 import { getAptitudeEffects } from "../../services/aptitude-effects";
 import { getEquippedAptitudeBonuses } from "../../services/equipment";
 import {
@@ -80,6 +91,16 @@ const saleErrors = {
     "Your selection includes a protected item. Remove it from the sale or unprotect it in The Quarters before selling it.",
   overflow: saleGoldLimitMessage,
   category: "Choose a valid inventory category.",
+  legacy:
+    "Nothing sold. Review your current items before confirming a bulk sale.",
+  invalid:
+    "This sale review is unavailable. Check Recent transactions before starting another sale.",
+  expired:
+    "This form has expired. Nothing sold. Review your current items again.",
+  large:
+    "Nothing sold. Choose a narrower category or sell individual quantities. This selection is too large to review.",
+  changed: "The items or prices changed. Nothing sold. Start a fresh review.",
+  empty: "Nothing sold. There are no eligible copies left in this category.",
 };
 
 function readFeedback(value: unknown, messages: Record<string, string>) {
@@ -146,9 +167,20 @@ function renderEditor(
   });
 }
 
+/** A bracketed or repeated filter is not an omitted category. Express can
+ * expose bracketed parameters as literal keys under the simple parser. */
+function saleCategory(req: Request) {
+  const query = req.query;
+  if (Object.keys(query).some((key) => key.startsWith("category["))) return;
+  if (query.category === undefined) return "all";
+  if (isSaleCategory(query.category)) return query.category;
+}
+
 router.get("/", (req, res) => {
   const player = getAuthenticatedPlayer(res);
   const view = req.query.view === "sell" ? "sell" : "buy";
+  if (view === "sell" && !saleCategory(req))
+    return renderError(res, 400, { message: saleErrors.category });
   const categories = view === "buy" ? purchaseCategories : inventoryCategories;
   const query = readItemCollectionQuery(req.query, categories, view === "buy");
   const buyer = purchaseBuyer(player.id, req.sessionID);
@@ -205,7 +237,12 @@ router.get("/", (req, res) => {
       rows: stock.rows.map((item) => withHealingCapacity(item, effects)),
     };
   }
-  const completed = view === "buy" ? Boolean(receipt) : req.query.sold === "1";
+  const completed =
+    view === "buy"
+      ? Boolean(receipt)
+      : req.query.sold === "1" &&
+        req.query.proof ===
+          manualSaleProof(buyer, readIdentity(req.query.receipt) ?? "");
   const error =
     view === "buy" && req.query.order !== undefined && !receipt
       ? purchaseErrors.unavailable
@@ -235,6 +272,8 @@ router.get("/", (req, res) => {
           view === "buy" ? purchaseErrors.gold : saleGoldLimitMessage
         }
         sale={sale}
+        bulkToken={sale ? bulkSaleForm(buyer, query.category) : undefined}
+        pendingSales={sale ? pendingSales(buyer) : []}
         feedback={feedback}
         variant={completed ? "success" : error ? "error" : "info"}
         draftScope={buyer.signIn}
@@ -301,6 +340,11 @@ function checkoutRedirect(
   const context = { ...feedback };
   if (!buy) context.view = "sell";
   if (receipt) context.receipt = receipt;
+  if (completed && !buy)
+    context.proof = manualSaleProof(
+      purchaseBuyer(getAuthenticatedPlayer(res).id, req.sessionID),
+      receipt ?? "",
+    );
   return res.redirect(
     303,
     `/game/store${itemCollectionSearch(query, context)}${buy ? "" : "#sale-result"}`,
@@ -316,8 +360,8 @@ router.get("/recent", (req, res) => {
   return renderPage(res, {
     title: "Recent transactions",
     content: (
-      <RecentPurchases
-        orders={recentPurchases(player.id, page)}
+      <RecentTransactions
+        orders={recentTransactions(player.id, page)}
         page={page}
         gold={player.gold}
       />
@@ -401,12 +445,11 @@ for (const action of ["confirm", "edit", "cancel"] as const) {
 function sellItems(
   req: Request,
   res: Response,
-  selection: ItemSelection[] | SaleCategory | null,
+  selection: ItemSelection[] | null,
 ) {
-  const result =
-    typeof selection === "string" || selection?.length
-      ? sellEmporiumItems(getAuthenticatedPlayer(res).id, selection)
-      : "quantity";
+  const result = selection?.length
+    ? sellEmporiumItems(getAuthenticatedPlayer(res).id, selection)
+    : "quantity";
 
   if (result === "sold" || result === "empty") {
     return checkoutRedirect(
@@ -441,13 +484,100 @@ function sellItems(
 router.post("/sell", (req, res) =>
   sellItems(req, res, parseItemSelection(req.body?.items)),
 );
-router.post("/sell-all", (req, res) => {
-  // Reject malformed categories rather than falling back to the full inventory.
-  const category = req.query.category ?? "all";
-  if (!isSaleCategory(category)) {
-    return renderError(res, 400, { message: saleErrors.category });
-  }
-  return sellItems(req, res, category);
+// Old forms must never sell immediately, even when the inventory still matches.
+router.post("/sell-all", (req, res) =>
+  checkoutRedirect(req, res, "sell", { err: "legacy" }),
+);
+
+router.post("/bulk/review", (req, res) => {
+  const category = saleCategory(req);
+  if (!category) return renderError(res, 400, { message: saleErrors.category });
+  const token = req.body?.bulk;
+  if (typeof token !== "string" || Object.keys(req.body).length !== 1)
+    return renderError(res, 400);
+  const buyer = purchaseBuyer(getAuthenticatedPlayer(res).id, req.sessionID);
+  const result = reviewBulkSale(buyer, category, token);
+  if (typeof result === "string")
+    return checkoutRedirect(req, res, "sell", { err: result });
+  return res.redirect(303, bulkUrl(req, result.id));
 });
 
+function bulkUrl(req: Request, id: string, error?: string) {
+  const query = readItemCollectionQuery(req.query, inventoryCategories, false);
+  return (
+    "/game/store/bulk" +
+    itemCollectionSearch(
+      query,
+      error ? { order: id, err: error } : { order: id },
+    )
+  );
+}
+
+router.get("/bulk", (req, res) => {
+  const player = getAuthenticatedPlayer(res);
+  const id = readIdentity(req.query.order);
+  const order = id
+    ? getBulkSale(purchaseBuyer(player.id, req.sessionID), id)
+    : undefined;
+  const query = readItemCollectionQuery(req.query, inventoryCategories, false);
+  if (
+    !order ||
+    !saleCategory(req) ||
+    (req.query.category !== undefined && req.query.category !== order.category)
+  )
+    return checkoutRedirect(req, res, "sell", { err: "invalid" });
+  query.category = order.category;
+  const error =
+    order.status === "rejected"
+      ? req.query.err === "empty"
+        ? saleErrors.empty
+        : req.query.err === "overflow"
+          ? "Nothing sold. " + saleErrors.overflow
+          : saleErrors.changed
+      : undefined;
+  return renderPage(res, {
+    title: order.status === "pending" ? "Review bulk sale" : "Bulk sale",
+    content: (
+      <BulkSalePage
+        order={order}
+        gold={player.gold}
+        error={error}
+        search={itemCollectionSearch(query, { view: "sell" })}
+      />
+    ),
+  });
+});
+
+for (const action of ["confirm", "cancel"] as const) {
+  router.post("/bulk/" + action, (req, res) => {
+    const category = saleCategory(req);
+    const id = readIdentity(req.body?.order);
+    if (!category || !id || Object.keys(req.body).length !== 1)
+      return renderError(res, 400);
+    const buyer = purchaseBuyer(getAuthenticatedPlayer(res).id, req.sessionID);
+    try {
+      const result = finishBulkSale(buyer, id, category, action);
+      if (result === "invalid")
+        return checkoutRedirect(req, res, "sell", { err: "invalid" });
+      return res.redirect(
+        303,
+        bulkUrl(
+          req,
+          id,
+          result === "success" || result === "cancelled" ? undefined : result,
+        ),
+      );
+    } catch (error) {
+      console.error(error);
+      return renderError(res, 500, {
+        message:
+          "Check this sale before starting another. If it is pending, you can try again.",
+        recoveryLink: {
+          href: `/game/store/bulk?order=${id}`,
+          label: "Check this sale",
+        },
+      });
+    }
+  });
+}
 export default router;

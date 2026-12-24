@@ -85,7 +85,7 @@ Protection covers every copy in a stack. It applies to the weapons, armor, acces
 
 ## Buy and sell
 
-Curious Emporium opens on **Buy items**. Choose **Sell items** to see what the merchant buys from your inventory. Both views show up to 15 entries per page and return to the active collection after checkout. Purchase stock is ordered by required level and then price, with items that have no required level listed first. Sale stock is ordered by name. Use **Only show equipment I can use** on Buy to find gear the character can equip now. Affordability is checked at purchase.
+Curious Emporium opens on **Buy items**. Choose **Sell items** to see what the merchant buys from your inventory. Both views show up to 15 entries per page. A bulk review includes the whole category. Purchase stock is ordered by required level and then price, with items that have no required level listed first. Sale stock is ordered by name. Use **Only show equipment I can use** on Buy to find gear the character can equip now. Affordability is checked at purchase.
 
 Enter quantities on the current page. Blank and zero fields leave items out. With JavaScript, the transaction bar previews the total and **Review items** lets you remove lines. When tab storage is available, Buy and Sell keep separate selections across pages, categories and refreshes during the same sign-in.
 
@@ -97,13 +97,19 @@ Choose **Confirm purchase** within 30 minutes of review and during the same sign
 
 If the response disappears, retry that confirmation or open **Recent transactions**. You can recover your purchases for seven days after completion, even after signing in again. The receipt shows what you paid at the time. **Your Gold** shows your current balance. Retrying the same order cannot charge or grant twice. Starting a new order for identical items can.
 
-[Reviewed sales](../planning/commerce-design.md) are future work. The current Sell actions still use the rules below.
+**Sell** submits your individual quantities immediately. Check your inventory and balance before resubmitting if the response disappears. [Reviewed manual sales](../planning/commerce-design.md) remain future work.
 
 Buyback has its own catalog sell price. The Emporium accepts owned weapons, armor, accessories, fish, and materials with positive sell prices. The Sell tab shows only stacks with at least one sellable copy. An equipped copy stays reserved, and a protected stack is excluded entirely. If a stack becomes protected after you select it, the Emporium declines the entire manual sale and pays no gold. Remove it from **Review items** or unprotect it in The Quarters before trying again. Fishing rods and hooks are permanent and cannot be sold, even after unequipping. Buy shows **Owned** when you already have the rod or hook. You can own one of each distinct piece. Selling checks current quantities, equipped slots, and available gold balance capacity before reducing stacks and crediting the payout together.
 
 Curious Emporium sells a Common Shovel for 30 gold in **Other**. It has no level or class requirement and the Buy view shows **Owned** after purchase. Keep your single permanent Shovel in the Quarters inventory under **Other**. It works from your inventory, with no equipment slot, use action, or durability. It is excluded from individual and bulk buyback. [Mining deposits](ruins.md#mining-deposits)
 
-Use **Sell all** to sell every eligible spare copy from unprotected stacks in the selected category, across all its pages. The preview excludes protected stacks and checkout uses the protection state at the time of sale. For example, **Sell all fish** leaves materials and equipment in your inventory. **All items** includes every eligible category. The button shows the payout for the current category and is omitted when the category has no sellable copies. Manual sale selections are independent of this action. The Emporium checks the current inventory and prices again at submission and credits one payout. The button is disabled when the payout would exceed the gold limit. If the balance changes before submission and the payout no longer fits, the entire sale is declined.
+Choose **Review sale of all weapons** or the corresponding action for your category to check every eligible spare across all pages. **All items** covers every eligible category. The action appears only when there are copies to sell and is disabled if the payout exceeds the gold limit. The review shows each stack, quantity, unit price, proceeds and total. Protected stacks and equipped copies stay with you.
+
+**Confirm sale** completes that exact sale during the same sign-in, within 30 minutes. **Cancel sale** closes it. Back leaves it under **Pending bulk sales**. You can open independent reviews, but none reserves inventory. If the eligible stacks, quantities or prices change, nothing sells. Start a fresh review. A change outside the category is fine. For an oversized selection, narrow the category or sell individual quantities.
+
+A lost response is safe to retry on the same order. Selling a sword for 10 gold takes you from 125 to 135 gold. If you acquire another sword, retrying the first confirmation still shows the original receipt and leaves the new sword alone. Only a new sale pays another 10 gold. **Recent transactions** shows purchases and bulk sales together for seven days, including after signing back in.
+
+Bulk sales leave both drafts intact. If your manual Sell selection includes a stack that is now unavailable, protected or too small, use **Review items** to remove that line or change the quantity on its page. The Emporium blocks the entire selection until it is valid.
 
 ## Ruins materials
 

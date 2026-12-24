@@ -1339,6 +1339,20 @@ img {
   margin-block-start: 0.25rem;
 }
 
+.pending-sale,
+.bulk-sale nav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+}
+
+.bulk-sale {
+  overflow-wrap: anywhere;
+}
+.bulk-sale nav {
+  margin-block-start: 0.5rem;
+}
+
 .cart-summary {
   background: #242424;
   border-block: 1px solid rgb(26.1176470588%, 26.1176470588%, 26.1176470588%);

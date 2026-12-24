@@ -467,10 +467,52 @@ test("production binds to loopback and preserves an isolated character and sessi
     return { order, url };
   }
   const swordOrder = await purchase(sword.id);
+  // Lose the response, replace the stack, then retry after a real restart.
+  game.prepare("UPDATE users SET gold=125 WHERE id=?").run(row.id);
+  const stack = () =>
+    game
+      .prepare(
+        "SELECT id,quantity FROM inventory WHERE user_id=? AND item_id=?",
+      )
+      .get(row.id, sword.id);
+  const originalStack = stack();
+  const sell = await request("/game/store?view=sell&category=weapon", {
+    cookie,
+  });
+  const bulk = /name="bulk" value="([^"]+)"/.exec(sell.html)![1];
+  const saleUrl = (
+    await request("/game/store/bulk/review?category=weapon", {
+      cookie,
+      body: { bulk },
+    })
+  ).headers.get("location")!;
+  assert.match((await request(saleUrl, { cookie })).html, /Confirm sale/);
+  const confirmSale = () =>
+    request("/game/store/bulk/confirm?category=weapon", {
+      cookie,
+      body: { order: bulk.split(".")[0] },
+    });
+  await confirmSale();
+  assert.equal(stack(), undefined);
+  game
+    .prepare("INSERT INTO inventory(user_id,item_id,quantity) VALUES (?,?,1)")
+    .run(row.id, sword.id);
+  const replacementStack = stack();
+  assert.notDeepEqual(replacementStack, originalStack);
   const afterPurchase = readPlayer.get(player.email);
   await stopApplication(child);
   child = startApplication(appArgs, env);
   await waitForListening(child, base);
+  assert.equal((await confirmSale()).headers.get("location"), saleUrl);
+  assert.match(
+    (await request(saleUrl, { cookie })).html,
+    /Bulk sale receipt.*Sword \+1.*10 gold/,
+  );
+  assert.equal(
+    game.prepare("SELECT gold FROM users WHERE id=?").pluck().get(row.id),
+    135,
+  );
+  assert.deepEqual(stack(), replacementStack);
   assert.equal(
     (
       await request("/game/store/confirm", {

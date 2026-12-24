@@ -42,6 +42,12 @@ export function matchesItemCategory(type: string, category: string) {
   );
 }
 
+export function isBuybackType(type: string) {
+  return (
+    getEquipmentColumn(type) !== null || type === "fish" || type === "material"
+  );
+}
+
 /** Catalog eligibility for Curious Emporium buyback, independent of stack state. */
 export function isEmporiumBuybackItem({
   type,
@@ -54,8 +60,6 @@ export function isEmporiumBuybackItem({
     sellPrice !== null &&
     Number.isSafeInteger(sellPrice) &&
     sellPrice > 0 &&
-    (getEquipmentColumn(type) !== null ||
-      type === "fish" ||
-      type === "material")
+    isBuybackType(type)
   );
 }

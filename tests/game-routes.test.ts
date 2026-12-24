@@ -209,6 +209,29 @@ function post(
   });
 }
 
+async function sellThroughReview(category = "all", page = 1) {
+  const query = `?view=sell&category=${category}&page=${page}`;
+  const screen = await request("/game/store" + query, { headers: { cookie } });
+  const { html } = screen;
+  const bulk = /name="bulk" value="([^"]+)"/.exec(html)?.[1];
+  if (!bulk) {
+    assert.match(html, /No items match|nothing available/i);
+    return screen;
+  }
+  const review = await post("/game/store/bulk/review" + query, { bulk });
+  const pageResult = await followAction(review);
+  assert.match(pageResult.html, /Confirm sale/);
+  const confirmation = await post("/game/store/bulk/confirm" + query, {
+    order: bulk.split(".")[0],
+  });
+  assert.equal(
+    confirmation.headers.get("location"),
+    review.headers.get("location"),
+  );
+  assert.match((await followAction(confirmation)).html, /Sale complete/);
+  return confirmation;
+}
+
 async function purchaseToken() {
   const { html } = await request("/game/store", { headers: { cookie } });
   const token = /name="review" value="([^"]+)"/.exec(html)?.[1];
@@ -1022,9 +1045,9 @@ test("Emporium buys owned fish at catalog prices and protects equipped gear", as
     }),
   );
   assert.equal(sale.status, 303);
-  assert.equal(
-    sale.headers.get("location"),
-    "/game/store?sold=1&view=sell#sale-result",
+  assert.match(
+    sale.headers.get("location")!,
+    /sold=1&view=sell&proof=[a-f0-9]{64}#sale-result/,
   );
   assert.equal(player().gold, 152);
   assert.equal(player().equipped_weapon_id, 2);
@@ -1070,9 +1093,9 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
   });
   assert.match(
     store.html,
-    /action="\/game\/store\/sell-all\?view=sell&amp;category=weapon" method="POST"/,
+    /action="\/game\/store\/bulk\/review\?view=sell&amp;category=weapon" method="POST"/,
   );
-  assert.match(store.html, />Sell all weapons for 50 gold<\/button>/);
+  assert.match(store.html, />Review sale of all weapons for 50 gold<\/button>/);
 
   const originalInventory = ownedItems();
   sqlite.exec(`UPDATE users SET gold = ${Number.MAX_SAFE_INTEGER}`);
@@ -1081,25 +1104,45 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
   });
   assert.match(
     atGoldLimit.html,
-    /disabled(?:="")?>Sell all for 57 gold<\/button>/,
+    /disabled(?:="")?>Review sale of all eligible items for 57 gold<\/button>/,
   );
   assert.match(
     atGoldLimit.html,
     /id="sell-all-limit"[^>]*>.*This sale would exceed the supported gold limit/,
   );
-  assert.equal((await post("/game/store/sell-all")).status, 409);
+  assert.match(
+    (await post("/game/store/sell-all")).headers.get("location")!,
+    /err=legacy/,
+  );
+  const bulk = /name="bulk" value="([^"]+)"/.exec(atGoldLimit.html)![1];
+  assert.match(
+    (await post("/game/store/bulk/review", { bulk })).headers.get("location")!,
+    /err=overflow/,
+  );
   assert.equal(player().gold, Number.MAX_SAFE_INTEGER);
   assert.deepEqual(ownedItems(), originalInventory);
 
   sqlite.exec("UPDATE users SET gold = 100");
-  const sales = await Promise.all([
-    post("/game/store/sell-all", { items: { "item-1": 3 }, sellPrice: 999 }),
-    post("/game/store/sell-all"),
-  ]);
-  assert.deepEqual(sales.map((sale) => sale.headers.get("location")).sort(), [
-    "/game/store?sold=1&view=sell#sale-result",
-    "/game/store?sold=empty&view=sell#sale-result",
-  ]);
+  assert.equal(
+    (
+      await post("/game/store/bulk/review", {
+        bulk,
+        items: { "item-1": 3 },
+        sellPrice: 999,
+      })
+    ).status,
+    400,
+  );
+  const reviewed = await post("/game/store/bulk/review", { bulk });
+  const order = bulk.split(".")[0];
+  const sales = await Promise.all(
+    [1, 2].map(() => post("/game/store/bulk/confirm", { order })),
+  );
+  for (const result of sales)
+    assert.equal(
+      result.headers.get("location"),
+      reviewed.headers.get("location"),
+    );
   assert.equal(player().gold, 157);
   assert.equal(player().equipped_weapon_id, 2);
   assert.deepEqual(ownedItems(), [
@@ -1114,7 +1157,7 @@ test("Emporium Sell all pays once for eligible spare copies", async () => {
     empty.html,
     /notification--info[^>]*>.*You have nothing available to sell here/,
   );
-  assert.doesNotMatch(empty.html, /action="\/game\/store\/sell-all"/);
+  assert.doesNotMatch(empty.html, /action="\/game\/store\/bulk\/review"/);
 });
 
 test("The Quarters keeps one summary and uses its compact layout on management views", async () => {
@@ -1233,9 +1276,9 @@ test("The Quarters filters materials and Emporium sells them at the direct catal
     sqlite.exec("DROP TRIGGER fail_material_sale");
   }
 
-  assert.equal(
-    (await sale(2)).headers.get("location"),
-    "/game/store?sold=1&view=sell#sale-result",
+  assert.match(
+    (await sale(2)).headers.get("location")!,
+    /sold=1&view=sell&proof=[a-f0-9]{64}#sale-result/,
   );
   assert.equal(player().gold, 104);
   assert.deepEqual(ownedItems(), [
@@ -2469,6 +2512,9 @@ test("Ruins location survives logout and login, and other gameplay is blocked", 
     ["/game/store", { quantities: { 1: 1 } }],
     ["/game/store/sell", {}],
     ["/game/store/sell-all", {}],
+    ["/game/store/bulk/review", {}],
+    ["/game/store/bulk/confirm", {}],
+    ["/game/store/bulk/cancel", {}],
     ["/game/inventory/equip", { itemId: 2 }],
     ["/game/inventory/unequip", { itemId: 2 }],
     ["/game/admin", { stats: { gold: 999 } }],
@@ -4037,7 +4083,7 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
     ).status,
     409,
   );
-  await post("/game/store/sell-all");
+  await sellThroughReview();
   assert.equal(player().gold, 1850);
   assert.equal(player().equipped_weapon_id, sword);
   assert.deepEqual(ownedItems(), [
@@ -4618,9 +4664,9 @@ test("accessories stack with weapon and armor, preserve HP and protect the equip
     (await post("/game/store/sell", { items: { [`item-${band}`]: 2 } })).status,
     409,
   );
-  assert.equal(
-    (await post("/game/store/sell-all")).headers.get("location"),
-    "/game/store?sold=1&view=sell#sale-result",
+  assert.match(
+    (await sellThroughReview()).headers.get("location")!,
+    /bulk\?order=/,
   );
   assert.deepEqual(
     ownedItems(),
@@ -4635,11 +4681,11 @@ test("accessories stack with weapon and armor, preserve HP and protect the equip
   await post("/game/inventory/unequip", { itemId: band });
   assert.equal(equippedAccessory(), null);
   assert.equal(player().hp, 28);
-  assert.equal(
+  assert.match(
     (
       await post("/game/store/sell", { items: { [`item-${band}`]: 1 } })
-    ).headers.get("location"),
-    "/game/store?sold=1&view=sell#sale-result",
+    ).headers.get("location")!,
+    /sold=1&view=sell&proof=[a-f0-9]{64}#sale-result/,
   );
 });
 
@@ -5061,9 +5107,9 @@ test("500 catalog rows paginate deterministically after category and eligibility
       "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 2)",
     )
     .run(lastItem);
-  assert.match(await get(salePage), /Sell all weapons for 17 gold/);
+  assert.match(await get(salePage), /Review sale of all weapons for 17 gold/);
   const gold = player().gold;
-  await post("/game/store/sell-all?category=weapon&page=2");
+  await sellThroughReview("weapon", 2);
   assert.equal(player().gold, gold + 17);
   assert.deepEqual(ownedItems(), []);
 });
@@ -6568,13 +6614,10 @@ test("Emporium previews and sells the same spare copies for every sale category"
     const preview = getEmporiumSalePreview(equipped, category);
     assert.equal(preview.sellAllTotal, payout, category);
     assert.equal(preview.hasSellableCopies, payout > 0, category);
-    const response = await post(`/game/store/sell-all?category=${category}`);
-    assert.equal(response.status, 303, category);
-    assert.match(
-      response.headers.get("location")!,
-      payout ? /sold=1/ : /sold=empty/,
-      category,
-    );
+    const response = await sellThroughReview(category);
+    assert.equal(response.status, payout ? 303 : 200, category);
+    if (payout) assert.match(response.headers.get("location")!, /bulk\?order=/);
+    else assert.doesNotMatch(response.html, /name="bulk"/);
     assert.equal(player().gold, 100 + payout, category);
     assert.deepEqual(
       ownedItems(),
@@ -6598,7 +6641,7 @@ test("a display-only filter cannot authorize a bulk sale", async (t) => {
   );
   const before = ownedItems();
   assert.equal(
-    (await post("/game/store/sell-all?category=favorites")).status,
+    (await post("/game/store/bulk/review?category=favorites")).status,
     400,
   );
   for (const invalid of [
@@ -6636,9 +6679,12 @@ test("Emporium bulk sales use the requested category and reject invalid filters"
     });
   assert.match(
     (await get("fish")).html,
-    new RegExp(`Sell all fish for ${fishPrice} gold`),
+    new RegExp(`Review sale of all fish for ${fishPrice} gold`),
   );
-  assert.match((await get("materials")).html, /Sell all materials for 6 gold/);
+  assert.match(
+    (await get("materials")).html,
+    /Review sale of all materials for 6 gold/,
+  );
   assert.doesNotMatch((await get("fishing-gear")).html, /sell-all|Axe Rod/);
   const originalInventory = ownedItems();
   for (const category of [
@@ -6649,13 +6695,13 @@ test("Emporium bulk sales use the requested category and reject invalid filters"
     "fish&category=fish",
   ]) {
     assert.equal(
-      (await post(`/game/store/sell-all?category=${category}`)).status,
+      (await post(`/game/store/bulk/review?category=${category}`)).status,
       400,
     );
   }
   assert.deepEqual(ownedItems(), originalInventory);
   assert.equal(player().gold, 100);
-  assert.equal((await post("/game/store/sell-all?category=fish")).status, 303);
+  assert.equal((await sellThroughReview("fish")).status, 303);
   assert.equal(player().gold, 100 + fishPrice);
   assert.deepEqual(
     ownedItems()
@@ -6663,12 +6709,9 @@ test("Emporium bulk sales use the requested category and reject invalid filters"
       .sort(),
     [firstMaterialId, rod].sort(),
   );
-  assert.doesNotMatch((await get("fish")).html, /sell-all/);
-  assert.match(
-    (await post("/game/store/sell-all?category=fish")).headers.get("location")!,
-    /sold=empty/,
-  );
-  await post("/game/store/sell-all?category=materials");
+  assert.doesNotMatch((await get("fish")).html, /name="bulk"/);
+  assert.doesNotMatch((await sellThroughReview("fish")).html, /name="bulk"/);
+  await sellThroughReview("materials");
   assert.equal(player().gold, 106 + fishPrice);
   assert.deepEqual(ownedItems(), [{ item_id: rod, quantity: 1 }]);
 });
@@ -6938,7 +6981,7 @@ test("the Shovel is a permanent Emporium purchase and minerals are buyback only"
       "INSERT INTO inventory (user_id, item_id, quantity) VALUES (?, ?, 2)",
     )
     .run(playerId, copperId);
-  await post("/game/store/sell-all");
+  await sellThroughReview();
   assert.equal(player().gold, 76);
   assert.deepEqual(ownedItems(), [{ item_id: shovelId, quantity: 1 }]);
 });
@@ -7319,7 +7362,7 @@ test("Emporium rechecks protected stacks for atomic manual sales and current bul
   assert.match(
     await view("materials"),
     new RegExp(
-      `Sell all materials for ${10 * price(copper) + 4 * price(ferrite)} gold`,
+      `Review sale of all materials for ${10 * price(copper) + 4 * price(ferrite)} gold`,
     ),
   );
   for (const itemId of [copper, 2])
@@ -7349,21 +7392,16 @@ test("Emporium rechecks protected stacks for atomic manual sales and current bul
   assert.equal(player().gold, gold);
   assert.doesNotMatch(
     await view("weapon"),
-    /Sell all weapons|Quantity of Sword/,
+    /Review sale of all weapons|Quantity of Sword/,
   );
-  assert.match(
-    (await post("/game/store/sell-all?category=weapon")).headers.get(
-      "location",
-    ) ?? "",
-    /sold=empty/,
-  );
+  assert.doesNotMatch((await sellThroughReview("weapon")).html, /name="bulk"/);
   assert.match(
     await view("materials"),
-    new RegExp(`Sell all materials for ${4 * price(ferrite)} gold`),
+    new RegExp(`Review sale of all materials for ${4 * price(ferrite)} gold`),
   );
-  await post("/game/store/sell-all?category=materials");
+  await sellThroughReview("materials");
   assert.equal(player().gold, gold + 4 * price(ferrite));
-  await post("/game/store/sell-all");
+  await sellThroughReview();
   assert.equal(player().gold, gold + 4 * price(ferrite) + 3 * price(3));
   assert.deepEqual(
     sqlite
@@ -7381,7 +7419,7 @@ test("Emporium rechecks protected stacks for atomic manual sales and current bul
     (await post("/game/store/sell", { items: { "item-2": 2 } })).status,
     409,
   );
-  await post("/game/store/sell-all");
+  await sellThroughReview();
   assert.equal(
     sqlite
       .prepare("SELECT quantity FROM inventory WHERE item_id = 2")

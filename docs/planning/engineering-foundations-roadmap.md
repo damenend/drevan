@@ -1,6 +1,6 @@
 # Engineering Foundations
 
-**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1 and ENG.6b.2 and approved the [commerce design](#commerce-decisions). Retry-safe purchases (ENG.6b.3b) are [in progress](#eng6--integrated-review). Ruins V2 feature work stays paused until explicit acceptance and clearance at ENG.6d.
+**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1 and ENG.6b.2 and approved the [commerce design](#commerce-decisions). Retry-safe purchases (ENG.6b.3b) are accepted and merged. Reviewed bulk sales (ENG.6b.3c) are [in progress](#eng6--integrated-review). Ruins V2 feature work stays paused until explicit acceptance and clearance at ENG.6d.
 
 Separate maintainer decisions on ENG.2, ENG.3, ENG.4, ENG.5 and ENG.5a acceptance remain unrecorded.
 
@@ -86,8 +86,8 @@ ENG.6a completed verification and evidence collection at #107. ENG.6b completed 
 | ENG.6b.1 · Expedition save integrity                       | Accepted and merged in #108. Reject conflicting awards without writes and preserve supported visits.                                                                                                |
 | ENG.6b.2 · Historical receipt recovery                     | Independently reviewed, accepted and integrated in [#112](#historical-receipt-recovery). Isolate unreadable expedition summaries.                                                                   |
 | ENG.6b.3a · Commerce design                                | Approved and merged in #113. Use the [commerce decisions](#commerce-decisions) for the three checkout milestones.                                                                                   |
-| ENG.6b.3b · Retry-safe purchases                           | In progress. Implement shared order persistence, receipt recovery and reviewed purchases (D5).                                                                                                      |
-| ENG.6b.3c · Reviewed bulk sales                            | Implement itemized, retry-safe category sales across all pages.                                                                                                                                     |
+| ENG.6b.3b · Retry-safe purchases                           | Accepted and merged in [#114](#commerce-decisions). Shared order persistence, reviewed purchases and receipt recovery (D5).                                                                         |
+| ENG.6b.3c · Reviewed bulk sales                            | In progress. Review every eligible stack across all pages and recover the original sale receipt on retry.                                                                                           |
 | ENG.6b.3d · Reviewed manual sales                          | Implement retry-safe sales of selected quantities and integrate browser drafts.                                                                                                                     |
 | ENG.6b.4 · Equipment reads and calculations                | Reuse the shared calculation for eligible gear and remove demonstrated duplicate display reads. Preserve HP, caps, eligibility and fresh checks inside transactions. Leave comparison UI for later. |
 | ENG.6b.5 · Analysis tooling                                | Distinguish maintained decision tools from historical reproductions. Verify current inputs, assumptions, type coverage and representative outputs. Preserve historical procedures.                  |
@@ -115,7 +115,11 @@ PR head `b16f726c557b12be613379d7041e2cbe54cba3b9` triggered [CI #202](https://g
 
 The maintainer approved [Curious Emporium checkout](commerce-design.md) at ENG.6b.3a. [PR #113](https://github.com/damenend/drevan/pull/113) merged into the epic at `e589a3553c72cac9e24374143df7f00d565cd08e`. [CI #203](https://github.com/damenend/drevan/actions/runs/51621395184) ran from documentation head `2aaa6d2eba810be1ec4ee3cedfacdaf8294d1add`. [Validation](https://github.com/damenend/drevan/actions/runs/51621395184/job/159557850517) tested temporary merge `a87ac73e54e903101cb45aa10bf7f284abaa5fd9`. Both `validate` and `dependency-review` passed. GitHub skipped `deploy-alpha`.
 
-ENG.6b.3b, ENG.6b.3c and ENG.6b.3d each require separate implementation, verification, independent review and maintainer disposition.
+ENG.6b.3b was independently reviewed and accepted. [PR #114](https://github.com/damenend/drevan/pull/114) squash-merged into the epic as `11ca4f87f8f12174c5f1d0312e082a4ac266d35e`. [CI #205](https://github.com/damenend/drevan/actions/runs/51644602644) tested temporary merge `a755e3a9b0620d5c169cd07f86f70483f43aac30` from head `f918b365bedc7515bb8d2f5900ed31e96470ce99`. Validation and dependency review passed. Deployment was skipped. The tested and merged trees matched. No separate epic push run occurred.
+
+That purchase run passed 343 tests, four compiled checks and 180 accessibility scans with zero confirmed violations and 39 manual-review groups. At 320 CSS pixels the corrected purchase history link passed the 24 × 24 minimum. Exact hosted dimensions were not recorded. Publication ran the project pre-commit check directly and Vault Radar reported clean commit and push scans. Keep hook reconciliation in ENG.6b.6b.
+
+ENG.6b.3c is in progress under the [approved bulk decisions](commerce-design.md#bulk-sale-decisions). Independent review and maintainer disposition remain open. ENG.6b.3d separately covers reviewed manual quantities. Neither milestone inherits the purchase CI results.
 
 ### Integrated review and acceptance
 
