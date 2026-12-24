@@ -10,19 +10,21 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { inventory, items, users, type CharacterClass } from "../src/db/schema";
 import {
   emptyAptitudeRanks,
-  getAptitudeEffects,
   getPotionCapacity,
   type AptitudeRanks,
 } from "../src/services/aptitude-effects";
 import {
+  simulateBattle,
   createTrainingDummy,
   MAX_TRAINING_LEVEL,
   type Combatant,
 } from "../src/services/battle";
-import { classPassives, simulateBattle } from "./r27b1-combat";
-import { getProgression } from "../src/services/progression";
+import { analysisFighter } from "./analysis-combat";
+import { getProgression, getLevelStartXp } from "../src/services/progression";
 import { seededRandom } from "./seeded-random";
 
+export const header =
+  "build,level,start_hp,max_hp,ap,defense,speed,dummy,samples_win,samples_loss,samples_draw,mean_remaining_hp,mean_damage_received,mean_damage_dealt,mean_attacks,mean_combat_time,mean_xp,mean_gold,mean_sanctum_cost,mean_sanctum_net,mean_potion_cost,mean_potion_net,xp_per_attack,sanctum_net_per_attack,expected_bouts_to_next";
 const samples = 10_000;
 const levels = [1, 2, 3, 5, 8, 10];
 const earlyCatalogTiers = [1, 2, 4, 6, 8, 10];
@@ -95,26 +97,19 @@ type Build = {
   startingHp?: number;
 };
 
-function lifetimeXp(level: number) {
-  let xp = 0;
-  while (getProgression(xp).level < level) {
-    xp += getProgression(xp).nextLevelXp!;
-  }
-  return xp;
-}
-
 function universalGear(level: number) {
   const tier = earlyCatalogTiers.filter((unlock) => unlock <= level).length;
   return [`Sword +${tier}`, `Armor +${tier}`, "Wayfarer Band"];
 }
 
-function compare(
+export function compare(
   player: Combatant,
   maxHp: number,
   dummyLevel: number,
   nextLevelXp: number,
   potion: { capacity: number; price: number },
   revivalFee: number,
+  trials = samples,
 ) {
   const enemy = createTrainingDummy(dummyLevel);
   // Dominion awards ten gold and ten XP per dummy level, on a win only.
@@ -129,7 +124,7 @@ function compare(
   let sanctum = 0;
   let potionRecovery = 0;
 
-  for (let seed = 1; seed <= samples; seed++) {
+  for (let seed = 1; seed <= trials; seed++) {
     const result = simulateBattle(player, enemy, reward, {
       random: seededRandom(seed),
     });
@@ -150,7 +145,7 @@ function compare(
       revival + fullPotions * potion.price + Math.min(remainder, potion.price);
   }
 
-  const average = (total: number) => (total / samples).toFixed(3);
+  const average = (total: number) => (total / trials).toFixed(3);
   return [
     dummyLevel,
     outcomes.win,
@@ -170,7 +165,7 @@ function compare(
     (gold / attacks).toFixed(3),
     ((gold - sanctum) / attacks).toFixed(3),
     (gold
-      ? (Math.ceil(nextLevelXp / reward) * samples) / outcomes.win
+      ? (Math.ceil(nextLevelXp / reward) * trials) / outcomes.win
       : Infinity
     ).toFixed(3),
   ];
@@ -183,6 +178,8 @@ async function main() {
   try {
     const database = drizzle(sqlite);
     migrate(database, { migrationsFolder: path.join(__dirname, "../drizzle") });
+    process.env.NODE_ENV = "test";
+    process.env.SESSION_DB_PATH = "";
     process.env.DATABASE_URL = file;
     process.env.DOTENV_CONFIG_PATH = path.join(directory, ".env");
     execFileSync(process.execPath, ["--import", "tsx", "src/db/seed.ts"]);
@@ -214,12 +211,12 @@ async function main() {
           startingHp: 10,
         },
       ];
-      console.log(
-        "build,level,start_hp,max_hp,ap,defense,speed,dummy,samples_win,samples_loss,samples_draw,mean_remaining_hp,mean_damage_received,mean_damage_dealt,mean_attacks,mean_combat_time,mean_xp,mean_gold,mean_sanctum_cost,mean_sanctum_net,mean_potion_cost,mean_potion_net,xp_per_attack,sanctum_net_per_attack,expected_bouts_to_next",
-      );
+      const sample = process.argv.includes("--sample");
+      console.log(header);
       for (const [index, build] of builds.entries()) {
         const { level, characterClass, startingHp } = build;
-        const exp = lifetimeXp(level);
+        if (sample && level !== 3 && build.name !== "ranger-offense") continue;
+        const exp = getLevelStartXp(level);
         const [weapon, armor, accessory] = universalGear(level);
         const gear = (
           build.gear ?? [
@@ -255,21 +252,12 @@ async function main() {
             )
             .run();
         }
-        const {
-          stats: { maxHp, ...stats },
-          aptitudeGear,
-        } = getEffectiveLoadout(player, database);
-        const effects = getAptitudeEffects(
+        const { fighter, effects, maxHp } = analysisFighter(
+          build.name,
+          getEffectiveLoadout(player, database),
           { ...emptyAptitudeRanks, ...build.ranks },
-          aptitudeGear,
+          startingHp,
         );
-        const fighter = {
-          name: build.name,
-          hp: startingHp ?? maxHp,
-          ...stats,
-          passive: classPassives[characterClass],
-          criticalChanceBonus: effects.criticalBonus,
-        };
         const potion = {
           capacity: getPotionCapacity(lesser.effectValue!, effects),
           price: lesser.price!,
@@ -290,6 +278,7 @@ async function main() {
                 ]),
               ];
         for (const dummy of opponents) {
+          if (sample && dummy !== 8) continue;
           console.log(
             [
               build.name,
@@ -306,6 +295,7 @@ async function main() {
                 getProgression(exp).nextLevelXp!,
                 potion,
                 REVIVAL_FEE,
+                sample ? 64 : samples,
               ),
             ].join(","),
           );
@@ -320,4 +310,4 @@ async function main() {
   }
 }
 
-void main();
+if (require.main === module) void main();

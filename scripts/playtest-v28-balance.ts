@@ -93,6 +93,7 @@ function progressionCheckpoints() {
 const seedBase = 28_000;
 const signetOnly = process.argv.includes("--signet-only");
 const equipmentAudit = process.argv.includes("--equipment-audit");
+const sample = process.argv.includes("--sample");
 const combatOnly = equipmentAudit && process.argv.includes("--combat-only");
 const specials =
   signetOnly ||
@@ -113,13 +114,20 @@ const floorTwo =
     : undefined;
 const expeditionFloor =
   floorTwo ?? (currentRuins ? getRuinsFloor("floor-1")! : floorOne);
+assert.ok(
+  !sample || (equipmentAudit && floorTwo && !combatOnly),
+  "Use --sample with --equipment-audit --floor-2",
+);
+assert.ok(!(combatOnly && floorTwo), "Choose combat or Floor 2");
 const ruinsOnly = !!floorTwo || process.argv.includes("--ruins-only");
 const expeditionLevels = floorTwo ? [5, 10] : [3, 5, 10];
-const expeditionSamples = equipmentAudit
-  ? 100
-  : ruinsOnly && !floorTwo
-    ? 25
-    : 100;
+const expeditionSamples = sample
+  ? 1
+  : equipmentAudit
+    ? 100
+    : ruinsOnly && !floorTwo
+      ? 25
+      : 100;
 const gearEffects = { ranks: emptyAptitudeRanks, direct: emptyAptitudeRanks };
 const progression = progressionCheckpoints();
 const loadouts = ["starter", "shared", "class"] as const;
@@ -309,6 +317,7 @@ function matchup(
 function main() {
   const directory = mkdtempSync(join(tmpdir(), "drevan-v28-balance-"));
   process.env.NODE_ENV = "test";
+  process.env.SESSION_DB_PATH = "";
   process.env.DATABASE_URL = join(directory, "game.sqlite");
   process.env.DOTENV_CONFIG_PATH = join(directory, ".env");
   const { db } = require("../src/db/index") as typeof import("../src/db/index");
@@ -455,8 +464,8 @@ function main() {
                 dummyLevel * 10,
                 dummyLevel * 10,
                 1000,
-                10,
-                5,
+                getPotionCapacity(lesser.effectValue!, effects),
+                lesser.price!,
                 REVIVAL_FEE,
                 true,
               ),
@@ -483,6 +492,22 @@ function main() {
             ? equipmentAuditBuilds(level, characterClass)
             : buildLoadouts.map((loadout) => [loadout, undefined] as const);
         for (const [loadout, candidateGear] of choices) {
+          if (
+            sample &&
+            !(
+              level === 27 &&
+              characterClass === "caster" &&
+              loadout === "signet"
+            ) &&
+            !(
+              level === 5 &&
+              characterClass === "ranged" &&
+              ["shared", "class-weapon", "original-class-weapon"].includes(
+                loadout,
+              )
+            )
+          )
+            continue;
           if (!equipmentAudit && signetOnly && loadout !== "signet") continue;
           if (
             floorTwo &&
@@ -1166,7 +1191,7 @@ function main() {
       }
     }
     const population =
-      specials && floorTwo
+      specials && floorTwo && !sample
         ? Array.from({ length: 10_000 }, (_, index) => {
             const enemies = generateRuinsEnemies(
               seededRandom(seedBase + index),
@@ -1191,6 +1216,17 @@ function main() {
         : undefined;
     console.log(
       JSON.stringify({
+        analysis: {
+          comparison: equipmentAudit ? "current" : "R2.7b.1 passive fixture",
+          floor: expeditionFloor.id,
+          version: expeditionFloor.version,
+          sample,
+          gatherMinerals,
+          ...(equipmentAudit && {
+            control: "class-weapon",
+            variant: "original-class-weapon (proposal, Attack Power +2)",
+          }),
+        },
         seedBase,
         fingerprint,
         catalog,
@@ -1211,4 +1247,4 @@ function main() {
   }
 }
 
-main();
+if (require.main === module) main();

@@ -150,14 +150,14 @@ Record observations as evidence, not as automatic mandates. Identify the objecti
 
 ## Repeatable simulations
 
-Use controlled simulations when a numerical question is specific enough to compare. Preserve the historical procedures below; they are not required for every feature.
+Start with the [simulation reference](../development/simulations.md) for current comparisons, seeds and disposable setup. Use controlled simulations when a numerical question is specific enough to compare. Preserve the historical procedures below; they are not required for every feature.
 
 - Record the player build, opponent, rules under test, seed range, and fights
   per matchup. Change one rule or item value at a time and rerun the same fights.
-- Read win rate alongside **mean HP on wins** and **mean attacks across all
+- In the historical starter comparison, read win rate alongside **mean HP on wins** and **mean attacks across all
   fights**. A higher win rate brings new fights into the winning group. More
   attacks can also mean a losing player survived longer.
-- The CSV matches incoming hits by seed and attack order up to the point
+- The starter CSV matches incoming hits by seed and attack order up to the point
   where either fight ends. The comparison isolates damage changes here
   because only Defense varies within each pair. For changes to Speed, attack
   order can change, so compare outcomes and each side's share of attacks.
@@ -168,26 +168,26 @@ Use controlled simulations when a numerical question is specific enough to compa
 - Keep deterministic rule checks in the [battle unit tests](../../tests/battle.test.ts).
   Record balance decisions with the matchups that support them. The [balance reports](../audits/balance-playtests.md) contain past results.
 
-| Script in `scripts/`                                             | What it measures                                                                                                             |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [playtest-ruins.ts](../../scripts/playtest-ruins.ts)             | Live player builds against each Floor 1 enemy and paired dummy. The optional `--historical` flag selects the earlier builds. |
-| [playtest-battle.ts](../../scripts/playtest-battle.ts)           | Historical starter gear comparison with player-first ties.                                                                   |
-| [audit-battle.ts](../../scripts/audit-battle.ts)                 | Historical stat, timing, and build sensitivity experiments.                                                                  |
-| [playtest-progression.ts](../../scripts/playtest-progression.ts) | Historical early XP pacing.                                                                                                  |
-| [playtest-level-cap.ts](../../scripts/playtest-level-cap.ts)     | Historical paths to level 10.                                                                                                |
-| [playtest-level-100.ts](../../scripts/playtest-level-100.ts)     | Level 100 XP checkpoints, winning-bout pacing, and milestone combat viability.                                               |
+| Script in `scripts/`                                             | What it measures                                                                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [playtest-ruins.ts](../../scripts/playtest-ruins.ts)             | Fixed alpha builds against every imported enemy and paired dummy. The optional `--historical` flag selects the earlier builds. |
+| [playtest-battle.ts](../../scripts/playtest-battle.ts)           | Historical starter gear comparison with player-first ties.                                                                     |
+| [audit-battle.ts](../../scripts/audit-battle.ts)                 | Historical stat, timing, and build sensitivity experiments.                                                                    |
+| [playtest-progression.ts](../../scripts/playtest-progression.ts) | Historical early XP pacing.                                                                                                    |
+| [playtest-level-cap.ts](../../scripts/playtest-level-cap.ts)     | Historical paths to level 10.                                                                                                  |
+| [playtest-level-100.ts](../../scripts/playtest-level-100.ts)     | Historical level 100 XP checkpoints, winning-bout pacing, and milestone combat viability.                                      |
 
 ```sh
 node --import tsx scripts/playtest-ruins.ts > /tmp/drevan-ruins.csv
 ```
 
-Run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv` for XP checkpoints and carryover under three training policies. Its combat section uses fixed starter gear and Speed, without class bonuses, at every level. It runs 1,000 seeded bouts per allocation plan, character-level milestone, and representative dummy level. Net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
+At `4009da5` run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv` for XP checkpoints and carryover under three training policies. Its combat section uses fixed starter gear and Speed, without class bonuses, at every level. It runs 1,000 seeded bouts per allocation plan, character-level milestone, and representative dummy level. Net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
 
 The staging script used the pre-V2 progression and class rules. Run `node --import tsx scripts/playtest-staging.ts` at pre-V2.2 checkout `4009da5` for that comparison. Use the same checkout for the archived V2.1 combat comparison, which applies the candidate Speed curve outside the simulator. [Solo staging baseline](../audits/2026-11-30-solo-staging.md#how-the-simulations-ran) · [V2.1 comparison](character-progression-and-itemization-v2.md#first-combat-comparison)
 
 For the historical starter equipment trial on the same pre-V2.2 checkout, run `node --import tsx scripts/playtest-battle.ts`. Expect 64 data rows, each covering 1,000 fights per combination of dummy level, offensive rating, and Defense. Explicit loadouts keep the trial reproducible after catalog changes.
 
-The Ruins run prints 18 data rows with 1,000 seeded fights per row. It imports live enemy definitions without opening SQLite. Both modes start at full HP and use midpoint gold payouts so a separate reward roll cannot shift the combat rolls. This comparison omits travel, supplies, and drops.
+The pre-V2.2 Ruins run at `4009da5` prints 18 data rows. At the ENG.6b.5 base, three fixed builds × 12 enemies (including later floors and special encounters) × two opponents give **72 rows** with 1,000 seeded fights each. The default and `--historical` change build values only. Mean HP covers all attempts. It imports live enemy definitions without opening SQLite. Both modes start at full HP and use midpoint gold payouts so a separate reward roll cannot shift the combat rolls. This comparison omits travel, supplies, and drops.
 
 ## Full expeditions
 

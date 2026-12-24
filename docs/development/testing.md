@@ -6,9 +6,11 @@ Run commands from the repository root after `nvm use`. Use the Yarn version in `
 | ----------------- | ---------------------------------------------------------------------------------------------- |
 | `yarn test`       | Node unit, HTTP integration, migration, and production-process tests.                          |
 | `yarn test:watch` | The same test files in watch mode.                                                             |
-| `yarn check`      | Formatting, lint, application and test types, and the Node suite.                              |
+| `yarn check`      | Formatting, lint, application, test and analysis types, and the Node suite.                    |
 | `yarn test:a11y`  | Browser module compilation, Chromium journeys, axe checks, overflow, and keyboard interaction. |
 | `yarn build`      | Compiled Node application and the Sass build.                                                  |
+
+See [simulation checks and on-demand journeys](simulations.md) for `yarn typecheck:analysis` and deterministic analysis fixtures.
 
 ## Choose the smallest useful test
 
