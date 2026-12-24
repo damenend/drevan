@@ -1,6 +1,6 @@
 # Engineering Foundations
 
-**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1 and ENG.6b.2 and approved the [commerce design](#commerce-decisions). Retry-safe purchases (ENG.6b.3b) are accepted and merged. Reviewed bulk sales (ENG.6b.3c) are accepted and merged. Reviewed manual sales (ENG.6b.3d) are accepted and merged. Equipment reads and calculations (ENG.6b.4) are independently reviewed, accepted and integrated. Analysis tooling (ENG.6b.5) is [in progress](#eng6--integrated-review). Ruins V2 feature work stays paused until explicit acceptance and clearance at ENG.6d.
+**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1 and ENG.6b.2 and approved the [commerce design](#commerce-decisions). Retry-safe purchases (ENG.6b.3b) are accepted and merged. Reviewed bulk sales (ENG.6b.3c) are accepted and merged. Reviewed manual sales (ENG.6b.3d) are accepted and merged. Equipment reads and calculations (ENG.6b.4) are independently reviewed, accepted and integrated. Analysis tooling (ENG.6b.5) is independently re-reviewed, accepted and integrated. [Deployment assessment and eligibility](#controlled-deployment-simplification) (ENG.6b.6a.1) is in progress. Ruins V2 feature work stays paused until explicit acceptance and clearance at ENG.6d.
 
 Separate maintainer decisions on ENG.2, ENG.3, ENG.4, ENG.5 and ENG.5a acceptance remain unrecorded.
 
@@ -90,8 +90,8 @@ ENG.6a completed verification and evidence collection at #107. ENG.6b completed 
 | ENG.6b.3c · Reviewed bulk sales                            | Accepted and integrated via [PR #115](https://github.com/damenend/drevan/pull/115).                                                                                           |
 | ENG.6b.3d · Reviewed manual sales                          | Independently reviewed, accepted and integrated via [PR #116](https://github.com/damenend/drevan/pull/116).                                                                   |
 | ENG.6b.4 · Equipment reads and calculations                | Independently reviewed, accepted and integrated via [PR #117](https://github.com/damenend/drevan/pull/117). Equipment comparison stays paused.                                |
-| ENG.6b.5 · Analysis tooling                                | In progress. Check production inputs, repeatability, reviewed journeys and report interpretation. Preserve [historical procedures](../development/simulations.md).            |
-| ENG.6b.6a · Controlled deployment simplification           | Approved future work. Reserve detailed scope for its own brief. Current rollout policy remains in force.                                                                      |
+| ENG.6b.5 · Analysis tooling                                | Independently re-reviewed, accepted and integrated via [PR #118](https://github.com/damenend/drevan/pull/118).                                                                |
+| ENG.6b.6a · Controlled deployment simplification           | Hybrid sequence approved. Only [ENG.6b.6a.1](#controlled-deployment-simplification) is in progress. Current rollout policy remains in force.                                  |
 | ENG.6b.6b · Documentation and workflow reconciliation      | Reconcile ownership, historical guidance, onboarding, independent tests, CI enforcement and agent handoffs. A contributor can find the current rule, command, base and owner. |
 | ENG.6b.7 · Integrated regression and independent re-review | After all preceding fixes, verify the updated epic and obtain a fresh independent review. Account for D1–D8 and ENG.5a with evidence.                                         |
 | ENG.6c · Junior-friendly change guide                      | Publish the required guide after integrated review and before requesting acceptance. Link it from this roadmap and the documentation index.                                   |
@@ -129,7 +129,19 @@ ENG.6b.4 passed independent review and received maintainer acceptance. [PR #117]
 
 [CI #208](https://github.com/damenend/drevan/actions/runs/51664925527) tested temporary merge `a33b4cd58d3182eb67508e42d2ca47a7d4494164` from head `6d5321f0a7e6440b4b1ac0824e2c275ad9a217c8` and base `196cd12fd76506276e8db3ad99d8f99a256175a9`. Validation and dependency review passed. Deployment was skipped. All 377 repository tests and four compiled checks passed with zero skips. The 191 accessibility scans found zero confirmed violations and 39 human-review groups across 94 states. No separate epic push run occurred. This evidence covers ENG.6b.4 only.
 
-ENG.6b.5 is in progress. The [simulation reference](../development/simulations.md) contributes to the mandatory ENG.6c guide. Human accessibility review and verification of the actual release pair remain open.
+ENG.6b.5 was independently re-reviewed after corrections, accepted and integrated through [PR #118](https://github.com/damenend/drevan/pull/118) at `374cb481b98ba5b218e7bbcfbabc664af43f4563`. The [simulation reference](../development/simulations.md) contributes to the mandatory ENG.6c guide. Human accessibility review and verification of the actual release pair remain open.
+
+Historical ENG.6b.5 evidence only. [CI #209](https://github.com/damenend/drevan/actions/runs/51675710131) tested temporary merge `fd632100f4c485018420ed0bd7469d97473f2496` from head `74f91d92f7670f9749401af3d203f6e8ce6ea76b` and base `8764e8e78ea442c8a5b01c7012677facd68e5843`. Validation and dependency review passed. Deployment was skipped. All 381 repository tests and four compiled checks passed with zero skips. Across 94 states, 191 accessibility scans found zero confirmed violations and 39 human-review groups. No separate epic push workflow ran.
+
+### Controlled deployment simplification
+
+The approved hybrid approach keeps restricted routine deployment in GitHub. A local operator interface will request separately authorized controlled operations managed by the server. Keep existing enforcement, controlled rollout and independent manual recovery.
+
+1. **ENG.6b.6a.1 — Deployment assessment and eligibility.** In progress. [Read-only local assessment](../development/deployment-automation.md#assess-two-commits-on-your-mac) and proposed eligibility only.
+2. **ENG.6b.6a.2 — Controlled deployment execution and rehearsal.** Pending. Require explicit plan approval, shared verified backups, controlled migrations and catalog actions, server-managed execution, locking, interruption safeguards and disposable rehearsals.
+3. **ENG.6b.6a.3 — Recovery, operational verification and documentation.** Pending. Cover integrated failure drills, recovery evidence, operator guidance and a separately authorized installation plan.
+
+Hook and workflow reconciliation remain open for ENG.6b.6b. Equipment comparison and Ruins feature work remain paused.
 
 ### Integrated review and acceptance
 

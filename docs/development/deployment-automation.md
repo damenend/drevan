@@ -241,6 +241,39 @@ Set the fixture's active release to `d12c114bf0b5ee57ee95c3b4f85974b156d21f1c`. 
 
 For each scenario record the request exit and deploy journal, the app invocation and pointers before and after, and whether a build or paired backup ran. For backup and activation cases include the exact snapshot ID, restore comparison, HTTP result and fixture character and session checks. Hosted CI already covers the PR skip and disabled Droplet. For a hosted failed-validation example, use a throwaway GitHub repository with the same `needs` and deployment conditions, its own repository name in the condition, and a deploy step that only prints a marker. Set its own fixture enable variable and push to fixture `main` with a deliberately failing validation step. Expect `validate` to fail and deployment to skip. Keep all production secrets, access, and identities out of that repository.
 
+## Assess two commits on your Mac
+
+Use a trusted checkout with the local Git history and the project Node and Yarn versions. For a real release, obtain the active commit from independently verified release records and the approved newest `main` tip from GitHub. Confirm both full lowercase IDs are available locally. Stop if either identity is uncertain. The planner cannot identify the running release or verify the installed helper.
+
+Try these historical examples from the repository root. The first compares two snapshots. The second isolates PR #118.
+
+```sh
+yarn deploy:plan --from 065876f5f53749f3a32b627709389937bf4605f7 --to 374cb481b98ba5b218e7bbcfbabc664af43f4563
+yarn deploy:plan --from 8764e8e78ea442c8a5b01c7012677facd68e5843 --to 374cb481b98ba5b218e7bbcfbabc664af43f4563
+```
+
+1. Check direction first. The active commit must be an ancestor of the target. Reversed or divergent history blocks routine deployment. Identical commits and different commits with equal trees have no file changes.
+2. Read the repository restrictions for the **whole difference** between endpoints. Each path appears in one group with its status and old and new Git modes. A move appears as deletion and addition. Investigate unknown paths and history warnings. Labels suggest what to inspect. Check SQL, journal entries, snapshots, catalog, startup, saves and sessions yourself, including how older code handles newer writes.
+3. Exit `0` means inspection finished, even with blockers. Exit `1` means no conclusion. Check arguments, missing objects, shallow or partial history and the 16 MiB or 30 second limit per Git call. Use a complete local copy. The command never fetches, approves or activates anything.
+
+The first pair **diverged**. Neither example identifies a live or eventual release pair. Of 371 paths, 206 are restricted. The build and static file routes do not use `docs/audits/` as application assets. The 131 JPEGs and 16 PNGs there are review evidence. The proposal counts only ordinary non-executable `100644` files with conservative names and lowercase `.jpg` or `.png` extensions there. Verify the images during review. Even if accepted, 59 other restrictions remain. The second pair still has 16 restrictions among 21 paths because 14 scripts, `package.json` and `tsconfig.analysis.json` are protected. The installed policy is unverified. Changing live eligibility needs separate review, rehearsal and installation authorization.
+
+### Read the persistence evidence
+
+The marker moved from `fishing-v2-0026` to `reviewed-manual-sales`. That signals a controlled transition. These five migrations were **introduced between the snapshots**. Their applied state is unknown.
+
+| Migration | What to check                                                                                                           |
+| --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 0027      | Converts active trips to multiple floors and drops fields older code needs. Do not assume a code-only rollback is safe. |
+| 0028      | Permanent boss victories need matching reward catalog entries.                                                          |
+| 0029      | Older code may read inventory while ignoring protection.                                                                |
+| 0030      | Check equipment catalog profiles and how older builds interpret modifiers.                                              |
+| 0031      | Check old forms, transaction behavior and receipt recovery across versions.                                             |
+
+The combined change requires a [catalog refresh](database.md) based on the game data changes. A filename alone cannot decide that. Seeding can change gear eligibility and HP. Before a [controlled update](deployment-updates.md), require explicit authorization, a fresh verified paired backup and [rehearsed recovery](deployment-recovery.md) with matching pre-update code and data. Restoring may lose later progress. Decide session recovery separately. Actual release-pair rehearsal, capacity, backup readiness, session health and downtime remain unknown.
+
+Run `yarn node --import tsx --test tests/deployment-plan.test.ts` for disposable planner checks and `yarn node --import tsx --test tests/deployment.test.ts tests/deployment-isolation.test.ts` for the helper and isolation checks.
+
 ## Deployment eligibility
 
 The installed helper compares the complete candidate tree with the actual active release. Both versions must use the same game and session databases as they are. The previous release must also understand any values the candidate writes before rollback. A successful build, startup, or unchanged schema provides only part of that evidence.
