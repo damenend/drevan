@@ -1,14 +1,26 @@
 # Curious Emporium checkout
 
-**Approved direction · implementation pending in ENG.6b.3b–3d**
+**Approved direction · purchases integrated, bulk sales in progress, reviewed manual sales pending**
 
 Players will review every item, quantity and price before confirming a purchase, a manual sale or **Sell all**. If the response disappears, they can retry and recover the original receipt without paying, receiving items or selling twice. To repeat the trade deliberately, they start a new order.
 
 ## What changes
 
-[Current checkout](../gameplay/economy.md#buy-and-sell) processes each submission separately. The [browser receipt](../../src/client/store.ts) clears a matching draft. Two affordable purchase submissions can both succeed. [Sell all](../../src/services/emporium.ts) selects eligible copies when the sale runs.
+[Current checkout](../gameplay/economy.md#buy-and-sell) distinguishes reviewed orders from manual sales. The [purchase journey](../../tests/purchase-journey.test.ts), [bulk sale journey](../../tests/bulk-sale-journey.test.ts) and [browser checks](../../scripts/test-accessibility.mjs) exercise recovery. The complete design below includes future manual orders.
 
-[Route tests](../../tests/game-routes.test.ts) cover catalog prices, sale eligibility and rollback. The [browser checks](../../scripts/test-accessibility.mjs) exercise draft navigation, refresh and history. The order guarantees below still need implementation and tests.
+## Bulk sale decisions
+
+The maintainer approved these choices for ENG.6b.3c.
+
+1. Reuse the shared order lifecycle and migration 0031. Separate operation signatures, snapshot readers and pending authority.
+2. Review every eligible line across the signed category, including an explicit All scope.
+3. Require server-side confirmation or cancellation. Keep manual quantities separate.
+4. Compare all bound values under one write lock. A changed selection closes the order without gameplay effects.
+5. Allow multiple outstanding reviews and reserve no stock.
+6. Preserve Buy and manual Sell drafts. Refresh off-page availability and prices and block invalid selections.
+7. List purchases and bulk sales together in owner history with stable ordering and historical prices.
+8. Reject empty, unsafe or oversized selections as a whole. Allow up to 256 distinct lines and 65,536 UTF-8 bytes.
+9. Retire immediate bulk POSTs and isolate new destinations from the old server. Advance the compatibility marker and require a controlled update.
 
 ## From draft to receipt
 
@@ -33,11 +45,11 @@ Recompute the entire eligible category inside the transaction, reserving equippe
 
 Use one dedicated game SQLite table for pending orders and completed results. Use ordinary indexed columns for ownership, lifecycle and uniqueness. Validate item details as size-limited, versioned JSON so readers can identify the format. Keep authentication in the session store. Omit raw session IDs and unnecessary personal data. Preserve and isolate malformed or unsupported records. Never rerun an unreadable result. Keep unrelated play and logout available.
 
-Add the table through a tracked migration that preserves existing saves. Verify the schema at startup and plan a [controlled update](../development/workflow.md#review-application-deployment-compatibility). Test the actual candidate and fallback releases on disposable copies with existing saves and sessions, old forms reaching new code, new confirmations reaching older code, restarts and backup restoration. An older release may open the database yet repeat a completed trade. Compatibility and rollout approval remain open.
+The [tracked migration](../../drizzle/0031_commerce_orders.sql) preserves existing saves. Verify the schema at startup and plan a [controlled update](../development/workflow.md#review-application-deployment-compatibility). Test the actual candidate and fallback releases on disposable copies with existing saves and sessions, old forms reaching new code, new confirmations reaching older code, restarts and backup restoration. An older release may open the database yet repeat a completed trade. Compatibility and rollout approval remain open.
 
 ## Future acceptance examples
 
-These are expected outcomes awaiting implementation. Follow the [separate milestone gates](engineering-foundations-roadmap.md#eng6--integrated-review). For each scope, assert persisted state under concurrency, rollback, restart and migration. Exercise history, native and enhanced forms, keyboard use and accessibility.
+Use these outcomes at each milestone’s review. Follow the [separate milestone gates](engineering-foundations-roadmap.md#eng6--integrated-review). For each scope, assert persisted state under concurrency, rollback, restart and migration. Exercise history, native and enhanced forms, keyboard use and accessibility.
 
 | Scope     | Exercise                                                                                                                                                              | Expected result                                                                                                                                                                                                     |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,3 +1,5 @@
+import type { BulkSale as SaleOrder } from "../../../services/commerce-orders";
+import { inventoryCategories } from "../../../presentation/items";
 import type { Purchase } from "../../../services/purchases";
 import { PurchaseDetails } from "./PurchasePage";
 import { GoldAmount } from "../../components/GoldAmount";
@@ -139,19 +141,22 @@ export function PurchaseEditor({
 }
 
 function BulkSale({
+  token,
   sale,
   action,
   categoryLabel,
   limitMessage,
 }: {
   sale: SalePreview;
+  token: string;
   action: string;
   categoryLabel?: string;
   limitMessage: string;
 }) {
   if (!sale.hasSellableCopies) return null;
   return (
-    <form action={action} method="POST" data-cart-bulk="">
+    <form action={action} method="POST">
+      <input type="hidden" name="bulk" value={token} />
       <p id="sell-all-note">
         Sell every eligible copy in{" "}
         {categoryLabel ? "this category" : "your inventory"}, across all pages.
@@ -167,7 +172,7 @@ function BulkSale({
         }
         disabled={sale.sellAllExceedsGoldLimit}
       >
-        {categoryLabel ? `Sell all ${categoryLabel.toLowerCase()}` : "Sell all"}
+        Review sale of all {categoryLabel?.toLowerCase() ?? "eligible items"}
         {Number.isSafeInteger(sale.sellAllTotal) &&
           ` for ${formatNumber(sale.sellAllTotal)} gold`}
       </button>
@@ -191,6 +196,8 @@ export function EmporiumPage({
   variant,
   draftScope,
   reviewToken,
+  bulkToken,
+  pendingSales,
   purchase,
   pending,
   receipt,
@@ -205,6 +212,8 @@ export function EmporiumPage({
   variant: NotificationVariant;
   draftScope: string;
   reviewToken?: string;
+  bulkToken?: string;
+  pendingSales: SaleOrder[];
   purchase?: Purchase;
   pending: Purchase[];
   receipt?: string;
@@ -226,6 +235,17 @@ export function EmporiumPage({
       data-draft-scope={draftScope}
       data-store-view={view}
       data-cart-receipt={receipt}
+      data-sale-stock={
+        sale &&
+        JSON.stringify(
+          sale.sellableItems.map(({ id, name, available, sellPrice }) => ({
+            id: String(id),
+            name,
+            available,
+            price: sellPrice,
+          })),
+        )
+      }
       data-protected-items={sale?.protectedItemIds.join(" ")}
     >
       <h1>Curious Emporium</h1>
@@ -285,6 +305,24 @@ export function EmporiumPage({
             </ul>
           </section>
         )}
+        {pendingSales.length > 0 && (
+          <section aria-label="Pending bulk sales">
+            <h3>Pending bulk sales</h3>
+            <ul>
+              {pendingSales.map((order) => (
+                <li key={order.id}>
+                  <a
+                    className="pending-sale"
+                    href={`/game/store/bulk?order=${order.id}`}
+                  >
+                    Review {inventoryCategories[order.category]} ·{" "}
+                    {formatNumber(order.total)} gold · {order.id.slice(0, 8)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <ItemCollectionControls
           collection={collection}
           label={buy ? "Purchase" : "Sale"}
@@ -306,10 +344,11 @@ export function EmporiumPage({
         {collection.rows.some(({ type }) =>
           matchesItemCategory(type, "equipment"),
         ) && <EquipmentModifierHelp />}
-        {sale && (
+        {sale && bulkToken && (
           <BulkSale
+            token={bulkToken}
             sale={sale}
-            action={`/game/store/sell-all${search}`}
+            action={`/game/store/bulk/review${search}`}
             categoryLabel={
               collection.query.category === "all"
                 ? undefined

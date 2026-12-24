@@ -189,6 +189,24 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
   const protectedItems = new Set(
     (store.dataset.protectedItems ?? "").split(" "),
   );
+  // The server includes availability across all pages, not just visible inputs.
+  const stock = new Map<
+    string,
+    { id: string; price: number; available: number; name: string }
+  >();
+  if (store.dataset.saleStock) {
+    for (const item of JSON.parse(store.dataset.saleStock))
+      stock.set(item.id, item);
+  }
+  function unavailable(line: CartLine) {
+    if (storeView !== "sell") return "";
+    if (protectedItems.has(line.id)) return "Protected";
+    const current = stock.get(line.id);
+    if (!current) return "Unavailable";
+    return line.quantity > current.available
+      ? `Only ${formatter.format(current.available)} available`
+      : "";
+  }
   let receipt: string | undefined;
   let announcement = 0;
   let previouslySelected = false;
@@ -205,10 +223,14 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     let quantity = 0n;
     let gold = 0n;
     let issue = "";
-    let hasProtectedItems = false;
+    let invalidSale = "";
     for (const line of lines.values()) {
-      if (protectedItems.has(line.id)) {
-        hasProtectedItems = true;
+      const reason = unavailable(line);
+      if (reason) {
+        invalidSale ||=
+          reason === "Protected"
+            ? "Review your selection and remove protected items, or unprotect them in The Quarters."
+            : `${line.name}: ${reason}. Review items to remove or correct this quantity.`;
         continue;
       }
       quantity += BigInt(line.quantity);
@@ -228,10 +250,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
       issue = form.dataset.cartLimitMessage ?? "";
     }
 
-    if (hasProtectedItems) {
-      issue =
-        "Review your selection and remove protected items, or unprotect them in The Quarters.";
-    }
+    if (invalidSale) issue = invalidSale;
     const hasSelection = lines.size > 0;
     const countText = `${formatter.format(quantity)} ${quantity === 1n ? "item" : "items"}`;
     const totalText = gold > maximumGold ? "—" : formatter.format(gold);
@@ -239,7 +258,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     total.textContent = totalText;
     message.textContent = issue;
     notice.hidden = !issue;
-    totals.hidden = !hasSelection || hasProtectedItems;
+    totals.hidden = !hasSelection || Boolean(invalidSale);
     open.hidden = !hasSelection;
     submit.disabled = !hasSelection || Boolean(issue);
     summary.hidden = !hasSelection;
@@ -279,7 +298,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     for (const line of lines.values()) {
       const row = document.createElement("li");
       const label = document.createElement("span");
-      label.textContent = `${line.name} × ${formatter.format(line.quantity)} · ${protectedItems.has(line.id) ? "Protected" : `${formatter.format(BigInt(line.price) * BigInt(line.quantity))} gold`}`;
+      label.textContent = `${line.name} × ${formatter.format(line.quantity)} · ${unavailable(line) || `${formatter.format(BigInt(line.price) * BigInt(line.quantity))} gold`}`;
       const button = document.createElement("button");
       button.type = "button";
       button.className = "button--secondary";
@@ -347,15 +366,6 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     save();
   });
 
-  store
-    .querySelector<HTMLFormElement>("[data-cart-bulk]")
-    ?.addEventListener("submit", (event) => {
-      if (event.currentTarget instanceof HTMLFormElement) {
-        receipt = markSubmitted(event.currentTarget);
-        save();
-      }
-    });
-
   const restore = () => {
     const draft = readDraft(key);
     if (draft) {
@@ -368,6 +378,13 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
       }
     } else {
       for (const [id, field] of fields) updateLine(id, field);
+    }
+    for (const line of lines.values()) {
+      const current = stock.get(line.id);
+      if (current) {
+        line.price = current.price;
+        line.name = current.name;
+      }
     }
     for (const [id, field] of fields) {
       const line = lines.get(id);
@@ -382,7 +399,9 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     render();
   };
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted) restore();
+    if (!event.persisted) return;
+    if (storeView === "sell") window.location.reload();
+    else restore();
   });
   restore();
 }

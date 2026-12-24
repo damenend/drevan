@@ -1,3 +1,5 @@
+import type { Order } from "../../../services/commerce-orders";
+import { BulkSaleDetails } from "./BulkSalePage";
 import type { Purchase } from "../../../services/purchases";
 import { formatNumber } from "../../../utils/format-number";
 import { GoldAmount } from "../../components/GoldAmount";
@@ -73,12 +75,12 @@ export function PurchaseReview({
   );
 }
 
-export function RecentPurchases({
+export function RecentTransactions({
   orders,
   page,
   gold,
 }: {
-  orders: (Purchase | undefined)[];
+  orders: (Order | undefined)[];
   page: number;
   gold: number;
 }) {
@@ -86,10 +88,19 @@ export function RecentPurchases({
     <section className="item-collection">
       <h1>Recent transactions</h1>
       <PlayerGold gold={gold} />
-      <p>Completed purchases from the past seven days.</p>
-      {!orders.length && <p>No recent purchases.</p>}
+      <p>Completed purchases and bulk sales from the past seven days.</p>
+      {!orders.length && <p>No recent transactions.</p>}
       {orders.slice(0, 10).map((order, i) =>
-        order ? (
+        order?.operation === "bulk-sale" ? (
+          <article key={order.id}>
+            <h2>
+              <a href={`/game/store/bulk?order=${order.id}`}>
+                Bulk sale receipt {formatNumber((page - 1) * 10 + i + 1)}
+              </a>
+            </h2>
+            <BulkSaleDetails order={order} />
+          </article>
+        ) : order ? (
           <article key={order.id}>
             <h2>
               <a href={`/game/store?order=${order.id}`}>
@@ -100,16 +111,17 @@ export function RecentPurchases({
           </article>
         ) : (
           <p key={i}>
-            This receipt is unavailable. You will not be charged again.
+            This receipt is unavailable. Retrying it cannot repeat the
+            transaction.
           </p>
         ),
       )}
-      <nav className="link-nav" aria-label="Recent purchases">
+      <nav className="link-nav" aria-label="Recent transactions">
         {page > 1 && (
-          <a href={`/game/store/recent?page=${page - 1}`}>Newer purchases</a>
+          <a href={`/game/store/recent?page=${page - 1}`}>Newer transactions</a>
         )}
         {orders.length > 10 && (
-          <a href={`/game/store/recent?page=${page + 1}`}>Older purchases</a>
+          <a href={`/game/store/recent?page=${page + 1}`}>Older transactions</a>
         )}
         <a href="/game/store">Return to Curious Emporium</a>
       </nav>

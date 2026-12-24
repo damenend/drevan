@@ -7,7 +7,7 @@ import {
   type EquipmentOwner,
 } from "./equipment";
 import {
-  isSaleCategory,
+  isBuybackType,
   isEmporiumBuybackItem,
   matchesItemCategory,
   type SaleCategory,
@@ -39,6 +39,7 @@ function getBuybackItems(
   database: Pick<typeof db, "select">,
   player: Seller,
   selectedIds?: number[],
+  onUnsafe?: (type: string) => void,
 ) {
   return database
     .select({
@@ -61,12 +62,15 @@ function getBuybackItems(
     .all()
     .flatMap((item) => {
       const { sellPrice } = item;
+      if (sellPrice === null) return [];
       if (
-        sellPrice === null ||
-        !isEmporiumBuybackItem(item) ||
-        !Number.isSafeInteger(item.quantity)
-      )
+        !Number.isSafeInteger(item.quantity) ||
+        !Number.isSafeInteger(sellPrice)
+      ) {
+        if (!item.protected && isBuybackType(item.type)) onUnsafe?.(item.type);
         return [];
+      }
+      if (!isEmporiumBuybackItem(item)) return [];
       const { available, equippedSlot } = getStackAvailability(player, item);
       return [
         {
@@ -81,7 +85,10 @@ function getBuybackItems(
 
 function getGoldAfterSale(gold: number, payout: number) {
   const total = gold + payout;
-  return Number.isSafeInteger(payout) && Number.isSafeInteger(total)
+  return Number.isSafeInteger(gold) &&
+    gold >= 0 &&
+    Number.isSafeInteger(payout) &&
+    Number.isSafeInteger(total)
     ? total
     : null;
 }
@@ -139,9 +146,12 @@ export function getEmporiumPurchaseItems(userId: number, database = db) {
 export function getEmporiumSalePreview(
   player: Seller,
   category: SaleCategory,
-  database = db,
+  database: Pick<typeof db, "select"> = db,
 ) {
-  const stacks = getBuybackItems(database, player);
+  let unsafe = false;
+  const stacks = getBuybackItems(database, player, undefined, (type) => {
+    if (matchesItemCategory(type, category)) unsafe = true;
+  });
   const sellableItems = stacks.filter(({ available }) => available > 0);
   const scopedItems = sellableItems.filter(({ type }) =>
     matchesItemCategory(type, category),
@@ -152,13 +162,15 @@ export function getEmporiumSalePreview(
   );
   return {
     sellableItems,
+    scopedItems,
+    unsafe,
     protectedItemIds: stacks
       .filter((item) => item.protected)
       .map((item) => item.id),
     hasSellableCopies: scopedItems.length > 0,
     sellAllTotal,
     sellAllExceedsGoldLimit:
-      getGoldAfterSale(player.gold, sellAllTotal) === null,
+      unsafe || getGoldAfterSale(player.gold, sellAllTotal) === null,
   };
 }
 
@@ -226,111 +238,160 @@ export function pricePurchase(
   return { version: 1, lines, total };
 }
 
-/**
- * Checks ownership and equipped copies before applying any sale. Credits gold
- * and updates all selected stacks in the same transaction. Manual sales
- * require distinct item IDs and positive safe-integer quantities. A category
- * sale uses every eligible spare copy in that category at transaction time.
- */
+type SaleTransaction = Pick<typeof db, "select" | "delete" | "update">;
+function seller(tx: SaleTransaction, userId: number) {
+  return tx
+    .select({ id: users.id, gold: users.gold, ...equipmentOwnerFields })
+    .from(users)
+    .where(eq(users.id, userId))
+    .get();
+}
+
+export type BulkQuote = {
+  version: 1;
+  category: SaleCategory;
+  total: number;
+  lines: (ItemSelection & { stackId: number; name: string; price: number })[];
+};
+
+/** Rebuild the entire category under the order lock, even on page two.
+ * Names are historical display text. Only row identity, units and price bind. */
+export function quoteBulkSale(
+  tx: SaleTransaction,
+  userId: number,
+  category: SaleCategory,
+) {
+  const player = seller(tx, userId);
+  if (!player) return "invalid" as const;
+  const preview = getEmporiumSalePreview(player, category, tx);
+  if (preview.unsafe) return "invalid" as const;
+  if (!preview.hasSellableCopies) return "empty" as const;
+  if (preview.scopedItems.length > 256) return "large" as const;
+  if (preview.sellAllExceedsGoldLimit) return "overflow" as const;
+  const lines = preview.scopedItems
+    .map(({ id, stackId, name, sellPrice, available }) => ({
+      itemId: id,
+      stackId,
+      name,
+      price: sellPrice,
+      quantity: available,
+    }))
+    .sort((a, b) => a.itemId - b.itemId);
+  const quote: BulkQuote = {
+    version: 1,
+    category,
+    total: preview.sellAllTotal,
+    lines,
+  };
+  return { quote, player, stacks: preview.scopedItems };
+}
+
+export function applyBulkSale(
+  tx: SaleTransaction,
+  userId: number,
+  order: BulkQuote,
+) {
+  const current = quoteBulkSale(tx, userId, order.category);
+  if (typeof current === "string") return current;
+  const { quote, player, stacks } = current;
+  if (
+    quote.lines.length !== order.lines.length ||
+    quote.lines.some((line, i) => {
+      const saved = order.lines[i];
+      return (
+        line.itemId !== saved.itemId ||
+        line.stackId !== saved.stackId ||
+        line.quantity !== saved.quantity ||
+        line.price !== saved.price
+      );
+    })
+  )
+    return "changed";
+  return writeSale(tx, player, stacks, quote.lines);
+}
+
+/** Manual sales remain one-step. A category cannot enter this path. */
 export function sellEmporiumItems(
   userId: number,
-  selection: readonly ItemSelection[] | SaleCategory,
+  selection: readonly ItemSelection[],
   database = db,
 ) {
-  if (
-    typeof selection === "string"
-      ? !isSaleCategory(selection)
-      : !validSelection(selection)
-  )
+  if (!Array.isArray(selection) || !validSelection(selection))
     return "unavailable";
-  const playerFilter = eq(users.id, userId);
   return database.transaction(
     (tx) => {
-      const player = tx
-        .select({
-          id: users.id,
-          gold: users.gold,
-          ...equipmentOwnerFields,
-        })
-        .from(users)
-        .where(playerFilter)
-        .get();
-      if (!player) {
-        return "unavailable";
-      }
-
-      const stacks = getBuybackItems(
+      const player = seller(tx, userId);
+      if (!player) return "unavailable";
+      return writeSale(
         tx,
         player,
-        typeof selection === "string"
-          ? undefined
-          : selection.map(({ itemId }) => itemId),
+        getBuybackItems(
+          tx,
+          player,
+          selection.map((line) => line.itemId),
+        ),
+        selection,
       );
-      const stacksByItemId = new Map(stacks.map((stack) => [stack.id, stack]));
-
-      const selectedItems =
-        typeof selection === "string"
-          ? stacks
-              .filter(
-                ({ available, type }) =>
-                  available > 0 && matchesItemCategory(type, selection),
-              )
-              .map(({ id, available }) => ({ itemId: id, quantity: available }))
-          : selection;
-
-      if (selectedItems.length === 0) {
-        return "empty";
-      }
-
-      let totalPayout = 0;
-      const remainingStacks: { id: number; quantity: number }[] = [];
-      for (const { itemId, quantity } of selectedItems) {
-        const stack = stacksByItemId.get(itemId);
-
-        if (stack?.protected) return "protected";
-
-        if (!stack || stack.quantity < quantity) {
-          return "unavailable";
-        }
-
-        if (quantity > stack.available) {
-          return "equipped";
-        }
-
-        totalPayout += stack.sellPrice * quantity;
-        remainingStacks.push({
-          id: stack.stackId,
-          quantity: stack.quantity - quantity,
-        });
-      }
-
-      const gold = getGoldAfterSale(player.gold, totalPayout);
-      if (gold === null) {
-        return "overflow";
-      }
-
-      for (const stack of remainingStacks) {
-        const stackFilter = eq(inventory.id, stack.id);
-        const saved =
-          stack.quantity === 0
-            ? tx.delete(inventory).where(stackFilter).run()
-            : tx
-                .update(inventory)
-                .set({ quantity: stack.quantity })
-                .where(stackFilter)
-                .run();
-        if (saved.changes !== 1)
-          throw new Error("Sold inventory stack could not be updated");
-      }
-
-      if (
-        tx.update(users).set({ gold }).where(playerFilter).run().changes !== 1
-      ) {
-        throw new Error("Sale proceeds could not be credited");
-      }
-      return "sold";
     },
-    // Lock writes before checking inventory, equipment, and gold.
     { behavior: "immediate" },
   );
+}
+
+function writeSale(
+  tx: SaleTransaction,
+  player: Seller,
+  stacks: ReturnType<typeof getBuybackItems>,
+  selectedItems: readonly ItemSelection[],
+) {
+  const playerFilter = eq(users.id, player.id);
+  const stacksByItemId = new Map(stacks.map((stack) => [stack.id, stack]));
+  if (selectedItems.length === 0) {
+    return "empty";
+  }
+
+  let totalPayout = 0;
+  const remainingStacks: { id: number; quantity: number }[] = [];
+  for (const { itemId, quantity } of selectedItems) {
+    const stack = stacksByItemId.get(itemId);
+
+    if (stack?.protected) return "protected";
+
+    if (!stack || stack.quantity < quantity) {
+      return "unavailable";
+    }
+
+    if (quantity > stack.available) {
+      return "equipped";
+    }
+
+    totalPayout += stack.sellPrice * quantity;
+    remainingStacks.push({
+      id: stack.stackId,
+      quantity: stack.quantity - quantity,
+    });
+  }
+
+  const gold = getGoldAfterSale(player.gold, totalPayout);
+  if (gold === null) {
+    return "overflow";
+  }
+
+  for (const stack of remainingStacks) {
+    const stackFilter = eq(inventory.id, stack.id);
+    const saved =
+      stack.quantity === 0
+        ? tx.delete(inventory).where(stackFilter).run()
+        : tx
+            .update(inventory)
+            .set({ quantity: stack.quantity })
+            .where(stackFilter)
+            .run();
+    if (saved.changes !== 1)
+      throw new Error("Sold inventory stack could not be updated");
+  }
+
+  if (tx.update(users).set({ gold }).where(playerFilter).run().changes !== 1) {
+    throw new Error("Sale proceeds could not be credited");
+  }
+  return "sold";
 }
