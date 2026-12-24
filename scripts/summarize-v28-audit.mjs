@@ -13,6 +13,7 @@ const records = (file) =>
     .map((line) => JSON.parse(line));
 const [
   {
+    analysis,
     seedBase,
     fingerprint,
     catalog,
@@ -54,9 +55,10 @@ function itemTotals(entries) {
 }
 
 const buildById = new Map(builds.map((row) => [row.id, row]));
-const expeditionsByCohort = group(
-  expeditions,
-  ({ id, policy }) => `${id}/${policy}`,
+const expeditionsByCohort = group(expeditions, ({ id, policy, allocation }) =>
+  analysis?.comparison === "current"
+    ? `${id}/${policy}/${allocation}`
+    : `${id}/${policy}`,
 ).map(([cohort, rows]) => {
   const [{ id, allocation, supply }] = rows;
   const names = new Map(catalog.map((item) => [item.name, item]));
@@ -67,7 +69,9 @@ const expeditionsByCohort = group(
     n: rows.length,
     allocation,
     supply,
-    clear: rows.filter((row) => row.clearBonus).length,
+    clear: rows.filter(
+      (row) => row.floors?.[0]?.completed ?? Boolean(row.clearBonus),
+    ).length,
     defeat: rows.filter((row) => row.outcome === "defeat").length,
     draw: rows.filter((row) => row.outcome === "draw").length,
     recall: rows.filter((row) => row.outcome === "recall").length,
@@ -149,7 +153,10 @@ const dominionByBuild = group(
   dominion,
   (row) => `${row.level}/${row.build}`,
 ).map(([build, rows]) => {
-  const reliable = rows.filter(({ samples_win }) => samples_win >= 9900);
+  const reliable = rows.filter(
+    ({ samples_win, samples_loss, samples_draw }) =>
+      samples_win / (samples_win + samples_loss + samples_draw) >= 0.99,
+  );
   return {
     build,
     tiers: rows.length,
@@ -226,6 +233,7 @@ console.log(
         selectedCombat: "Half HP Alloy Warden",
         dominionBest: ["dummy tier", "value"],
       },
+      analysis,
       seedBase,
       fingerprint,
       samples: {

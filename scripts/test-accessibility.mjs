@@ -1,5 +1,4 @@
-import crypto from "node:crypto";
-import { syncBuiltinESMExports } from "node:module";
+import { withCastRandom } from "./fishing-draws.mjs";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -1277,24 +1276,8 @@ try {
         fullPage: true,
       });
   }
-  async function fishWithDraws(draws, run) {
-    const original = crypto.randomBytes;
-    crypto.randomBytes = (size, ...args) => {
-      if (size !== 8 || args.length) return original(size, ...args);
-      const buffer = Buffer.alloc(8);
-      buffer.writeBigUInt64BE(
-        BigInt(Math.floor((draws.shift() ?? 0.99) * 2 ** 53)) << 11n,
-      );
-      return buffer;
-    };
-    syncBuiltinESMExports();
-    try {
-      return await run();
-    } finally {
-      crypto.randomBytes = original;
-      syncBuiltinESMExports();
-    }
-  }
+  const fishWithDraws = (draws, run) =>
+    withCastRandom(() => draws.shift() ?? 0.99, run);
 
   await page.goto(fishingUrl);
   const setupDisclosure = page.locator("#fishing-setup");

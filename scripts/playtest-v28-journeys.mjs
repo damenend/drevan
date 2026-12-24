@@ -27,7 +27,13 @@ const policies = [
 ];
 
 /** Uses signed-in routes and inspects committed rows for reconciliation. */
-export async function runV28Journeys({ createPlayer, item, itemName, route }) {
+export async function runV28Journeys({
+  createPlayer,
+  item,
+  itemName,
+  route,
+  fish,
+}) {
   for (const [policyIndex, policy] of policies.entries()) {
     for (let i = 0; i < policy.n; i++) {
       const seed = 38_000 + i;
@@ -231,6 +237,10 @@ export async function runV28Journeys({ createPlayer, item, itemName, route }) {
         let last = 0;
         const budget = policy.name === "Mixed" ? 24 : route.length;
         let encounterGold = 0;
+        // During a visit the bonus lives on the floor, outside ruins_stats.
+        const bonus = (state) =>
+          JSON.parse(state.ruins_state ?? state.ruins_summary).floors[0]
+            .clearBonus?.gold ?? 0;
         const move = async (tile) => {
           const beforeMove = player.state();
           await player.expeditionAction("move", tile);
@@ -239,10 +249,7 @@ export async function runV28Journeys({ createPlayer, item, itemName, route }) {
           const previous = JSON.parse(beforeMove.ruins_stats);
           if (stats.enemiesDefeated > previous.enemiesDefeated) {
             encounterGold +=
-              after.gold -
-              beforeMove.gold -
-              (stats.clearBonus?.gold ?? 0) +
-              (previous.clearBonus?.gold ?? 0);
+              after.gold - beforeMove.gold - bonus(after) + bonus(beforeMove);
           }
           counts.moves++;
         };
@@ -287,7 +294,7 @@ export async function runV28Journeys({ createPlayer, item, itemName, route }) {
         counts.defeats += Number(summary.outcome === "defeat");
         counts.recalls += Number(summary.outcome === "recall");
         counts.exits += Number(summary.outcome === "exit");
-        counts.clears += Number(Boolean(summary.clearBonus));
+        counts.clears += Number(summary.floors[0].completed);
         const consumed = counts.potions - beforeUsed;
         for (const { name, quantity } of summary.itemsAcquired) {
           loot[name] = (loot[name] ?? 0) + quantity;
@@ -334,9 +341,9 @@ export async function runV28Journeys({ createPlayer, item, itemName, route }) {
         }
         if (level >= 10) break;
         if (policy.name === "Mixed" && !counts.casts && level >= 3) {
-          const result = await player.request("/game/fishing/net", {});
-          assert.match(result.location ?? "", /cast=1/);
-          counts.casts += player.state().fishing_casts_used;
+          const session = await fish(player);
+          counts.casts += session.casts;
+          expenses.gear += session.gear;
           for (const { name, quantity } of player
             .inventory()
             .filter((entry) => entry.type === "fish"))
