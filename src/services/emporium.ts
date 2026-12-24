@@ -12,7 +12,7 @@ import {
   matchesItemCategory,
   type SaleCategory,
 } from "./item-rules";
-import { grantInventoryItem, isPermanentInventoryItem } from "./inventory";
+import { isPermanentInventoryItem } from "./inventory";
 
 export type ItemSelection = { itemId: number; quantity: number };
 
@@ -162,92 +162,68 @@ export function getEmporiumSalePreview(
   };
 }
 
-/**
- * Prices the cart and updates gold and inventory together. The selection
- * contains distinct item IDs and positive whole quantities from the form.
- */
-export function buyEmporiumItems(
+/** Both review and confirmation read stock under the caller's write lock. */
+export function pricePurchase(
+  tx: Pick<typeof db, "select">,
   userId: number,
-  selectedItems: readonly ItemSelection[],
-  database = db,
+  selection: readonly ItemSelection[],
 ) {
-  if (!validSelection(selectedItems)) return "invalid";
-  return database.transaction(
-    (tx) => {
-      let totalCost = 0;
-
-      const catalog = tx
-        .select({
-          id: items.id,
-          price: items.price,
-          owned: inventory.quantity,
-          type: items.type,
-        })
-        .from(items)
-        .leftJoin(
-          inventory,
-          and(eq(inventory.itemId, items.id), eq(inventory.userId, userId)),
-        )
-        .where(
-          and(
-            purchaseStock,
-            inArray(
-              items.id,
-              selectedItems.map(({ itemId }) => itemId),
-            ),
-          ),
-        )
-        .all();
-      const catalogById = new Map(catalog.map((item) => [item.id, item]));
-
-      for (const purchase of selectedItems) {
-        const item = catalogById.get(purchase.itemId);
-
-        if (
-          !item ||
-          item.price === null ||
-          !Number.isSafeInteger(item.price) ||
-          item.price < 0 ||
-          !Number.isSafeInteger((item.owned ?? 0) + purchase.quantity)
-        ) {
-          return "invalid";
-        }
-
-        if (isPermanentInventoryItem(item.type)) {
-          if ((item.owned ?? 0) > 0) return "owned";
-          if (purchase.quantity !== 1) return "invalid";
-        }
-
-        totalCost += item.price * purchase.quantity;
-      }
-
-      if (!Number.isSafeInteger(totalCost)) {
-        return "invalid";
-      }
-
-      const deduction = tx
-        .update(users)
-        .set({
-          gold: sql`${users.gold} - ${totalCost}`,
-        })
-        .where(and(eq(users.id, userId), gte(users.gold, totalCost)))
-        .run();
-
-      if (deduction.changes !== 1) {
-        return "gold";
-      }
-
-      for (const { itemId, quantity } of selectedItems) {
-        if (!grantInventoryItem(tx, userId, itemId, quantity)) {
-          throw new Error("Purchased inventory stack could not be updated");
-        }
-      }
-
-      return "success";
-    },
-    // Reserve write access before reading prices and quantities.
-    { behavior: "immediate" },
-  );
+  if (!selection.length || selection.length > 256 || !validSelection(selection))
+    return "invalid";
+  const catalog = tx
+    .select({
+      id: items.id,
+      name: items.name,
+      price: items.price,
+      owned: inventory.quantity,
+      type: items.type,
+    })
+    .from(items)
+    .leftJoin(
+      inventory,
+      and(eq(inventory.itemId, items.id), eq(inventory.userId, userId)),
+    )
+    .where(
+      and(
+        purchaseStock,
+        inArray(
+          items.id,
+          selection.map((line) => line.itemId),
+        ),
+      ),
+    )
+    .all();
+  const byId = new Map(catalog.map((item) => [item.id, item]));
+  let total = 0;
+  const lines = [];
+  for (const { itemId, quantity } of selection) {
+    const item = byId.get(itemId);
+    if (
+      !item ||
+      item.price === null ||
+      !Number.isSafeInteger(item.price) ||
+      item.price < 0 ||
+      !Number.isSafeInteger(item.owned ?? 0) ||
+      (item.owned ?? 0) < 0 ||
+      !Number.isSafeInteger((item.owned ?? 0) + quantity)
+    )
+      return "invalid";
+    if (isPermanentInventoryItem(item.type)) {
+      if ((item.owned ?? 0) > 0) return "owned";
+      if (quantity !== 1) return "invalid";
+    }
+    total += item.price * quantity;
+    lines.push({ itemId, quantity, name: item.name, price: item.price });
+  }
+  if (!Number.isSafeInteger(total)) return "invalid";
+  const gold = tx
+    .select({ gold: users.gold })
+    .from(users)
+    .where(eq(users.id, userId))
+    .get()?.gold;
+  if (gold === undefined || !Number.isSafeInteger(gold) || gold < total)
+    return "gold";
+  return { version: 1, lines, total };
 }
 
 /**

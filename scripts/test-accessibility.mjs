@@ -594,7 +594,10 @@ try {
   );
   assert.equal(await potionEntry.locator(".item-rarity").count(), 0);
   assert.ok(await potionEntry.locator(".item-description").innerText());
-  const purchase = page.getByRole("button", { name: "Purchase", exact: true });
+  const purchase = page.getByRole("button", {
+    name: "Review purchase",
+    exact: true,
+  });
   const checkoutBar = page.locator("[data-cart-summary]");
   const reviewSelection = page.getByRole("button", {
     name: "Review items",
@@ -713,13 +716,16 @@ try {
   applicationDatabase.exec("UPDATE users SET gold = 0 WHERE id = 1");
   await purchase.focus();
   await page.keyboard.press("Enter");
-  await page.waitForURL("**/game/store?err=gold");
+  await page.waitForURL("**/game/store/review");
   await page.waitForLoadState();
   await page
     .locator("#purchase-result")
     .getByText("You do not have enough gold.")
     .waitFor();
-  assert.equal(await potionQuantity.inputValue(), "1");
+  assert.equal(
+    await page.getByLabel("Quantity of Lesser Potion").inputValue(),
+    "1",
+  );
   assert.equal(await swordQuantity.inputValue(), "1");
   assert.equal(
     await page.locator(":focus").getAttribute("id"),
@@ -728,7 +734,7 @@ try {
   applicationDatabase
     .prepare("UPDATE users SET gold = ? WHERE id = 1")
     .run(beforePurchase);
-  await page.reload();
+  await page.getByRole("link", { name: "Return to Buy items" }).click();
   await chooseCategory(
     page.getByRole("navigation", { name: "Purchase categories" }),
     "Weapons",
@@ -739,13 +745,93 @@ try {
 
   await purchase.focus();
   await page.keyboard.press("Enter");
-  await page.waitForURL(/\/game\/store\?purchased=1&receipt=/);
+  await page.getByRole("button", { name: "Confirm purchase" }).waitFor();
+  await scan("purchase-confirmation");
+  assert.equal(page.viewportSize().width, 320);
+  const historyLink = page.getByRole("link", {
+    name: "Recent transactions",
+    exact: true,
+  });
+  assert.ok(await historyLink.isVisible());
+  assert.equal(await historyLink.getAttribute("href"), "/game/store/recent");
+  const historyBounds = await historyLink.boundingBox();
+  assert.ok(
+    historyBounds.width >= 24 && historyBounds.height >= 24,
+    `Recent transactions target is ${historyBounds.width} × ${historyBounds.height} CSS pixels, expected at least 24 × 24`,
+  );
+  assert.equal(await page.locator(":focus").innerText(), "Review purchase");
+  await page.getByRole("button", { name: "Edit selection" }).click();
+  await swordQuantity.waitFor();
+  assert.equal(await swordQuantity.inputValue(), "1");
+  await purchase.click();
+  await page.getByRole("button", { name: "Cancel purchase" }).click();
+  await page.getByText("Purchase cancelled.", { exact: true }).waitFor();
+  await purchase.click();
+  const confirmPurchase = page.getByRole("button", {
+    name: "Confirm purchase",
+  });
+  await confirmPurchase.waitFor();
+  const duplicate = await context.newPage();
+  try {
+    await duplicate.goto(page.url());
+    await Promise.all([
+      confirmPurchase.press("Enter"),
+      duplicate.getByRole("button", { name: "Confirm purchase" }).click(),
+    ]);
+    for (const tab of [page, duplicate]) {
+      await tab.getByText("Purchase complete.", { exact: true }).waitFor();
+    }
+  } finally {
+    await duplicate.close();
+  }
   await scan("purchase-result");
   assert.equal(
     await page.locator(":focus").innerText(),
     "Success. Purchase complete.",
   );
   assert.equal(await checkoutBar.isHidden(), true);
+  const receiptUrl = page.url();
+  await swordQuantity.fill("1");
+  await page.getByRole("link", { name: "Recent transactions" }).click();
+  await scan("recent-purchases");
+  await page
+    .getByRole("link", { name: "Purchase receipt 1", exact: true })
+    .click();
+  await page.reload();
+  await page.goBack();
+  await page.goForward();
+  await page.waitForLoadState();
+  assert.equal(
+    new URL(page.url()).searchParams.get("order"),
+    new URL(receiptUrl).searchParams.get("order"),
+  );
+  assert.equal(
+    await swordQuantity.inputValue(),
+    "1",
+    "older receipt preserves newer Buy draft",
+  );
+  await swordQuantity.fill("0");
+  const noStorage = await context.newPage();
+  try {
+    await noStorage.addInitScript(() =>
+      Object.defineProperty(window, "sessionStorage", {
+        get() {
+          throw new Error("Storage disabled");
+        },
+      }),
+    );
+    await noStorage.goto(base + "/game/store?category=consumables");
+    const field = noStorage.getByLabel("Quantity of Lesser Potion");
+    await field.fill("1");
+    await noStorage.getByRole("button", { name: "Review purchase" }).click();
+    await noStorage.getByRole("button", { name: "Edit selection" }).click();
+    assert.equal(await field.inputValue(), "1");
+    await noStorage.goto(receiptUrl);
+    await noStorage.getByText("Purchase complete.", { exact: true }).waitFor();
+  } finally {
+    await noStorage.close();
+  }
+
   assert.equal(
     applicationDatabase
       .prepare("SELECT gold FROM users WHERE id = 1")
@@ -2083,10 +2169,22 @@ try {
   await nativePage.goto(base + "/game/store?category=consumables");
   await nativePage.getByLabel("Quantity of Lesser Potion").fill("1");
   await nativePage
-    .getByRole("button", { name: "Purchase", exact: true })
+    .getByRole("button", { name: "Review purchase", exact: true })
     .click();
+  await nativePage.getByRole("button", { name: "Edit selection" }).click();
+  assert.equal(
+    await nativePage.getByLabel("Quantity of Lesser Potion").inputValue(),
+    "1",
+  );
+  await nativePage.getByRole("button", { name: "Review purchase" }).click();
+  await nativePage.getByRole("button", { name: "Confirm purchase" }).click();
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
 
+  await nativePage.getByRole("link", { name: "Recent transactions" }).click();
+  await nativePage
+    .getByRole("link", { name: "Purchase receipt 1", exact: true })
+    .click();
+  await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
   applicationDatabase.exec("UPDATE users SET gold = 100 WHERE id = 1");
   await scan("fishing-gear-stock", "/game/store?category=fishing-gear");
   for (const [type, count] of [
@@ -2118,8 +2216,9 @@ try {
   );
   await nativePage.getByLabel("Quantity of Barbed Hook").fill("1");
   await nativePage
-    .getByRole("button", { name: "Purchase", exact: true })
+    .getByRole("button", { name: "Review purchase", exact: true })
     .click();
+  await nativePage.getByRole("button", { name: "Confirm purchase" }).click();
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
   await nativePage.goto(fishingUrl);
   await nativePage.locator("#fishing-setup > summary").click();
@@ -2134,8 +2233,9 @@ try {
   await nativePage.goto(base + "/game/store?category=fishing-bait");
   await nativePage.getByLabel("Quantity of Hunter's Scent").fill("1");
   await nativePage
-    .getByRole("button", { name: "Purchase", exact: true })
+    .getByRole("button", { name: "Review purchase", exact: true })
     .click();
+  await nativePage.getByRole("button", { name: "Confirm purchase" }).click();
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
   await nativePage.goto(fishingUrl);
   await nativePage.locator("#fishing-setup > summary").click();
@@ -2171,8 +2271,9 @@ try {
   await assertRuinsIcon(nativePage, "shovel");
   await nativePage.getByLabel("Quantity of Shovel").fill("1");
   await nativePage
-    .getByRole("button", { name: "Purchase", exact: true })
+    .getByRole("button", { name: "Review purchase", exact: true })
     .click();
+  await nativePage.getByRole("button", { name: "Confirm purchase" }).click();
   await nativePage.getByText("Purchase complete.", { exact: true }).waitFor();
 
   await nativePage.goto(base + "/game/ruins");
@@ -2839,7 +2940,8 @@ try {
     true,
   );
   await page.getByLabel("Quantity of Wayfarer Band").fill("1");
-  await page.getByRole("button", { name: /^Purchase/ }).click();
+  await page.getByRole("button", { name: "Review purchase" }).click();
+  await page.getByRole("button", { name: "Confirm purchase" }).click();
   await page.getByText("Purchase complete.", { exact: true }).waitFor();
   await scan("accessories-inventory", "/game?category=accessory");
   await page
@@ -3415,8 +3517,9 @@ try {
   assert.equal(await page.getByLabel("Quantity of Pulse Rod").count(), 0);
   await page.getByLabel("Quantity of Breach Bow").fill("1");
   await page
-    .getByRole("button", { name: "Purchase", exact: true })
+    .getByRole("button", { name: "Review purchase", exact: true })
     .press("Enter");
+  await page.getByRole("button", { name: "Confirm purchase" }).click();
   await page.getByText("Purchase complete.", { exact: true }).waitFor();
   await scan(
     "ruins-preparation-inventory",
@@ -3557,6 +3660,7 @@ try {
   );
   await recoveryContext.close();
 
+  await checkPurchaseCorrections(base, form);
   journeysComplete = true;
   try {
     publishReport(true);
@@ -3588,4 +3692,306 @@ try {
   applicationDatabase?.close();
   process.chdir(root);
   rmSync(directory, { recursive: true, force: true });
+}
+
+// Exercise the same Back path with and without the browser's draft.
+async function checkPurchaseCorrections(base, form) {
+  const account = await browser.newContext();
+  const email = "editor@example.test";
+  await account.request.post(base + "/signup", {
+    headers: { origin: base },
+    form: { ...form, name: "Editor", email },
+  });
+  const storageState = await account.storageState();
+  await account.close();
+  const id = applicationDatabase
+    .prepare("SELECT id FROM users WHERE email=?")
+    .pluck()
+    .get(email);
+  assert.ok(id);
+  const itemId = (name) =>
+    applicationDatabase
+      .prepare("SELECT id FROM items WHERE name=?")
+      .pluck()
+      .get(name);
+  const potion = itemId("Lesser Potion"),
+    sword = itemId("Sword +1");
+  const setGold = (value) =>
+    applicationDatabase
+      .prepare("UPDATE users SET gold=? WHERE id=?")
+      .run(value, id);
+  const state = () =>
+    applicationDatabase
+      .prepare(
+        "SELECT gold,quantity,(SELECT count(*) FROM commerce_orders WHERE user_id=? AND status='completed') AS completed FROM users JOIN inventory ON users.id=user_id WHERE user_id=? AND item_id=?",
+      )
+      .get(id, id, potion);
+  const store = base + "/game/store",
+    potions = store + "?category=consumables";
+  const quantity = (p) =>
+    p.getByLabel("Quantity of Lesser Potion", { exact: true });
+  async function click(p, name) {
+    await p.getByRole("button", { name, exact: true }).click();
+    await p.waitForLoadState();
+  }
+  function checkOrder(page, expected, total) {
+    const order = new URL(page.url()).searchParams.get("order");
+    const saved = applicationDatabase
+      .prepare(
+        "SELECT snapshot FROM commerce_orders WHERE user_id=? AND id=? AND status='pending'",
+      )
+      .pluck()
+      .get(id, order);
+    const data = JSON.parse(saved);
+    assert.equal(data.total, total);
+    assert.deepEqual(
+      data.lines.map((line) => [line.itemId, line.quantity]),
+      expected.sort(([a], [b]) => a - b),
+    );
+  }
+
+  async function checkStaleActions(ctx, mode) {
+    const orders = () =>
+      applicationDatabase
+        .prepare("SELECT id,status FROM commerce_orders WHERE user_id=?")
+        .all(id);
+    const initial = orders().length;
+    setGold(125);
+    applicationDatabase
+      .prepare("UPDATE inventory SET quantity=3 WHERE user_id=? AND item_id=?")
+      .run(id, potion);
+    const before = state();
+    const active = await ctx.newPage();
+    await active.goto(potions);
+    await quantity(active).fill("2");
+    await click(active, "Review purchase");
+    checkOrder(active, [[potion, 2]], 10);
+    const original = active.url();
+    const actions = ["Confirm purchase", "Cancel purchase", "Edit selection"];
+    // Each submission needs a copy rendered before the edit cancels the order.
+    const copies = await Promise.all(
+      [...actions, ...actions].map(async (action) => {
+        const page = await ctx.newPage();
+        if (mode === "enhanced") {
+          await page.goto(potions);
+          await quantity(page).fill("4");
+        }
+        await page.goto(original);
+        return { page, action };
+      }),
+    );
+    await click(active, "Edit selection");
+    assert.equal(await quantity(active).inputValue(), "2");
+    await quantity(active).fill("3");
+    await click(active, "Review purchase");
+    checkOrder(active, [[potion, 3]], 15);
+    const replacement = active.url();
+    const retry = await ctx.newPage();
+    await retry.goto(replacement);
+
+    for (const phase of ["pending", "completed"]) {
+      if (phase === "completed") {
+        for (const page of [active, retry]) {
+          await click(page, "Confirm purchase");
+          assert.equal(page.url(), replacement);
+          assert.match(
+            await page.locator("#purchase-result").innerText(),
+            /Purchase complete/,
+          );
+          assert.match(
+            await page.locator('[aria-label="Purchase details"]').innerText(),
+            /Paid: 15 gold/,
+          );
+        }
+      }
+      for (const { page, action } of copies.splice(0, actions.length)) {
+        await click(page, action);
+        for (const refresh of [false, true]) {
+          if (refresh) await page.reload();
+          assert.equal(page.url(), original);
+          const result = page.locator("#purchase-result");
+          assert.ok(await result.isVisible());
+          assert.match(await result.innerText(), /This order is unavailable/);
+          assert.doesNotMatch(
+            await page.locator("body").innerText(),
+            /Purchase complete|Confirm purchase/,
+          );
+          assert.equal(
+            await page
+              .locator(
+                '[aria-label="Purchase details"], [data-purchase-editor], form[action^="/game/store/confirm"]',
+              )
+              .count(),
+            0,
+          );
+          if (mode !== "native")
+            assert.equal(
+              await page.locator(":focus").getAttribute("id"),
+              "purchase-result",
+            );
+          if (mode === "enhanced")
+            assert.equal(await quantity(page).inputValue(), "4");
+          const saved = orders();
+          assert.equal(saved.length, initial + 2);
+          const status = (url) =>
+            saved.find(
+              (row) => row.id === new URL(url).searchParams.get("order"),
+            )?.status;
+          assert.equal(status(original), "cancelled");
+          assert.equal(status(replacement), phase);
+          assert.deepEqual(
+            state(),
+            phase === "pending"
+              ? before
+              : { gold: 110, quantity: 6, completed: before.completed + 1 },
+          );
+        }
+        await page.close();
+      }
+    }
+    await retry.close();
+    await active.close();
+  }
+
+  for (const mode of ["native", "blocked", "enhanced"]) {
+    const ctx = await browser.newContext({
+      storageState,
+      javaScriptEnabled: mode !== "native",
+      viewport: { width: 320, height: 768 },
+    });
+    try {
+      await ctx.route("https://fonts.googleapis.com/**", (route) =>
+        route.abort(),
+      );
+      if (mode === "blocked")
+        await ctx.addInitScript(() =>
+          Object.defineProperty(window, "sessionStorage", {
+            get() {
+              throw new Error("No storage");
+            },
+          }),
+        );
+      await checkStaleActions(ctx, mode);
+      const a = await ctx.newPage(),
+        b = await ctx.newPage();
+      setGold(125);
+      await a.goto(potions);
+      await quantity(a).fill("3");
+      setGold(0);
+      const before = state();
+      await click(a, "Review purchase");
+      assert.match(
+        await a.locator("#purchase-result").innerText(),
+        /not have enough gold/,
+      );
+      if (mode !== "native")
+        assert.equal(
+          await a.locator(":focus").getAttribute("id"),
+          "purchase-result",
+        );
+      assert.equal(await quantity(a).inputValue(), "3");
+      assert.deepEqual(state(), before);
+      setGold(125);
+      await quantity(a).fill("1");
+      await click(a, "Review purchase");
+      checkOrder(a, [[potion, 1]], 5);
+      assert.equal(state().gold, 125);
+      await click(a, "Confirm purchase");
+      assert.deepEqual(state(), {
+        gold: 120,
+        quantity: before.quantity + 1,
+        completed: before.completed + 1,
+      });
+
+      for (const independent of [false, true]) {
+        setGold(125);
+        await a.goto(potions);
+        await quantity(a).fill("2");
+        await click(a, "Review purchase");
+        const original = a.url();
+        await b.goto(original);
+        await a.goBack();
+        await quantity(a).fill("3");
+        assert.equal(
+          await a
+            .getByRole("button", { name: "Review separate purchase" })
+            .count(),
+          1,
+        );
+        if (independent) await click(a, "Review separate purchase");
+        else {
+          await a.getByRole("link", { name: /Review Lesser Potion/ }).click();
+          await click(a, "Edit selection");
+          assert.equal(await quantity(a).inputValue(), "2");
+          await quantity(a).fill("3");
+          await click(a, "Review purchase");
+        }
+        assert.equal(state().gold, 125);
+        checkOrder(a, [[potion, 3]], 15);
+        await click(a, "Confirm purchase");
+        assert.equal(state().gold, 110);
+        await click(b, "Confirm purchase");
+        assert.equal(state().gold, independent ? 100 : 110);
+        await b.reload();
+        assert.equal(state().gold, independent ? 100 : 110);
+      }
+
+      if (mode !== "enhanced") continue;
+      for (const unrelated of [false, true]) {
+        const source = await ctx.newPage(),
+          editor = await ctx.newPage();
+        setGold(125);
+        await source.goto(potions);
+        await quantity(source).fill("2");
+        if (unrelated) {
+          await editor.goto(potions);
+          await quantity(editor).fill("3");
+        } else {
+          await source.goto(store + "?category=weapon");
+          await source
+            .getByLabel("Quantity of Sword +1", { exact: true })
+            .fill("1");
+        }
+        await click(source, "Review purchase");
+        await editor.goto(source.url());
+        await click(editor, "Edit selection");
+        const editUrl = editor.url();
+        assert.equal(await quantity(editor).inputValue(), "2");
+        await click(editor, "Review purchase");
+        checkOrder(
+          editor,
+          unrelated
+            ? [[potion, 2]]
+            : [
+                [potion, 2],
+                [sword, 1],
+              ],
+          unrelated ? 10 : 30,
+        );
+        await click(source, "Confirm purchase");
+        assert.equal(state().gold, 125);
+        if (!unrelated) {
+          await click(editor, "Edit selection");
+          await quantity(editor).fill("0");
+          await editor.reload();
+          assert.equal(await quantity(editor).inputValue(), "0");
+          await click(editor, "Review purchase");
+          checkOrder(editor, [[sword, 1]], 20);
+        }
+        await click(editor, "Confirm purchase");
+        assert.equal(state().gold, unrelated ? 115 : 105);
+        await editor.goto(editUrl);
+        assert.equal(await editor.locator("[data-purchase-editor]").count(), 0);
+        await editor.goto(potions);
+        assert.equal(
+          await quantity(editor).inputValue(),
+          unrelated ? "3" : "0",
+        );
+        await source.close();
+        await editor.close();
+      }
+    } finally {
+      await ctx.close();
+    }
+  }
 }

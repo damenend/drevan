@@ -55,6 +55,7 @@ let encounters: typeof import("../src/services/fishing-v2-encounters");
 let setup: typeof import("../src/services/fishing-v2-setup");
 let catalog: typeof import("../src/services/fishing-v2-catalog");
 let cast: typeof import("../src/services/fishing-v2-cast");
+let purchases: typeof import("../src/services/purchases");
 let emporium: typeof import("../src/services/emporium");
 let equipment: typeof import("../src/services/equipment");
 let bags: typeof import("../src/services/inventory");
@@ -84,6 +85,7 @@ before(async () => {
   seed(seededFile);
   process.env.NODE_ENV = "test";
   process.env.DATABASE_URL = path.join(directory, "runtime.sqlite");
+  purchases = await import("../src/services/purchases.js");
   [setup, catalog, cast, emporium, equipment, bags, encounters] =
     await Promise.all([
       import("../src/services/fishing-v2-setup.js"),
@@ -150,12 +152,20 @@ function select(
     game.db,
   );
 }
-function buy(game: Game, key: string, quantity = 1) {
-  return emporium.buyEmporiumItems(
-    1,
-    [{ itemId: row(game, key).id, quantity }],
+function checkout(game: Game, items: { itemId: number; quantity: number }[]) {
+  const buyer = purchases.purchaseBuyer(1, "test");
+  const order = purchases.reviewPurchase(
+    buyer,
+    purchases.purchaseForm(buyer),
+    items,
     game.db,
   );
+  return typeof order === "string"
+    ? order
+    : purchases.finishPurchase(buyer, order.id, "confirm", game.db);
+}
+function buy(game: Game, key: string, quantity = 1) {
+  return checkout(game, [{ itemId: row(game, key).id, quantity }]);
 }
 function sell(game: Game, key: string, quantity = 1) {
   return emporium.sellEmporiumItems(
@@ -505,14 +515,10 @@ test("ignored checkout and recovery writes roll back complete basket changes", (
   game.db.update(users).set({ gold: 15 }).run();
   assert.throws(
     () =>
-      emporium.buyEmporiumItems(
-        1,
-        [
-          { itemId: row(game, "simple-fishing-rod").id, quantity: 1 },
-          { itemId: hook, quantity: 1 },
-        ],
-        game.db,
-      ),
+      checkout(game, [
+        { itemId: row(game, "simple-fishing-rod").id, quantity: 1 },
+        { itemId: hook, quantity: 1 },
+      ]),
     /stack could not be updated/,
   );
   assert.equal(player(game).gold, 15);
@@ -783,7 +789,12 @@ async function race(
     if (Atomics.wait(signal, 0, 0, 5000) === "timed-out") throw Error("Race never started");
     let result;
     try {
-      if (operation.kind === "buy") result = emporium.buyEmporiumItems(1, [{ itemId: operation.itemId, quantity: 1 }]);
+      if (operation.kind === "buy") {
+        const purchases = require(root + "/src/services/purchases.ts");
+        const buyer = purchases.purchaseBuyer(1,"race");
+        const order = purchases.reviewPurchase(buyer,purchases.purchaseForm(buyer),[{itemId:operation.itemId,quantity:1}]);
+        result = typeof order === "string" ? order : purchases.finishPurchase(buyer,order.id,"confirm");
+      }
       if (operation.kind === "recover") result = setup.recoverStarterFishingGear(1);
       if (operation.kind === "select") result = setup.setFishingSelection(1, "rod", operation.itemId, 0);
       if (operation.kind === "sell") result = emporium.sellEmporiumItems(1, [{ itemId: operation.itemId, quantity: 1 }]);

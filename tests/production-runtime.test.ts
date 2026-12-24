@@ -447,14 +447,50 @@ test("production binds to loopback and preserves an isolated character and sessi
   const sword = game
     .prepare<[], { id: number }>("SELECT id FROM items WHERE name = 'Sword +1'")
     .get()!;
+  async function purchase(itemId: number) {
+    const shop = await request("/game/store", { cookie });
+    const review = /name="review" value="([^"]+)"/.exec(shop.html)?.[1];
+    assert.ok(review);
+    const result = await request("/game/store/review", {
+      cookie,
+      body: { review, items: { [`item-${itemId}`]: 1 } },
+    });
+    const url = result.headers.get("location")!;
+    const order = new URL(url, base).searchParams.get("order");
+    assert.ok(order);
+    assert.match((await request(url, { cookie })).html, /Confirm purchase/);
+    const receipt = await request("/game/store/confirm", {
+      cookie,
+      body: { order },
+    });
+    assert.equal(receipt.headers.get("location"), url);
+    return { order, url };
+  }
+  const swordOrder = await purchase(sword.id);
+  const afterPurchase = readPlayer.get(player.email);
+  await stopApplication(child);
+  child = startApplication(appArgs, env);
+  await waitForListening(child, base);
   assert.equal(
     (
-      await request("/game/store", {
+      await request("/game/store/confirm", {
         cookie,
-        body: { items: { [`item-${sword.id}`]: 1 } },
+        body: { order: swordOrder.order },
       })
     ).headers.get("location"),
-    "/game/store?purchased=1",
+    swordOrder.url,
+  );
+  assert.match(
+    (await request(swordOrder.url, { cookie })).html,
+    /Purchase complete/,
+  );
+  assert.deepEqual(readPlayer.get(player.email), afterPurchase);
+  assert.equal(
+    game
+      .prepare("SELECT quantity FROM inventory WHERE user_id=? AND item_id=?")
+      .pluck()
+      .get(row.id, sword.id),
+    1,
   );
   assert.match(
     (
@@ -674,15 +710,7 @@ test("production binds to loopback and preserves an isolated character and sessi
     .pluck()
     .get();
   game.prepare("UPDATE users SET gold = gold + 30 WHERE id = ?").run(row.id);
-  assert.match(
-    (
-      await request("/game/store", {
-        cookie,
-        body: { items: { [`item-${shovelId}`]: 1 } },
-      })
-    ).headers.get("location") ?? "",
-    /purchased=1/,
-  );
+  await purchase(Number(shovelId));
   await request("/game/ruins/action", {
     cookie,
     body: { revision: 0, action: "enter" },
@@ -776,26 +804,29 @@ test("production binds to loopback and preserves an isolated character and sessi
   const journal = JSON.parse(
     readFileSync(path.join(migrationFolder, "meta/_journal.json"), "utf8"),
   );
-  const pendingMigration = journal.entries.findIndex(
-    ({ tag }: { tag: string }) => tag === "0029_inventory_protection",
-  );
-  assert.ok(pendingMigration > 0);
-  journal.entries = journal.entries.slice(0, pendingMigration);
-  for (const { tag } of journal.entries) {
-    cpSync(
-      path.join(migrationFolder, tag + ".sql"),
-      path.join(legacyFolder, tag + ".sql"),
+  function migrateUntil(database: Database.Database, before: string) {
+    const pendingMigration = journal.entries.findIndex(
+      ({ tag }: { tag: string }) => tag === before,
     );
+    assert.ok(pendingMigration > 0);
+    const entries = journal.entries.slice(0, pendingMigration);
+    for (const { tag } of entries) {
+      cpSync(
+        path.join(migrationFolder, tag + ".sql"),
+        path.join(legacyFolder, tag + ".sql"),
+      );
+    }
+    writeFileSync(
+      path.join(legacyFolder, "meta/_journal.json"),
+      JSON.stringify({ ...journal, entries }),
+    );
+    migrate(drizzle(database), { migrationsFolder: legacyFolder });
   }
-  writeFileSync(
-    path.join(legacyFolder, "meta/_journal.json"),
-    JSON.stringify(journal),
-  );
   const upgradePath = path.join(directory, "upgrade.sqlite");
   const upgrade = new Database(upgradePath);
   try {
     upgrade.pragma("foreign_keys = ON");
-    migrate(drizzle(upgrade), { migrationsFolder: legacyFolder });
+    migrateUntil(upgrade, "0029_inventory_protection");
     upgrade.prepare("ATTACH DATABASE ? AS fixture").run(env.DATABASE_URL);
     upgrade.exec(`
       INSERT INTO items (
@@ -811,7 +842,32 @@ test("production binds to loopback and preserves an isolated character and sessi
       INSERT INTO ruins_floor_unlocks SELECT * FROM fixture.ruins_floor_unlocks;
       DETACH DATABASE fixture;
     `);
+    migrateUntil(upgrade, "0031_commerce_orders");
+    const missingOrders = spawnSync(process.execPath, appArgs, {
+      cwd: directory,
+      env: { ...env, DATABASE_URL: upgradePath },
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    assert.equal(missingOrders.status, 1);
+    assert.match(missingOrders.stderr, /Run yarn db:migrate/);
+    const saved = () => ({
+      users: upgrade.prepare("SELECT * FROM users ORDER BY id").all(),
+      inventory: upgrade.prepare("SELECT * FROM inventory ORDER BY id").all(),
+      fishing: upgrade
+        .prepare("SELECT * FROM fishing_state ORDER BY user_id")
+        .all(),
+    });
+    const beforeOrders = saved();
     migrate(drizzle(upgrade), { migrationsFolder: migrationFolder });
+    assert.deepEqual(saved(), beforeOrders);
+    assert.deepEqual(
+      upgrade.prepare("SELECT * FROM commerce_orders").all(),
+      [],
+    );
+    assert.deepEqual(upgrade.pragma("integrity_check"), [
+      { integrity_check: "ok" },
+    ]);
     assert.deepEqual(
       upgrade
         .prepare(
