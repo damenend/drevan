@@ -54,7 +54,10 @@ function SummaryItems({ items }: { items: RuinsSummaryItem[] }) {
     <ul className={`${blockClass}__items`} role="list">
       {items.map((item) => (
         <li key={item.id}>
-          <ItemFigure item={item} compact />
+          <ItemFigure
+            item={{ name: item.name, image: item.image, rarity: item.rarity }}
+            compact
+          />
           <span className="text-muted">
             Quantity: {formatNumber(item.quantity)}
           </span>

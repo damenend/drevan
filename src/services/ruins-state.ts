@@ -45,11 +45,11 @@ export const expeditionFields = {
   ruinsStats: sql<string | null>`${users.ruinsStats}`,
 };
 
-function record(value: unknown): value is Record<string, unknown> {
+export function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function counter(value: unknown): value is number {
+export function counter(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
@@ -61,17 +61,25 @@ export function validRuinsRevision(value: number) {
 export const unsafeExpeditionAction =
   "Drevan cannot save this action safely. Your progress is unchanged. Please contact the maintainer.";
 
-function validItem(item: unknown) {
+export function validBattleLootItem(
+  item: unknown,
+): item is Record<string, unknown> {
   return (
     record(item) &&
-    counter(item.id) &&
-    item.id > 0 &&
     typeof item.name === "string" &&
-    (item.image === null || typeof item.image === "string") &&
     counter(item.quantity) &&
     item.quantity > 0 &&
     (item.rarity === undefined ||
       items.rarity.enumValues.some((rarity) => rarity === item.rarity))
+  );
+}
+
+function validItem(item: unknown) {
+  return (
+    validBattleLootItem(item) &&
+    counter(item.id) &&
+    item.id > 0 &&
+    (item.image === null || typeof item.image === "string")
   );
 }
 
@@ -94,6 +102,17 @@ export function validRuinsStats(stats: unknown): stats is RuinsExpeditionStats {
     (stats.specialVictories === undefined ||
       (Array.isArray(stats.specialVictories) &&
         stats.specialVictories.every((name) => typeof name === "string")))
+  );
+}
+
+export function validClearBonus(
+  clearBonus: unknown,
+): clearBonus is RuinsClearBonus {
+  return (
+    record(clearBonus) &&
+    counter(clearBonus.gold) &&
+    counter(clearBonus.xp) &&
+    (clearBonus.potion === undefined || validItem(clearBonus.potion))
   );
 }
 
@@ -159,10 +178,7 @@ function validVisit(visit: unknown): visit is RuinsFloorState {
     (clearBonus === undefined ||
       (visit.completed &&
         floor.completionReward &&
-        record(clearBonus) &&
-        counter(clearBonus.gold) &&
-        counter(clearBonus.xp) &&
-        (clearBonus.potion === undefined || validItem(clearBonus.potion))))
+        validClearBonus(clearBonus)))
   );
 }
 
@@ -182,7 +198,7 @@ function validState(state: unknown, tile: number): state is RuinsState {
   return Boolean(floor && isRuinsTile(floor, tile));
 }
 
-function decode(raw: string): unknown {
+export function decode(raw: string): unknown {
   if (typeof raw !== "string") return undefined;
   try {
     return JSON.parse(raw);
