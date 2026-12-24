@@ -1,6 +1,8 @@
 # Engineering Foundations
 
-**ENG.3 is the current candidate.** Both ENG.2 PRs merged. A separate maintainer decision on ENG.2 acceptance remains unrecorded.
+**ENG.4 is the current candidate.** Separate maintainer decisions on ENG.2 and ENG.3 acceptance remain unrecorded.
+
+ENG.3 merged in [PR #104](https://github.com/damenend/drevan/pull/104) at [`3fb9fe0f79e7b87a6da788318880484735461f0d`](https://github.com/damenend/drevan/commit/3fb9fe0f79e7b87a6da788318880484735461f0d). [CI run #193](https://github.com/damenend/drevan/actions/runs/51472105077) ran on PR head `c179b1803c13fc5ee34483451a5171d9767b8840`. Manual accessibility checks and release gates remain open.
 
 ENG.2b merged in [PR #103](https://github.com/damenend/drevan/pull/103) at [`7beb1d28f946c73d1e4a0170e2fd24fff2119d33`](https://github.com/damenend/drevan/commit/7beb1d28f946c73d1e4a0170e2fd24fff2119d33). Its [CI run](https://github.com/damenend/drevan/actions/runs/51463397815) passed `validate` and `dependency-review` on PR head `9cd56395238d7664d1f7386e995bfd95bcc44d4a`. Deployment was skipped. The [representative contrast check](../design/accessibility.md#example-disposition--equipment-requirement-mark) covers one mark. The remaining manual checks stay open.
 
@@ -18,8 +20,8 @@ For each milestone, record the PR and tested revision, checks and limitations, u
 | -------------------------------------- | -------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | ENG.1 · Contributor workflow           | D6             | Merged in #101          | A contributor can find the correct base, identify the decision owner and choose checks from an actual task.      |
 | ENG.2 · CI and accessibility reporting | D3, D4         | Merged in #102 and #103 | CI catches missing or stale Sass outputs and reports unresolved browser checks separately from violations.       |
-| ENG.3 · Expedition recovery            | D1             | Candidate               | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
-| ENG.4 · Equipment rules                | D2             | Planned                 | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
+| ENG.3 · Expedition recovery            | D1             | Merged in #104          | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
+| ENG.4 · Equipment rules                | D2             | Candidate               | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
 | ENG.5 · Tests and readability          | D7, D8         | Planned                 | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
 | ENG.6 · Integrated review              | D1–D8          | Planned                 | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
 
@@ -42,13 +44,15 @@ Real zoom, assistive technology, physical devices and cross-browser acceptance r
 
 ## ENG.3 — Expedition recovery
 
-The candidate adds an [offline compatibility check](../development/deployment-recovery.md#check-saved-expeditions) and a logout action for unsupported visits. Independent review and maintainer acceptance remain open.
+PR #104 added an [offline compatibility check](../development/deployment-recovery.md#check-saved-expeditions) and a logout action for unsupported visits.
 
 Start with disposable fixtures. Compare explicit saved versions with fresh entry, a missing version, an unknown version, an invalid position and a bad secondary visit. Exercise map reads, stair travel and failed actions. Preserve rewards, inventory, HP, position and revision on rejected input. A player must be able to leave the error screen without returning to the same failure.
 
 Keep unsupported data available for diagnosis. Any proposed conversion, reset or change in persisted meaning needs its own decision. Document the compatibility check and recovery path for operators. Rehearse on copies under the [deployment guidance](../development/deployment-updates.md).
 
 ## ENG.4 — Equipment rules
+
+The local candidate separates [equipment requirements](../../src/services/equipment-rules.ts) and [item categories and buyback](../../src/services/item-rules.ts) from database access. [Fresh-process tests](../../tests/item-view-imports.test.ts) cover the three affected views and Notification. [Route tests](../../tests/game-routes.test.ts) compare preview and checkout for all eleven sale categories and reject a display-only filter. Independent review, hosted CI and maintainer acceptance remain open.
 
 Use fresh processes to show whether importing ItemFigure, BattleLog and QuartersPage creates a database. Keep slot resolution, eligibility and category membership available without a connection. Keep labels in presentation and writes in transactions. Compare before and after results for class and level limits, legacy and multi-stat gear, protection, equipped copies, unknown categories and bulk sales. Preserve the shared effective-stat calculation. Leave the comparison interface for the later feature.
 

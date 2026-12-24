@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, beforeEach, test, type TestContext } from "node:test";
 import Database from "better-sqlite3";
+import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import {
@@ -910,6 +911,12 @@ test("Emporium filters purchase stock and keeps the selected category at checkou
     /href="\/game\/store#buy-heading" aria-current="page"/,
   );
 
+  for (const category of ["materials", "other", "constructor"]) {
+    assert.match(
+      (await shop(category)).html,
+      /href="\/game\/store#buy-heading" aria-current="page"/,
+    );
+  }
   const checkout = "/game/store?category=weapon";
   const empty = await post(checkout, {});
   assert.equal(
@@ -4609,8 +4616,16 @@ test("item lists show each equip requirement while allowing trade in ineligible 
   assert.equal((await post(`/game/store?${category}`, selectGear)).status, 303);
   assert.deepEqual(ownedItems(), [{ item_id: gear, quantity: 1 }]);
 
+  const rejected = await post("/game/inventory/equip", { itemId: gear });
+  assert.match(
+    rejected.headers.get("location")!,
+    /Your%20level%20is%20too%20low/,
+  );
+  assert.equal(equippedAccessory(), null);
+
   for (const [xp, characterClass, levelMet, classMet] of [
     [60, "ranged", false, false],
+    [60, "melee", false, true],
     [210, "ranged", true, false],
     [210, "melee", true, true],
   ] as const) {
@@ -4975,6 +4990,17 @@ test("500 catalog rows paginate deterministically after category and eligibility
   const inventory = await get(inventoryPage);
   assert.match(inventory, /Showing 1–15 of 15 items/);
   assert.doesNotMatch(inventory, /Page Fixture 016/);
+
+  sqlite
+    .prepare(
+      "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 2)",
+    )
+    .run(lastItem);
+  assert.match(await get(salePage), /Sell all weapons for 17 gold/);
+  const gold = player().gold;
+  await post("/game/store/sell-all?category=weapon&page=2");
+  assert.equal(player().gold, gold + 17);
+  assert.deepEqual(ownedItems(), []);
 });
 
 test("using the last consumable on a page retains inventory filters and corrects the page", async (t) => {
@@ -6420,6 +6446,107 @@ test("fishing forms from a previous sign-in cannot act on the next character", a
   );
 });
 
+test("Emporium previews and sells the same spare copies for every sale category", async (t) => {
+  const { getEmporiumSalePreview } =
+    await import("../src/services/emporium.js");
+  const { db } = await import("../src/db/index.js");
+  const { users } = await import("../src/db/schema.js");
+  const insert = sqlite.prepare(
+    "INSERT INTO items (name, description, type, sell_price) VALUES (?, '', ?, ?)",
+  );
+  const stock = sqlite.prepare(
+    "INSERT INTO inventory (user_id, item_id, quantity) VALUES (?, ?, ?)",
+  );
+  t.after(() => {
+    sqlite.exec(`
+      UPDATE users SET equipped_weapon_id = NULL;
+      DELETE FROM inventory WHERE item_id IN (SELECT id FROM items WHERE name LIKE 'Sale fixture %');
+      DELETE FROM items WHERE name LIKE 'Sale fixture %';
+    `);
+  });
+  const stacks = [
+    ["weapon", 7, 3],
+    ["armor", 11, 1],
+    ["accessory", 13, 1],
+    ["fish", 3, 2],
+    ["material", 5, 4],
+  ] as const;
+  const ids = stacks.map(([type, price]) =>
+    Number(insert.run(`Sale fixture ${type}`, type, price).lastInsertRowid),
+  );
+  sqlite
+    .prepare("UPDATE users SET equipped_weapon_id = ? WHERE id = 1")
+    .run(ids[0]);
+  const equipped = db.select().from(users).get()!;
+
+  // Remaining quantities follow the fixture order. One weapon stays equipped.
+  for (const [category, payout, remaining] of [
+    ["all", 64, [1, 0, 0, 0, 0]],
+    ["equipment", 38, [1, 0, 0, 2, 4]],
+    ["weapon", 14, [1, 1, 1, 2, 4]],
+    ["armor", 11, [3, 0, 1, 2, 4]],
+    ["accessory", 13, [3, 1, 0, 2, 4]],
+    ["fish", 6, [3, 1, 1, 0, 4]],
+    ["materials", 20, [3, 1, 1, 2, 0]],
+    ["consumables", 0, [3, 1, 1, 2, 4]],
+    ["fishing-gear", 0, [3, 1, 1, 2, 4]],
+    ["fishing-bait", 0, [3, 1, 1, 2, 4]],
+    ["other", 0, [3, 1, 1, 2, 4]],
+  ] as const) {
+    sqlite.exec("DELETE FROM inventory; UPDATE users SET gold = 100");
+    stacks.forEach(([, , quantity], i) =>
+      stock.run(equipped.id, ids[i], quantity),
+    );
+    const preview = getEmporiumSalePreview(equipped, category);
+    assert.equal(preview.sellAllTotal, payout, category);
+    assert.equal(preview.hasSellableCopies, payout > 0, category);
+    const response = await post(`/game/store/sell-all?category=${category}`);
+    assert.equal(response.status, 303, category);
+    assert.match(
+      response.headers.get("location")!,
+      payout ? /sold=1/ : /sold=empty/,
+      category,
+    );
+    assert.equal(player().gold, 100 + payout, category);
+    assert.deepEqual(
+      ownedItems(),
+      remaining.flatMap((quantity, i) =>
+        quantity ? [{ item_id: ids[i], quantity }] : [],
+      ),
+      category,
+    );
+  }
+});
+
+test("a display-only filter cannot authorize a bulk sale", async (t) => {
+  const { inventoryCategories } = await import("../src/presentation/items.js");
+  const { sellEmporiumItems } = await import("../src/services/emporium.js");
+  Object.assign(inventoryCategories, { favorites: "Favorites" });
+  t.after(() => {
+    Reflect.deleteProperty(inventoryCategories, "favorites");
+  });
+  sqlite.exec(
+    "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, 3, 2)",
+  );
+  const before = ownedItems();
+  assert.equal(
+    (await post("/game/store/sell-all?category=favorites")).status,
+    400,
+  );
+  for (const invalid of [
+    "",
+    "unknown",
+    "constructor",
+    "__proto__",
+    "favorites",
+  ]) {
+    // @ts-expect-error Exercise runtime validation of untyped input.
+    assert.equal(sellEmporiumItems(1, invalid), "unavailable");
+  }
+  assert.deepEqual(ownedItems(), before);
+  assert.equal(player().gold, 100);
+});
+
 test("Emporium bulk sales use the requested category and reject invalid filters", async () => {
   seedCatalog();
   const [fish, rod] = stockFishing("murkfin", "axe-rod");
@@ -6445,8 +6572,10 @@ test("Emporium bulk sales use the requested category and reject invalid filters"
   );
   assert.match((await get("materials")).html, /Sell all materials for 6 gold/);
   assert.doesNotMatch((await get("fishing-gear")).html, /sell-all|Axe Rod/);
+  const originalInventory = ownedItems();
   for (const category of [
     "unknown",
+    "constructor",
     "",
     "fish&category=materials",
     "fish&category=fish",
@@ -6456,6 +6585,7 @@ test("Emporium bulk sales use the requested category and reject invalid filters"
       400,
     );
   }
+  assert.deepEqual(ownedItems(), originalInventory);
   assert.equal(player().gold, 100);
   assert.equal((await post("/game/store/sell-all?category=fish")).status, 303);
   assert.equal(player().gold, 100 + fishPrice);
@@ -7224,7 +7354,9 @@ test("one concurrent request wins when protection races a sale of the entire sta
 test("multi-stat equipment flows through Quarters, Emporium, healing and shared combat", async () => {
   const get = (url: string) => request(url, { headers: { cookie } });
   const { db } = await import("../src/db/index.js");
-  const { users } = await import("../src/db/schema.js");
+  const { users, items } = await import("../src/db/schema.js");
+  const { calculateEquipmentLoadout } =
+    await import("../src/services/equipment-stats.js");
   const { getEffectiveLoadout } = await import("../src/services/equipment.js");
   const { resolvePlayerBattle } =
     await import("../src/services/player-battle.js");
@@ -7263,6 +7395,7 @@ test("multi-stat equipment flows through Quarters, Emporium, healing and shared 
     `);
     const current = () =>
       getEffectiveLoadout(db.select().from(users).get()!, db);
+    assert.deepEqual(current(), calculateEquipmentLoadout(0, [], "melee"));
     await post("/game/inventory/equip", { itemId: sword });
     assert.equal(player().equipped_weapon_id, null);
     sqlite.exec("UPDATE users SET exp = 210, character_class = 'ranged'");
@@ -7278,8 +7411,15 @@ test("multi-stat equipment flows through Quarters, Emporium, healing and shared 
         assert.match(html, label);
       }
     }
+    const pieces = db
+      .select()
+      .from(items)
+      .where(inArray(items.id, [sword, band]))
+      .all();
+    const expectedLoadout = calculateEquipmentLoadout(210, pieces, "melee");
     await post("/game/inventory/equip", { itemId: sword });
     await post("/game/inventory/equip", { itemId: band });
+    assert.deepEqual(current(), expectedLoadout);
     const expectedStats = { attackPower: 16, defense: 3, speed: 7, maxHp: 36 };
     assert.deepEqual(current().stats, expectedStats);
     assert.deepEqual(current().aptitudeGear, {

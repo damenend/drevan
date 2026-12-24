@@ -8,6 +8,8 @@ import {
 import {
   equipmentSlots,
   getEquipmentColumn,
+} from "../../services/equipment-rules";
+import {
   getFishingEquipmentSelection,
   getStackAvailability,
 } from "../../services/equipment";

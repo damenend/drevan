@@ -10,8 +10,8 @@ import {
 import {
   inventoryCategories,
   withHealingCapacity,
-  type ItemCategory,
 } from "../../presentation/items";
+import { isSaleCategory, type SaleCategory } from "../../services/item-rules";
 import { getAptitudeEffects } from "../../services/aptitude-effects";
 import { getEquippedAptitudeBonuses } from "../../services/equipment";
 import {
@@ -214,7 +214,7 @@ router.post("/", (req, res) => {
 function sellItems(
   req: Request,
   res: Response,
-  selection: ItemSelection[] | ItemCategory | null,
+  selection: ItemSelection[] | SaleCategory | null,
 ) {
   const result =
     typeof selection === "string" || selection?.length
@@ -257,13 +257,10 @@ router.post("/sell", (req, res) =>
 router.post("/sell-all", (req, res) => {
   // Reject malformed categories rather than falling back to the full inventory.
   const category = req.query.category ?? "all";
-  if (
-    typeof category !== "string" ||
-    !Object.hasOwn(inventoryCategories, category)
-  ) {
+  if (!isSaleCategory(category)) {
     return renderError(res, 400, { message: saleErrors.category });
   }
-  return sellItems(req, res, category as ItemCategory);
+  return sellItems(req, res, category);
 });
 
 export default router;

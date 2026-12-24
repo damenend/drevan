@@ -1,10 +1,9 @@
-import { getFishingGearSlot, fishingBaitType } from "../db/fishing-v2-catalog";
 import type { ItemRarity } from "../db/schema";
 import {
   getAptitudeEffects,
   getPotionCapacity,
 } from "../services/aptitude-effects";
-import { getEquipmentColumn } from "../services/equipment";
+import { getEquipmentColumn } from "../services/equipment-rules";
 import {
   normalizeEquipmentModifiers,
   type EquipmentEffects,
@@ -39,26 +38,6 @@ export function getInventoryCategory(
   return typeof value === "string" && Object.hasOwn(categories, value)
     ? (value as keyof typeof inventoryCategories)
     : "all";
-}
-
-/** Groups supported gear slots under Equipment and unrecognized types under Other. */
-function getItemCategory(type: string) {
-  if (getEquipmentColumn(type)) return "equipment";
-  if (getFishingGearSlot(type)) return "fishing-gear";
-  if (type === fishingBaitType) return "fishing-bait";
-  if (type === "consumable") return "consumables";
-  if (type === "fish") return "fish";
-  if (type === "material") return "materials";
-  return "other";
-}
-
-/** Checks both grouped categories and individual equipment slots. */
-export function matchesItemCategory(type: string, category: ItemCategory) {
-  return (
-    category === "all" ||
-    category === type ||
-    getItemCategory(type) === category
-  );
 }
 
 export function withHealingCapacity<

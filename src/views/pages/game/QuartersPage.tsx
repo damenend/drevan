@@ -17,19 +17,15 @@ import {
   type ItemCollectionQuery,
 } from "../../../presentation/item-collections";
 import { equipmentModifierDisplay } from "../../../presentation/equipment-modifiers";
-import {
-  inventoryCategories,
-  matchesItemCategory,
-} from "../../../presentation/items";
+import { inventoryCategories } from "../../../presentation/items";
 import type { getNaturalStats } from "../../../services/character-stats";
-import {
-  getEquipmentRequirements,
-  type getEffectiveStats,
-} from "../../../services/equipment";
+import type { getEffectiveStats } from "../../../services/equipment";
+import { getEquipmentRequirements } from "../../../services/equipment-rules";
+import type { getPlayerInventory } from "../../../services/inventory";
 import {
   isEmporiumBuybackItem,
-  type getPlayerInventory,
-} from "../../../services/inventory";
+  matchesItemCategory,
+} from "../../../services/item-rules";
 import {
   CLASS_SELECTION_LEVEL,
   type getProgression,
