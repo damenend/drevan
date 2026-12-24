@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { mineralDeposits } from "../../db/ruins-mining-catalog";
 import { users } from "../../db/schema";
@@ -25,6 +25,7 @@ import {
   type RuinsAction,
 } from "../../services/ruins";
 import { getRuinsSpecialEncounter } from "../../services/ruins-map";
+import { readRuinsSummary } from "../../services/ruins-summary";
 import { getRuinsVisit } from "../../services/ruins-state";
 import {
   getRuinsFloor,
@@ -54,12 +55,18 @@ const interactionImages = {
 router.get("/summary", (_req, res) => {
   const player = getAuthenticatedPlayer(res);
   const row = db
-    .select({ summary: users.ruinsSummary })
+    .select({ summary: sql<string | null>`${users.ruinsSummary}` })
     .from(users)
     .where(eq(users.id, player.id))
     .get();
-  const summary = row?.summary;
-  if (!summary) return res.redirect(303, "/game/ruins");
+  const receipt = readRuinsSummary(row?.summary ?? null);
+  if (receipt.kind === "missing") return res.redirect(303, "/game/ruins");
+  if (receipt.kind === "unavailable")
+    return renderError(res, 409, {
+      title: "Expedition summary unavailable",
+      message:
+        "We couldn't open this expedition summary. Your progress is unchanged.",
+    });
   const nextAction =
     player.ruinsTile !== null
       ? "resume"
@@ -73,7 +80,7 @@ router.get("/summary", (_req, res) => {
     content: (
       <RuinsSummaryPage
         player={player}
-        summary={summary}
+        summary={receipt.summary}
         nextAction={nextAction}
         entryFloors={
           nextAction === "enter" || nextAction === "heal"

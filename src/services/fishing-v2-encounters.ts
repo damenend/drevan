@@ -10,7 +10,8 @@ import {
 import { parseFormInteger } from "../utils/parse-form-integer";
 import type { Combatant } from "./battle";
 import { clampCurrentHp, type BattleModifiers } from "./character-stats";
-import { getEffectiveStats } from "./equipment";
+import { aptitudeRankFields } from "./aptitudes";
+import { equipmentPlayerFields, getEffectiveStats } from "./equipment";
 import { getEncounterDiscovery } from "./fishing-discovery";
 import type { FishingCastInput, FishingEcology } from "./fishing-ecology";
 import { getAquaticCombatEffects } from "./fishing-v2-combat";
@@ -310,7 +311,18 @@ function engageAquaticEncounter(
   random: () => number,
 ) {
   const playerFilter = eq(users.id, userId);
-  const player = tx.select().from(users).where(playerFilter).get();
+  const player = tx
+    .select({
+      ...equipmentPlayerFields,
+      ...aptitudeRankFields,
+      name: users.name,
+      hp: users.hp,
+      gold: users.gold,
+      ruinsTile: users.ruinsTile,
+    })
+    .from(users)
+    .where(playerFilter)
+    .get();
   if (!player) return { status: "stale" } as const;
   if (player.ruinsTile !== null) return { status: "in-expedition" } as const;
   if (player.hp <= 0) return { status: "zero-hp" } as const;

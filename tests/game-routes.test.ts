@@ -2690,6 +2690,7 @@ test("the last unexplored square awards the completion bonus once", async () => 
     { item_id: 1, quantity: 1 },
     { item_id: 4, quantity: 1 },
   ]);
+  assert.deepEqual(summary.clearBonus, summary.floors[0].clearBonus);
   assert.deepEqual(summary.itemsAcquired, [summary.clearBonus.potion]);
   assert.equal(summary.goldAcquired, 50);
   assert.equal(summary.xpGained, 60);
@@ -2700,6 +2701,7 @@ test("the last unexplored square awards the completion bonus once", async () => 
   assert.equal(summary.levelsGained, 1);
   assert.equal(summary.tilesExplored, 49);
   const page = await request("/game/ruins/summary", { headers: { cookie } });
+  assert.equal(page.status, 200);
   assert.match(page.html, /Expedition complete[\s\S]*Floor 1 cleared/);
   assert.doesNotMatch(page.html, /enemy-placeholder\.webp/);
   await explore("enter");
@@ -3304,6 +3306,12 @@ test("Floor 2 completion and Floor 1 rewards remain independent across travel", 
   assert.equal(summary.tilesExplored, 88);
   assert.equal(summary.totalTiles, 88);
   assert.equal(summary.floors[1].totalTiles, 39);
+  const receipt = await openReceipt();
+  assert.equal(receipt.status, 200);
+  assert.match(
+    receipt.html,
+    /Emergency extraction[\s\S]*88 \/ 88[\s\S]*Floors visited/,
+  );
 });
 
 test("Floor 2 movement resolves a concealed ordinary encounter and grants only its rewards", async (t) => {
@@ -7931,4 +7939,486 @@ test("numeric boundary checks defeat counters before clearing the trip", async (
   assert.equal(expeditionSummary().hpLost, maxSafe);
   assert.equal(expeditionSummary().enemiesEncountered, maxSafe);
   assert.equal((await viewRuins()).status, 200);
+});
+
+function setReceipt(text: string) {
+  sqlite.prepare("UPDATE users SET ruins_summary = ? WHERE id = 1").run(text);
+}
+
+const summaryRoute = "/game/ruins/summary";
+const openReceipt = () => request(summaryRoute, { headers: { cookie } });
+
+for (const text of ['{"private":', "{}"]) {
+  test(`receipt recovery preserves ${text} across navigation and sign-in`, async () => {
+    await explore("enter");
+    await explore("exit");
+    assert.equal((await openReceipt()).status, 200);
+    sqlite.exec(`
+      INSERT INTO ruins_floor_unlocks VALUES(1,'floor-2');
+      INSERT INTO ruins_boss_victories VALUES(1,'containment-architect');
+    `);
+    setReceipt(text);
+    const before = rawExpeditionRows();
+    const first = await openReceipt();
+    assert.equal((await request("/game", { headers: { cookie } })).status, 200);
+    assert.deepEqual(rawExpeditionRows(), before);
+    assert.equal(first.status, 409);
+    assert.match(first.html, /Expedition summary unavailable/);
+    assert.match(first.html, /Your progress is unchanged/);
+    assert.match(first.html, /<a href="\/game">Return to The Quarters/);
+    assert.doesNotMatch(
+      first.html,
+      /private|SyntaxError|ruins_summary|Tiles explored|Begin another expedition/,
+    );
+    assert.equal((await openReceipt()).status, 409);
+    await post("/logout");
+    assert.equal((await openReceipt()).headers.get("location"), "/");
+    cookie = sessionCookie(await post("/login", account, ""));
+    assert.equal((await openReceipt()).status, 409);
+    assert.deepEqual(rawExpeditionRows(), before);
+  });
+}
+
+for (const damaged of [false, true]) {
+  test(`aquatic engage and replay with ${damaged ? "malformed" : "healthy"} Ruins history`, async (t) => {
+    seedCatalog();
+    await explore("enter");
+    await explore("exit");
+    const receipt = ruinsState().ruins_summary;
+    assert.ok(receipt);
+    const [rod, hook] = stockFishing("simple-fishing-rod", "iron-hook");
+    await postFishing(`${driftwater}/setup`, {
+      rod,
+      hook,
+      bait: 0,
+      revision: 0,
+    });
+    const habitat = "kinetic-reservoir";
+    await postFishing(`${driftwater}/habitat`, { habitat, revision: 1 });
+    mockFishingDraws(t, 0, 0, 0, 0);
+    t.mock.method(Math, "random", () => 0);
+    sqlite.exec("UPDATE users SET hp=195, exp=5000000 WHERE id=1");
+    const cast = await followAction(
+      await postFishing(driftwater, castForm(2, habitat)),
+    );
+    assert.match(cast.html, /Hostile encounter: Grave Steel Serpent/);
+    if (damaged) setReceipt("{");
+    const observation = sqlite.prepare(
+      "SELECT * FROM fishing_observations WHERE user_id=1 AND revision=3",
+    );
+    assert.partialDeepStrictEqual(observation.get(), { status: "pending" });
+    const readPlayer = sqlite.prepare<[], Record<string, unknown>>(
+      "SELECT * FROM users WHERE id=1",
+    );
+    const before = readPlayer.get();
+    const inventoryBefore = ownedItems();
+    const engage = () =>
+      postFishing(`${driftwater}/encounter`, {
+        revision: 3,
+        decision: "engage",
+      });
+    const result = await followAction(await engage());
+    assert.match(result.html, /Victory over Grave Steel Serpent/);
+    assert.partialDeepStrictEqual(observation.get(), { status: "win" });
+    assert.deepEqual(readPlayer.get(), { ...before, gold: 230, exp: 5000200 });
+    assert.equal(player().hp, 195);
+    assert.deepEqual(
+      ownedItems().filter((item) =>
+        inventoryBefore.some((previous) => previous.item_id === item.item_id),
+      ),
+      inventoryBefore,
+    );
+    assert.equal(ownedItems().length, inventoryBefore.length + 1);
+    assert.equal(ruinsState().ruins_summary, damaged ? "{" : receipt);
+    assert.deepEqual(
+      sqlite
+        .prepare(
+          "SELECT quantity FROM inventory JOIN items ON items.id=inventory.item_id WHERE user_id=1 AND items.name='Grave Steel Gauntlets'",
+        )
+        .get(),
+      { quantity: 1 },
+    );
+    const saved = () => [
+      ...rawExpeditionRows(),
+      fishingState(),
+      observation.get(),
+    ];
+    const after = saved();
+    assert.match(
+      (await followAction(await engage())).html,
+      /Victory over Grave Steel Serpent/,
+    );
+    assert.deepEqual(saved(), after);
+  });
+}
+
+test("receipt recovery respects account ownership, active guards and intentional replacement", async () => {
+  const missing = await openReceipt();
+  assert.equal(missing.status, 303);
+  assert.equal(missing.headers.get("location"), ruinsPage);
+  await explore("enter");
+  await explore("exit");
+  const good = ruinsState().ruins_summary;
+  assert.ok(good);
+  setReceipt("{");
+  const other = sessionCookie(
+    await post(
+      "/signup",
+      { ...account, name: "Receipt Reader", email: "receipt@example.test" },
+      "",
+    ),
+  );
+  const otherReceipt = () =>
+    request(summaryRoute, { headers: { cookie: other } });
+  assert.equal((await otherReceipt()).headers.get("location"), ruinsPage);
+  await post(ruinsPage + "/action", { action: "enter", revision: 0 }, other);
+  await post(ruinsPage + "/action", { action: "exit", revision: 1 }, other);
+  assert.match((await otherReceipt()).html, /Returned to Nexaris/);
+  assert.equal((await openReceipt()).status, 409);
+
+  await explore("enter");
+  assert.equal(ruinsState().ruins_summary, null);
+  setReceipt("{");
+  const active = rawExpeditionRows();
+  const unavailable = await openReceipt();
+  assert.equal(unavailable.status, 409);
+  assert.match(unavailable.html, /<a href="\/game\/ruins">Return to The Ruins/);
+  assert.match((await viewRuins()).html, /data-position="0"/);
+  assert.equal((await request("/game", { headers: { cookie } })).status, 303);
+  assert.equal((await post("/game/hospital/heal")).status, 303);
+  assert.deepEqual(rawExpeditionRows(), active);
+
+  const revision = ruinsState().ruins_revision;
+  assert.equal((await explore("exit")).headers.get("location"), summaryRoute);
+  const completed = rawExpeditionRows();
+  assert.equal(ruinsState().ruins_revision, revision + 1);
+  assert.equal((await openReceipt()).status, 200);
+  await explore("exit", undefined, revision);
+  assert.deepEqual(rawExpeditionRows(), completed);
+
+  await explore("enter");
+  sqlite.exec("UPDATE users SET ruins_state='{' WHERE id=1");
+  for (const history of [good, "{"]) {
+    setReceipt(history);
+    const before = rawExpeditionRows();
+    assertRecovery(await openReceipt());
+    assert.deepEqual(rawExpeditionRows(), before);
+  }
+  assert.equal((await otherReceipt()).status, 200);
+});
+
+test("receipt recovery validates saved floors, rewards and final actions before display", async () => {
+  const relic = {
+    id: 9999,
+    name: "Old relic",
+    image: "/images/murkfin.webp",
+    quantity: 2,
+  };
+  const bonus = { gold: 14, xp: 17, potion: relic };
+  const enemy = "Old sentinel";
+  const attack = {
+    type: "attack",
+    player: "Tester",
+    target: enemy,
+    actor: "player",
+    damage: 4,
+    hp: 5,
+    critical: true,
+    passiveEffects: [
+      { id: "precision", name: "Precision" },
+      { id: "arcane-surge", name: "Surge", damage: 1 },
+    ],
+  };
+  const battle = {
+    enemyName: enemy,
+    startingEnemyHp: 9,
+    enemyHp: 6,
+    startingPlayerHp: 1,
+    playerHp: 0,
+    elapsedTime: 1.5,
+    outcome: "loss",
+    goldEarned: 0,
+    xpEarned: 0,
+    loot: [],
+    battleLog: [
+      { type: "encounter", player: "Tester", target: enemy },
+      attack,
+      { type: "ability", enemy, ability: "frenzy", attackPower: 7 },
+      { type: "ability", enemy, ability: "regeneration", restored: 1, hp: 6 },
+      {
+        type: "attack",
+        actor: "enemy",
+        player: enemy,
+        target: "Tester",
+        damage: 1,
+        hp: 0,
+        critical: false,
+      },
+      { type: "outcome", result: "loss", player: "Tester" },
+    ],
+  };
+  const legacy = {
+    ...emptyRuinsStats(),
+    outcome: "defeat",
+    remainingHp: 0,
+    maximumHp: 25,
+    tilesExplored: 14,
+    totalTiles: 49,
+    enemiesEncountered: 2,
+    enemiesDefeated: 1,
+    hpLost: 25,
+  };
+  setReceipt(JSON.stringify(legacy));
+  assert.match((await openReceipt()).html, /Expedition ended in defeat/);
+  setReceipt(JSON.stringify({ ...legacy, terminalBattle: battle }));
+  assert.match(
+    (await openReceipt()).html,
+    /Old sentinel.*encountered[\s\S]*Battle summary/,
+  );
+  const receipt = {
+    ...legacy,
+    version: 2,
+    terminalBattle: battle,
+    terminalFloor: "floor-1",
+    deepestFloor: "floor-2",
+    floors: [
+      {
+        floorId: "floor-2",
+        name: "Old depths",
+        tilesExplored: 4,
+        totalTiles: 39,
+        completed: false,
+      },
+      {
+        floorId: "floor-1",
+        name: "Old gate",
+        tilesExplored: 10,
+        totalTiles: 10,
+        completed: true,
+        clearBonus: bonus,
+      },
+    ],
+    clearBonus: bonus,
+    goldAcquired: 14,
+    xpGained: 17,
+    itemsAcquired: [{ ...relic, effect: "heal", effectValue: 4321 }],
+    consumablesUsed: [relic],
+    specialVictories: ["Old warden"],
+  };
+  setReceipt(JSON.stringify(receipt));
+  const before = rawExpeditionRows();
+  const page = await openReceipt();
+  assert.equal(page.status, 200);
+  assert.match(
+    page.html,
+    /Deepest floor reached: Old depths[\s\S]*Old warden[\s\S]*Old depths · 4 \/ 39[\s\S]*Old gate · 10 \/ 10[\s\S]*Final encounter on Old gate/,
+  );
+  assert.match(
+    page.html,
+    /Precision .*Surge .*activates Frenzy.*uses Regeneration/,
+  );
+  assert.match(page.html, /14 gold, 17 XP, 2 × Old relic/);
+  assert.doesNotMatch(
+    page.html,
+    /HP base capacity|src="\/images\/murkfin\.webp"/,
+  );
+  assert.equal((await openReceipt()).status, 200);
+  assert.deepEqual(rawExpeditionRows(), before);
+
+  for (const raw of ["null", "false", "0", '"text"', "[]"]) {
+    setReceipt(raw);
+    assert.equal((await openReceipt()).status, 409, raw);
+  }
+  // Change one field of the rendered control at a time.
+  for (const [path, value] of [
+    ["version", 3],
+    ["outcome", "constructor"],
+    ["maximumHp", 0],
+    ["remainingHp", 26],
+    ["goldAcquired", Number.MAX_SAFE_INTEGER + 1],
+    ["xpGained", -1],
+    ["hpLost", 0.5],
+    ["totalTiles", 0],
+    ["tilesExplored", 50],
+    ["itemsAcquired", null],
+    ["itemsAcquired[0].quantity", 0],
+    ["itemsAcquired[0].rarity", "missing"],
+    ["consumablesUsed[0].image", {}],
+    ["specialVictories[0]", {}],
+    ["clearBonus.gold", null],
+    ["clearBonus.potion.name", []],
+    ["floors", []],
+    ["floors[0].completed", 1],
+    ["floors[0].floorId", "floor-1"],
+    ["floors[0].totalTiles", 3],
+    ["floors[1].clearBonus.potion.quantity", -1],
+    ["deepestFloor", "floor-1"],
+    ["terminalFloor", "floor-3"],
+    ["terminalBattle.enemyName", {}],
+    ["terminalBattle.playerHp", -1],
+    ["terminalBattle.loot", [null]],
+    ["terminalBattle.battleLog", {}],
+    ["terminalBattle.battleLog[0].target", {}],
+    ["terminalBattle.battleLog[1].actor", "other"],
+    ["terminalBattle.battleLog[1].critical", "yes"],
+    ["terminalBattle.battleLog[1].passiveEffects", {}],
+    ["terminalBattle.battleLog[1].passiveEffects[1].damage", null],
+    ["terminalBattle.battleLog[2].attackPower", -1],
+    ["terminalBattle.battleLog[3].restored", {}],
+    ["terminalBattle.battleLog[3].ability", "unknown"],
+    ["terminalBattle.battleLog[4].type", "unknown"],
+    ["terminalBattle.battleLog[5].result", "win"],
+    ["terminalBattle.battleLog[5].player", {}],
+  ] as const) {
+    const raw = sqlite
+      .prepare<[string, string, string], string>(
+        "SELECT json_set(?, ?, json(?))",
+      )
+      .pluck()
+      .get(JSON.stringify(receipt), "$." + path, JSON.stringify(value));
+    assert.ok(raw);
+    setReceipt(raw);
+    assert.equal((await openReceipt()).status, 409, path);
+    assert.equal(ruinsState().ruins_summary, raw);
+  }
+});
+
+async function assertBonusConflict(receipt: unknown) {
+  setReceipt(JSON.stringify(receipt));
+  const before = rawExpeditionRows();
+  for (let read = 0; read < 2; read++) {
+    const page = await openReceipt();
+    assert.deepEqual(rawExpeditionRows(), before);
+    assert.equal(page.status, 409);
+    assert.match(page.html, /Expedition summary unavailable/);
+    assert.match(page.html, /<a href="\/game">Return to The Quarters/);
+    assert.doesNotMatch(
+      page.html,
+      /Expedition complete|Floor 1 cleared|Completion bonus earned|Rewards acquired/,
+    );
+  }
+}
+
+test("an incomplete exit cannot claim a top-level completion bonus", async () => {
+  await explore("enter");
+  await explore("exit");
+  const receipt = expeditionSummary();
+  assert.equal(receipt.version, 2);
+  assert.equal(receipt.clearBonus, undefined);
+  assert.equal(receipt.floors[0].clearBonus, undefined);
+  const page = await openReceipt();
+  assert.equal(page.status, 200);
+  assert.match(page.html, /Floor 1 · Incomplete[\s\S]*1 \/ 49/);
+  await assertBonusConflict({ ...receipt, clearBonus: { gold: 50, xp: 60 } });
+});
+
+test("version 2 bonus copies agree by value regardless of key or floor order", async () => {
+  const legacy = {
+    ...emptyRuinsStats(),
+    outcome: "exit",
+    remainingHp: 25,
+    maximumHp: 25,
+    tilesExplored: 47,
+    totalTiles: 47,
+  };
+  const first = {
+    floorId: "floor-1",
+    name: "Floor 1",
+    tilesExplored: 47,
+    totalTiles: 47,
+    completed: true,
+  };
+  const second = { ...first, floorId: "floor-2", name: "Floor 2" };
+  const potion = {
+    id: 9999,
+    name: "Archived potion",
+    image: null,
+    quantity: 2,
+    rarity: "rare",
+  };
+  const bonus = { gold: 11, xp: 6, potion };
+  const copy = {
+    potion: {
+      rarity: "rare",
+      quantity: 2,
+      image: null,
+      name: "Archived potion",
+      id: 9999,
+    },
+    xp: 6,
+    gold: 11,
+  };
+  const floorOneOnly = {
+    ...legacy,
+    version: 2,
+    deepestFloor: first.floorId,
+    floors: [first],
+  };
+  const floorTwoOnly = {
+    ...floorOneOnly,
+    deepestFloor: second.floorId,
+    floors: [second],
+  };
+  const pair = {
+    ...floorTwoOnly,
+    tilesExplored: 94,
+    totalTiles: 94,
+    floors: [second, { ...first, clearBonus: bonus }],
+    clearBonus: copy,
+  };
+
+  for (const control of [
+    legacy,
+    { ...legacy, clearBonus: bonus },
+    floorOneOnly,
+    floorTwoOnly,
+    pair,
+  ]) {
+    setReceipt(JSON.stringify(control));
+    const page = await openReceipt();
+    assert.equal(page.status, 200);
+    if ("clearBonus" in control)
+      assert.match(
+        page.html,
+        /Completion bonus earned: 11 gold, 6 XP, 2 × Archived potion/,
+      );
+    else assert.doesNotMatch(page.html, /Floor 1 cleared/);
+  }
+  const capped = { gold: 0, xp: 0 };
+  setReceipt(
+    JSON.stringify({
+      ...floorOneOnly,
+      clearBonus: capped,
+      floors: [{ ...first, clearBonus: capped }],
+    }),
+  );
+  const page = await openReceipt();
+  assert.equal(page.status, 200);
+  assert.match(page.html, /Floor 1 cleared/);
+  assert.doesNotMatch(page.html, /Completion bonus earned/);
+
+  await assertBonusConflict({ ...floorTwoOnly, clearBonus: bonus });
+  await assertBonusConflict({
+    ...floorTwoOnly,
+    floors: [{ ...second, clearBonus: bonus }],
+  });
+  await assertBonusConflict({
+    ...pair,
+    floors: [{ ...second, clearBonus: bonus }, pair.floors[1]],
+  });
+  await assertBonusConflict({ ...pair, floors: [second, first] });
+  for (const clearBonus of [
+    undefined,
+    { ...bonus, gold: 12 },
+    { ...bonus, xp: 7 },
+    { ...bonus, potion: undefined },
+    ...[
+      { id: 1 },
+      { name: "Other" },
+      { image: "/images/other.webp" },
+      { quantity: 3 },
+      { rarity: "epic" },
+    ].map((change) => ({ ...bonus, potion: { ...potion, ...change } })),
+  ])
+    await assertBonusConflict({ ...pair, clearBonus });
 });
