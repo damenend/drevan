@@ -1,6 +1,6 @@
 # Engineering Foundations
 
-**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1. Historical receipt recovery (ENG.6b.2) is [next in sequence](#eng6--integrated-review) and awaits its own implementation brief. Ruins V2 feature work remains paused through ENG.6d.
+**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1 and ENG.6b.2 and approved the [commerce design](#commerce-decisions). Retry-safe purchases (ENG.6b.3b) are [next](#eng6--integrated-review), pending a separate brief. Ruins V2 feature work stays paused until explicit acceptance and clearance at ENG.6d.
 
 Separate maintainer decisions on ENG.2, ENG.3, ENG.4, ENG.5 and ENG.5a acceptance remain unrecorded.
 
@@ -81,19 +81,21 @@ The [deployment tests](../../tests/deployment.test.ts) clear those settings for 
 
 ENG.6a completed verification and evidence collection at #107. ENG.6b completed the independent review of the seven PRs after [#100](https://github.com/damenend/drevan/pull/100) (`8a7b46a8831eb0d45241c3720107509e4c32d50e`) through #107. The maintainer approved the following order. Each implementation needs its own brief.
 
-| Milestone                                                  | Outcome required before moving on                                                                                                                                                                            |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ENG.6b.1 · Expedition save integrity                       | Accepted and merged in #108. Reject conflicting awards without writes and preserve supported visits.                                                                                                         |
-| ENG.6b.2 · Historical receipt recovery                     | Next, pending a separate brief. Render supported old and current summaries. Damaged summaries preserve progress and allow safe navigation without replaying rewards or blocking unrelated gameplay.          |
-| ENG.6b.3a · Commerce design                                | Agree on testable purchase and sale rules for native and enhanced forms, multiple tabs, expiry, failures and rollback. Settle the [open design questions](#commerce-decisions) before implementing checkout. |
-| ENG.6b.3b · Retry-safe purchases                           | Charge and grant once per order, even after a double submission or a lost response. Allow a deliberate repeat. Reject changed contents on retry or insufficient funds without partial writes.                |
-| ENG.6b.3c · Reviewed bulk sales                            | Require a fresh review for stale selections. Unchanged selections work across pages. Test protected stacks, equipped copies and equal-value substitutions.                                                   |
-| ENG.6b.4 · Equipment reads and calculations                | Reuse the shared calculation for eligible gear and remove demonstrated duplicate display reads. Preserve HP, caps, eligibility and fresh checks inside transactions. Leave comparison UI for later.          |
-| ENG.6b.5 · Analysis tooling                                | Distinguish maintained decision tools from historical reproductions. Verify current inputs, assumptions, type coverage and representative outputs. Preserve historical procedures.                           |
-| ENG.6b.6 · Documentation and workflow reconciliation       | Reconcile ownership, historical guidance, onboarding, independent tests, CI enforcement and agent handoffs. A contributor can find the current rule, command, base and owner.                                |
-| ENG.6b.7 · Integrated regression and independent re-review | After all preceding fixes, verify the updated epic and obtain a fresh independent review. Account for D1–D8 and ENG.5a with evidence.                                                                        |
-| ENG.6c · Junior-friendly change guide                      | Publish the guide after integrated review and before requesting acceptance. Link it from this roadmap and the documentation index.                                                                           |
-| ENG.6d · Maintainer disposition                            | Record acceptance, requested revisions or explicit deferrals. Keep feature work paused until the maintainer accepts ENG.6 and explicitly clears feature blockers.                                            |
+| Milestone                                                  | Outcome required before moving on                                                                                                                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ENG.6b.1 · Expedition save integrity                       | Accepted and merged in #108. Reject conflicting awards without writes and preserve supported visits.                                                                                                |
+| ENG.6b.2 · Historical receipt recovery                     | Independently reviewed, accepted and integrated in [#112](#historical-receipt-recovery). Isolate unreadable expedition summaries.                                                                   |
+| ENG.6b.3a · Commerce design                                | Approved. Use the [commerce decisions](#commerce-decisions) for the three checkout milestones.                                                                                                      |
+| ENG.6b.3b · Retry-safe purchases                           | Next, pending a separate brief. Implement shared order persistence, receipt recovery and reviewed purchases (D5).                                                                                   |
+| ENG.6b.3c · Reviewed bulk sales                            | Implement itemized, retry-safe category sales across all pages.                                                                                                                                     |
+| ENG.6b.3d · Reviewed manual sales                          | Implement retry-safe sales of selected quantities and integrate browser drafts.                                                                                                                     |
+| ENG.6b.4 · Equipment reads and calculations                | Reuse the shared calculation for eligible gear and remove demonstrated duplicate display reads. Preserve HP, caps, eligibility and fresh checks inside transactions. Leave comparison UI for later. |
+| ENG.6b.5 · Analysis tooling                                | Distinguish maintained decision tools from historical reproductions. Verify current inputs, assumptions, type coverage and representative outputs. Preserve historical procedures.                  |
+| ENG.6b.6a · Controlled deployment simplification           | Approved future work. Reserve detailed scope for its own brief. Current rollout policy remains in force.                                                                                            |
+| ENG.6b.6b · Documentation and workflow reconciliation      | Reconcile ownership, historical guidance, onboarding, independent tests, CI enforcement and agent handoffs. A contributor can find the current rule, command, base and owner.                       |
+| ENG.6b.7 · Integrated regression and independent re-review | After all preceding fixes, verify the updated epic and obtain a fresh independent review. Account for D1–D8 and ENG.5a with evidence.                                                               |
+| ENG.6c · Junior-friendly change guide                      | Publish the required guide after integrated review and before requesting acceptance. Link it from this roadmap and the documentation index.                                                         |
+| ENG.6d · Maintainer disposition                            | Record acceptance, requested revisions or explicit deferrals. Keep feature work paused until the maintainer accepts ENG.6 and explicitly clears feature blockers.                                   |
 
 ### Accepted expedition correction
 
@@ -101,16 +103,22 @@ ENG.6a completed verification and evidence collection at #107. ENG.6b completed 
 
 Local checks covered the reader, routes and offline checker. No UI changed. PR head `357d6888e4e9b8a13d79efe18b917cf0571fdcda` triggered [CI #197](https://github.com/damenend/drevan/actions/runs/51495110558). Validation tested the temporary merge `5e580cc4907890b5b4d9a72c22dc78de976d7fcb`. Both `validate` and `dependency-review` passed. GitHub skipped `deploy-alpha`. The hosted browser run recorded 178 axe scans with no confirmed violations and 39 groups for manual review.
 
+### Historical receipt recovery
+
+ENG.6b.2 passed independent review and received maintainer acceptance. [PR #112](https://github.com/damenend/drevan/pull/112) merged into the epic at `71ae1fd0e63921d63402a00527e1dabd936c7de1`. Supported expedition summaries remain readable. Recovery stays local to the affected summary, preserving damaged records without replaying rewards or blocking unrelated play. This work covers expedition history only.
+
+PR head `b16f726c557b12be613379d7041e2cbe54cba3b9` triggered [CI #202](https://github.com/damenend/drevan/actions/runs/51522109579). [Validation](https://github.com/damenend/drevan/actions/runs/51522109579/job/159228128416) checked out temporary merge `d94c0f541e2cc0400fb3fe6b9331b02d7c3b464d`. Both `validate` and `dependency-review` passed. GitHub skipped `deploy-alpha`. This hosted run passed 332 tests and four compiled checks. Its 178 axe scans found no confirmed violations and left 39 groups for manual review. Manual accessibility and actual release-pair verification remain open.
+
+**Separate dependency remediation.** [PR #110](https://github.com/damenend/drevan/pull/110) merged into `main` at `065876f5f53749f3a32b627709389937bf4605f7`. [PR #111](https://github.com/damenend/drevan/pull/111) backported the fix to the epic at `b24cfdabac560c2df8fe0833a6f1ac9f3f5d39cf`. The maintainer confirms deployment and verification of the main-branch fix and restoration of routine automation. This report does not cover deployment of the epic or #112.
+
 ### Commerce decisions
 
-**Purchases (D5).** Today, two affordable submissions can both charge the player. The approved rule lets a player recover the original result after a lost response without another charge or grant. A deliberately new order with identical contents can still succeed. ENG.6b.3a must define how to identify and store an order, when it expires and how changed contents, multiple tabs and login changes affect retries. This step covers design only.
-
-**Bulk sales.** Today, checkout selects eligible items when the sale runs. The approved rule sells only the eligible selection the player reviewed, at the reviewed prices. If the eligible items, quantities or prices change, refuse the whole sale without writes and require a fresh review. Equal totals can hide different items. Keep equipped copies and protected stacks safe. Unrelated changes outside the selected category should leave the review valid.
+The maintainer approved [Curious Emporium checkout](commerce-design.md) at ENG.6b.3a. Implementation remains pending. ENG.6b.3b, ENG.6b.3c and ENG.6b.3d each require separate implementation, verification, independent review and maintainer disposition.
 
 ### Integrated review and acceptance
 
 For ENG.6b.7, pin the updated epic SHA. Compare the full range with #100 and review changes since #107 for interactions with earlier foundations. Rebuild, run repository, compiled-runtime and browser checks, and revisit the focused fixtures from ENG.2–5. Rerun the ENG.5a linked worktree regression and confirm the normal pre-commit checks preserve both disposable checkouts. Record remaining manual coverage and distinguish fresh results from historical evidence. Submit the actual diff for independent review. Mark each of D1–D8 and ENG.5a as verified, still blocking or explicitly deferred. Give each open item a reason, owner and next review point.
 
-For ENG.6c, reconcile the actual integration changes since #100 with ENG.1–6 and every submilestone, including ENG.5a’s correction for inherited Git settings and the ENG.6b extension. Explain each correction, why it matters, how it affects players or contributors, where to find the code or documentation and how it was checked. Separate completed work from remaining risks, deferrals and release checks.
+For ENG.6c, reconcile the actual integration changes since #100 with ENG.1–6 and every submilestone, including ENG.5a’s correction for inherited Git settings and the ENG.6b extension. Explain every addition and correction, why it matters, how it affects players or contributors, where to find the code or documentation and how it was checked. Separate completed work from remaining risks, deferrals and release checks.
 
 After ENG.6d acceptance and explicit clearance, reconsider [equipment comparison](ruins-v2-implementation-roadmap.md#r28a-follow-up-order) first. R2.8c and the [R2.9 gates](ruins-v2-implementation-roadmap.md#r29-gates) still require human accessibility checks, compatibility and rollback verification for the actual release pair, and separate approval for alpha activation.
