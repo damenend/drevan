@@ -33,7 +33,10 @@ import {
 import { mineralDeposits, shovel } from "../src/db/ruins-mining-catalog";
 import { readExpedition, type RuinsState } from "../src/services/ruins-state";
 import type { RuinsDiscovery } from "../src/services/ruins-discoveries";
-import { getRuinsFloor } from "../src/services/ruins-floors";
+import {
+  getRuinsFloor,
+  getSavedRuinsFloor,
+} from "../src/services/ruins-floors";
 import { getRuinsEncounter } from "../src/services/ruins-map";
 import { getGameDate } from "../src/utils/game-date";
 import crypto from "node:crypto";
@@ -7555,11 +7558,27 @@ function assertRecovery(
   assert.match(response.html, /<form action="\/logout" method="POST">/);
   assert.doesNotMatch(
     response.html,
-    /href="\/game|definitionVersion|SyntaxError|ruins_state/,
+    /(?:href|action)="\/game|definitionVersion|SyntaxError|ruins_state/,
   );
 }
 
 for (const [fault, mutation] of [
+  [
+    "an incomplete visit with a recorded bonus",
+    () => {
+      const state = savedRuinsMap()!;
+      const visit = state.floors[0];
+      const floor = getSavedRuinsFloor(visit.floorId, visit.definitionVersion)!;
+      visit.explored = [...floor.walkable];
+      visit.enemies = [];
+      visit.discoveries = [];
+      visit.completed = false;
+      visit.clearBonus = { gold: 50, xp: 60 };
+      sqlite
+        .prepare("UPDATE users SET gold = 145, ruins_state = ? WHERE id = 1")
+        .run(JSON.stringify(state));
+    },
+  ],
   [
     "missing version",
     "ruins_state = json_remove(ruins_state,'$.floors[0].definitionVersion')",
@@ -7586,7 +7605,12 @@ for (const [fault, mutation] of [
     sqlite.exec(`INSERT INTO inventory(user_id,item_id,quantity) VALUES(1,1,1),(1,2,1),(1,5,1);
     INSERT INTO ruins_floor_unlocks VALUES(1,'floor-2');
     INSERT INTO ruins_boss_victories VALUES(1,'containment-architect');
-    UPDATE users SET hp=1,equipped_weapon_id=2,ruins_summary='{"outcome":"exit"}',${mutation} WHERE id=1`);
+    UPDATE users SET hp=1,equipped_weapon_id=2,ruins_summary='{"outcome":"exit"}' WHERE id=1`);
+    if (typeof mutation === "string") {
+      sqlite.exec(`UPDATE users SET ${mutation} WHERE id=1`);
+    } else {
+      mutation();
+    }
     const before = rawExpeditionRows();
     const random = t.mock.method(Math, "random", () => 0);
     for (const route of [
@@ -7617,6 +7641,7 @@ for (const [fault, mutation] of [
     ] as const) {
       for (const revision of [0, 1, 1]) {
         assertRecovery(await explore(kind, 1, revision));
+        assert.deepEqual(rawExpeditionRows(), before);
         // Bypass the HTTP guard to exercise a write after a previously healthy read.
         assert.equal(
           actInRuins(
@@ -7636,6 +7661,7 @@ for (const [fault, mutation] of [
           new URLSearchParams({ itemId: String(itemId) }),
         ),
       );
+      assert.deepEqual(rawExpeditionRows(), before);
       assert.equal(useInventoryItem(1, itemId), null);
       assert.deepEqual(rawExpeditionRows(), before);
     }

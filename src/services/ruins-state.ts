@@ -157,7 +157,9 @@ function validVisit(visit: unknown): visit is RuinsFloorState {
           floor.interactions.some((entry) => entry.id === id),
         ))) &&
     (clearBonus === undefined ||
-      (record(clearBonus) &&
+      (visit.completed &&
+        floor.completionReward &&
+        record(clearBonus) &&
         counter(clearBonus.gold) &&
         counter(clearBonus.xp) &&
         (clearBonus.potion === undefined || validItem(clearBonus.potion))))
