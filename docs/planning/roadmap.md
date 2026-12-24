@@ -2,6 +2,8 @@
 
 **Current phase.** Gameplay expansion. The maintainer concluded V2 with accepted limitations, closed the extended solo alpha playtest, and lifted the gameplay freeze on December 13, 2026. Fishing V2 is live in private alpha, and its implementation epic is complete. Gate 6, external alpha testing, and public release remain deferred. The [V2 closeout](v2-implementation-roadmap.md#v28-candidate-release-and-solo-playtest) preserves the verification history. The [dedicated Floor 1 assessment](#6b-verify-floor-1-exploration-and-reduced-markers-medium) remains separately tracked.
 
+**Active engineering work.** [Engineering Foundations](engineering-foundations-roadmap.md#eng6--integrated-review) continues on `epic/ruins-v2`. Ruins V2 features remain paused until the maintainer accepts ENG.6 and clears blockers at ENG.6d. ENG.6b is separate from gameplay milestone 6b for Floor 1.
+
 The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction. This roadmap owns broader gameplay priorities, milestone status, and deployment gates. **Complete** records delivered work. **Active** includes work with verification pending. **Planned** indicates an established direction whose scope may still be open. **Exploratory** ideas may be reprioritized, redesigned, combined, deferred, or dropped as player experience and creative direction become clearer. Size labels on retained milestones are historical estimates.
 
 ## Development sequence
