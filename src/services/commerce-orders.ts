@@ -3,7 +3,7 @@ import { and, desc, eq, gt, lte } from "drizzle-orm";
 import { getSessionSecret } from "../config/runtime";
 import { db } from "../db";
 import { commerceOrders as orders } from "../db/schema";
-import type { pricePurchase, BulkQuote } from "./emporium";
+import type { pricePurchase, BulkQuote, ManualQuote } from "./emporium";
 import { isSaleCategory } from "./item-rules";
 
 const reviewWindow = 30 * 60_000;
@@ -16,7 +16,8 @@ export type Buyer = { userId: number; signIn: string };
 type Identity = Pick<Row, "id" | "completedAt" | "status">;
 export type Purchase = Snapshot & Identity & { operation: "buy" };
 export type BulkSale = BulkQuote & Identity & { operation: "bulk-sale" };
-export type Order = Purchase | BulkSale;
+export type ManualSale = ManualQuote & Identity & { operation: "manual-sale" };
+export type Order = Purchase | BulkSale | ManualSale;
 
 export function purchaseBuyer(userId: number, sessionId: string): Buyer {
   return {
@@ -44,11 +45,17 @@ export function reviewForm(
   return value + "." + signature(buyer, value, scope);
 }
 
-function validSnapshot(
+type Quotes = {
+  buy: Snapshot;
+  "bulk-sale": BulkQuote;
+  "manual-sale": ManualQuote;
+};
+function validSnapshot<K extends keyof Quotes>(
   value: unknown,
-  operation: string,
-): value is Snapshot | BulkQuote {
+  operation: K,
+): value is Quotes[K] {
   const bulk = operation === "bulk-sale";
+  const sale = operation !== "buy";
   if (
     !value ||
     typeof value !== "object" ||
@@ -72,8 +79,8 @@ function validSnapshot(
     if (
       !line ||
       typeof line !== "object" ||
-      Object.keys(line).length !== (bulk ? 5 : 4) ||
-      (bulk &&
+      Object.keys(line).length !== (sale ? 5 : 4) ||
+      (sale &&
         (!Number.isSafeInteger(line.stackId) ||
           line.stackId <= 0 ||
           stacks.has(line.stackId) ||
@@ -89,7 +96,7 @@ function validSnapshot(
       line.name.length > 256
     )
       return false;
-    if (bulk) stacks.add(line.stackId);
+    if (sale) stacks.add(line.stackId);
     previous = line.itemId;
     total += line.quantity * line.price;
     units += line.quantity;
@@ -101,7 +108,6 @@ function decode(row: Row): Order | undefined {
   const { id, status, completedAt, reviewedAt, expiresAt, snapshot } = row;
   if (
     row.isolated ||
-    (row.operation !== "buy" && row.operation !== "bulk-sale") ||
     !/^[a-f0-9]{32}$/.test(id) ||
     !/^[a-f0-9]{64}$/.test(row.signIn) ||
     !Number.isSafeInteger(reviewedAt) ||
@@ -123,11 +129,14 @@ function decode(row: Row): Order | undefined {
     return;
   try {
     const data: unknown = JSON.parse(snapshot);
-    if (!validSnapshot(data, row.operation)) return;
     const identity = { id, status, completedAt };
-    if ("category" in data)
-      return { ...data, ...identity, operation: "bulk-sale" };
-    return { ...data, ...identity, operation: "buy" };
+    const { operation } = row;
+    if (operation === "buy" && validSnapshot(data, operation))
+      return { ...data, ...identity, operation };
+    if (operation === "bulk-sale" && validSnapshot(data, operation))
+      return { ...data, ...identity, operation };
+    if (operation === "manual-sale" && validSnapshot(data, operation))
+      return { ...data, ...identity, operation };
   } catch {
     return;
   }
@@ -221,10 +230,8 @@ export function replacementId(buyer: Buyer, source: string) {
   return signature(buyer, "edit:" + source).slice(0, 32);
 }
 
-/** Authenticate only the manual sale notice and matching draft reset.
- * Manual sales do not have recoverable orders yet. */
-export function manualSaleProof(buyer: Buyer, receipt: string) {
-  return signature(buyer, receipt, "manual-sale");
+export function saleReplacementId(buyer: Buyer, source: string) {
+  return signature(buyer, "edit:" + source, "manual-sale").slice(0, 32);
 }
 
 /** Resolve duplicates before checking the initiation deadline. A retained
@@ -256,9 +263,9 @@ export function saveReview(
   buyer: Buyer,
   id: string,
   now: number,
-  quote: Snapshot | BulkQuote,
+  ...[operation, quote]:
+    ["buy", Snapshot] | ["bulk-sale", BulkQuote] | ["manual-sale", ManualQuote]
 ) {
-  const operation = "category" in quote ? "bulk-sale" : "buy";
   const snapshot = JSON.stringify(quote);
   if (!validSnapshot(quote, operation) || Buffer.byteLength(snapshot) > 65536)
     return;

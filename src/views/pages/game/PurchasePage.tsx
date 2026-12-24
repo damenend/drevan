@@ -1,5 +1,5 @@
 import type { Order } from "../../../services/commerce-orders";
-import { BulkSaleDetails } from "./BulkSalePage";
+import { SaleDetails } from "./BulkSalePage";
 import type { Purchase } from "../../../services/purchases";
 import { formatNumber } from "../../../utils/format-number";
 import { GoldAmount } from "../../components/GoldAmount";
@@ -88,17 +88,23 @@ export function RecentTransactions({
     <section className="item-collection">
       <h1>Recent transactions</h1>
       <PlayerGold gold={gold} />
-      <p>Completed purchases and bulk sales from the past seven days.</p>
+      <p>
+        Completed purchases, manual sales and bulk sales from the past seven
+        days.
+      </p>
       {!orders.length && <p>No recent transactions.</p>}
       {orders.slice(0, 10).map((order, i) =>
-        order?.operation === "bulk-sale" ? (
+        order && order.operation !== "buy" ? (
           <article key={order.id}>
             <h2>
-              <a href={`/game/store/bulk?order=${order.id}`}>
-                Bulk sale receipt {formatNumber((page - 1) * 10 + i + 1)}
+              <a
+                href={`/game/store/${order.operation === "bulk-sale" ? "bulk" : "manual"}?order=${order.id}`}
+              >
+                {order.operation === "bulk-sale" ? "Bulk" : "Manual"} sale
+                receipt {formatNumber((page - 1) * 10 + i + 1)}
               </a>
             </h2>
-            <BulkSaleDetails order={order} />
+            <SaleDetails order={order} />
           </article>
         ) : order ? (
           <article key={order.id}>

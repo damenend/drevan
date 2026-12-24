@@ -5,6 +5,7 @@ export type RecoveryLink = {
     | "/"
     | "/game"
     | `/game/store?order=${string}`
+    | `/game/store/manual?order=${string}`
     | `/game/store/bulk?order=${string}`
     | "/game?view=equipment#equipped"
     | "/game?view=inventory#inventory-heading"

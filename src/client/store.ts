@@ -70,23 +70,18 @@ function addFormField(form: HTMLFormElement, name: string, value: string) {
   form.append(field);
 }
 
-function markSubmitted(form: HTMLFormElement) {
-  form.querySelector('input[name="receipt"]')?.remove();
-  const receipt = Array.from(
-    crypto.getRandomValues(new Uint8Array(16)),
-    (byte) => byte.toString(16).padStart(2, "0"),
-  ).join("");
-  addFormField(form, "receipt", receipt);
-  return receipt;
-}
-
-function readQuantity(field: HTMLInputElement) {
+// A manual draft can outlive availability. Keep the requested count even
+// when the native max constraint prevents submitting it for review.
+function requestedQuantity(field: HTMLInputElement) {
   const quantity = Number(field.value);
-  return field.validity.valid &&
-    (field.value === "" || /^\d+$/.test(field.value)) &&
+  return (field.value === "" || /^\d+$/.test(field.value)) &&
     Number.isSafeInteger(quantity)
     ? quantity
     : null;
+}
+
+function readQuantity(field: HTMLInputElement) {
+  return field.validity.valid ? requestedQuantity(field) : null;
 }
 
 /** Keeps the fixed bar clear of focused controls and returns it to flow for short viewports. */
@@ -359,10 +354,9 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
         addFormField(form, `items[item-${line.id}]`, String(line.quantity));
       }
     }
-    receipt =
-      form
-        .querySelector<HTMLInputElement>('input[name="review"]')
-        ?.value.split(".")[0] ?? markSubmitted(form);
+    receipt = form
+      .querySelector<HTMLInputElement>('input[name="review"]')
+      ?.value.split(".")[0];
     save();
   });
 
@@ -407,10 +401,13 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
 }
 
 /** The editor owns only the rows the server rendered. Keep its changes
- * separate from an unrelated Buy draft, including an intentionally empty edit. */
+ * separate from an unrelated draft, including an intentionally empty edit. */
 function connectEditor(form: HTMLFormElement) {
-  const scope = draftPrefix + form.dataset.purchaseEditor + ":";
+  const manual = form.dataset.manualEditor;
+  const scope = draftPrefix + (manual ?? form.dataset.purchaseEditor) + ":";
+  const cart = scope + (manual ? "sell" : "buy");
   const source =
+    form.dataset.source ??
     form.querySelector<HTMLInputElement>('[name="editing"]')!.value;
   const receipt = form
     .querySelector<HTMLInputElement>('[name="review"]')!
@@ -429,7 +426,7 @@ function connectEditor(form: HTMLFormElement) {
   };
   const save = () => {
     const lines = fields.flatMap((field) => {
-      const quantity = readQuantity(field);
+      const quantity = manual ? requestedQuantity(field) : readQuantity(field);
       return quantity
         ? [
             {
@@ -448,21 +445,55 @@ function connectEditor(form: HTMLFormElement) {
   form.addEventListener("input", save);
   form.addEventListener("submit", () => {
     const draft = save();
-    const buy = readDraft(scope + "buy");
-    if (buy?.receipt === source || buy?.receipt === receipt)
-      writeDraft(scope + "buy", draft);
+    const draftCart = readDraft(cart);
+    if (draftCart?.receipt === source || draftCart?.receipt === receipt)
+      writeDraft(cart, draft);
   });
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) restore();
   });
-  restore();
+  // A failed POST already contains every quantity just submitted.
+  if (!manual || !document.getElementById("sale-result")) restore();
 }
 
 const editor = document.querySelector<HTMLFormElement>(
-  "form[data-purchase-editor]",
+  "form[data-purchase-editor], form[data-manual-editor]",
 );
 if (editor) connectEditor(editor);
 
 const store = document.querySelector<HTMLElement>("[data-draft-scope]");
 const form = store?.querySelector<HTMLFormElement>("form[data-cart-max-total]");
 if (store && form) connectCart(store, form);
+
+const saleReceipt = document.querySelector<HTMLElement>(
+  "[data-manual-receipt]",
+);
+if (saleReceipt) {
+  const { scope, manualReceipt } = saleReceipt.dataset;
+  const prefix = draftPrefix + scope + ":";
+  // Competing editors share a replacement ID. A rejected submission may
+  // have saved different quantities under that ID before the server replied.
+  const sold = Array.from(
+    saleReceipt.querySelectorAll<HTMLElement>("[data-sold-item]"),
+  );
+  for (const key of [prefix + "sell", prefix + "edit:" + manualReceipt]) {
+    const draft = readDraft(key);
+    if (
+      !draft ||
+      draft.receipt !== manualReceipt ||
+      draft.lines.length !== sold.length
+    )
+      continue;
+    const requested = new Map(
+      draft.lines.map((line) => [line.id, line.quantity]),
+    );
+    if (
+      sold.length &&
+      sold.every(
+        ({ dataset }) =>
+          requested.get(dataset.soldItem!) === Number(dataset.soldQuantity),
+      )
+    )
+      writeDraft(key, { lines: [] });
+  }
+}

@@ -55,6 +55,7 @@ let encounters: typeof import("../src/services/fishing-v2-encounters");
 let setup: typeof import("../src/services/fishing-v2-setup");
 let catalog: typeof import("../src/services/fishing-v2-catalog");
 let cast: typeof import("../src/services/fishing-v2-cast");
+let manual: typeof import("../src/services/manual-sales");
 let bulk: typeof import("../src/services/bulk-sales");
 let purchases: typeof import("../src/services/purchases");
 let emporium: typeof import("../src/services/emporium");
@@ -86,6 +87,7 @@ before(async () => {
   seed(seededFile);
   process.env.NODE_ENV = "test";
   process.env.DATABASE_URL = path.join(directory, "runtime.sqlite");
+  manual = await import("../src/services/manual-sales.js");
   bulk = await import("../src/services/bulk-sales.js");
   purchases = await import("../src/services/purchases.js");
   [setup, catalog, cast, emporium, equipment, bags, encounters] =
@@ -183,11 +185,16 @@ function sellAll(game: Game) {
 }
 
 function sell(game: Game, key: string, quantity = 1) {
-  return emporium.sellEmporiumItems(
-    1,
+  const buyer = purchases.purchaseBuyer(1, "test");
+  const order = manual.reviewManualSale(
+    buyer,
+    manual.manualSaleForm(buyer),
     [{ itemId: row(game, key).id, quantity }],
     game.db,
   );
+  return typeof order === "string"
+    ? order
+    : manual.finishManualSale(buyer, order.id, "confirm", game.db);
 }
 
 function copyMigrationsThrough(index: number) {
@@ -797,7 +804,7 @@ async function race(
     const { file, root, operation, ecology, gate, date } = workerData;
     process.env.DATABASE_URL = file;
     const setup = require(root + "/src/services/fishing-v2-setup.ts");
-    const emporium = require(root + "/src/services/emporium.ts");
+    const manual = require(root + "/src/services/manual-sales.ts");
     const { db } = require(root + "/src/db/index.ts");
     const signal = new Int32Array(gate);
     parentPort.postMessage("ready");
@@ -812,7 +819,11 @@ async function race(
       }
       if (operation.kind === "recover") result = setup.recoverStarterFishingGear(1);
       if (operation.kind === "select") result = setup.setFishingSelection(1, "rod", operation.itemId, 0);
-      if (operation.kind === "sell") result = emporium.sellEmporiumItems(1, [{ itemId: operation.itemId, quantity: 1 }]);
+      if (operation.kind === "sell") {
+const buyer=require(root + "/src/services/purchases.ts").purchaseBuyer(1,"race");
+const order=manual.reviewManualSale(buyer,manual.manualSaleForm(buyer),[{itemId:operation.itemId,quantity:1}]);
+result=typeof order==="string"?order:manual.finishManualSale(buyer,order.id,"confirm");
+}
       if (operation.kind === "engage" || operation.kind === "release") {
         const { resolveAquaticEncounter } = require(root + "/src/services/fishing-v2-encounters.ts");
         result = resolveAquaticEncounter(db, 1, 1, operation.kind, { random: () => 0 }).status;
@@ -910,7 +921,7 @@ test("a cast and sale cannot both consume the last fish bait", async (t) => {
   if (castResult === "committed") assert.equal(sale, "unavailable");
   else {
     assert.equal(castResult, "bait-exhausted");
-    assert.equal(sale, "sold");
+    assert.equal(sale, "success");
   }
   assert.equal(qty(game, "murkfin"), 0);
 });
@@ -1275,7 +1286,7 @@ test("a purchased fish joins the catch stack, and selling the last bait exhausts
   assert.ok(miss.status === "committed");
   assert.equal(miss.receipt.bait, "consume");
   assert.equal(qty(game, "murkfin"), 1);
-  assert.equal(sell(game, "murkfin"), "sold");
+  assert.equal(sell(game, "murkfin"), "success");
   assert.deepEqual(productionCast(game, habitat, 2), {
     status: "bait-exhausted",
   });
@@ -1895,7 +1906,7 @@ test("discovery stays private and habitat-specific and configurations survive in
   assert.equal(next.discoveryBonusXp, 0);
   const another = open(game.file);
   t.after(() => another.sqlite.close());
-  assert.equal(sell(game, bogShrimp, 2), "sold");
+  assert.equal(sell(game, bogShrimp, 2), "success");
 
   const before = player(game);
   const entry = getFishingJournalEntry(another.db, 1, bogShrimp)!;

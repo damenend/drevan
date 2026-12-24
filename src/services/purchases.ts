@@ -72,7 +72,7 @@ export function reviewPurchase(
       }
       const quote = pricePurchase(tx, buyer.userId, selection);
       if (typeof quote === "string") return quote;
-      const saved = saveReview(tx, buyer, id, now, quote);
+      const saved = saveReview(tx, buyer, id, now, "buy", quote);
       return saved?.operation === "buy" ? saved : "invalid";
     },
     { behavior: "immediate" },

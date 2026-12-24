@@ -1,12 +1,12 @@
 # Curious Emporium checkout
 
-**Approved direction · purchases integrated, bulk sales in progress, reviewed manual sales pending**
+**Approved direction · purchases and bulk sales integrated, reviewed manual sales in progress**
 
 Players will review every item, quantity and price before confirming a purchase, a manual sale or **Sell all**. If the response disappears, they can retry and recover the original receipt without paying, receiving items or selling twice. To repeat the trade deliberately, they start a new order.
 
 ## What changes
 
-[Current checkout](../gameplay/economy.md#buy-and-sell) distinguishes reviewed orders from manual sales. The [purchase journey](../../tests/purchase-journey.test.ts), [bulk sale journey](../../tests/bulk-sale-journey.test.ts) and [browser checks](../../scripts/test-accessibility.mjs) exercise recovery. The complete design below includes future manual orders.
+[Current checkout](../gameplay/economy.md#buy-and-sell) uses reviewed orders for all three operations. The [purchase journey](../../tests/purchase-journey.test.ts), [bulk sale journey](../../tests/bulk-sale-journey.test.ts), [manual sale journey](../../tests/manual-sale-journey.test.ts) and [browser checks](../../scripts/test-accessibility.mjs) exercise recovery.
 
 ## Bulk sale decisions
 
@@ -21,6 +21,20 @@ The maintainer approved these choices for ENG.6b.3c.
 7. List purchases and bulk sales together in owner history with stable ordering and historical prices.
 8. Reject empty, unsafe or oversized selections as a whole. Allow up to 256 distinct lines and 65,536 UTF-8 bytes.
 9. Retire immediate bulk POSTs and isolate new destinations from the old server. Advance the compatibility marker and require a controlled update.
+
+## Manual sale decisions
+
+The maintainer approved these choices for ENG.6b.3d.
+
+1. Extend 0031 with an explicit `manual-sale` operation. Keep existing signatures and snapshots readable. Resolve equivalent retries by signed identity before quoting. Allow 30 minutes to initiate, another 30 to confirm and seven days to recover a receipt.
+2. Freeze each selected catalog and inventory row ID, quantity, unit sell price, display name and total proceeds. Category and page only guide navigation.
+3. Check sufficient eligible copies under the write lock. Selling two of ten still works if eight remain on that row. A bulk review requires all ten. Apply current remainders, credit and completion atomically.
+4. Separate optional browser preview from server review, explicit confirmation and the owner's historical receipt. Only the original sign-in may act on pending work.
+5. Close old confirmations on edit or cancellation. Recover all lines, including unavailable ones. Give replacement submissions their own stable identity.
+6. Reserve nothing. Independent sales may both succeed. Revalidate each manual or bulk order against the result of any earlier trade.
+7. Keep the editable selection separate from other drafts. Clear only the completed order's draft. Preserve native correction and revalidate after bulk sales.
+8. Correct the PR #115 reopening issue for both sale types. Explain known refusals immediately. When the reason is absent or unknown, say the review closed without selling. URL feedback grants no authority.
+9. Reject unsafe values and selections over 256 lines or 65,536 UTF-8 bytes. Retire direct manual sales and isolate new forms from the earlier build. Require the [controlled transition](../development/database.md#emporium-orders).
 
 ## From draft to receipt
 

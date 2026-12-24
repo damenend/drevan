@@ -59,7 +59,10 @@ export async function startShop(cleanup: AsyncDisposableStack) {
   const origin = `http://127.0.0.1:${address.port}`;
 
   let cookie = "";
-  async function post(route: string, fields: Record<string, string>) {
+  async function post(
+    route: string,
+    fields: Record<string, string> | URLSearchParams,
+  ) {
     const response = await fetch(origin + route, {
       method: "POST",
       redirect: "manual",
@@ -168,12 +171,15 @@ export async function raceOrders(
         const {parentPort,workerData:w}=require("node:worker_threads");
         const shop=require(w.root+"/src/services/purchases.ts");
         const {db}=require(w.root+"/src/db/index.ts");
+        const manual=require(w.root+"/src/services/manual-sales.ts");
         const bulk=require(w.root+"/src/services/bulk-sales.ts");
         parentPort.postMessage("ready");
         if(Atomics.wait(w.gate,0,0,10000)==="timed-out")throw Error("race timeout");
         const a=w.action;
         let result;
-        if(a.stock){
+if(a.manual){
+ result=a.review?manual.reviewManualSale(w.buyer,a.review,a.items):manual.finishManualSale(w.buyer,a.order,a.action);
+}else if(a.stock){
           result=db.$client.prepare("UPDATE inventory SET quantity=quantity+1 WHERE user_id=1 AND item_id=4").run().changes.toString();
         }else if(a.category){
           result=a.review

@@ -1,2 +1,2 @@
-reviewed-bulk-sales
-Bulk sales now store reviewed stacks and receipts in commerce_orders. Use a controlled update. The previous build cannot recover those sales and can sell current inventory immediately from cached Sell all forms.
+reviewed-manual-sales
+Manual sales now store selected stacks and receipts in commerce_orders. Use a controlled update. The previous build cannot recover manual receipts and still sells immediately from old manual forms.

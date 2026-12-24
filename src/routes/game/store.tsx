@@ -7,9 +7,17 @@ import {
 } from "../../services/bulk-sales";
 import {
   recentTransactions,
-  manualSaleProof,
+  readForm,
+  saleReplacementId,
 } from "../../services/commerce-orders";
-import { BulkSalePage } from "../../views/pages/game/BulkSalePage";
+import {
+  manualSaleForm,
+  getManualSale,
+  pendingManualSales,
+  reviewManualSale,
+  finishManualSale,
+} from "../../services/manual-sales";
+import { SalePage, ManualEditor } from "../../views/pages/game/BulkSalePage";
 import {
   purchaseBuyer,
   purchaseForm,
@@ -42,7 +50,7 @@ import { getEquippedAptitudeBonuses } from "../../services/equipment";
 import {
   getEmporiumPurchaseItems,
   getEmporiumSalePreview,
-  sellEmporiumItems,
+  manualEditorLines,
   type ItemSelection,
 } from "../../services/emporium";
 import { getProgression } from "../../services/progression";
@@ -83,6 +91,8 @@ const purchaseErrors = {
 const saleGoldLimitMessage = "This sale would exceed the supported gold limit.";
 
 const saleErrors = {
+  legacyManual:
+    "Nothing sold. Review your current quantities before confirming a sale.",
   quantity:
     "Enter a whole quantity of at least 1 for an item you want to sell.",
   unavailable: "You do not own that quantity of an item Curious Emporium buys.",
@@ -237,12 +247,7 @@ router.get("/", (req, res) => {
       rows: stock.rows.map((item) => withHealingCapacity(item, effects)),
     };
   }
-  const completed =
-    view === "buy"
-      ? Boolean(receipt)
-      : req.query.sold === "1" &&
-        req.query.proof ===
-          manualSaleProof(buyer, readIdentity(req.query.receipt) ?? "");
+  const completed = Boolean(receipt);
   const error =
     view === "buy" && req.query.order !== undefined && !receipt
       ? purchaseErrors.unavailable
@@ -252,7 +257,7 @@ router.get("/", (req, res) => {
         );
 
   let feedback = error;
-  if (completed) feedback = receipt ? "Purchase complete." : "Sale complete.";
+  if (completed) feedback = "Purchase complete.";
   else if (!error) {
     if (view === "sell" && req.query.sold === "empty")
       feedback = "You have nothing available to sell here.";
@@ -277,16 +282,13 @@ router.get("/", (req, res) => {
         feedback={feedback}
         variant={completed ? "success" : error ? "error" : "info"}
         draftScope={buyer.signIn}
-        reviewToken={view === "buy" ? purchaseForm(buyer) : undefined}
+        reviewToken={
+          view === "buy" ? purchaseForm(buyer) : manualSaleForm(buyer)
+        }
+        pendingManual={sale ? pendingManualSales(buyer) : []}
         purchase={receipt}
         pending={view === "buy" ? pendingPurchases(buyer) : []}
-        receipt={
-          view === "buy"
-            ? receipt?.id
-            : completed
-              ? readIdentity(req.query.receipt)
-              : undefined
-        }
+        receipt={receipt?.id}
       />
     ),
   });
@@ -328,7 +330,6 @@ function checkoutRedirect(
   res: Response,
   view: "buy" | "sell",
   feedback: Record<string, string>,
-  completed = false,
 ) {
   const buy = view === "buy";
   const query = readItemCollectionQuery(
@@ -336,15 +337,8 @@ function checkoutRedirect(
     buy ? purchaseCategories : inventoryCategories,
     buy,
   );
-  const receipt = completed ? readIdentity(req.body?.receipt) : undefined;
   const context = { ...feedback };
   if (!buy) context.view = "sell";
-  if (receipt) context.receipt = receipt;
-  if (completed && !buy)
-    context.proof = manualSaleProof(
-      purchaseBuyer(getAuthenticatedPlayer(res).id, req.sessionID),
-      receipt ?? "",
-    );
   return res.redirect(
     303,
     `/game/store${itemCollectionSearch(query, context)}${buy ? "" : "#sale-result"}`,
@@ -442,47 +436,170 @@ for (const action of ["confirm", "edit", "cancel"] as const) {
   });
 }
 
-function sellItems(
+function refusal(reason: unknown, manual = false) {
+  if (reason === "changed") return saleErrors.changed;
+  if (reason === "overflow") return "Nothing sold. " + saleErrors.overflow;
+  if (!manual && reason === "empty") return saleErrors.empty;
+  if (
+    manual &&
+    (reason === "protected" ||
+      reason === "unavailable" ||
+      reason === "equipped")
+  )
+    return "Nothing sold. " + saleErrors[reason];
+  return "Nothing sold. This review is closed. Start a fresh review to try again.";
+}
+
+function manualSearch(
+  req: Request,
+  params: Record<string, string> = { view: "sell" },
+) {
+  return itemCollectionSearch(
+    readItemCollectionQuery(req.query, inventoryCategories, false),
+    params,
+  );
+}
+
+function manualEditor(
   req: Request,
   res: Response,
-  selection: ItemSelection[] | null,
+  selection: ItemSelection[],
+  source: string,
+  token: string,
+  error?: string,
 ) {
-  const result = selection?.length
-    ? sellEmporiumItems(getAuthenticatedPlayer(res).id, selection)
-    : "quantity";
+  const player = getAuthenticatedPlayer(res);
+  if (error) res.status(409);
+  return renderPage(res, {
+    title: "Edit selection",
+    script: "/js/store.js",
+    content: (
+      <ManualEditor
+        lines={manualEditorLines(player, selection)}
+        gold={player.gold}
+        search={manualSearch(req)}
+        source={source}
+        token={token}
+        scope={purchaseBuyer(player.id, req.sessionID).signIn}
+        error={error}
+      />
+    ),
+  });
+}
 
-  if (result === "sold" || result === "empty") {
-    return checkoutRedirect(
+router.post("/manual/review", (req, res) => {
+  const selection = parseItemSelection(req.body?.items);
+  const token = req.body?.review;
+  const buyer = purchaseBuyer(getAuthenticatedPlayer(res).id, req.sessionID);
+  if (!selection?.length)
+    return renderError(res, 400, { message: saleErrors.quantity });
+  const request =
+    typeof token === "string" && readForm(buyer, token, "manual-sale");
+  if (!request) return renderError(res, 400);
+  const result = reviewManualSale(buyer, token, selection);
+  if (typeof result !== "string")
+    return res.redirect(
+      303,
+      "/game/store/manual" + manualSearch(req, { order: result.id }),
+    );
+  if (result === "invalid")
+    return renderError(res, 400, { message: saleErrors.invalid });
+  if (result === "large")
+    return renderError(res, 400, {
+      message: "Nothing sold. Select fewer items to review.",
+    });
+  return manualEditor(
+    req,
+    res,
+    selection,
+    request.id,
+    result === "expired" ? manualSaleForm(buyer) : token,
+    saleErrors[result],
+  );
+});
+
+router.get("/manual", (req, res) => {
+  const player = getAuthenticatedPlayer(res);
+  const buyer = purchaseBuyer(player.id, req.sessionID);
+  const id = readIdentity(req.query.order);
+  const order = id && getManualSale(buyer, id);
+  if (!order) return checkoutRedirect(req, res, "sell", { err: "invalid" });
+  const closed = order.status === "cancelled" || order.status === "rejected";
+  const editable =
+    closed && !getManualSale(buyer, saleReplacementId(buyer, order.id));
+  if (editable && req.query.edit === "1")
+    return manualEditor(
       req,
       res,
-      "sell",
-      { sold: result === "sold" ? "1" : "empty" },
-      result === "sold",
+      order.lines,
+      order.id,
+      manualSaleForm(buyer, order.id),
     );
-  }
-  if (req.query.view === "sell") {
-    return checkoutRedirect(req, res, "sell", { err: result });
-  }
+  return renderPage(res, {
+    title:
+      order.status === "pending"
+        ? "Review sale"
+        : order.status === "completed"
+          ? "Manual sale receipt"
+          : "Manual sale",
+    script: "/js/store.js",
+    content: (
+      <SalePage
+        order={order}
+        gold={player.gold}
+        search={manualSearch(req)}
+        scope={buyer.signIn}
+        error={
+          order.status === "rejected" ? refusal(req.query.err, true) : undefined
+        }
+        editUrl={
+          editable
+            ? "/game/store/manual" +
+              manualSearch(req, { order: order.id, edit: "1" })
+            : undefined
+        }
+      />
+    ),
+  });
+});
 
-  return renderError(res, result === "quantity" ? 400 : 409, {
-    message: saleErrors[result],
-    recoveryLink:
-      result === "equipped"
-        ? {
-            href: "/game?view=equipment#equipped",
-            label: "Unequip in The Quarters",
-          }
-        : result === "protected"
-          ? {
-              href: "/game?view=inventory#inventory-heading",
-              label: "Open The Quarters inventory",
-            }
-          : undefined,
+for (const action of ["confirm", "edit", "cancel"] as const) {
+  router.post("/manual/" + action, (req, res) => {
+    const id = readIdentity(req.body?.order);
+    if (!id || Object.keys(req.body).length !== 1) return renderError(res, 400);
+    const buyer = purchaseBuyer(getAuthenticatedPlayer(res).id, req.sessionID);
+    try {
+      const result = finishManualSale(buyer, id, action);
+      if (result === "invalid" && !getManualSale(buyer, id))
+        return checkoutRedirect(req, res, "sell", { err: "invalid" });
+      const params: Record<string, string> = { order: id };
+      if (result === "edit") params.edit = "1";
+      else if (
+        result !== "success" &&
+        result !== "cancel" &&
+        result !== "invalid"
+      )
+        params.err = result;
+      return res.redirect(
+        303,
+        "/game/store/manual" + manualSearch(req, params),
+      );
+    } catch (error) {
+      console.error(error);
+      return renderError(res, 500, {
+        message:
+          "Check this sale before starting another. If it is pending, you can try again.",
+        recoveryLink: {
+          href: `/game/store/manual?order=${id}`,
+          label: "Check this sale",
+        },
+      });
+    }
   });
 }
 
 router.post("/sell", (req, res) =>
-  sellItems(req, res, parseItemSelection(req.body?.items)),
+  checkoutRedirect(req, res, "sell", { err: "legacyManual" }),
 );
 // Old forms must never sell immediately, even when the inventory still matches.
 router.post("/sell-all", (req, res) =>
@@ -528,17 +645,11 @@ router.get("/bulk", (req, res) => {
     return checkoutRedirect(req, res, "sell", { err: "invalid" });
   query.category = order.category;
   const error =
-    order.status === "rejected"
-      ? req.query.err === "empty"
-        ? saleErrors.empty
-        : req.query.err === "overflow"
-          ? "Nothing sold. " + saleErrors.overflow
-          : saleErrors.changed
-      : undefined;
+    order.status === "rejected" ? refusal(req.query.err) : undefined;
   return renderPage(res, {
     title: order.status === "pending" ? "Review bulk sale" : "Bulk sale",
     content: (
-      <BulkSalePage
+      <SalePage
         order={order}
         gold={player.gold}
         error={error}
