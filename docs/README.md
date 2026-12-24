@@ -24,6 +24,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 ## Plan and playtest
 
 - [Engineering Foundations](planning/engineering-foundations-roadmap.md) tracks the work before Ruins V2 feature development resumes.
+- [Curious Emporium checkout](planning/commerce-design.md) records the approved commerce rules and future acceptance examples.
 
 - [Design refinement roadmap](planning/design-refinement-roadmap.md) tracks the approved UX changes and review gates.
 
