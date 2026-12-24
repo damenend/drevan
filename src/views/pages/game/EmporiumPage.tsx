@@ -1,5 +1,5 @@
 import { GoldAmount } from "../../components/GoldAmount";
-import { matchesItemCategory } from "../../../presentation/items";
+import { matchesItemCategory } from "../../../services/item-rules";
 import {
   Notification,
   type NotificationVariant,

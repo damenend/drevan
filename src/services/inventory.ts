@@ -12,12 +12,15 @@ import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import { inventory, items, users } from "../db/schema";
 import {
   equipmentPlayerFields,
-  equipmentSlots,
   getEffectiveLoadout,
-  getEquipmentColumn,
-  getEquipmentRequirement,
   reconcileEquipment,
 } from "./equipment";
+import {
+  equipmentSlots,
+  getEquipmentColumn,
+  getEquipmentRequirement,
+} from "./equipment-rules";
+import { isEmporiumBuybackItem } from "./item-rules";
 import { getAptitudeEffects, getPotionCapacity } from "./aptitude-effects";
 import { aptitudeRankFields } from "./aptitudes";
 import { applyItemEffect } from "./items";
@@ -69,24 +72,6 @@ export function getPlayerInventory(userId: number) {
 
 function inventoryStack(userId: number, itemId: number) {
   return and(eq(inventory.userId, userId), eq(inventory.itemId, itemId));
-}
-
-/** Catalog eligibility for Curious Emporium buyback, independent of stack state. */
-export function isEmporiumBuybackItem({
-  type,
-  sellPrice,
-}: {
-  type: string;
-  sellPrice: number | null;
-}) {
-  return (
-    sellPrice !== null &&
-    Number.isSafeInteger(sellPrice) &&
-    sellPrice > 0 &&
-    (Object.hasOwn(equipmentSlots, type) ||
-      type === "fish" ||
-      type === "material")
-  );
 }
 
 /** Sets the desired state on one owned stack under the same write lock used by sales. */

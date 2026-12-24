@@ -7,15 +7,12 @@ import {
   type EquipmentOwner,
 } from "./equipment";
 import {
-  inventoryCategories,
-  matchesItemCategory,
-  type ItemCategory,
-} from "../presentation/items";
-import {
-  grantInventoryItem,
+  isSaleCategory,
   isEmporiumBuybackItem,
-  isPermanentInventoryItem,
-} from "./inventory";
+  matchesItemCategory,
+  type SaleCategory,
+} from "./item-rules";
+import { grantInventoryItem, isPermanentInventoryItem } from "./inventory";
 
 export type ItemSelection = { itemId: number; quantity: number };
 
@@ -141,7 +138,7 @@ export function getEmporiumPurchaseItems(userId: number, database = db) {
 /** Lists owned buyback stock and previews a sale of all eligible spare copies. */
 export function getEmporiumSalePreview(
   player: Seller,
-  category: ItemCategory,
+  category: SaleCategory,
   database = db,
 ) {
   const stacks = getBuybackItems(database, player);
@@ -261,12 +258,12 @@ export function buyEmporiumItems(
  */
 export function sellEmporiumItems(
   userId: number,
-  selection: readonly ItemSelection[] | ItemCategory,
+  selection: readonly ItemSelection[] | SaleCategory,
   database = db,
 ) {
   if (
     typeof selection === "string"
-      ? !Object.hasOwn(inventoryCategories, selection)
+      ? !isSaleCategory(selection)
       : !validSelection(selection)
   )
     return "unavailable";
