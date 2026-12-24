@@ -4,6 +4,7 @@ import { validateRuinsEncounter } from "../src/services/ruins-encounters";
 import { generateRuinsDiscoveries } from "../src/services/ruins-discoveries";
 import {
   floorOne,
+  getSavedRuinsFloor,
   getRuinsFloor,
   ruinsPopulationTiles,
   validateRuinsFloors,
@@ -90,16 +91,16 @@ test("Ruins generation uses the configured relative weight cutoffs", () => {
 });
 
 test("Floor 2 topology reserves checkpoints and fixed interactions from every population", () => {
-  const floor = getRuinsFloor("floor-2", 3)!;
+  const floor = getSavedRuinsFloor("floor-2", 3)!;
   assert.equal(floor.version, 3);
   assert.equal(ruinsPopulationTiles(floor).length, 35);
   assert.equal(
-    generateRuinsEnemies(() => 0, getRuinsFloor("floor-2", 2)!).length,
+    generateRuinsEnemies(() => 0, getSavedRuinsFloor("floor-2", 2)!).length,
     1,
   );
   assert.equal(floor.walkable.size, 39);
   assert.equal(floor.obstacles.size, 10);
-  assert.equal(getRuinsFloor("floor-2", 1)?.walkable.size, 49);
+  assert.equal(getSavedRuinsFloor("floor-2", 1)?.walkable.size, 49);
   assert.doesNotThrow(() => validateRuinsFloors());
   for (const [from, blocked] of [
     [2, 3],
@@ -258,7 +259,7 @@ test("Ruins encounter validation rejects inconsistent IDs and invalid combat or 
 });
 
 test("Floor 2 v4 reserves the boss and rolls each optional encounter independently", () => {
-  const floor = getRuinsFloor("floor-2", 4)!;
+  const floor = getSavedRuinsFloor("floor-2", 4)!;
   assert.equal(floor.version, 4);
   assert.equal(ruinsPopulationTiles(floor).length, 34);
   for (const [rare, elite, expected] of [

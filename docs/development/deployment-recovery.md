@@ -111,6 +111,21 @@ Once the matching release starts, stop the drill process and make another SQLite
 
 If considering code-only rollback, also verify the previous release against a disposable copy of the candidate's resulting game and session state. When schema or catalog compatibility fails, record the verified backup path and matching SHA as the rollback route, along with the progress that a restore would discard. [Activation and rollback](deployment-updates.md#4-apply-required-migrations-and-activate-the-candidate)
 
+#### Check saved expeditions
+
+1. Keep the verified game and session backups, their integrity results and matching `release.txt` together under private access. Follow the [isolated restore drill](#rehearse-with-an-off-server-copy) first. Stop the drill app and make a disposable SQLite backup of that restored game. Keep the original backups unchanged. Never use a live path for this check.
+2. From a clean checkout of the exact candidate with the pinned Node and Yarn, verify `git rev-parse HEAD` against the intended SHA. Run `yarn install --immutable`, `yarn build` and confirm the commit in `dist/build-identity.json`. For ENG.3 the existing game, catalog and session formats stay in place. No migration, seed or session reset is required.
+3. Run the [read-only checker](../../scripts/check-ruins-saves.mjs) against the isolated game copy. It uses the compiled application reader without starting the server.
+
+   ```sh
+   yarn node scripts/check-ruins-saves.mjs /absolute/path/to/disposable/game.sqlite
+   ```
+
+   Expect counts for outside, active and unsupported characters. Compare their sum with the snapshot account count. Zero unsupported rows gives exit status 0. Unsupported rows give status 1 and only their internal user IDs. A command failure or missing totals leaves compatibility unknown. SQLite integrity alone cannot verify floor versions. A passing check confirms the stored trip is readable. It cannot guarantee that every future action fits the [numeric ranges](database.md#ruins-topology-save-compatibility). If a player sees an unsafe action message, preserve the save and escalate the action and affected ID privately even if the checker passes.
+
+4. Stop the rollout on any unsupported result or incomplete check. Give the maintainer the two application SHAs, private backup reference, counts and affected IDs privately. Keep raw JSON, names, credentials and session contents out of reports. Preserve both copies for diagnosis. Never fill in a version, clear a tile or replay rewards. Any conversion or restore requires a separate maintainer decision. Restoring an older snapshot loses all progress after it. Follow the [existing session recovery procedure](#decide-whether-to-switch-code-or-restore-data).
+5. On separate synthetic copies with a test secret, verify the candidate resumes a supported session and trip, then verify the prior build reads the resulting save and session on another copy. Exercise a malformed synthetic visit separately. Expect recovery, successful logout and the same saved bytes after sign-in. The previous build can mishandle unsupported rows, so a successful round trip for supported visits alone cannot clear a flagged copy for rollback.
+
 **Verification checklist**
 
 - [ ] You can identify which hop failed using host, app, and tailnet checks.

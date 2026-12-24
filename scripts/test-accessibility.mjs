@@ -2630,7 +2630,7 @@ try {
   // Use the active expedition from the no-JavaScript check to verify defeat.
   applicationDatabase
     .prepare(
-      "UPDATE users SET hp = 1, exp = 210, ruins_state = json_set(ruins_state, '$.floors[0].enemies', json(?)) WHERE id = 1",
+      "UPDATE users SET hp = 1, exp = 210, ruins_state = json_set(ruins_state, '$.floors[0].discoveries', json('[]'), '$.floors[0].enemies', json(?)) WHERE id = 1",
     )
     .run(JSON.stringify([{ enemyId: "hemovore", tile: 2 }]));
   await page.goto(base + "/game/ruins");
@@ -3485,6 +3485,47 @@ try {
     .getByRole("link", { name: "Return to The Driftwater" })
     .press("Enter");
   await recoveryPage.waitForURL("**/game/fishing");
+  applicationDatabase.exec(
+    "UPDATE users SET ruins_tile = 0, ruins_state = '{' WHERE id = 1",
+  );
+  await page.setViewportSize({ width: 320, height: 768 });
+  await scan("expedition-recovery", "/game/ruins", 409);
+  assert.equal(
+    await page
+      .locator("h1")
+      .evaluate((node) => node === document.activeElement),
+    true,
+  );
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.keyboard.press("Tab");
+  assert.equal(
+    await page
+      .locator("form[action='/logout'] button")
+      .evaluate((node) => node === document.activeElement),
+    true,
+  );
+  await recoveryPage.goto(base + "/game/ruins");
+  await recoveryPage.keyboard.press("Tab");
+  await recoveryPage.keyboard.press("Tab");
+  assert.equal(
+    await recoveryPage
+      .locator("form[action='/logout'] button")
+      .evaluate((node) => node === document.activeElement),
+    true,
+  );
+  await recoveryPage.keyboard.press("Enter");
+  await recoveryPage.waitForURL(base + "/");
+  assert.equal(
+    applicationDatabase
+      .prepare("SELECT ruins_state FROM users WHERE id = 1")
+      .pluck()
+      .get(),
+    "{",
+  );
   await recoveryContext.close();
 
   journeysComplete = true;

@@ -39,6 +39,7 @@ import {
 } from "../src/services/ruins-loot";
 import {
   floorOne,
+  getSavedRuinsFloor,
   getRuinsFloor,
   getRuinsInteraction,
   type RuinsFloor,
@@ -106,7 +107,9 @@ assert.ok(
 );
 const floorTwo =
   specials || process.argv.includes("--floor-2")
-    ? getRuinsFloor("floor-2", currentRuins ? undefined : specials ? 4 : 3)!
+    ? currentRuins
+      ? getRuinsFloor("floor-2")!
+      : getSavedRuinsFloor("floor-2", specials ? 4 : 3)!
     : undefined;
 const expeditionFloor =
   floorTwo ?? (currentRuins ? getRuinsFloor("floor-1")! : floorOne);

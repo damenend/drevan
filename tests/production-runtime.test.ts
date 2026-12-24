@@ -994,7 +994,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   game
     .prepare(
       `
-    UPDATE users SET hp = 1, exp = 0, ruins_tile = 1, ruins_state = json_set(ruins_state, '$.floors[1].enemies', json(?))
+    UPDATE users SET hp = 1, exp = 0, ruins_tile = 1, ruins_state = json_set(ruins_state, '$.floors[1].discoveries', json('[]'), '$.floors[1].enemies', json(?))
     WHERE id = ?
   `,
     )

@@ -1,3 +1,9 @@
+import {
+  readExpedition,
+  expeditionFields,
+  unsafeExpeditionAction,
+  validRuinsStats,
+} from "./ruins-state";
 import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { getFishingGearSlot } from "../db/fishing-v2-catalog";
@@ -219,24 +225,26 @@ export function grantInventoryItem(
 
 /**
  * Applies a consumable and removes one copy in the same transaction.
- * Returns null when no effect was saved.
+ * Returns a message without HP for unsafe expedition totals, or null for no effect.
  */
 export function useInventoryItem(userId: number, itemId: number) {
   return db.transaction(
     (tx) => {
       const playerFilter = eq(users.id, userId);
-      const player = tx
+      const row = tx
         .select({
           hp: users.hp,
           ...equipmentPlayerFields,
           ...aptitudeRankFields,
-          ruinsTile: users.ruinsTile,
-          ruinsStats: users.ruinsStats,
+          ...expeditionFields,
         })
         .from(users)
         .where(playerFilter)
         .get();
-      if (!player) return null;
+      if (!row) return null;
+      const expedition = readExpedition(row);
+      if (expedition.kind === "unsupported") return null;
+      const player = { ...row, ...expedition };
 
       const item = findOwnedItem(tx, userId, itemId);
       if (
@@ -273,8 +281,6 @@ export function useInventoryItem(userId: number, itemId: number) {
       );
       if (!result) return null;
 
-      if (!consumeInventoryUnit(tx, userId, itemId)) return null;
-
       const ruinsStats =
         player.ruinsTile === null
           ? undefined
@@ -290,6 +296,9 @@ export function useInventoryItem(userId: number, itemId: number) {
                 },
               ),
             };
+      if (ruinsStats && !validRuinsStats(ruinsStats))
+        return { message: unsafeExpeditionAction };
+      if (!consumeInventoryUnit(tx, userId, itemId)) return null;
       tx.update(users)
         .set({ hp: result.hp, ...(ruinsStats && { ruinsStats }) })
         .where(playerFilter)

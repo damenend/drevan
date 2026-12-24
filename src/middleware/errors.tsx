@@ -81,6 +81,20 @@ export function renderError(
     recoveryLink?: RecoveryLink;
   },
 ) {
+  if (res.locals.user?.expeditionUnsupported) {
+    const title = "Your expedition cannot be opened";
+    return renderPage(res.status(status), {
+      title,
+      recovery: true,
+      content: (
+        <ErrorPage
+          title={title}
+          status={status}
+          message="Drevan has kept your saved expedition unchanged. Log out and contact the maintainer for help. Logging out will leave your expedition in place."
+        />
+      ),
+    });
+  }
   const copy =
     errorCopy.get(status) ??
     (status >= 500

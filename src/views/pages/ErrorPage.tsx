@@ -1,3 +1,4 @@
+import { LogoutForm } from "../components/LogoutForm";
 import { Notification } from "../components/Notification";
 export type RecoveryLink = {
   href:
@@ -20,7 +21,7 @@ export function ErrorPage({
   status: number;
   title: string;
   message: string;
-  recoveryLink: RecoveryLink;
+  recoveryLink?: RecoveryLink;
 }) {
   return (
     <section aria-labelledby="error-heading">
@@ -35,9 +36,13 @@ export function ErrorPage({
       <Notification id="error-message" variant="error">
         {message}
       </Notification>
-      <p>
-        <a href={recoveryLink.href}>{recoveryLink.label}</a>
-      </p>
+      {recoveryLink ? (
+        <p>
+          <a href={recoveryLink.href}>{recoveryLink.label}</a>
+        </p>
+      ) : (
+        <LogoutForm />
+      )}
     </section>
   );
 }

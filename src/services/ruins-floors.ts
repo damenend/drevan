@@ -241,10 +241,15 @@ const floorDefinitions = [
   floorTwoV4,
 ];
 
-export function getRuinsFloor(id: unknown, version?: number) {
-  return (version === undefined ? ruinsFloors : floorDefinitions).find(
-    (floor) =>
-      floor.id === id && (version === undefined || floor.version === version),
+/** Current layout for a new visit or catalog display. */
+export function getRuinsFloor(id: unknown) {
+  return ruinsFloors.find((floor) => floor.id === id);
+}
+
+export function getSavedRuinsFloor(id: unknown, version: unknown) {
+  if (!Number.isInteger(version)) return undefined;
+  return floorDefinitions.find(
+    (floor) => floor.id === id && floor.version === version,
   );
 }
 

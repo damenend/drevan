@@ -51,6 +51,7 @@ import {
 import {
   floorOne,
   getRuinsFloor,
+  getSavedRuinsFloor,
   getRuinsInteraction,
   hasRuinsReturnStair,
   ruinsInteractionDefinitions,
@@ -59,7 +60,15 @@ import {
   type RuinsFloor,
   type RuinsTravel,
 } from "./ruins-floors";
-import { getRuinsVisit, type RuinsFloorState } from "./ruins-state";
+import {
+  readExpedition,
+  unsafeExpeditionAction,
+  validRuinsRevision,
+  validRuinsStats,
+  expeditionFields,
+  getRuinsVisit,
+  type RuinsFloorState,
+} from "./ruins-state";
 
 export type RuinsAction =
   | { kind: "move"; destination: number }
@@ -88,10 +97,7 @@ const expeditionPlayerFields = {
   gold: users.gold,
   recallDate: users.recallDate,
   ruinsGoldClaimDate: users.ruinsGoldClaimDate,
-  ruinsRevision: users.ruinsRevision,
-  ruinsState: users.ruinsState,
-  ruinsStats: users.ruinsStats,
-  ruinsTile: users.ruinsTile,
+  ...expeditionFields,
 };
 type ExpeditionPlayer = Pick<
   typeof users.$inferSelect,
@@ -355,10 +361,9 @@ function resolveAction(
       const saved = state.floors.find(
         ({ floorId }) => floorId === stairs.destination,
       );
-      const destination = getRuinsFloor(
-        stairs.destination,
-        saved?.definitionVersion,
-      );
+      const destination = saved
+        ? getSavedRuinsFloor(saved.floorId, saved.definitionVersion)
+        : getRuinsFloor(stairs.destination);
       const available = getRuinsEntryFloors(player.id, database).some(
         ({ id }) => id === stairs.destination,
       );
@@ -578,6 +583,8 @@ function completeFloor(
   };
 }
 
+class UnsafeExpeditionTotals extends Error {}
+
 /**
  * Checks the submitted revision and applies one expedition action atomically.
  * Advancing the revision prevents replay even after returning to the same tile.
@@ -588,20 +595,42 @@ export function actInRuins(
   action: RuinsAction,
   database = db,
 ): ActionResult {
+  try {
+    return commitRuinsAction(userId, revision, action, database);
+  } catch (error) {
+    if (error instanceof UnsafeExpeditionTotals)
+      return { message: unsafeExpeditionAction };
+    throw error;
+  }
+}
+
+function commitRuinsAction(
+  userId: number,
+  revision: number,
+  action: RuinsAction,
+  database: typeof db,
+): ActionResult {
   return database.transaction(
     (tx) => {
       const playerFilter = eq(users.id, userId);
-      const player = tx
+      const row = tx
         .select(expeditionPlayerFields)
         .from(users)
         .where(playerFilter)
         .get();
-      if (!player || player.ruinsRevision !== revision) {
+      if (!row || row.ruinsRevision !== revision) {
         return {
           message:
             "Your expedition has moved on. Choose an action from the current map.",
         };
       }
+
+      const expedition = readExpedition(row);
+      if (expedition.kind === "unsupported") return {};
+      const nextRevision = revision + 1;
+      if (!validRuinsRevision(nextRevision))
+        return { message: unsafeExpeditionAction };
+      const player = { ...row, ...expedition };
 
       if (
         action.kind === "enter" &&
@@ -617,6 +646,11 @@ export function actInRuins(
       if (!("changes" in resolution)) return resolution;
 
       const { changes, ...result } = resolution;
+      // Check combined awards before exit moves the totals into the receipt.
+      // Throw so SQLite rolls back grants, unlocks and victories made during resolution.
+      if (changes.ruinsStats && !validRuinsStats(changes.ruinsStats))
+        throw new UnsafeExpeditionTotals();
+
       if (
         action.kind !== "ascend" &&
         action.kind !== "descend" &&
@@ -683,12 +717,12 @@ export function actInRuins(
       }
       const saved = tx
         .update(users)
-        .set({ ...changes, ruinsRevision: revision + 1 })
+        .set({ ...changes, ruinsRevision: nextRevision })
         .where(playerFilter)
         .run();
       if (saved.changes !== 1)
         throw new Error("Expedition action could not be saved");
-      return { ...result, revision: revision + 1 };
+      return { ...result, revision: nextRevision };
     },
     { behavior: "immediate" },
   );

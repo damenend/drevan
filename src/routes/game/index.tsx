@@ -1,3 +1,4 @@
+import { renderError } from "../../middleware/errors";
 import { Router } from "express";
 import { getAuthenticatedPlayer, requireAuth } from "../../middleware/auth";
 import { NexarisPage } from "../../views/pages/game/NexarisPage";
@@ -23,6 +24,11 @@ const router = Router();
 
 // Require authentication for all game routes
 router.use(requireAuth);
+router.use((_req, res, next) => {
+  if (getAuthenticatedPlayer(res).expeditionUnsupported)
+    return renderError(res, 409);
+  next();
+});
 router.use("/ruins", ruinsRouter);
 
 // An expedition permits only potion use outside its router.

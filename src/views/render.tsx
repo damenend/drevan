@@ -7,7 +7,10 @@ import { MainLayout, type PageScript } from "./layouts/MainLayout";
 export type PageResponse = Response<
   unknown,
   {
-    user?: Pick<AuthenticatedPlayer, "ruinsTile"> | null;
+    user?: Pick<
+      AuthenticatedPlayer,
+      "ruinsTile" | "expeditionUnsupported"
+    > | null;
     currentPath?: string;
   }
 >;
@@ -20,6 +23,7 @@ export function renderPage(
     content: ReactElement;
     script?: PageScript;
     registering?: boolean;
+    recovery?: boolean;
   },
 ) {
   // Errors can arrive before the session and path middleware have run.
@@ -27,6 +31,7 @@ export function renderPage(
     player: res.locals.user,
     currentPath: res.locals.currentPath,
     registering: options.registering,
+    recovery: options.recovery,
   };
   const html = renderToStaticMarkup(
     <MainLayout

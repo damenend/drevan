@@ -5,7 +5,7 @@ import {
   isMineralDeposit,
 } from "../src/services/ruins-discoveries";
 import {
-  getRuinsFloor,
+  getSavedRuinsFloor,
   isRuinsTile,
   ruinsFloors,
 } from "../src/services/ruins-floors";
@@ -33,7 +33,7 @@ const expected = [
 ];
 const floors = ruinsFloors.map((floor, index) => {
   const { ids, tiles, ordinary, previous } = expected[index];
-  const historical = getRuinsFloor(floor.id, previous)!;
+  const historical = getSavedRuinsFloor(floor.id, previous)!;
   assert.equal(floor.walkable.size, tiles);
   assert.deepEqual(floor.population.weights, historical.population.weights);
   assert.deepEqual(floor.optionalEncounters, historical.optionalEncounters);
