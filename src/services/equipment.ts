@@ -147,6 +147,6 @@ export function reconcileEquipment(
   }
   const {
     stats: { maxHp },
-  } = calculateEquipmentLoadout(player.exp, equipped);
+  } = calculateEquipmentLoadout(player.exp, equipped, player.characterClass);
   return { ...changes, hp: clampCurrentHp(player.hp, maxHp) };
 }

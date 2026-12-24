@@ -644,6 +644,17 @@ test("equipment reconciliation clamps HP to the prospective level and preserves 
     reconcileEquipment({ ...loadout, exp: 210, hp: 0 }, database),
     { hp: 0 },
   );
+  // A catalog ID alone cannot supply a missing copy or fill the wrong slot.
+  const injured = { ...loadout, exp: 210, hp: 5 };
+  assert.deepEqual(
+    reconcileEquipment({ ...injured, equippedWeaponId: 2 }, database),
+    { equippedWeaponId: null, hp: 5 },
+  );
+  sqlite.exec("INSERT INTO inventory (user_id,item_id,quantity) VALUES(1,2,1)");
+  assert.deepEqual(
+    reconcileEquipment({ ...injured, equippedArmorId: 2 }, database),
+    { equippedArmorId: null, hp: 5 },
+  );
 });
 
 test("profiles and encounters follow the current class after changes", async (t) => {
@@ -8599,4 +8610,171 @@ test("version 2 bonus copies agree by value regardless of key or floor order", a
     ].map((change) => ({ ...bonus, potion: { ...potion, ...change } })),
   ])
     await assertBonusConflict({ ...pair, clearBonus });
+});
+
+test("equipment reads follow the displayed character and the current transaction", async (t) => {
+  const { sword, band } = insertMultiStatGear(sqlite);
+  const surge = sqlite
+    .prepare(
+      `
+    INSERT INTO items (name, description, type, equipment_modifiers)
+    VALUES ('Profile charm', 'Fixture', 'accessory', '[{"effect":"arcane_surge_chance_bonus","value":500}]')
+  `,
+    )
+    .run().lastInsertRowid;
+  t.after(() =>
+    sqlite.exec(`
+    UPDATE users SET equipped_weapon_id = NULL, equipped_accessory_id = NULL WHERE id IN (1, 9001);
+    DELETE FROM inventory WHERE user_id IN (1, 9001);
+    DELETE FROM users WHERE id = 9001;
+    DELETE FROM items WHERE id IN (${sword}, ${band}, ${surge});
+  `),
+  );
+  sqlite.exec(`
+    UPDATE users SET hp = 5, exp = 210, character_class = 'melee' WHERE id = 1;
+    INSERT INTO users (id, name, email, password_hash, exp, character_class, equipped_weapon_id, equipped_accessory_id)
+    VALUES (9001, 'Nora', 'nora@example.test', 'fixture', 480, 'caster', 2, ${surge});
+    INSERT INTO inventory (user_id, item_id, quantity)
+    VALUES (1, 1, 3), (1, ${sword}, 1), (1, ${band}, 1), (9001, 2, 1), (9001, ${surge}, 1);
+  `);
+
+  // Observe executions on the app connection only. Inventory lists, merchant
+  // stock and supplies don't restrict catalog IDs to the equipped slots.
+  const reads: { owner: number; transaction: boolean }[] = [];
+  const prepare = applicationDatabase.prepare.bind(applicationDatabase);
+  t.mock.method(applicationDatabase, "prepare", (sql: string) => {
+    const statement = prepare(sql);
+    const query = sql.replaceAll('"', "").toLowerCase();
+    if (
+      /from\s+inventory\s+inner join\s+items\b/.test(query) &&
+      query.includes("inventory.user_id") &&
+      /inventory\.quantity\s*>/.test(query) &&
+      /items\.id\s+in\s*\(/.test(query)
+    ) {
+      const all = statement.all.bind(statement);
+      statement.all = (...params: unknown[]) => {
+        assert.ok(typeof params[0] === "number");
+        reads.push({
+          owner: params[0],
+          transaction: applicationDatabase.inTransaction,
+        });
+        return all(...params);
+      };
+    }
+    return statement;
+  });
+  const measured: Record<string, number[]> = {};
+  async function display(label: string, route: string, status = 200) {
+    reads.length = 0;
+    const page = await request(route, { headers: { cookie } });
+    assert.equal(page.status, status);
+    assert.ok(reads.every((read) => !read.transaction));
+    measured[label] = reads.map((read) => read.owner);
+    return page.html;
+  }
+  const buy = "/game/store";
+  const ruins = "/game/ruins";
+  assert.match(await display("empty", buy), /10 HP capacity/);
+  const equip = async (itemId: number) =>
+    assert.equal((await post("/game/inventory/equip", { itemId })).status, 303);
+  await equip(sword);
+  await equip(band);
+  const boosted = /12 HP capacity \(10 base \+ 2 bonus\)/;
+  assert.match(await display("overview", "/game"), /Level 3 · Vanguard/);
+  assert.match(
+    await display("equipment", "/game?view=equipment"),
+    /\+4 Endurance.*\+3% Critical Chance.*\+8% Potion Healing/,
+  );
+  assert.match(await display("inventory", "/game?view=inventory"), boosted);
+  assert.match(await display("buy", buy), boosted);
+  await display("sell", buy + "?view=sell");
+  await display("entrance", ruins);
+  async function profile(
+    label: string,
+    id: number,
+    level: number,
+    job: string,
+    passive: string,
+  ) {
+    const html = await display(label, "/game/users/" + id);
+    assert.ok(
+      html.includes(`<dt>Game ID</dt><dd>${id.toLocaleString("en-US")}</dd>`),
+    );
+    assert.ok(html.includes(`<dt>Level</dt><dd>${level}</dd>`));
+    assert.ok(html.includes(`<dt>Class</dt><dd>${job}</dd>`));
+    assert.ok(html.includes(`<dt>Combat passive</dt><dd>${passive}`));
+    assert.doesNotMatch(html, /@example\.test/);
+    return html;
+  }
+  await profile("self", 1, 3, "Vanguard", "Iron Resolve");
+  assert.match(
+    await profile("other", 9001, 4, "Arcanist", "Arcane Surge"),
+    /25% chance/,
+  );
+  sqlite.exec("UPDATE users SET character_class='unaligned' WHERE id=1");
+  await profile("unaligned", 1, 3, "Unaligned", "None");
+  sqlite.exec("UPDATE users SET equipped_accessory_id=NULL WHERE id=9001");
+  assert.match(
+    await profile("changed", 9001, 4, "Arcanist", "Arcane Surge"),
+    /20% chance/,
+  );
+  sqlite.exec(
+    "UPDATE users SET character_class='melee' WHERE id=1; UPDATE users SET character_class='unaligned' WHERE id=9001",
+  );
+  await profile("otherNone", 9001, 4, "Unaligned", "None");
+  await profile("again", 1, 3, "Vanguard", "Iron Resolve");
+  for (const invalid of ["01", "1x", "9007199254740992", "9002"])
+    assert.match(
+      await display(invalid, "/game/users/" + invalid, 404),
+      /Player not found/,
+    );
+  const use = async (hp: number, left: number) => {
+    reads.length = 0;
+    assert.equal(
+      (await post("/game/inventory/use", { itemId: 1 })).status,
+      303,
+    );
+    assert.ok(reads.some((read) => read.owner === 1 && read.transaction));
+    assert.equal(player().hp, hp);
+    assert.equal(
+      sqlite
+        .prepare("SELECT quantity FROM inventory WHERE user_id=1 AND item_id=1")
+        .pluck()
+        .get(),
+      left,
+    );
+  };
+  assert.match(await display("preview", buy), boosted);
+  await post("/game/inventory/unequip", { itemId: band });
+  assert.equal(player().hp, 5);
+  assert.match(await display("removed", buy), /10 HP capacity/);
+  await use(15, 2);
+  sqlite.exec("UPDATE users SET hp=5 WHERE id=1");
+  await equip(band);
+  await enterWithFixtureCaches();
+  assert.match(await display("active", ruins), boosted);
+  await use(17, 1);
+  t.diagnostic(`Equipment lookups by player ID: ${JSON.stringify(measured)}`);
+  assert.deepEqual(measured, {
+    empty: [],
+    overview: [1],
+    equipment: [1],
+    inventory: [1],
+    buy: [1],
+    sell: [1],
+    entrance: [1],
+    self: [1],
+    other: [1, 9001],
+    unaligned: [1],
+    changed: [1, 9001],
+    otherNone: [1, 9001],
+    again: [1],
+    "01": [1],
+    "1x": [1],
+    "9007199254740992": [1],
+    "9002": [1],
+    preview: [1],
+    removed: [1],
+    active: [1],
+  });
 });

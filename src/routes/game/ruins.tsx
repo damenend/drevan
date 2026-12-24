@@ -5,7 +5,6 @@ import { users } from "../../db/schema";
 import { renderError } from "../../middleware/errors";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { getAptitudeEffects } from "../../services/aptitude-effects";
-import { getEquippedAptitudeBonuses } from "../../services/equipment";
 import { withHealingCapacity } from "../../presentation/items";
 import { getRuinsMap } from "../../presentation/ruins-map";
 import { Router } from "express";
@@ -96,10 +95,7 @@ function getExplorerSupplies(
   player: ReturnType<typeof getAuthenticatedPlayer>,
 ) {
   const supplies = getRuinsSupplies(player.id);
-  const effects = getAptitudeEffects(
-    player,
-    getEquippedAptitudeBonuses(player),
-  );
+  const effects = getAptitudeEffects(player, player.aptitudeGear);
   return {
     ...supplies,
     potions: supplies.potions.map((item) => withHealingCapacity(item, effects)),
