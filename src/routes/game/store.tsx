@@ -46,7 +46,6 @@ import {
 } from "../../presentation/items";
 import { isSaleCategory } from "../../services/item-rules";
 import { getAptitudeEffects } from "../../services/aptitude-effects";
-import { getEquippedAptitudeBonuses } from "../../services/equipment";
 import {
   getEmporiumPurchaseItems,
   getEmporiumSalePreview,
@@ -238,10 +237,7 @@ router.get("/", (req, res) => {
       query,
       ...character,
     );
-    const effects = getAptitudeEffects(
-      player,
-      getEquippedAptitudeBonuses(player),
-    );
+    const effects = getAptitudeEffects(player, player.aptitudeGear);
     return {
       ...stock,
       rows: stock.rows.map((item) => withHealingCapacity(item, effects)),
