@@ -2622,6 +2622,31 @@ try {
   await nativePage.keyboard.press("Enter");
   await nativePage.getByText("Architect's Core ×1", { exact: false }).waitFor();
   assert.equal(await engage.count(), 0);
+
+  // The boss can drop one Signet. Keep its requirement visible in every later
+  // inventory and sale scan, without replacing a natural drop or other loot.
+  const signetName = "Architect's Signet";
+  applicationDatabase
+    .prepare(
+      `
+    INSERT INTO inventory (user_id, item_id, quantity)
+    SELECT 1, id, 1 FROM items WHERE name = ?
+    ON CONFLICT(user_id, item_id) DO NOTHING
+  `,
+    )
+    .run(signetName);
+  assert.deepEqual(
+    applicationDatabase
+      .prepare(
+        `
+      SELECT quantity FROM inventory JOIN items ON items.id = inventory.item_id
+      WHERE user_id = 1 AND items.name = ?
+    `,
+      )
+      .all(signetName),
+    [{ quantity: 1 }],
+  );
+
   applicationDatabase.exec("UPDATE users SET ruins_tile = 0 WHERE id = 1");
   await nativePage.goto(base + "/game/ruins");
   await nativePage.locator('button[name="destination"][value="1"]').click();
@@ -2817,6 +2842,10 @@ try {
   await page.getByRole("button", { name: /^Purchase/ }).click();
   await page.getByText("Purchase complete.", { exact: true }).waitFor();
   await scan("accessories-inventory", "/game?category=accessory");
+  await page
+    .getByRole("list", { name: "Inventory" })
+    .getByText(signetName, { exact: true })
+    .waitFor({ state: "visible" });
   const quartersHp = page.locator("#quarters-hp");
   const hpBreakdown = page.locator("#quarters-max-hp-breakdown");
   assert.equal(await hpBreakdown.count(), 0);

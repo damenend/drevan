@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, beforeEach, test, type TestContext } from "node:test";
 import Database from "better-sqlite3";
+import { insertMultiStatGear } from "./multi-stat-gear";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
@@ -7362,31 +7363,8 @@ test("multi-stat equipment flows through Quarters, Emporium, healing and shared 
     await import("../src/services/player-battle.js");
   const { simulateBattle } = await import("../src/services/battle.js");
   const { getClassPassive } = await import("../src/services/class-passives.js");
-  const weapon = JSON.stringify([
-    { effect: "attack_power", value: 4 },
-    { effect: "defense", value: 3 },
-    { effect: "speed", value: 2 },
-  ]);
-  const accessory = JSON.stringify([
-    { effect: "max_hp", value: 5 },
-    { effect: "endurance_rank", value: 4 },
-    { effect: "critical_chance_bonus", value: 300 },
-    { effect: "potion_healing_bonus", value: 800 },
-  ]);
-
-  sqlite
-    .prepare(
-      `
-    INSERT INTO items (name, description, type, level, required_class, effect,
-      effect_value, equipment_modifiers, price, sell_price)
-    VALUES ('Test Multi Sword', 'Fixture', 'weapon', 3, 'melee', 'attack_power', 4, ?, 20, 10),
-           ('Test Multi Band', 'Fixture', 'accessory', NULL, NULL, NULL, NULL, ?, 20, 10)
-  `,
-    )
-    .run(weapon, accessory);
+  const { sword, band, swordModifiers } = insertMultiStatGear(sqlite);
   try {
-    const sword = gearId("Test Multi Sword");
-    const band = gearId("Test Multi Band");
     sqlite.exec(`
       INSERT INTO inventory (user_id, item_id, quantity, protected)
         SELECT users.id, items.id, 3, 1 FROM users CROSS JOIN items
@@ -7396,12 +7374,7 @@ test("multi-stat equipment flows through Quarters, Emporium, healing and shared 
     const current = () =>
       getEffectiveLoadout(db.select().from(users).get()!, db);
     assert.deepEqual(current(), calculateEquipmentLoadout(0, [], "melee"));
-    await post("/game/inventory/equip", { itemId: sword });
-    assert.equal(player().equipped_weapon_id, null);
-    sqlite.exec("UPDATE users SET exp = 210, character_class = 'ranged'");
-    await post("/game/inventory/equip", { itemId: sword });
-    assert.equal(player().equipped_weapon_id, null);
-    sqlite.exec("UPDATE users SET character_class = 'melee', hp = 5");
+    sqlite.exec("UPDATE users SET exp = 210, hp = 5");
     for (const url of [
       "/game?view=inventory&category=weapon",
       "/game/store?category=weapon",
@@ -7496,7 +7469,7 @@ test("multi-stat equipment flows through Quarters, Emporium, healing and shared 
         .prepare("SELECT equipment_modifiers FROM items WHERE id = ?")
         .pluck()
         .get(sword),
-      weapon,
+      swordModifiers,
     );
   } finally {
     sqlite.exec(

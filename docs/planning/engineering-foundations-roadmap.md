@@ -1,6 +1,8 @@
 # Engineering Foundations
 
-**ENG.4 is the current candidate.** Separate maintainer decisions on ENG.2 and ENG.3 acceptance remain unrecorded.
+**ENG.5 is the current candidate.** Separate maintainer decisions on ENG.2, ENG.3 and ENG.4 acceptance remain unrecorded.
+
+ENG.4 merged in [PR #105](https://github.com/damenend/drevan/pull/105) at [`2a1167063f29f519c1425dcc5462d8eeebd39120`](https://github.com/damenend/drevan/commit/2a1167063f29f519c1425dcc5462d8eeebd39120). [CI run #194](https://github.com/damenend/drevan/actions/runs/51478128199) passed on PR head `16fdc0804a24fcf367bbc2f02e331073856595cf`.
 
 ENG.3 merged in [PR #104](https://github.com/damenend/drevan/pull/104) at [`3fb9fe0f79e7b87a6da788318880484735461f0d`](https://github.com/damenend/drevan/commit/3fb9fe0f79e7b87a6da788318880484735461f0d). [CI run #193](https://github.com/damenend/drevan/actions/runs/51472105077) ran on PR head `c179b1803c13fc5ee34483451a5171d9767b8840`. Manual accessibility checks and release gates remain open.
 
@@ -21,8 +23,8 @@ For each milestone, record the PR and tested revision, checks and limitations, u
 | ENG.1 · Contributor workflow           | D6             | Merged in #101          | A contributor can find the correct base, identify the decision owner and choose checks from an actual task.      |
 | ENG.2 · CI and accessibility reporting | D3, D4         | Merged in #102 and #103 | CI catches missing or stale Sass outputs and reports unresolved browser checks separately from violations.       |
 | ENG.3 · Expedition recovery            | D1             | Merged in #104          | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
-| ENG.4 · Equipment rules                | D2             | Candidate               | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
-| ENG.5 · Tests and readability          | D7, D8         | Planned                 | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
+| ENG.4 · Equipment rules                | D2             | Merged in #105          | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
+| ENG.5 · Tests and readability          | D7, D8         | Candidate               | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
 | ENG.6 · Integrated review              | D1–D8          | Planned                 | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
 
 ## ENG.1 — Contributor workflow
@@ -52,17 +54,19 @@ Keep unsupported data available for diagnosis. Any proposed conversion, reset or
 
 ## ENG.4 — Equipment rules
 
-The local candidate separates [equipment requirements](../../src/services/equipment-rules.ts) and [item categories and buyback](../../src/services/item-rules.ts) from database access. [Fresh-process tests](../../tests/item-view-imports.test.ts) cover the three affected views and Notification. [Route tests](../../tests/game-routes.test.ts) compare preview and checkout for all eleven sale categories and reject a display-only filter. Independent review, hosted CI and maintainer acceptance remain open.
+ENG.4 separates [equipment requirements](../../src/services/equipment-rules.ts) and [item categories and buyback](../../src/services/item-rules.ts) from database access. [Fresh-process tests](../../tests/item-view-imports.test.ts) cover the three affected views and Notification. [Route tests](../../tests/game-routes.test.ts) compare preview and checkout for all eleven sale categories and reject a display-only filter.
 
 Use fresh processes to show whether importing ItemFigure, BattleLog and QuartersPage creates a database. Keep slot resolution, eligibility and category membership available without a connection. Keep labels in presentation and writes in transactions. Compare before and after results for class and level limits, legacy and multi-stat gear, protection, equipped copies, unknown categories and bulk sales. Preserve the shared effective-stat calculation. Leave the comparison interface for the later feature.
 
 ## ENG.5 — Tests and readability
 
-Choose an existing equipment journey that exercises eligibility and HP changes. Give it explicit setup, deterministic inputs and cleanup. Demonstrate focused and full execution, including cleanup after failure. Preserve a connected browser journey. Show how to trace one input from the form to the rule, write and player feedback.
+The [focused journey](../../tests/equipment-journey.test.ts) owns its player, session, database and server. It checks both sword rejections, successful equipment changes and the HP cap. The [request walkthrough](../development/architecture.md#follow-an-equip-request) connects the form to the saved row and feedback. The [connected route test](../../tests/game-routes.test.ts) still exercises Quarters, Emporium, healing, combat, legacy gear and reseeding.
 
-Improve naming or split a function where this makes that path easier to follow. Require evidence before removing a repeated read. Preserve checks inside transactions. Avoid file-size quotas and unrelated refactors.
+The [browser runner](../../scripts/test-accessibility.mjs) keeps the native boss fight and ensures one Architect’s Signet for subsequent scans. Independent review, hosted CI, manual accessibility review and maintainer acceptance remain open. Keep transactional checks and require measurements before removing repeated reads.
 
 ## ENG.6 — Integrated review
+
+Before requesting maintainer acceptance, publish a junior-friendly Engineering Foundations change guide covering ENG.1 through ENG.6, including submilestones and corrections. Explain what changed, why, how it affects players or contributors, where the relevant code or documentation lives, and how the result was checked. Reconcile the guide with the actual integration-branch changes and link it from the roadmap and documentation index. Separate completed work from remaining risks, deferred decisions and release checks.
 
 Pin the epic SHA and compare it with the audit baseline. Rebuild, run repository, compiled-runtime and browser checks, and revisit the focused fixtures from ENG.2–5. Record remaining manual coverage and distinguish historical evidence from fresh results. Request a fresh independent review of the actual diff.
 
