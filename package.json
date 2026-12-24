@@ -54,6 +54,7 @@
     "typecheck:analysis": "tsc -p tsconfig.analysis.json",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json && tsc -p src/client/tsconfig.json --noEmit && yarn typecheck:analysis",
     "check": "yarn format:check && yarn lint && yarn typecheck && yarn test",
+    "deploy:plan": "node scripts/deployment/plan.mjs",
     "deps:audit": "yarn npm audit --recursive --no-deprecations",
     "node:update": "bash scripts/update-node.sh",
     "hooks:install": "node scripts/install-hooks.mjs",
