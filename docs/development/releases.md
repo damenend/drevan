@@ -36,7 +36,13 @@ A package version describes what players and operators receive. An annotated tag
    Stop before tagging if the ancestry check fails or the manifest version differs. Leave an existing published tag in place.
 
 4. On GitHub, draft the release from the existing tag, attach the changelog notes, and mark an alpha as a prerelease. [GitHub release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
-5. Deploy the approved full SHA through the [first deployment guide](deployment.md#performing-your-first-deployment) or the [manual update guide](deployment-updates.md). Record the version, tag, deployed SHA, CI run, backup, startup identity, and verification results. If startup identity or smoke tests differ from expectations, use [troubleshooting and recovery](deployment-recovery.md).
+5. Before starting a manual update, follow [everyday deployment](deployment-automation.md#everyday-deployment). Check **deploy-alpha** for the exact release SHA on `main` and confirm the running build's full SHA and version. Publishing a version grants no authority to deploy or recover a release.
+
+   - **Already active and verified.** Record the tag, version, SHA, CI run, paired backup ID, startup identity and smoke-test results. Avoid a second deployment.
+   - **Pending, interrupted or uncertain.** If the job is unfinished or its result disagrees with the running build, stop. Reconcile the job, active release and operation state using [troubleshooting and recovery](deployment-recovery.md) before retrying. Obtain separate approval for recovery.
+   - **Protected change.** For migrations and other protected updates, obtain deployment approval and follow the [controlled update procedure](deployment-updates.md). Verify the stopped game and session backup, compatibility and rollback plan before activation. Record the same evidence after verification.
+
+   For a new installation, use the [first deployment guide](deployment.md#performing-your-first-deployment) with separate authorization.
 
 ## Fishing V2 private alpha release
 
@@ -50,4 +56,4 @@ Continuous integration (CI) runs repository checks in a clean GitHub-hosted envi
 2. Open the **validate** job. Expect a successful job and the intended version and full commit in **Verify build identity**.
 3. If a step fails, open its log and start with the first reported error. Use the [testing guide](testing.md) to reproduce it locally. Resume release preparation with a successful run on the fixed SHA.
 
-Deploy manually until the maintainer completes the [automation setup and rehearsal](deployment-automation.md). After enablement, the **deploy-alpha** job can activate the exact validated SHA for eligible changes. Review its reported active SHA and backup ID separately from **validate**. Use the manual guide for releases that need migrations or other compatibility review.
+A green **validate** job establishes that the build passed checks. Only **deploy-alpha** can activate an eligible update through this workflow. Check its outcome, reported SHA and backup ID against the running release as described in [everyday deployment](deployment-automation.md#everyday-deployment). A skipped job grants no deployment authority. Follow step 5 before any manual update.

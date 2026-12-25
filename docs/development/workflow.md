@@ -65,7 +65,9 @@ Use `main` for ordinary changes. For [Ruins V2](../planning/ruins-v2-implementat
 3. For **both targets**, require green `validate` and `dependency-review` jobs on the current comparison and explicit maintainer merge approval. The [PR workflow](../../.github/workflows/ci.yml) checks the temporary merge. Verify its parents and tree against the reviewed base and head. Recheck after either moves.
 4. After merging, verify the actual commit and target tip. Only pushes to `main` start push CI. Check that run before selecting a release. The `deploy-alpha` job also needs successful validation, the designated repository, `DREVAN_ALPHA_ENABLED=true` and the [server safeguards](deployment-automation.md#everyday-deployment).
 
-**Enforcement checked December 25, 2026.** GitHub rules require a PR and both checks on an up-to-date `main` comparison and protect against force pushes and deletion. The epic lacked equivalent enforcement. The maintainer approval step applies even with zero required GitHub approvals. Check live rules before relying on protection.
+**Enforcement checked December 25, 2026.** GitHub rules require a PR and both checks on an up-to-date `main` comparison and protect against force pushes and deletion. [Ruleset 30514972](https://github.com/damenend/drevan/settings/rules/30514972) targets only `refs/heads/epic/ruins-v2`. It blocks force pushes and deletion and requires a PR with up-to-date `validate` and `dependency-review` checks from GitHub Actions (app `15368`). GitHub requires zero approving reviews on the epic. Explicit maintainer approval remains mandatory.
+
+Recheck live rules before relying on protection. On the next authorized epic PR, inspect the merge box and required checks while CI is pending and again after it finishes. Confirm both jobs gate merging without extra reviewers. Repeat the parent and tree checks in step 3 whenever either tip moves.
 
 ### Verify generated Sass outputs
 
