@@ -1,2 +1,4 @@
 operator ALL=(root) NOPASSWD: /usr/local/libexec/drevan-operator ""
 drevan-deploy ALL=(root) NOPASSWD: /usr/local/libexec/drevan-data ""
+drevan-deploy ALL=(drevan) NOPASSWD: /usr/local/libexec/drevan-online ""
+drevan-deploy ALL=(root) NOPASSWD: /usr/local/libexec/drevan-check-game ""

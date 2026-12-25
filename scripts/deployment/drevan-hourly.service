@@ -1,0 +1,18 @@
+[Unit]
+Description=Verify an online Drevan recovery point
+ConditionPathExists=/etc/drevan/hourly-enabled
+
+[Service]
+Type=oneshot
+User=drevan-deploy
+Group=drevan-deploy
+UMask=0077
+Environment=PATH=/opt/drevan-node/bin:/usr/bin:/bin
+Environment=LC_ALL=C DREVAN_CONTROL_GATE=required
+EnvironmentFile=/etc/drevan/offsite.env
+EnvironmentFile=-/etc/drevan/heartbeat.env
+PrivateTmp=yes
+LimitFSIZE=512M
+ExecStart=/usr/local/libexec/drevan-hourly-run
+TimeoutStartSec=55min
+Restart=no

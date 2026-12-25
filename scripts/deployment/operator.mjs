@@ -34,7 +34,7 @@ try {
   const [action, mode, ...args] = process.argv.slice(2);
   if (action === "rehearse") args.unshift(nonce());
   const line = [action, ...args].join(" ");
-  const request = parse(line);
+  const request = line === "status" ? { id: undefined } : parse(line);
   if (action !== "status") console.error("Status ID", request.id);
   const response = JSON.parse(await send(mode, line));
   requireValid(

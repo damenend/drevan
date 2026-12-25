@@ -227,7 +227,23 @@ export async function rehearse(root, prior, next, scope, fresh = false) {
   if (scope.catalog === "refresh") {
     change("seed", root, prior, next, scope, evidence);
     reconcile(initial.game, next, environment(root));
+    const count = initial.game.observations.length;
     allowBackfill(initial.game, capture(paths(root)).game);
+    // Exercise the candidate's actual gameplay projection in the isolated trial.
+    if (initial.game.observations.length !== count)
+      run(next, root, [
+        "-e",
+        `
+      const {db}=require("./dist/db");
+      const {getPendingAquaticEncounter}=require("./dist/services/fishing-v2-encounters");
+      const {fishingObservations}=require("./dist/db/schema");
+      for(const row of db.select().from(fishingObservations).all()){
+        if(row.status!=="pending") continue;
+        const view=getPendingAquaticEncounter(db,row.userId);
+        if(!view||view.revision!==row.revision||view.creatureId!==row.creatureId||
+          view.habitatId!==row.habitatId||!Number.isSafeInteger(view.maxHp)||view.maxHp<=0)process.exit(1);
+      }`,
+      ]);
   }
   evidence.effects = effects(initial);
   change("verify", root, prior, next, scope, evidence);

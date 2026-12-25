@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readlinkSync } from "node:fs";
 import { records, replace, requireValid } from "./control.mjs";
 import { execute } from "./execute.mjs";
 import { productionOperations } from "./deploy.mjs";
-import { gate, observe, interruption, verifyPrivate } from "./gate.mjs";
+import { gate, observe, verifyPrivate } from "./gate.mjs";
+import { report, sample } from "./status.mjs";
 import { releaseScope } from "./release.mjs";
 
 const state = "/var/lib/drevan-deploy";
@@ -146,16 +147,37 @@ try {
   } else if (mode === "admit") {
     console.log(JSON.stringify(store.admit(readFileSync(0, "utf8"))));
   } else {
-    requireValid(mode === "inactive");
-    const record = JSON.parse(readFileSync(0, "utf8"));
-    if (
-      !["success", "review", "recovered", "held", "failed"].includes(
-        record.stage,
-      )
-    ) {
-      Object.assign(record, interruption(record, observation()));
-    }
-    console.log(JSON.stringify(record));
+    requireValid(mode === "status" && (!id || /^[a-f0-9]{64}$/u.test(id)));
+    const record = id ? store.read(id) : undefined;
+    const worker = id
+      ? sample(() =>
+          property("drevan-control@" + id + ".service", "ActiveState"),
+        )
+      : "not requested";
+    const pointer = (name) =>
+      sample(
+        () =>
+          /^\/srv\/drevan\/releases\/([0-9a-f]{40})$/u.exec(
+            readlinkSync("/srv/drevan/" + name),
+          )?.[1],
+      );
+    const observed = {
+      ...observation(),
+      current: pointer("current"),
+      previous: pointer("previous"),
+      running: sample(
+        () =>
+          /\(commit ([0-9a-f]{40})\)$/u.exec(
+            productionOperations().runningIdentity(),
+          )?.[1],
+      ),
+      transition: sample(() =>
+        property("drevan-transition.service", "ActiveState"),
+      ),
+    };
+    console.log(
+      JSON.stringify(report(state + "/private", observed, record, worker)),
+    );
   }
 } catch {
   console.error(
