@@ -40,7 +40,7 @@ A package version describes what players and operators receive. An annotated tag
 
 ## Fishing V2 private alpha release
 
-The maintainer activated `0.1.0-alpha.3` through a controlled update on December 17, 2026. The [F2.9b deployment record](../audits/2026-12-17-f2-9b-alpha-deployment.md) identifies the deployed SHA, paired rollback point and post-activation checks. See the [F2.9a rehearsal](../audits/2026-12-17-f2-9a-release-readiness.md) for the migration and catalog requirements. Automation remains paused pending separate maintainer authorization.
+The maintainer activated `0.1.0-alpha.3` through a controlled update on December 17, 2026. The [F2.9b deployment record](../audits/2026-12-17-f2-9b-alpha-deployment.md) identifies the deployed SHA, paired rollback point and post-activation checks. See the [F2.9a rehearsal](../audits/2026-12-17-f2-9a-release-readiness.md) for the migration and catalog requirements. Automation was paused at that closeout. See [routine deployment status](deployment-automation.md#everyday-deployment) for the later maintainer report and verification steps.
 
 ## Verify the release in CI
 

@@ -25,13 +25,14 @@ Drevan is a server-rendered, text-driven science-fantasy RPG with an early-2000s
 
 ## Validation and collaboration
 
-- For code changes targeting `main`, follow the [branch and pull request workflow](docs/development/workflow.md#branches-pull-requests-and-ci). Push a feature branch, reserve updates to `main` for pull request merges, and wait for the CI `validate` job to pass before merging.
+- Follow the [handoff and approval workflow](docs/development/workflow.md#planning-implementation-and-review). ChatGPT plans and reviews independently. Codex implements and verifies with the [Drevan skill](.agents/skills/drevan-implementation/SKILL.md). Direct small assignments are welcome. Leave read-only reviews unchanged.
+- Use [feature PRs](docs/development/workflow.md#branches-pull-requests-and-ci) targeting `epic/ruins-v2` for Engineering Foundations and Ruins V2, otherwise `main` unless another target is designated. Require green `validate` and `dependency-review` on the current comparison. The maintainer owns product decisions, acceptance, publication, merge and release separately.
 - When opening a pull request, write a detailed body for a junior developer. Start with the goal and why the change is needed. Explain every substantive change, grouping related edits so readers can follow how they fit together. Describe how you verified the work, what remains unverified, and any setup, migration, deployment, or rollout steps the reviewer needs to know. Explain unfamiliar terms when they first appear and link to relevant issues or docs when they add context.
 - Use [the contributor workflow](docs/development/workflow.md) for commands. Run `yarn check` and run `yarn test:a11y` for player-facing UI changes. Rebuild with `yarn sass:build` for Sass changes and keep the tracked stylesheet and map together.
 - Follow the [formatting workflow](docs/development/workflow.md#formatting) and preserve whitespace that affects rendered output.
 - Explain backend, database, API, and game-design decisions in plain language for a frontend developer. Explain what changed, why, and which trade-offs matter. Use short examples and TSDoc where a function's signature leaves a rule, side effect, or contract unclear. Review nearby comments when behavior changes.
 - Update the documentation that owns affected gameplay, architecture, design, or workflows. The optional `yarn docs:audit` can edit files. Avoid nested or read-only invocations. Use the [ownership and status conventions](docs/README.md#information-ownership) to distinguish implemented behavior, approved designs, proposals, and historical evidence. Review proposed edits before staging.
-- In the handoff, name affected files, summarize verification and limitations, and suggest a short Conventional Commit. When asked to commit, use the staged diff and report the actual subject and hash.
+- In the handoff, name affected files, summarize verification and limitations, and suggest a short Conventional Commit. When asked to commit, follow the [hook and staging checks](docs/development/workflow.md#git-hooks-and-commits), use the staged diff and report the actual subject and hash.
 
 ## Documentation by task
 

@@ -9,7 +9,7 @@ The maintainer can assign any of these tasks directly. For a small fix, one sent
 1. **ChatGPT prepares the brief.** Identify the player or contributor problem, base branch, owning reference, expected behavior, exclusions and observable acceptance examples. Flag decisions that affect saved data or game rules.
 2. **Codex implements.** Use the [Drevan implementation skill](../../.agents/skills/drevan-implementation/SKILL.md) by invoking `$drevan-implementation` when available or reading the file directly. Return the tested revision, changes, commands, results, known gaps and deployment implications. Distinguish proposed work from completed changes.
 3. **ChatGPT reviews independently.** Compare the actual base and head revisions. Follow a successful and a failed request where relevant. For each finding give the affected file and line, evidence, consequence and smallest useful correction. Separate blocking findings, optional improvements and open questions. Say when no blocker was found and identify missing evidence. Review fixes against the new head. For a read-only saved-format review, inspect candidate reads of existing saves, previous-release reads of candidate-written saves, and evidence that unsupported saves are preserved and players have a reachable recovery action. Report gaps and leave repository files unchanged.
-4. **The maintainer decides.** Record the disposition. For milestone merges, verify the PR and merge SHA on the integration branch before updating the roadmap. Passing checks alone cannot accept a milestone or authorize deployment.
+4. **The maintainer decides.** Product decisions, acceptance, publication, merging and release require the appropriate explicit authorization. Record the disposition. For milestone merges, verify the PR and merge SHA on the integration branch before updating the roadmap. Passing checks alone cannot accept a milestone or authorize deployment.
 
 For example, a brief for a gear preview could require the displayed maximum HP to match the result of equipping the item. Codex would demonstrate both results on the same disposable character. The reviewer would check an empty slot and a capped bonus as counterexamples.
 
@@ -18,13 +18,14 @@ For example, a brief for a gear preview could require the displayed maximum HP t
 Use only the fields that affect the task. A brief should tell the implementer what would demonstrate success.
 
 - **Brief** — State the goal and base branch, link the owning rule, give an example of success and a failure to guard against, and list exclusions or decisions still open.
-- **PR** — Explain the problem, what changed and why. Include evidence for the examples, known gaps and deployment implications. Link the owning documentation. Mark manual checks that have not run.
+- **Candidate** — Leave implementation uncommitted and unstaged for review. Record base, worktree, branch, complete patch including new files, digest, resulting tree and verification gaps.
+- **PR** — Record the published head separately from the temporary merge tested by CI. After an authorized squash, verify the actual squash SHA, parent, tree and target tip. Explain the problem, what changed and why. Include evidence for the examples, known gaps and deployment implications. Link the owning documentation. Mark manual checks that have not run.
 - **Review** — Identify the revisions compared, list blockers with source references and observable consequences, then separate suggestions and decisions for the maintainer. State which evidence was verified independently.
 
 ## Write and review changes
 
 - Follow existing route, service, and view patterns. Use strict TypeScript and keep game state and report data typed. The [TypeScript configuration](../../tsconfig.json) uses NodeNext semantics.
-- Use [Node's test runner](../../tests/) and strict assertions for tests in `tests/*.test.ts`. Use controlled rolls in combat tests. Prefer coverage that exercises the feature's normal entry point. `tsconfig.test.json` checks test types separately.
+- Use [Node's test runner](../../tests/) and strict assertions for tests in `tests/*.test.ts` and `tests/controlled/*.test.mjs`. Use controlled rolls in combat tests. Prefer coverage that exercises the feature's normal entry point. `tsconfig.test.json` checks test types separately.
 - Use TSDoc for functions whose contracts need explanation. Describe rules, prerequisites, side effects, and return values when they help callers. Add `@param` or `@returns` where the purpose is unclear. A short comment is enough for a simple route label.
 
 ## Formatting
@@ -57,16 +58,14 @@ Run `yarn check` before committing. Each stage must succeed, ending with a Node 
 
 ## Branches, pull requests, and CI
 
-Use a branch and pull request for changes going into `main`. Reserve updates to `main` for pull request merges.
+Use `main` for ordinary changes. For [Ruins V2](../planning/ruins-v2-implementation-roadmap.md#integration-and-approval) and Engineering Foundations, use `epic/ruins-v2` as both base and target.
 
-For a milestone with a designated integration branch, use that branch as the base and PR target instead. See [Ruins V2 integration](../planning/ruins-v2-implementation-roadmap.md#integration-and-approval). The following steps describe the normal main branch flow.
+1. Fetch the target, verify its tip and branch from that revision. Keep unrelated work separate. In a linked worktree check `git rev-parse --show-toplevel` and `git status --short --branch` before editing.
+2. Run the relevant checks. After publication approval, [inspect the staged changes and hooks](#git-hooks-and-commits), commit and push the feature branch. Open a PR against the selected target.
+3. For **both targets**, require green `validate` and `dependency-review` jobs on the current comparison and explicit maintainer merge approval. The [PR workflow](../../.github/workflows/ci.yml) checks the temporary merge. Verify its parents and tree against the reviewed base and head. Recheck after either moves.
+4. After merging, verify the actual commit and target tip. Only pushes to `main` start push CI. Check that run before selecting a release. The `deploy-alpha` job also needs successful validation, the designated repository, `DREVAN_ALPHA_ENABLED=true` and the [server safeguards](deployment-automation.md#everyday-deployment).
 
-1. Start from the latest `origin/main` and create a branch for the change.
-2. Run the relevant local checks, commit your work, and push your branch to GitHub.
-3. Open a pull request targeting `main`. Keep related commits in the same PR. CI runs when you open it and when you push more commits to its branch.
-4. Wait for the `validate` job in the **CI** workflow to pass before merging. If it fails, open the failed step, fix the issue on your branch, and push again. After merging, CI checks the result on `main`. Check that run before selecting a release commit.
-
-A push to a feature branch triggers CI when that branch has an open pull request. A direct push to `main` triggers CI after the change has landed. To enforce the merge workflow, configure GitHub branch protection for `main` to require a pull request and a passing `validate` check. [CI workflow](../../.github/workflows/ci.yml)
+**Enforcement checked December 25, 2026.** GitHub rules require a PR and both checks on an up-to-date `main` comparison and protect against force pushes and deletion. The epic lacked equivalent enforcement. The maintainer approval step applies even with zero required GitHub approvals. Check live rules before relying on protection.
 
 ### Verify generated Sass outputs
 
@@ -82,7 +81,11 @@ If an otherwise eligible change alters the persistence contract or rollback is u
 
 ## Git hooks and commits
 
-Run `yarn hooks:install` once per clone. The installer preserves existing hook configurations. Vault Radar runs the executable [pre-commit hook](../../.husky/pre-commit) directly. For another hook setup, configure it to invoke that hook or run `yarn check` before committing. The hook checks staged whitespace and runs the check suite. Leave secret scanning enabled.
+Identify the Git used by each terminal, editor or agent. In a shell run `command -v git`, `git --version`, `git config --show-origin --get-all core.hooksPath` and `git rev-parse --git-path hooks`. No configured path can still mean active hooks. Use `git hook list pre-commit` where supported. On older Git inspect the effective executable `pre-commit` and use `git config --name-only --get-regexp '^hook\.'` to see shared registration keys. No matches can return exit 1. Older Git can ignore registrations used by newer clients.
+
+On a new standalone clone, `yarn hooks:install` sets up Husky only if no existing setup is detected. It leaves configured hooks, custom paths, generated wrappers and shared worktrees alone. Keep managed secret scanning enabled. A path, registration or successful scan cannot prove the [project checks](../../.husky/pre-commit) ran. For example, in disposable macOS probes Apple Git 2.54 scanned commits without invoking Yarn, while Homebrew Git 2.41 ran the project hook. Verify your own client using a separate disposable repository without a remote. Confirm a staged whitespace defect blocks before Yarn and a cleanly formatted failing check blocks the commit. Keep commit probes outside the suite to avoid recursion.
+
+Review `git diff --cached` and `git status --short`. Yarn checks the working tree, including unstaged edits. If automatic execution is absent or uncertain, run `.husky/pre-commit` directly before committing or run `git diff --cached --check && yarn check`. Stop on failure. Commit normally with scanning intact. Never add a second hook to compensate for uncertain behavior.
 
 Use short Conventional Commit subjects such as `feat: apply equipped item stat modifiers`. Add a body when it explains why behavior changed or what someone needs to do after pulling.
 
@@ -103,9 +106,7 @@ Use `yarn why -R <package>` to trace a finding and `yarn deps:audit --environmen
 
 ### GitHub setup
 
-1. Under [Settings → Advanced Security](https://github.com/damenend/drevan/settings/security_analysis), verify **Dependency graph** is enabled, then enable **Dependabot alerts** and **Dependabot security updates** if they are off. These settings control vulnerability monitoring and fix PRs. [GitHub setup guide](https://docs.github.com/en/code-security/getting-started/quickstart-for-securing-your-repository)
-2. Merge the Dependabot configuration into `main` to activate monthly version updates. Under **Insights → Dependency graph → Dependabot**, verify that the `npm` and `github-actions` update jobs are listed. Use **Check for updates** to trigger a run if needed. [Version update setup](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-version-updates)
-3. After `dependency-review` first passes on a pull request, add it as a required status check alongside `validate` in the branch rule for `main` if you want GitHub to enforce it before merging. [Required status checks](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging)
+With settings authorization, verify dependency monitoring and monthly npm and GitHub Actions jobs against [Dependabot configuration](../../.github/dependabot.yml). Check [branch enforcement](#branches-pull-requests-and-ci) independently of workflow triggers.
 
 ## Maintain documentation
 

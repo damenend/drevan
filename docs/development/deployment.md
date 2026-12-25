@@ -1,6 +1,6 @@
 # Deploy Drevan to DigitalOcean
 
-The [hourly protection plan](deployment-automation.md#hourly-protection-and-activation-plan) is approved for review. Installed coverage remains unknown. Keep the stopped game and session backup for each update. Check the [emergency card](deployment-recovery.md#emergency-card) before recovery.
+The [hourly protection plan](deployment-automation.md#hourly-protection-and-activation-plan) is integrated on the epic. Installation and activation need separate approval. Installed coverage remains unknown. Keep the stopped game and session backup for each update. Check the [emergency card](deployment-recovery.md#emergency-card) before recovery.
 
 Use this guide to set up private solo staging on one DigitalOcean Droplet. Tailscale supplies the HTTPS hostname, so you can play from your Mac or from your phone on cellular. Keep access limited to your own Tailscale identity and devices during this phase.
 

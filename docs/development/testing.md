@@ -12,6 +12,19 @@ Run commands from the repository root after `nvm use`. Use the Yarn version in `
 
 See [simulation checks and on-demand journeys](simulations.md) for `yarn typecheck:analysis` and deterministic analysis fixtures.
 
+`yarn test` and `yarn test:watch` discover `tests/*.test.ts` and `tests/controlled/*.test.mjs`. Watch mode reruns affected tests on edits. Restart it after adding files so the shell expands both patterns again. Use Ctrl+C to stop. Browser checks, compiled runtime verification and the longer deployment campaigns are separate.
+
+## Independent journeys
+
+Run any command below on its own from the repository root. Each journey creates disposable data and exercises the named flow without a running development server.
+
+```sh
+yarn node --import tsx --test tests/equipment-journey.test.ts
+yarn node --import tsx --test tests/purchase-journey.test.ts
+yarn node --import tsx --test tests/bulk-sale-journey.test.ts
+yarn node --import tsx --test tests/manual-sale-journey.test.ts
+```
+
 ## Choose the smallest useful test
 
 A **unit test** checks a rule in isolation, such as XP required for a level. An **HTTP integration test** submits a real request to Express and inspects the response and saved state, such as whether buying a potion both charges gold and grants inventory. A **browser accessibility test** opens the rendered page in Chromium and checks selected keyboard, accessibility, and layout outcomes. A **production runtime test** launches the app as a separate process to check deployment behavior such as session persistence after a restart.
@@ -63,7 +76,7 @@ For gameplay milestone 6b, observe first-time Floor 1 exploration with a player 
 
 ## Controlled deployment drills
 
-Run `yarn node --test tests/controlled/recovery.test.mjs` for UTC retention, monitoring, failure and status rules. Build first with `yarn build` so the actual compiled expedition reader is available. Check that the worker accepts legacy and outside saves, rejects unknown floors and leftover data without changing the source or verified point, and captures a separate integrity alert during critical age. Run `node tests/controlled/hourly.mjs` for a disposable local restic campaign. It exercises WAL commits, restores exact IDs, forgets only named disposable snapshots across simulated capture years and prints simulated email. Record peak storage, contention and elapsed time. No external credentials required. Repeat monthly and after backup changes alongside the [replacement walkthrough](deployment-recovery.md#restore-on-a-replacement-machine).
+Run `yarn node --test tests/controlled/recovery.test.mjs` for UTC retention, monitoring, failure and status rules. That fast suite substitutes the expedition check. For the separate hourly campaign, install restic and run `yarn build` first so the actual compiled expedition reader is available. Check that the worker accepts legacy and outside saves, rejects unknown floors and leftover data without changing the source or verified point, and captures a separate integrity alert during critical age. Run `node tests/controlled/hourly.mjs` for a disposable local restic campaign. It exercises WAL commits, restores exact IDs, forgets only named disposable snapshots across simulated capture years and prints simulated email. Record peak storage, contention and elapsed time. No external credentials required. Repeat monthly and after backup changes alongside the [replacement walkthrough](deployment-recovery.md#restore-on-a-replacement-machine).
 
 For Linux, use the [installed helper procedure](deployment-automation.md#rehearse-the-installed-helper-on-disposable-linux) in a disposable guest with independent test storage. Include the [inactive plan](deployment-automation.md#hourly-protection-and-activation-plan). Hold the manual lock during starts, release it and expect the backup to retry while routine and controlled requests refuse contention. Reconnect by original ID, terminate a fixture worker during private HTTP 503 and reboot. Require a persistent closed gate and no replay. Recover independently in another guest. Verify fresh login and all three receipt types against unchanged balances and stock. Keep session recovery a separate fixture choice.
 
