@@ -1,8 +1,8 @@
 # Curious Emporium checkout
 
-**Approved direction · purchases and bulk sales integrated, reviewed manual sales in progress**
+**Integrated on `epic/ruins-v2`** through [purchases #114](https://github.com/damenend/drevan/pull/114), [bulk sales #115](https://github.com/damenend/drevan/pull/115) and [manual sales #116](https://github.com/damenend/drevan/pull/116). This record preserves design decisions. The [economy guide](../gameplay/economy.md#buy-and-sell) owns current behavior.
 
-Players will review every item, quantity and price before confirming a purchase, a manual sale or **Sell all**. If the response disappears, they can retry and recover the original receipt without paying, receiving items or selling twice. To repeat the trade deliberately, they start a new order.
+Players review every item, quantity and price before confirming a purchase, a manual sale or **Sell all**. If the response disappears, they can retry and recover the original receipt without paying, receiving items or selling twice. To repeat the trade deliberately, they start a new order.
 
 ## What changes
 
@@ -61,9 +61,9 @@ Use one dedicated game SQLite table for pending orders and completed results. Us
 
 The [tracked migration](../../drizzle/0031_commerce_orders.sql) preserves existing saves. Verify the schema at startup and plan a [controlled update](../development/workflow.md#review-application-deployment-compatibility). Test the actual candidate and fallback releases on disposable copies with existing saves and sessions, old forms reaching new code, new confirmations reaching older code, restarts and backup restoration. An older release may open the database yet repeat a completed trade. Compatibility and rollout approval remain open.
 
-## Future acceptance examples
+## Acceptance examples
 
-Use these outcomes at each milestone’s review. Follow the [separate milestone gates](engineering-foundations-roadmap.md#eng6--integrated-review). For each scope, assert persisted state under concurrency, rollback, restart and migration. Exercise history, native and enhanced forms, keyboard use and accessibility.
+These examples describe expected outcomes. See the [engineering record](engineering-foundations-roadmap.md#commerce-decisions) for historical results. Follow the [separate milestone gates](engineering-foundations-roadmap.md#eng6--integrated-review). For each scope, assert persisted state under concurrency, rollback, restart and migration. Exercise history, native and enhanced forms, keyboard use and accessibility.
 
 | Scope     | Exercise                                                                                                                                                              | Expected result                                                                                                                                                                                                     |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

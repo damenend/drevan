@@ -4,16 +4,17 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Develop and operate Drevan
 
-| I want to…                                     | Start here                                                                                                                            |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Run Drevan locally                             | [Local setup](development/getting-started.md)                                                                                         |
-| Follow a request through the server            | [Application architecture](development/architecture.md)                                                                               |
-| Change tables, migrations, or the item catalog | [Database development](development/database.md)                                                                                       |
-| Format, validate, or submit work               | [Contributor workflow](development/workflow.md)                                                                                       |
-| Choose a test or investigate a failure         | [Testing Drevan](development/testing.md)                                                                                              |
-| Prepare and identify a release                 | [Release Drevan](development/releases.md)                                                                                             |
-| Set up a private server                        | [Deploy Drevan to DigitalOcean](development/deployment.md)                                                                            |
-| Update, roll back, or recover a server         | [Manual updates and rollback](development/deployment-updates.md) · [Troubleshooting and recovery](development/deployment-recovery.md) |
+| I want to…                                     | Start here                                                                                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run Drevan locally                             | [Local setup](development/getting-started.md)                                                                                                                 |
+| Follow a request through the server            | [Application architecture](development/architecture.md)                                                                                                       |
+| Change tables, migrations, or the item catalog | [Database development](development/database.md)                                                                                                               |
+| Format, validate, or submit work               | [Contributor workflow](development/workflow.md)                                                                                                               |
+| Choose a test or investigate a failure         | [Testing Drevan](development/testing.md) · [Independent journeys](development/testing.md#independent-journeys) · [Analysis tools](development/simulations.md) |
+| Assess or rehearse an update                   | [Deployment automation](development/deployment-automation.md) · [Emergency card](development/deployment-recovery.md#emergency-card)                           |
+| Prepare and identify a release                 | [Release Drevan](development/releases.md)                                                                                                                     |
+| Set up a private server                        | [Deploy Drevan to DigitalOcean](development/deployment.md)                                                                                                    |
+| Update, roll back, or recover a server         | [Manual updates and rollback](development/deployment-updates.md) · [Troubleshooting and recovery](development/deployment-recovery.md)                         |
 
 ## Work on the game
 
@@ -24,7 +25,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 ## Plan and playtest
 
 - [Engineering Foundations](planning/engineering-foundations-roadmap.md) tracks the work before Ruins V2 feature development resumes.
-- [Curious Emporium checkout](planning/commerce-design.md) records the approved commerce rules and future acceptance examples.
+- [Curious Emporium checkout](planning/commerce-design.md) records the integrated design and review examples. See [current trading rules](gameplay/economy.md#buy-and-sell) for player behavior.
 
 - [Design refinement roadmap](planning/design-refinement-roadmap.md) tracks the approved UX changes and review gates.
 

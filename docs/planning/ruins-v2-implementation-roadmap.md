@@ -6,7 +6,7 @@
 
 ## Integration and approval
 
-Use `epic/ruins-v2` as the integration branch. Open focused milestone PRs against it and require a passing CI `validate` job and maintainer disposition. Follow the [Fishing V2 integration model](fishing-v2-implementation-roadmap.md) and record the accepted PR and merge SHA, commands, sample sizes or fixtures, and manual findings with each milestone. Test with disposable saves. The epic stays off alpha until the maintainer approves a release candidate and activation. Use the [deployment compatibility procedure](../development/workflow.md#review-application-deployment-compatibility) for any persisted contract change.
+Use `epic/ruins-v2` as the integration branch. Open focused milestone PRs against it and require [both PR checks and explicit maintainer merge approval](../development/workflow.md#branches-pull-requests-and-ci). Follow the [Fishing V2 integration model](fishing-v2-implementation-roadmap.md) and record the accepted PR and merge SHA, commands, sample sizes or fixtures, and manual findings with each milestone. Test with disposable saves. The epic stays off alpha until the maintainer approves a release candidate and activation. Use the [deployment compatibility procedure](../development/workflow.md#review-application-deployment-compatibility) for any persisted contract change.
 
 ## Milestones
 

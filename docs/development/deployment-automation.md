@@ -16,7 +16,7 @@ The CI workflow can deploy a validated push to `main` when GitHub and the Drople
 
 ## 2. In GitHub repository settings, scope deployment access
 
-In `damenend/drevan`, protect `main` with required review and the `validate` check. Require changes to arrive through pull requests and restrict force pushes, branch deletion and bypass. Review changes to `.github/workflows/ci.yml` as changes to production access.
+In `damenend/drevan`, follow the [PR policy and enforcement checks](workflow.md#branches-pull-requests-and-ci) for protected `main`. Require changes to arrive through pull requests and restrict force pushes, branch deletion and bypass. Review changes to `.github/workflows/ci.yml` as changes to production access.
 
 Create the **alpha** environment. Set deployment branches to the specific branch `main`, with a branch rule and no tag rule. Confirm your GitHub plan supports environment branch restrictions and secrets. Use a required reviewer for the first run if supported and compatible with your reviewer setup. The routine deployment job can run without a fresh review after the rehearsal once the maintainer removes that environment requirement. Keep protected-branch review in place. [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
@@ -163,7 +163,7 @@ Review `df -h /srv/drevan /var/lib/drevan-deploy /var/lib/drevan-build`, `df -i`
 ## 6. Verify restrictions and rehearse the first automated update
 
 1. **Before scheduling the window**, review the [Gate 5 checklist](../planning/deployment-automation.md#gate-5-requirements-and-evidence). Review the [completed supervised deployment](../audits/2026-12-13-alpha-automated-deployment.md) and the [accepted installed-helper rehearsal](../audits/2026-12-13-alpha-installed-helper.md). Before a future supervised run, confirm the reviewed production administrative settings still apply and obtain maintainer approval for that run. Keep GitHub's enable variable absent and the server flag absent while preparing.
-2. **On your Mac**, record the active SHA and expected previous SHA, keep an enrolled browser signed in and note the character's current state. Review the ready PR and require successful hosted `validate` and protected-branch checks. Recheck the complete diff from the actual active SHA to the prospective merge tree after any intervening changes on `main`. From the repository root, set `ACTIVE_SHA` and `CANDIDATE_SHA` to those two full SHAs and run
+2. **On your Mac**, record the active SHA and expected previous SHA, keep an enrolled browser signed in and note the character's current state. Review the ready PR and require successful hosted `validate` and `dependency-review` jobs and maintainer approval. Recheck the complete diff from the actual active SHA to the prospective merge tree after any intervening changes on `main`. From the repository root, set `ACTIVE_SHA` and `CANDIDATE_SHA` to those two full SHAs and run
 
    ```sh
    set -o pipefail
@@ -256,7 +256,7 @@ yarn deploy:plan --from 8764e8e78ea442c8a5b01c7012677facd68e5843 --to 374cb481b9
 2. Read the repository restrictions for the **whole difference** between endpoints. Each path appears in one group with its status and old and new Git modes. A move appears as deletion and addition. Investigate unknown paths and history warnings. Labels suggest what to inspect. Check SQL, journal entries, snapshots, catalog, startup, saves and sessions yourself, including how older code handles newer writes.
 3. Exit `0` means inspection finished, even with blockers. Exit `1` means no conclusion. Check arguments, missing objects, shallow or partial history and the 16 MiB or 30 second limit per Git call. Use a complete local copy. The command never fetches, approves or activates anything.
 
-The first pair **diverged**. Neither example identifies a live or eventual release pair. Of 371 paths, 206 are restricted. The build and static file routes do not use `docs/audits/` as application assets. The 131 JPEGs and 16 PNGs there are review evidence. The proposal counts only ordinary non-executable `100644` files with conservative names and lowercase `.jpg` or `.png` extensions there. Verify the images during review. Even if accepted, 59 other restrictions remain. The second pair still has 16 restrictions among 21 paths because 14 scripts, `package.json` and `tsconfig.analysis.json` are protected. The installed policy is unverified. Changing live eligibility needs separate review, rehearsal and installation authorization.
+The proposed screenshot exception is advisory. Keep using the enforced classifier for the full release range. The first pair **diverged**. Neither example identifies a live or eventual release pair. Of 371 paths, 206 are restricted. The build and static file routes do not use `docs/audits/` as application assets. The 131 JPEGs and 16 PNGs there are review evidence. The proposal counts only ordinary non-executable `100644` files with conservative names and lowercase `.jpg` or `.png` extensions there. Verify the images during review. Even if accepted, 59 other restrictions remain. The second pair still has 16 restrictions among 21 paths because 14 scripts, `package.json` and `tsconfig.analysis.json` are protected. The installed policy is unverified. Changing live eligibility needs separate review, rehearsal and installation authorization.
 
 ### Read the persistence evidence
 
@@ -274,7 +274,7 @@ The combined change requires a [catalog refresh](database.md) based on the game 
 
 Run `yarn node --import tsx --test tests/deployment-plan.test.ts` for disposable planner checks and `yarn node --import tsx --test tests/deployment.test.ts tests/deployment-isolation.test.ts` for the helper and isolation checks.
 
-## Controlled operations in review
+## Controlled operations
 
 **Integrated tooling, inactive pending separate approval.** Keep using the existing restricted routine path and the [manual update procedure](deployment-updates.md). No server installation or release is approved. The planner, rehearsal, CI and screenshot estimate grant no authority.
 
@@ -386,7 +386,7 @@ The [controlled baseline](../audits/2026-12-13-alpha-compatible-deployment-basel
 
 ## Everyday deployment
 
-Routine compatible automation was approved on December 13, 2026. Both controls were paused after the supervised run. The maintainer will restore the Droplet flag under the shared lock, verify it is visible to `drevan-deploy`, release the lock, and set the GitHub repository variable `DREVAN_ALPHA_ENABLED=true`. Use the [enablement commands](#6-verify-restrictions-and-rehearse-the-first-automated-update). [Approval and supervised evidence](../audits/2026-12-13-alpha-compatible-gameplay-deployment.md)
+Routine compatible automation was approved on December 13, 2026. Both controls were paused after the [supervised run](../audits/2026-12-13-alpha-compatible-gameplay-deployment.md). The maintainer reports restoring routine automation after dependency remediation. That report does not verify current live settings. Before relying on it, check the GitHub variable and server flag through the [authorized procedure](#6-verify-restrictions-and-rehearse-the-first-automated-update). Controlled tooling requires separate rollout. The [hourly plan](#hourly-protection-and-activation-plan) has its own activation decision.
 
 When both controls are enabled, merge a reviewed, eligible PR after the required checks pass. Verify semantic save and session compatibility during [PR review](workflow.md#review-application-deployment-compatibility) and check the full diff from the actual active release. Watch the new **CI** run on `main` for the **deploy-alpha** job and compare its reported SHA with the commit. Check private HTTPS from an enrolled device after the first change in a maintenance window. A superseded run can fail while a newer one is waiting for CI. Check the latest `main` run before rerunning anything. For a deliberate server, dependency, runtime, configuration or persistence change, use the manual workflow and rehearse on restored data.
 
@@ -409,6 +409,8 @@ Before upload the worker passes the disposable image on standard input to the fi
 ### Monitor outside the game host
 
 The service reads optional root-only `/etc/drevan/heartbeat.env` with `DREVAN_HEARTBEAT` (dedicated HTTPS endpoint) and `DREVAN_HEARTBEAT_TOKEN` (separate bearer credential). Missing endpoint disables notification. Never grant repository access to this receiver. Require TLS, authentication, checked clocks, a short timeout and durable acknowledgement. POST JSON uses `type` and `at` in Unix milliseconds. Only `verified` carries `captured`. Other types are `failed`, `storage` and `integrity`. Log each failure locally. Record delivery separately. Replayed or delayed success cannot advance coverage beyond its capture time.
+
+**Never import unpublished prototype monitoring state.** Its shared timestamp can clear a new alarm on a later tick. Initialize from verified recovery records and unresolved incidents, preserving genuine alarms. Any future conversion needs a reviewed fix and regression tests first.
 
 Persist the state from `monitor` in `recovery.mjs` independently and evaluate every minute without waiting for a request. Start the clock when monitoring is armed. Warn at two hours and escalate at six. Integrity and read-back problems are immediately critical. Feed host and independent repository capacity alarms into the storage signal. Track the latest occurrence of each cause separately. Alert once on an integrity failure even if a later storage warning arrived first or coverage age is already critical. A verified capture between the two failures clears only the earlier cause. Equal timestamps preserve the alarm. Suppress repeats until a capture newer than the incident verifies, send one recovery and keep routine success silent. Queue mail durably with retries and independent delivery alarms. Example email — “Critical. Last verified game capture 03:00 UTC. Check storage and the hourly journal before considering recovery.” Select a provider, budget, contact and fallback explicitly later. The bundled receiver only simulates mail.
 

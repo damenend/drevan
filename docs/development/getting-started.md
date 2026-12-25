@@ -16,14 +16,14 @@ These steps set up a local development server with a fresh item catalog. Run com
    yarn install --immutable
    ```
 
-3. If this checkout has no `.env`, copy the sample with `cp .env.example .env`. Leave `DATABASE_URL=./data/game.sqlite` for local development. The listener defaults to `127.0.0.1:3000`. An existing `.env` may already have local settings you want to keep.
-4. Follow [Set up a fresh local database](database.md#set-up-a-fresh-local-database) to create the tables and seed the items. Signup requires both the seeded Lesser Potion and Revival Potion.
+3. Check for existing settings and saves first. Run `test -e .env || cp .env.example .env`. Check exported variables too, since they take precedence over the file. Leave `DATABASE_URL=./data/game.sqlite` for local development. For a disposable session store set `SESSION_DB_PATH=./data/sessions.sqlite` in the fresh file. Keep the two database paths distinct. The listener defaults to `127.0.0.1:3000`. An existing `.env` may already have local settings you want to keep.
+4. Follow [Set up a fresh local database](database.md#set-up-a-fresh-local-database) to create `data/`, migrate a fresh file and seed the items. If a save already exists, use a separate checkout and fresh paths for this walkthrough. Signup requires both the seeded Lesser Potion and Revival Potion.
 5. Start the app, browser TypeScript, and Sass watchers.
 
    ```sh
    yarn dev
    ```
 
-6. Open [Drevan on port 3000](http://127.0.0.1:3000/) or the port printed by the server. Create a test account and check that it opens The Quarters with starter supplies. Stop the watchers with Ctrl+C.
+6. Open [Drevan on port 3000](http://127.0.0.1:3000/) or the port printed by the server. Create a test account and check that it opens The Quarters with three Lesser Potions and one Revival Potion. Check the inventory to confirm the quantities. Stop the watchers with Ctrl+C.
 
-Use [database troubleshooting](database.md#troubleshooting) for connection or migration errors and the [contributor workflow](workflow.md) for checks and build commands.
+Before your first commit, [check which Git hooks run](workflow.md#git-hooks-and-commits). Use [database troubleshooting](database.md#troubleshooting) for connection or migration errors and the [contributor workflow](workflow.md) for checks and build commands.
