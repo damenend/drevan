@@ -336,6 +336,7 @@ function createBackup(previousSha) {
     log(
       `Verified paired backup ${path.basename(backup)}; off-server snapshot ${id}.`,
     );
+    return { name: path.basename(backup), snapshot: id, release: previousSha };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -350,15 +351,19 @@ function checkEnabled() {
     throw new Error("Alpha automation is disabled on the Droplet.");
 }
 
-function productionOperations() {
+export function productionOperations() {
   const repo = path.join(liveRoot, "repo");
   const releaseDirectory = (sha) => path.join(liveRoot, "releases", sha);
   return {
     log,
     checkEnabled,
-    checkReady() {
-      checkEnabled();
-      if (existsSync(pending)) {
+    checkReady(controlled = false) {
+      if (!controlled) checkEnabled();
+      if (
+        existsSync(pending) ||
+        (process.env.DREVAN_CONTROL_GATE === "required" &&
+          readFileSync(path.join(state, "access", "gate"), "utf8") !== "open\n")
+      ) {
         throw new Error(
           "Maintenance hold exists. Inspect the active release before retrying.",
         );
@@ -458,8 +463,49 @@ function productionOperations() {
         );
       }
     },
-    prepare(sha) {
-      const directory = releaseDirectory(sha);
+    checkCandidate({ directory, sha }) {
+      if (
+        git(
+          "Cannot verify candidate revision.",
+          directory,
+          "rev-parse",
+          "HEAD",
+        ).trim() !== sha ||
+        git(
+          "Cannot check candidate source.",
+          directory,
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+        )
+      ) {
+        throw new Error("Candidate worktree changed.");
+      }
+    },
+    ancestor(from, to) {
+      git(
+        "Forward history required.",
+        repo,
+        "merge-base",
+        "--is-ancestor",
+        from,
+        to,
+      );
+    },
+    discard({ directory }) {
+      git(
+        "Cannot remove temporary worktree.",
+        repo,
+        "worktree",
+        "remove",
+        "--force",
+        directory,
+      );
+    },
+    prepare(sha, trialId) {
+      const directory = trialId
+        ? path.join(liveRoot, "trials", trialId)
+        : releaseDirectory(sha);
       requireUnusedCandidate(directory);
       const requiredNode = git(
         "Cannot read the candidate Node pin.",
@@ -569,24 +615,32 @@ function productionOperations() {
     restart() {
       systemctl("restart", "drevan.service");
     },
-    async verifyRunning({ version, sha }) {
-      const identity = () =>
-        command(
-          "Running build identity unavailable.",
-          "/usr/bin/sudo",
-          ["-n", "/usr/local/libexec/drevan-running-build"],
-          { timeout: 3000 },
-        ).trim();
+    runningIdentity() {
+      return command(
+        "Running build identity unavailable.",
+        "/usr/bin/sudo",
+        ["-n", "/usr/local/libexec/drevan-running-build"],
+        { timeout: 3000 },
+      ).trim();
+    },
+    async verifyRunning({ version, sha }, probe) {
+      const identity = () => this.runningIdentity();
       for (let attempt = 0; attempt < 12; attempt++) {
         try {
           const before = identity();
           if (before.slice(33) === `Drevan ${version} (commit ${sha})`) {
             const response = await fetch("http://127.0.0.1:3000/", {
               redirect: "manual",
+              headers: probe ? { "x-drevan-probe": probe } : {},
               signal: AbortSignal.timeout(2000),
             });
             await response.body?.cancel();
-            if (response.status === 200 && identity() === before) return;
+            if (
+              response.status === 200 &&
+              (!probe || response.headers.get("x-drevan-verified") === probe) &&
+              identity() === before
+            )
+              return before;
           }
         } catch {
           // The previous systemd process or the new listener may still be settling.

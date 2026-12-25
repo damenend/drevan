@@ -1,6 +1,6 @@
 # Engineering Foundations
 
-**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1 and ENG.6b.2 and approved the [commerce design](#commerce-decisions). Retry-safe purchases (ENG.6b.3b) are accepted and merged. Reviewed bulk sales (ENG.6b.3c) are accepted and merged. Reviewed manual sales (ENG.6b.3d) are accepted and merged. Equipment reads and calculations (ENG.6b.4) are independently reviewed, accepted and integrated. Analysis tooling (ENG.6b.5) is independently re-reviewed, accepted and integrated. [Deployment assessment and eligibility](#controlled-deployment-simplification) (ENG.6b.6a.1) is in progress. Ruins V2 feature work stays paused until explicit acceptance and clearance at ENG.6d.
+**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1 and ENG.6b.2 and approved the [commerce design](#commerce-decisions). Retry-safe purchases (ENG.6b.3b) are accepted and merged. Reviewed bulk sales (ENG.6b.3c) are accepted and merged. Reviewed manual sales (ENG.6b.3d) are accepted and merged. Equipment reads and calculations (ENG.6b.4) are independently reviewed, accepted and integrated. Analysis tooling (ENG.6b.5) is independently re-reviewed, accepted and integrated. Deployment assessment (ENG.6b.6a.1) is independently reviewed, accepted and integrated. [Controlled execution and rehearsal](#controlled-deployment-simplification) (ENG.6b.6a.2) is in progress. Ruins V2 feature work stays paused until explicit acceptance and clearance at ENG.6d.
 
 Separate maintainer decisions on ENG.2, ENG.3, ENG.4, ENG.5 and ENG.5a acceptance remain unrecorded.
 
@@ -91,7 +91,7 @@ ENG.6a completed verification and evidence collection at #107. ENG.6b completed 
 | ENG.6b.3d · Reviewed manual sales                          | Independently reviewed, accepted and integrated via [PR #116](https://github.com/damenend/drevan/pull/116).                                                                   |
 | ENG.6b.4 · Equipment reads and calculations                | Independently reviewed, accepted and integrated via [PR #117](https://github.com/damenend/drevan/pull/117). Equipment comparison stays paused.                                |
 | ENG.6b.5 · Analysis tooling                                | Independently re-reviewed, accepted and integrated via [PR #118](https://github.com/damenend/drevan/pull/118).                                                                |
-| ENG.6b.6a · Controlled deployment simplification           | Hybrid sequence approved. Only [ENG.6b.6a.1](#controlled-deployment-simplification) is in progress. Current rollout policy remains in force.                                  |
+| ENG.6b.6a · Controlled deployment simplification           | Assessment integrated via [PR #119](https://github.com/damenend/drevan/pull/119). Only [ENG.6b.6a.2](#controlled-deployment-simplification) is in progress.                   |
 | ENG.6b.6b · Documentation and workflow reconciliation      | Reconcile ownership, historical guidance, onboarding, independent tests, CI enforcement and agent handoffs. A contributor can find the current rule, command, base and owner. |
 | ENG.6b.7 · Integrated regression and independent re-review | After all preceding fixes, verify the updated epic and obtain a fresh independent review. Account for D1–D8 and ENG.5a with evidence.                                         |
 | ENG.6c · Junior-friendly change guide                      | Publish the required guide after integrated review and before requesting acceptance. Link it from this roadmap and the documentation index.                                   |
@@ -137,9 +137,11 @@ Historical ENG.6b.5 evidence only. [CI #209](https://github.com/damenend/drevan/
 
 The approved hybrid approach keeps restricted routine deployment in GitHub. A local operator interface will request separately authorized controlled operations managed by the server. Keep existing enforcement, controlled rollout and independent manual recovery.
 
-1. **ENG.6b.6a.1 — Deployment assessment and eligibility.** In progress. [Read-only local assessment](../development/deployment-automation.md#assess-two-commits-on-your-mac) and proposed eligibility only.
-2. **ENG.6b.6a.2 — Controlled deployment execution and rehearsal.** Pending. Require explicit plan approval, shared verified backups, controlled migrations and catalog actions, server-managed execution, locking, interruption safeguards and disposable rehearsals.
+1. **ENG.6b.6a.1 — Deployment assessment and eligibility.** Independently reviewed, accepted and integrated via [PR #119](https://github.com/damenend/drevan/pull/119) at `b9704df4ee52029f02144a7b96a35763b1914f42`. The [read-only local assessment](../development/deployment-automation.md#assess-two-commits-on-your-mac) and screenshot proposal remain advisory.
+2. **ENG.6b.6a.2 — Controlled deployment execution and rehearsal.** [In progress](../development/deployment-automation.md#controlled-operations-in-review). Require explicit plan approval, shared verified backups, controlled migrations and catalog actions, server-managed execution, locking, interruption safeguards and disposable rehearsals.
 3. **ENG.6b.6a.3 — Recovery, operational verification and documentation.** Pending. Cover integrated failure drills, recovery evidence, operator guidance and a separately authorized installation plan.
+
+Historical ENG.6b.6a.1 evidence only. [CI #210](https://github.com/damenend/drevan/actions/runs/51684166086) tested temporary merge `c0c7143057693af1428406148b874abc69ce20d7` from base `374cb481b98ba5b218e7bbcfbabc664af43f4563` and head `499a2376d05ec8419e275d635c49f140bbfa6aa8`. Its tree matched the integrated tree. Validation and dependency review passed. Deployment was skipped. All 385 repository tests, including the Linux lock test, and four compiled checks passed without skips. The 191 accessibility scans found zero confirmed violations and 39 human-review groups across 94 states. No separate epic push workflow ran.
 
 Hook and workflow reconciliation remain open for ENG.6b.6b. Equipment comparison and Ruins feature work remain paused.
 
