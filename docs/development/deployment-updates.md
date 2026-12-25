@@ -1,5 +1,7 @@
 # Update or roll back Drevan
 
+The [hourly protection plan](deployment-automation.md#hourly-protection-and-activation-plan) is approved for review. Installed coverage remains unknown. Keep the stopped game and session backup for each update. Check the [emergency card](deployment-recovery.md#emergency-card) before recovery.
+
 Start after the [first private deployment](deployment.md) passes Gate 3. For the Gate 4 rehearsal, update a line of copy and practice switching back while both releases support the same database. Keep the database and sessions in `shared/` and the secret in `/etc/drevan`. To diagnose a failed release or restore a database, see [recovery](deployment-recovery.md).
 
 Use this procedure when the [automation policy](deployment-automation.md#deployment-eligibility) refuses the complete diff or a release needs a migration, catalog refresh, session transition, backfill, dependency change, or manual compatibility review. Document whether the previous build understands saves and sessions written by the candidate. If it cannot, record the matching verified backup and the restore-based recovery procedure before activation. A controlled activation establishes the next active compatibility baseline, including its persistence marker.

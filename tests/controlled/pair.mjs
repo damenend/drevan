@@ -323,6 +323,34 @@ async function forward(active, candidate, original, catalog, fault) {
       assert.deepEqual(writes, held ? ["migrate", "seed"] : []);
       assert.deepEqual(character(backup), before);
       if (!held) assert.deepEqual(character(live), before);
+      if (fault === "fishing") {
+        for (const dir of [live, backup]) {
+          assert.equal(
+            sql(
+              dir,
+              (db) =>
+                db
+                  .prepare(
+                    "SELECT count(*) AS n FROM fishing_observations WHERE revision=4",
+                  )
+                  .get().n,
+            ),
+            0,
+          );
+          assert.equal(
+            sql(
+              dir,
+              (db) =>
+                db
+                  .prepare(
+                    "SELECT pending_hostile_revision FROM fishing_state WHERE user_id=1",
+                  )
+                  .get().pending_hostile_revision,
+            ),
+            4,
+          );
+        }
+      }
       assert.ok(status.backup.snapshot);
       assert.doesNotMatch(JSON.stringify(status), /"effects":\{|expires_at/);
       await assert.rejects(command("apply", ...approval));
@@ -455,6 +483,80 @@ try {
     "refresh",
     "inventory",
   );
+  const fishing = await copy(saved.dir);
+  const setup = {
+    habitatId: "kinetic-reservoir",
+    rodId: "simple-fishing-rod",
+    hookId: "iron-hook",
+    baitId: null,
+  };
+  const receipt = JSON.stringify({
+    version: 1,
+    revision: 4,
+    day: "2026-12-24",
+    setup,
+    bait: "unbaited",
+    outcome: { kind: "hostile", creatureId: "grave-steel-serpent" },
+  });
+  sql(fishing, (db) => {
+    db.prepare(
+      "INSERT OR REPLACE INTO fishing_state(user_id,habitat_id,rod_id,hook_id,revision,pending_hostile_revision,latest_receipt) VALUES(1,?,?,?,4,4,?)",
+    ).run(setup.habitatId, setup.rodId, setup.hookId, receipt);
+    db.prepare(
+      "INSERT INTO fishing_observations(user_id,revision,creature_id,habitat_id,status,created_at,resolved_at,setup,reward) VALUES(1,3,'aether-whale','spectral-sea','sighted','2026-12-22T00:00:00Z','2026-12-22T00:00:00Z',?,'{}')",
+    ).run(JSON.stringify({ ...setup, habitatId: "spectral-sea" }));
+    db.exec(
+      "CREATE TRIGGER malformed AFTER INSERT ON fishing_observations WHEN (SELECT gold FROM users WHERE id=1)>1000 BEGIN UPDATE fishing_observations SET encounter='{}' WHERE user_id=1 AND revision=4; END",
+    );
+  });
+  const valid = await copy(fishing);
+  await rehearse(valid, main.directory, epic.directory, scope);
+  sql(valid, (db) => {
+    assert.equal(
+      db
+        .prepare("SELECT latest_receipt FROM fishing_state WHERE user_id=1")
+        .get().latest_receipt,
+      receipt,
+    );
+    const row = db
+      .prepare(
+        "SELECT * FROM fishing_observations WHERE user_id=1 AND revision=4",
+      )
+      .get();
+    assert.equal(row.creature_id, "grave-steel-serpent");
+    assert.equal(row.habitat_id, setup.habitatId);
+    console.log(
+      "Compiled pending encounter verified",
+      row.creature_id,
+      row.habitat_id,
+      JSON.parse(row.encounter).enemy.hp,
+    );
+  });
+  for (const dir of [valid, await copy(valid)]) {
+    execFileSync(
+      process.execPath,
+      [
+        "-e",
+        `
+      const {db}=require("./dist/db");
+      const read=require("./dist/services/fishing-journal").getFishingJournalEntry;
+      const assert=require("node:assert/strict");
+      for(const species of ["aether-whale","grave-steel-serpent"])assert.equal(read(db,1,species).observations,1);
+      const pending=require("./dist/services/fishing-v2-encounters").getPendingAquaticEncounter(db,1);
+      assert.equal(pending.maxHp,40);
+      assert.equal(pending.revision,4);
+    `,
+      ],
+      {
+        cwd: epic.directory,
+        env: { ...env, ...paths(dir), NODE_ENV: "production" },
+      },
+    );
+  }
+  console.log(
+    "Previous discovery and backfilled pending encounter readable on a separate copy",
+  );
+  await forward(main, child, { dir: fishing }, "refresh", "fishing");
   await forward(main, child, saved, "refresh", "post-write");
   const converted = await forward(main, child, saved, "refresh");
   const trip = sql(converted.live, (db) =>

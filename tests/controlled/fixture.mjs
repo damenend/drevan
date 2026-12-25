@@ -14,6 +14,7 @@ import { promisify } from "node:util";
 import { once } from "node:events";
 import { records, replace } from "../../scripts/deployment/control.mjs";
 import { execute } from "../../scripts/deployment/execute.mjs";
+import { report } from "../../scripts/deployment/status.mjs";
 import { gate, observe } from "../../scripts/deployment/gate.mjs";
 
 export function fixture(fault) {
@@ -156,7 +157,30 @@ export async function interfaceFixture(root, store, handle) {
     });
     client.on("end", () => {
       try {
-        const record = store.admit(line.trimEnd());
+        const status = line.trimEnd() === "status";
+        let record = status ? undefined : store.admit(line.trimEnd());
+        if (status || line.startsWith("status ")) {
+          const read = (name) => readFileSync(join(root, name), "utf8");
+          const running = read("service");
+          const observed = observe(root, join(root, "marker"), () =>
+            running === "off" ? "inactive" : "active",
+          );
+          record = {
+            ...report(
+              root,
+              {
+                ...observed,
+                running,
+                current: read("current"),
+                previous: read("previous"),
+                transition: "inactive",
+              },
+              record,
+              "fixture",
+            ),
+            environment: "fixture",
+          };
+        }
         client.end(JSON.stringify(record));
         if (record.stage === "admitted" && !line.startsWith("status "))
           handle(record);

@@ -1,0 +1,10 @@
+[Unit]
+Description=Capture hourly game progress, coalescing missed runs
+
+[Timer]
+OnCalendar=hourly
+AccuracySec=1s
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

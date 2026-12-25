@@ -144,6 +144,7 @@ export function allowBackfill(original, updated) {
     if (original.observations.some(matches)) continue;
     const receipt = JSON.parse(state.latest_receipt);
     const row = updated.observations.find(matches);
+    const hp = JSON.parse(row?.encounter ?? "null")?.enemy?.hp;
     requireValid(
       row?.status === "pending" &&
         row.created_at === null &&
@@ -156,7 +157,8 @@ export function allowBackfill(original, updated) {
         row.habitat_id === receipt.setup.habitatId &&
         digest(canonical(JSON.parse(row.setup))) ===
           digest(canonical(receipt.setup)) &&
-        JSON.parse(row.encounter),
+        Number.isSafeInteger(hp) &&
+        hp > 0,
     );
     original.observations.push(row);
   }

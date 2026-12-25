@@ -257,6 +257,7 @@ function restic(label, ...args) {
 
 function createBackup(previousSha) {
   const backupRoot = path.join(liveRoot, "backups");
+  const captured = Date.now();
   const timestamp =
     new Date().toISOString().replace(/[-:]/gu, "").slice(0, 15) + "Z";
   const backup = mkdtempSync(path.join(backupRoot, timestamp + "-"));
@@ -301,9 +302,12 @@ function createBackup(previousSha) {
       "Off-server backup upload failed.",
       "backup",
       "--json",
+      "--tag",
+      "drevan-pair",
       "--",
       backup,
     );
+    const uploaded = Date.now();
     const summary = output
       .trim()
       .split("\n")
@@ -333,6 +337,24 @@ function createBackup(previousSha) {
       mode: 0o600,
       flush: true,
     });
+    // Keep the standalone helper self-contained for routine installations.
+    const last = path.join(state, "private", "last-pair.json");
+    const temp = last + "." + path.basename(backup);
+    writeFileSync(
+      temp,
+      JSON.stringify({
+        id,
+        kind: "pair",
+        release: previousSha,
+        captured,
+        uploaded,
+        checked: Date.now(),
+        verified: true,
+      }),
+      { mode: 0o600, flag: "wx", flush: true },
+    );
+    renameSync(temp, last);
+    syncDirectory(path.dirname(last));
     log(
       `Verified paired backup ${path.basename(backup)}; off-server snapshot ${id}.`,
     );

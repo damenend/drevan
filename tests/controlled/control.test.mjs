@@ -573,13 +573,17 @@ test("only matching missing fishing observations may be added by catalog refresh
     habitat_id: "coast",
     creature_id: "fish",
     setup: JSON.stringify(setup),
-    encounter: "{}",
+    encounter: JSON.stringify({ enemy: { hp: 20 } }),
   };
   assert.throws(() =>
     allowBackfill(original, {
       observations: [{ ...row, creature_id: "other" }],
     }),
   );
+  for (const encounter of ["{}", '{"enemy":{"hp":0}}', '{"enemy":{"hp":"3"}}'])
+    assert.throws(() =>
+      allowBackfill(original, { observations: [{ ...row, encounter }] }),
+    );
   allowBackfill(original, { observations: [row] });
   assert.deepEqual(original.observations, [row]);
 });
