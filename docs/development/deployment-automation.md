@@ -274,6 +274,61 @@ The combined change requires a [catalog refresh](database.md) based on the game 
 
 Run `yarn node --import tsx --test tests/deployment-plan.test.ts` for disposable planner checks and `yarn node --import tsx --test tests/deployment.test.ts tests/deployment-isolation.test.ts` for the helper and isolation checks.
 
+## Controlled operations in review
+
+**Inactive proposal for ENG.6b.6a.2.** Keep using the existing restricted routine path and the [manual update procedure](deployment-updates.md). No server installation or release is approved. The planner, rehearsal, CI and screenshot estimate grant no authority.
+
+### Try a disposable update
+
+With pinned Node and Yarn in a trusted checkout, run `node tests/controlled/demo.mjs success`. This starts a temporary local socket with simulated releases and a simulated database. Copy the three printed shell assignments into a second terminal at the repository root. Keep the first terminal running. These commands never use SSH.
+
+```sh
+yarn deploy:rehearse --fixture "$from" "$to" refresh
+```
+
+Copy the **Status ID** into `request`. Check status again if the job is still working. At `review`, read the exact revisions, ordered changes, recovery limit and uncertainties. Copy `planId` into `plan` only after review. The following placeholders must be replaced by the two IDs from your run.
+
+```sh
+request=REHEARSAL_STATUS_ID
+yarn deploy:status --fixture "$request"
+plan=REVIEWED_PLAN_ID
+yarn deploy:apply --fixture "$plan" "$from" "$to" approve
+yarn deploy:status --fixture "$plan"
+```
+
+The last command is also the way back after losing a response. Approval consumes this ID once. Never repeat an uncertain operation. Exit 0 means a request was admitted or status was read. Check `stage` for the outcome. Exit 1 means refusal or no trustworthy response. Exit 2 reports an unsuccessful disposition.
+
+- **success** means the controlled checks passed. Verify HTTPS, sign-in and player state separately.
+- **failed** before shutdown leaves the old service alone. Check the failure stage and any occupied paths.
+- **recovered** means the update failed before a possible incompatible write and the prior release passed its restart check. Use Ctrl+C to stop the demo and repeat with `upload` instead of `success` to see it.
+- **held** means keep the game closed. Repeat with `seed` to see migration confirmed and catalog refresh uncertain. Check the backup reference, last confirmed step, pointers and actual history before deciding how to proceed.
+- **interrupted**, missing evidence or corrupt status requires investigation. Read the observed gate, maintenance marker and service separately. A failed close may leave the prior game running. A closed gate blocks ordinary startup but does not prove a writer stopped. An unknown gate needs direct inspection. A busy lock can leave an admitted job without a worker. Check the unit and hold independently. Never assume the absence of a running job means the game is safe.
+
+Stop the demo with Ctrl+C. Use a fresh demo for each scenario. See [compiled rehearsal coverage](testing.md#controlled-deployment-drills) for the real SQLite and application exercises.
+
+### Proposed trust and recovery boundaries
+
+The separate `--alpha` mode requires the existing authenticated operator and pinned SSH host alias `drevan-alpha`. It sends only a bounded request through a fixed sudo command. Do not use this mode yet. No caller can supply a script, host, branch, backup path or database destination. The CI SSH account retains its SHA-only forced command. A root-owned `controlled-enabled` flag under `/etc/drevan` independently gates admission and execution. Status remains available when disabled.
+
+Rehearsal checks the running build and protected main ancestry under the existing manual and routine lock. It prepares an isolated trial worktree, starts both compiled releases on copies with a temporary session secret and checks the proposed conversion. It cannot prove that a real player can sign in. Review actual gameplay and sessions on the release pair separately. `keep` skips the catalog action. `refresh` explicitly includes it after migrations and may unequip gear or adjust HP. The rehearsal binds the pair, environment, build fingerprints, Node and Yarn pins, history, schema fingerprints, ordered operations, session policy and fallback to a server-side plan. Plans expire after 24 hours. The server rebuilds for application and rejects changed output. A changed target or action requires a fresh rehearsal.
+
+The worker verifies a fresh stopped pair through the existing encrypted backup and restore comparison, then repeats conversion checks on new copies. Ordinary progress is allowed. A new unsupported trip stops the upgrade. The trusted data runner checks every applied SQL hash and timestamp against the approved prefix before invoking Drizzle against the explicit game file. It checks the new history, schema, catalog, saved trips where supported, integrity and foreign keys. Startup may write sessions. Once migration, seed or candidate startup might have begun, uncertain results require intervention. Never infer safe fallback from a failed process exit. Keep the interrupted record and gate in place.
+
+Each trial compares its own starting and resulting character, stack, activity and unexpired session state. This allows play between trials. The comparison accounts for Floor 1 conversion, initial protection defaults, pending fishing backfill and the compiled equipment and HP reconciliation rule. Only the fresh stopped trial supplies the in-memory fingerprints checked against the upgraded data and again after private startup. Player values and these fingerprints stay out of the plan and operation journal.
+
+After the last private probe, the worker rechecks both pointers, service invocation, guard and operation. Candidate activation also requires the approved build, current main tip and unexpired plan. The local lock cannot freeze remote GitHub. The durable open gate is the point when gameplay may resume. A verified private probe or intended outcome alone grants no public access. The worker records completion only after confirming the open gate, cleared marker and active service. If finalization stops, an open gate can coexist with a maintenance marker or incomplete record. Verify availability and the recorded release before any intervention. Status reports observations without repairing state.
+
+For [independent manual recovery](deployment-recovery.md), acquire the same lock, disable automation, inspect evidence and obtain separate repair or restoration approval. A matching earlier release and verified game backup may be necessary. Restoring loses progress since that backup. Restoring an older session file can revive revoked sign-ins and needs a separate decision. Never delete the gate as a recovery shortcut.
+
+### Inactive layout for later qualification
+
+- Keep the standalone routine helper. The coordinated layout requires a matching protected copy of `deploy.mjs` with `control.mjs`, `execute.mjs`, `release.mjs`, `data.mjs`, `progress.mjs`, `server.mjs`, `gate.mjs` and `startup.mjs` under `/usr/local/libexec/drevan-control`. All are root-owned outside releases. Use the same pinned runtime. The no-argument wrappers `operator.sh` and `data.sh` correspond to `/usr/local/libexec/drevan-operator` and `/usr/local/libexec/drevan-data`. Review `controlled-sudoers` separately. No CI grant changes.
+- `drevan-control@.service` owns the job as `drevan-deploy` after submission. It takes the nonblocking `deploy.lock` through recovery. The isolated build service stays unchanged. Reserve `/srv/drevan/trials` for disposable worktrees with release-directory permissions. Interrupted staging needs inspection under the lock. Never reuse occupied output.
+- The deploy account needs private mode 0700 `operations` inside `/var/lib/drevan-deploy/private`. Retain records and consumed IDs. Keep `/var/lib/drevan-deploy/access` separate, owned by `drevan-deploy:drevan` with mode 2750 for read-only game traversal and the short-lived group socket. The persistent gate must be initialized only on an independently verified safe baseline. Missing or malformed gate data blocks startup.
+- `controlled.conf` is the game service drop-in. `routine.conf` is the companion routine worker drop-in. A held game startup requires a single live worker socket exchange before opening either database. Public requests receive 503 during verification. Only an anonymous worker probe can reach the home page. A lost worker leaves no reusable permit. Release requires verified pointers, systemd identity, database paths and HTTP health. Normal boots use the open gate.
+- The temporary data unit runs as `drevan` with private networking, no coordinator credentials and restricted writable paths. Reserve mode 0700 `/var/lib/drevan-trial` for that account. The copy phase reads shared files. The rehearsal phase hides the shared directory. Only migration and catalog refresh can write shared data. Verification mounts it read-only. Keep backups, the deployment state and settings inaccessible to candidate code.
+- ENG.6b.6a.3 still needs disposable Linux qualification of unit behavior, privilege boundaries, gate and socket permissions, interrupted workers, boot and reboot, off-server read-back, failure drills and a coordinated installation plan. Obtain explicit authority before any installation.
+
 ## Deployment eligibility
 
 The installed helper compares the complete candidate tree with the actual active release. Both versions must use the same game and session databases as they are. The previous release must also understand any values the candidate writes before rollback. A successful build, startup, or unchanged schema provides only part of that evidence.
