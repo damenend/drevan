@@ -8640,10 +8640,12 @@ test("equipment reads follow the displayed character and the current transaction
 
   // Observe executions on the app connection only. Inventory lists, merchant
   // stock and supplies don't restrict catalog IDs to the equipped slots.
+  let selects = 0;
   const reads: { owner: number; transaction: boolean }[] = [];
   const prepare = applicationDatabase.prepare.bind(applicationDatabase);
   t.mock.method(applicationDatabase, "prepare", (sql: string) => {
     const statement = prepare(sql);
+    if (/^select/i.test(sql.trim())) selects++;
     const query = sql.replaceAll('"', "").toLowerCase();
     if (
       /from\s+inventory\s+inner join\s+items\b/.test(query) &&
@@ -8675,6 +8677,8 @@ test("equipment reads follow the displayed character and the current transaction
   const buy = "/game/store";
   const ruins = "/game/ruins";
   assert.match(await display("empty", buy), /10 HP capacity/);
+  const inventoryPage = "/game?view=inventory";
+  await display("emptyInventory", inventoryPage);
   const equip = async (itemId: number) =>
     assert.equal((await post("/game/inventory/equip", { itemId })).status, 303);
   await equip(sword);
@@ -8687,7 +8691,54 @@ test("equipment reads follow the displayed character and the current transaction
   );
   assert.match(await display("inventory", "/game?view=inventory"), boosted);
   assert.match(await display("buy", buy), boosted);
-  await display("sell", buy + "?view=sell");
+  // Vary row count without changing the route or the current loadout.
+  const sample = async (suffix: string) => {
+    const counts = [];
+    for (const [name, path] of [
+      ["stock", buy + "?category=armor"],
+      ["bag", inventoryPage + "&category=armor"],
+    ] as const) {
+      selects = 0;
+      const html = await display(name + suffix, path);
+      const previews = html.match(/<div class="gear-preview">/g)?.length ?? 0;
+      counts.push(selects);
+      t.diagnostic(
+        name +
+          suffix +
+          " comparisons=" +
+          previews +
+          " SELECTs=" +
+          selects +
+          " equipped lookups=" +
+          reads.length,
+      );
+      if (suffix === "Full") assert.equal(previews, 15);
+      else assert.ok(previews > 0 && previews < 15);
+    }
+    return counts;
+  };
+  const insert = sqlite.prepare(
+    "INSERT INTO items(name,type,description,effect,effect_value,price) VALUES (?,'armor','Preview probe','defense',1,1)",
+  );
+  const own = sqlite.prepare(
+    "INSERT INTO inventory(user_id,item_id,quantity) VALUES(1,?,1)",
+  );
+  const addArmor = (n: number) =>
+    own.run(insert.run("Comparison probe " + n).lastInsertRowid);
+  try {
+    addArmor(0);
+    const small = await sample("Small");
+    for (let n = 1; n < 16; n++) addArmor(n);
+    assert.deepEqual(await sample("Full"), small);
+  } finally {
+    sqlite.exec(
+      "DELETE FROM inventory WHERE item_id IN (SELECT id FROM items WHERE description='Preview probe'); DELETE FROM items WHERE description='Preview probe'",
+    );
+  }
+  assert.doesNotMatch(
+    await display("sell", buy + "?view=sell"),
+    /gear-preview/,
+  );
   await display("entrance", ruins);
   async function profile(
     label: string,
@@ -8757,6 +8808,11 @@ test("equipment reads follow the displayed character and the current transaction
   t.diagnostic(`Equipment lookups by player ID: ${JSON.stringify(measured)}`);
   assert.deepEqual(measured, {
     empty: [],
+    emptyInventory: [],
+    bagSmall: [1],
+    stockSmall: [1],
+    bagFull: [1],
+    stockFull: [1],
     overview: [1],
     equipment: [1],
     inventory: [1],

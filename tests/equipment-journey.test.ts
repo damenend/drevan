@@ -223,9 +223,35 @@ test("Mira must qualify for her sword and keeps only HP her gear supports", asyn
   const sanctum = await readPage(new URL("/game/hospital?healed=31", origin));
   assert.match(sanctum, /Sanctum restored 31 HP\./);
   assertSaved(36, sword, band);
+  const inventoryPage = new URL("/game?view=inventory", origin);
+  const snapshot = () => sqlite.prepare("SELECT * FROM users").all();
+  const before = snapshot();
+  const preview = await readPage(inventoryPage);
+  assert.match(preview, /Already equipped/);
+  assert.match(preview, /If equipped instead of <strong>Test Multi Sword/);
+  assert.match(preview, /−3 Attack Power/);
+  assert.match(preview, /−3 Defense/);
+  assert.match(preview, /−2 Speed/);
+  assert.deepEqual(snapshot(), before);
+  assertSaved(36, sword, band);
   const switched = await changeGear("equip", legacySword, "Item equipped.");
   assertSaved(36, legacySword, band);
   assert.match(switched, /id="quarters-hp" min="0" max="36" value="36"/);
+  assert.deepEqual(
+    getEffectiveLoadout(db.select().from(users).get()!, db).stats,
+    { attackPower: 13, defense: 0, speed: 5, maxHp: 36 },
+  );
+  assert.match(
+    await readPage(inventoryPage),
+    /View stat changes.*for Test Multi Sword/,
+  );
+  sqlite.exec("UPDATE users SET character_class='ranged'");
+  await changeGear("equip", sword, "Your class cannot equip this item.");
+  assertSaved(36, legacySword, band);
+  assert.doesNotMatch(
+    await readPage(inventoryPage),
+    /Stat changes for Test Multi Sword/,
+  );
   const capped = await changeGear("unequip", band, "Item unequipped.");
   assertSaved(31, legacySword, null);
   assert.match(capped, /id="quarters-hp" min="0" max="31" value="31"/);

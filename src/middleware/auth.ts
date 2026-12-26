@@ -1,3 +1,4 @@
+import { calculateEquipmentLoadout } from "../services/equipment-stats";
 import { readExpedition, expeditionFields } from "../services/ruins-state";
 import { eq } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
@@ -5,10 +6,7 @@ import { db } from "../db";
 import { users } from "../db/schema";
 import { aptitudePlayerFields } from "../services/aptitudes";
 import { clampCurrentHp } from "../services/character-stats";
-import {
-  equipmentPlayerFields,
-  getEffectiveLoadout,
-} from "../services/equipment";
+import { equipmentPlayerFields, getEquippedItems } from "../services/equipment";
 
 export type AuthenticatedPlayer = NonNullable<ReturnType<typeof findPlayer>>;
 type PlayerLocals = { user?: AuthenticatedPlayer | null };
@@ -48,11 +46,16 @@ export function findPlayer(userId: number) {
     .where(eq(users.id, userId))
     .get();
   if (!player) return undefined;
+  const equippedPieces = getEquippedItems(player, db);
   const {
     stats: effectiveStats,
     aptitudeGear,
     passive,
-  } = getEffectiveLoadout(player);
+  } = calculateEquipmentLoadout(
+    player.exp,
+    equippedPieces,
+    player.characterClass,
+  );
   const { maxHp } = effectiveStats;
   const expedition = readExpedition(player);
   return {
@@ -60,6 +63,7 @@ export function findPlayer(userId: number) {
     ruinsStats: expedition.kind === "active" ? expedition.ruinsStats : null,
     ruinsState: expedition.kind === "active" ? expedition.ruinsState : null,
     expeditionUnsupported: expedition.kind === "unsupported",
+    equippedPieces,
     effectiveStats,
     aptitudeGear,
     passive,

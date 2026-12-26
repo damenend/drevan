@@ -72,7 +72,10 @@ export function getStackAvailability(
 }
 
 /** Reads equipped, owned and eligible items using the caller's transaction when supplied. */
-function getEquippedItems(player: EquippedPlayer, database: EquipmentDatabase) {
+export function getEquippedItems(
+  player: EquippedPlayer,
+  database: EquipmentDatabase,
+) {
   const equippedIds = Object.values(equipmentSlots)
     .map((column) => player[column])
     .filter((id) => id !== null);
@@ -82,6 +85,7 @@ function getEquippedItems(player: EquippedPlayer, database: EquipmentDatabase) {
   return database
     .select({
       id: items.id,
+      name: items.name,
       type: items.type,
       effect: items.effect,
       effectValue: items.effectValue,

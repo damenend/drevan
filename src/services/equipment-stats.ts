@@ -13,7 +13,7 @@ import {
 } from "./class-passives";
 import type { CharacterClass } from "../db/schema";
 
-const directModifiers = {
+export const directModifiers = {
   attack_power: "attackPower",
   defense: "defense",
   speed: "speed",
