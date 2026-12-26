@@ -67,6 +67,8 @@ Any class can buy and equip Runner's Clasp at level 8, then choose Surveyor Lens
 
 Four more alternatives come from [Ruins victories](ruins.md#victory-loot). Vault Runner's Buckle adds Endurance and maximum HP, Containment Vest and Overseer's Counterweight add protection and maximum HP, and Phasewalker Mantle adds Speed and Defense. See the [production catalog](../../src/db/ruins-equipment-catalog.ts) for exact item profiles, prices, and requirements.
 
+Only victories in The Driftwater can earn you [aquatic signature equipment](../planning/fishing-v2-content-catalog.md#signature-equipment). Curious Emporium buys these drops, including your last unequipped copy. [Protect the stack](#protect-inventory) in The Quarters to keep every copy out of sales.
+
 ### Emporium equipment above level 10
 
 Curious Emporium stocks one weapon and armor pair at each ten-level milestone from level 20 through level 100. Players of any class and Unaligned characters can buy them at any level and equip them once they meet the level requirement. These tiers are acquired at the Emporium and reuse the existing weapon and armor images.

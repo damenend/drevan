@@ -329,7 +329,6 @@ function seed() {
         ...definition,
         equipmentModifiers: null,
         price: null,
-        sellPrice: null,
         requiredClass: null,
       };
       tx.insert(items)
