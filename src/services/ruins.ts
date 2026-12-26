@@ -85,6 +85,7 @@ type ActionResult = {
   left?: boolean;
   battle?: RuinsBattle;
   revision?: number;
+  discoveryAwarded?: boolean;
   unlockedFloor?: boolean;
   revealedEncounter?: boolean;
 };
@@ -421,6 +422,7 @@ function resolveAction(
           visit.enemies = visit.enemies.filter((entry) => entry !== enemy);
       } else if (discovery?.changes) {
         const stats = player.ruinsStats ?? emptyRuinsStats();
+        result.discoveryAwarded = true;
         visit.discoveries = discovery.discoveries;
         result.changes = {
           ...discovery.changes,
@@ -492,6 +494,7 @@ function resolveAction(
             ),
           },
         },
+        discoveryAwarded: true,
         message: `You recover ${formatNumber(quantity)} × ${material.name}.`,
       };
     }
