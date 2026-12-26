@@ -1,8 +1,8 @@
 # Engineering Foundations
 
-**ENG.6 is in progress on `epic/ruins-v2`.** The maintainer accepted ENG.6b.1 and ENG.6b.2 and approved the [commerce design](#commerce-decisions). Retry-safe purchases (ENG.6b.3b) are accepted and merged. Reviewed bulk sales (ENG.6b.3c) are accepted and merged. Reviewed manual sales (ENG.6b.3d) are accepted and merged. Equipment reads and calculations (ENG.6b.4) are independently reviewed, accepted and integrated. Analysis tooling (ENG.6b.5) is independently re-reviewed, accepted and integrated. Deployment assessment (ENG.6b.6a.1) is independently reviewed, accepted and integrated. Controlled execution and rehearsal (ENG.6b.6a.2) is accepted and integrated via [PR #120](https://github.com/damenend/drevan/pull/120). [Recovery and operational verification](#controlled-deployment-simplification) completed ENG.6b.6a via [PR #121](https://github.com/damenend/drevan/pull/121). Documentation and workflow reconciliation (ENG.6b.6b) is accepted and integrated via [PR #122](https://github.com/damenend/drevan/pull/122). The maintainer accepted ENG.6b.7, integrated via [PR #123](https://github.com/damenend/drevan/pull/123). **[ENG.6c](../development/engineering-foundations.md) is in progress pending independent review and maintainer acceptance.** Ruins V2 feature work stays paused until explicit acceptance and clearance at ENG.6d.
+**The maintainer accepted ENG.6.** The [ENG.6d decision](#eng6d-clearance) sets the condition for lifting the Ruins V2 feature pause. Keep work on `epic/ruins-v2` and check the integration evidence before planning a feature.
 
-Separate maintainer decisions on ENG.2, ENG.3, ENG.4, ENG.5 and ENG.5a acceptance remain unrecorded.
+The [milestone record](#how-to-close-a-milestone) separates the original integrations from the decisions made at ENG.6d. See the [integrated review](#integrated-review-and-acceptance) for the regression boundary and guide verification.
 
 ENG.5 merged in [PR #106](https://github.com/damenend/drevan/pull/106) at [`9c7c6522dd1d56122f74b7c84e1a6f47bd94ba94`](https://github.com/damenend/drevan/commit/9c7c6522dd1d56122f74b7c84e1a6f47bd94ba94). [CI run #195](https://github.com/damenend/drevan/actions/runs/51481420594) passed on PR head `6f7e2f54a746ce69ae06820b42edbd85471f08ae`.
 
@@ -20,17 +20,17 @@ Keep the current application stack. Focus on the risks below and leave unrelated
 
 Use focused PRs targeting `epic/ruins-v2`. Follow the [handoff workflow](../development/workflow.md#planning-implementation-and-review). ChatGPT normally prepares the brief and reviews the resulting diff. Codex implements the agreed scope and reports evidence. The maintainer decides whether to accept, revise or defer the work.
 
-For each milestone, record the PR and tested revision, checks and limitations, unresolved items and maintainer disposition. After the merge, add the verified merge SHA to the record in the next documentation update. Require passing `validate` and resolve any failed applicable checks. A local test result cannot establish hosted CI status.
+For each milestone, record the PR and tested revision, checks and limitations, unresolved items and maintainer disposition. After the merge, add the verified merge SHA to the record in the next documentation update. Require passing `validate` and `dependency-review` on the current comparison and resolve any failed applicable checks. A local test result cannot establish hosted CI status.
 
 | Milestone                              | Audit findings | Status                  | Evidence for the decision                                                                                        |
 | -------------------------------------- | -------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | ENG.1 · Contributor workflow           | D6             | Merged in #101          | A contributor can find the correct base, identify the decision owner and choose checks from an actual task.      |
-| ENG.2 · CI and accessibility reporting | D3, D4         | Merged in #102 and #103 | CI catches missing or stale Sass outputs and reports unresolved browser checks separately from violations.       |
-| ENG.3 · Expedition recovery            | D1             | Merged in #104          | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
-| ENG.4 · Equipment rules                | D2             | Merged in #105          | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
-| ENG.5 · Tests and readability          | D7, D8         | Merged in #106          | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
-| ENG.5a · Deployment test isolation     | Publication    | Merged in #107          | Both deployment fixtures leave the contributor’s branch, refs, index and files intact during a commit.           |
-| ENG.6 · Integrated review              | D1–D8          | In progress             | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
+| ENG.2 · CI and accessibility reporting | D3, D4         | Accepted · #102, #103   | CI catches missing or stale Sass outputs and reports unresolved browser checks separately from violations.       |
+| ENG.3 · Expedition recovery            | D1             | Accepted · #104         | Supported visits resume. Unsupported visits preserve the save and expose a reachable recovery action.            |
+| ENG.4 · Equipment rules                | D2             | Accepted · #105         | Targeted views import without opening SQLite. Equipment eligibility and sale scope stay consistent.              |
+| ENG.5 · Tests and readability          | D7, D8         | Accepted · #106         | One complete journey runs independently and in the full suite. A new contributor can trace its rules and writes. |
+| ENG.5a · Deployment test isolation     | Publication    | Accepted · #107         | Both deployment fixtures leave the contributor’s branch, refs, index and files intact during a commit.           |
+| ENG.6 · Integrated review              | D1–D8, ENG.5a  | Accepted through ENG.6d | A fresh review of a pinned revision accounts for every finding and records the maintainer’s decision.            |
 
 ## ENG.1 — Contributor workflow
 
@@ -67,7 +67,7 @@ Use fresh processes to show whether importing ItemFigure, BattleLog and Quarters
 
 The [focused journey](../../tests/equipment-journey.test.ts) owns its player, session, database and server. It checks both sword rejections, successful equipment changes and the HP cap. The [request walkthrough](../development/architecture.md#follow-an-equip-request) connects the form to the saved row and feedback. The [connected route test](../../tests/game-routes.test.ts) still exercises Quarters, Emporium, healing, combat, legacy gear and reseeding.
 
-The [browser runner](../../scripts/test-accessibility.mjs) keeps the native boss fight and ensures one Architect’s Signet for subsequent scans. Manual accessibility review and maintainer acceptance remain open. Keep transactional checks and require measurements before removing repeated reads.
+The [browser runner](../../scripts/test-accessibility.mjs) keeps the native boss fight and ensures one Architect’s Signet for subsequent scans. The maintainer accepted ENG.5 at ENG.6d. Manual accessibility review remains open. Keep transactional checks and require measurements before removing repeated reads.
 
 ## ENG.5a — Deployment test isolation
 
@@ -79,9 +79,9 @@ The [deployment tests](../../tests/deployment.test.ts) clear those settings for 
 
 ## ENG.6 — Integrated review
 
-ENG.6a completed verification and evidence collection at #107. ENG.6b completed the independent review of the seven PRs after [#100](https://github.com/damenend/drevan/pull/100) (`8a7b46a8831eb0d45241c3720107509e4c32d50e`) through #107. The maintainer approved the following order. Each implementation needs its own brief.
+ENG.6a completed verification and evidence collection at #107. ENG.6b completed the independent review of the seven PRs after [#100](https://github.com/damenend/drevan/pull/100) (`8a7b46a8831eb0d45241c3720107509e4c32d50e`) through #107. The sequence below records the follow-up work and its disposition.
 
-| Milestone                                                  | Outcome required before moving on                                                                                                                                                                                                                                         |
+| Milestone                                                  | Outcome                                                                                                                                                                                                                                                                   |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ENG.6b.1 · Expedition save integrity                       | Accepted and merged in #108. Reject conflicting awards without writes and preserve supported visits.                                                                                                                                                                      |
 | ENG.6b.2 · Historical receipt recovery                     | Independently reviewed, accepted and integrated in [#112](#historical-receipt-recovery). Isolate unreadable expedition summaries.                                                                                                                                         |
@@ -89,13 +89,13 @@ ENG.6a completed verification and evidence collection at #107. ENG.6b completed 
 | ENG.6b.3b · Retry-safe purchases                           | Accepted and merged in [#114](#commerce-decisions). Shared order persistence, reviewed purchases and receipt recovery (D5).                                                                                                                                               |
 | ENG.6b.3c · Reviewed bulk sales                            | Accepted and integrated via [PR #115](https://github.com/damenend/drevan/pull/115).                                                                                                                                                                                       |
 | ENG.6b.3d · Reviewed manual sales                          | Independently reviewed, accepted and integrated via [PR #116](https://github.com/damenend/drevan/pull/116).                                                                                                                                                               |
-| ENG.6b.4 · Equipment reads and calculations                | Independently reviewed, accepted and integrated via [PR #117](https://github.com/damenend/drevan/pull/117). Equipment comparison stays paused.                                                                                                                            |
+| ENG.6b.4 · Equipment reads and calculations                | Independently reviewed, accepted and integrated via [PR #117](https://github.com/damenend/drevan/pull/117). Equipment comparison was outside this change.                                                                                                                 |
 | ENG.6b.5 · Analysis tooling                                | Independently re-reviewed, accepted and integrated via [PR #118](https://github.com/damenend/drevan/pull/118).                                                                                                                                                            |
 | ENG.6b.6a · Controlled deployment simplification           | Assessment integrated via [PR #119](https://github.com/damenend/drevan/pull/119). Execution integrated via [PR #120](https://github.com/damenend/drevan/pull/120). Recovery integrated via [PR #121](https://github.com/damenend/drevan/pull/121). Accepted and complete. |
 | ENG.6b.6b · Documentation and workflow reconciliation      | Accepted and integrated via [PR #122](https://github.com/damenend/drevan/pull/122). Contributor guidance covers ownership, onboarding, independent tests, hooks, CI enforcement and agent handoffs.                                                                       |
 | ENG.6b.7 · Integrated regression and independent re-review | Accepted and integrated via [PR #123](https://github.com/damenend/drevan/pull/123). [Integrated evidence](#integrated-review-and-acceptance) covers D1–D8 and ENG.5a.                                                                                                     |
-| ENG.6c · Junior-friendly change guide                      | **In progress pending independent review and maintainer acceptance.** [Engineering Foundations for returning developers](../development/engineering-foundations.md) connects changes to gameplay, tests and operational decisions.                                        |
-| ENG.6d · Maintainer disposition                            | Record acceptance, requested revisions or explicit deferrals. Keep feature work paused until the maintainer accepts ENG.6 and explicitly clears feature blockers.                                                                                                         |
+| ENG.6c · Junior-friendly change guide                      | Accepted and integrated in [PR #124](https://github.com/damenend/drevan/pull/124). [Engineering Foundations for returning developers](../development/engineering-foundations.md) connects gameplay, tests and recovery.                                                   |
+| ENG.6d · Maintainer disposition                            | ENG.6 accepted. [Feature clearance](#eng6d-clearance) takes effect upon verified integration of the closeout into `epic/ruins-v2`.                                                                                                                                        |
 
 ### Accepted expedition correction
 
@@ -147,7 +147,7 @@ Historical ENG.6b.6a.2 evidence only. [CI #211](https://github.com/damenend/drev
 
 Historical ENG.6b.6a.1 evidence only. [CI #210](https://github.com/damenend/drevan/actions/runs/51684166086) tested temporary merge `c0c7143057693af1428406148b874abc69ce20d7` from base `374cb481b98ba5b218e7bbcfbabc664af43f4563` and head `499a2376d05ec8419e275d635c49f140bbfa6aa8`. Its tree matched the integrated tree. Validation and dependency review passed. Deployment was skipped. All 385 repository tests, including the Linux lock test, and four compiled checks passed without skips. The 191 accessibility scans found zero confirmed violations and 39 human-review groups across 94 states. No separate epic push workflow ran.
 
-The maintainer accepted ENG.6b.6b. [PR #122](https://github.com/damenend/drevan/pull/122) integrated the [contributor workflow](../development/workflow.md) and hook changes at `1b2af721b02fa0923d95aa95525fffcfc6da96e4`. [Epic protection](../development/workflow.md#branches-pull-requests-and-ci) was configured separately. See the [first real PR observation](#integrated-review-and-acceptance) below. Equipment comparison and Ruins feature work remain paused.
+The maintainer accepted ENG.6b.6b. [PR #122](https://github.com/damenend/drevan/pull/122) integrated the [contributor workflow](../development/workflow.md) and hook changes at `1b2af721b02fa0923d95aa95525fffcfc6da96e4`. [Epic protection](../development/workflow.md#branches-pull-requests-and-ci) was configured separately. See the [first real PR observation](#integrated-review-and-acceptance) below. At #122, equipment comparison and Ruins feature work were still paused.
 
 ### Integrated review and acceptance
 
@@ -159,8 +159,34 @@ The integrated regression ended at #122. From #100 it covered 21 first-parent co
 
 **Historical protection observation.** GitHub’s API reported `BLOCKED` on #123 while validation ran and `CLEAN` after both required checks passed. Dependency review had already finished when the two jobs were first visible individually. [Ruleset 30514972](https://github.com/damenend/drevan/settings/rules/30514972) required an up-to-date comparison with `validate` and `dependency-review` from GitHub Actions app 15368 and zero approving reviews. The [workflow](../development/workflow.md#branches-pull-requests-and-ci) still requires explicit maintainer merge approval. Recheck live settings before relying on them.
 
-**ENG.6c is in progress pending independent review and maintainer acceptance.** The [guide](../development/engineering-foundations.md) and [milestone reference](../development/engineering-foundations.md#milestone-reference) cover ENG.1 through integrated review, including corrections, test evidence and limits. ENG.6d remains open. The integrated decision leaves separate acceptance of ENG.2, ENG.3, ENG.4, ENG.5 and ENG.5a unrecorded.
+**ENG.6c accepted and integrated.** After independent review the maintainer accepted the [guide](../development/engineering-foundations.md) and its [milestone reference](../development/engineering-foundations.md#milestone-reference). [PR #124](https://github.com/damenend/drevan/pull/124) merged on December 26, 2026 at 02:57:46 UTC as [`ee148bd32471ccf7d889c11ef49d6f8ead5b7c6c`](https://github.com/damenend/drevan/commit/ee148bd32471ccf7d889c11ef49d6f8ead5b7c6c). Both #123 and #124 changed documentation only. The range from #100 through #124 totals 23 first-parent commits and 143 net paths. The regression endpoint remains #122. Comprehension by a junior reader remains untested.
 
-Human accessibility and physical-device review, actual release-pair compatibility and rollback rehearsal, controlled rollout, host and provider qualification, notification delivery and separate activation approval remain open. Preserve genuine incidents and follow the [monitoring precautions](../development/deployment-automation.md#monitor-outside-the-game-host) without importing unpublished prototype state.
+Both CI #215 attempts tested `c84129fa2ebc6ecfe62c1b28a68bca7fb585d295` with the squash’s sole parent `abface6b989f5ef35962c78a62c5a815e973ea78` followed by reviewed head `26f71bd3f1c5d87421971df54a5ad48313bcfcde`. Head, tested merge and squash shared tree `3b76d688f3e6e8d058f9e645de287686b1c68712`. No separate workflow or check run was observed on the squash.
 
-After ENG.6d acceptance and explicit clearance, reconsider [equipment comparison](ruins-v2-implementation-roadmap.md#r28a-follow-up-order) first. R2.8c and the [R2.9 gates](ruins-v2-implementation-roadmap.md#r29-gates) still require human accessibility checks, compatibility and rollback verification for the actual release pair, and separate approval for alpha activation.
+- [Attempt 1](https://github.com/damenend/drevan/actions/runs/51885289862/attempts/1) stopped at `page.goBack()` in the enhanced manual-sale journey. Its partial report cannot establish completion. The cause remains unknown. Investigate any recurrence and keep the journey and enforcement intact.
+- [Attempt 2](https://github.com/damenend/drevan/actions/runs/51885289862/attempts/2) passed once on unchanged content, including the interrupted journey, 409 repository tests and four compiled checks with no skips. Dependency review retained its success and deployment skipped. The [complete report](https://github.com/damenend/drevan/actions/runs/51885289862/artifacts/17887852576) recorded 191 scans, zero confirmed violations and 593 inconclusive occurrences in 39 manual-review groups across 94 states.
+
+## ENG.6d clearance
+
+The maintainer accepted ENG.6 and cleared the Engineering Foundations blockers to Ruins V2 development. **Clearance takes effect upon verified integration of this ENG.6d closeout into `epic/ruins-v2`.** Until then the pause holds through drafting, review, publication and green CI. Check the merge verification report for the effective revision. First reconsider [equipment comparison](ruins-v2-implementation-roadmap.md#r28a-follow-up-order) as a separately scoped and reviewed R2.8a PR. The epic stays off alpha pending the release gates and explicit approval.
+
+The maintainer made these individual acceptance decisions at ENG.6d. The PR references identify the original integrations.
+
+- **ENG.2a and ENG.2b accepted** (#102, #103). Keep tracked Sass checks and report confirmed violations separately from inconclusive findings. Human review remains open.
+- **ENG.3 accepted** (#104). Preserve unsupported expeditions and reachable recovery, including the later [award](#accepted-expedition-correction) and [historical summary](#historical-receipt-recovery) fixes in #108 and #112. No live save reset or conversion is authorized.
+- **ENG.4 accepted** (#105). Keep equipment eligibility and sale categories independent of database access. The shared effective-stat calculation remains authoritative.
+- **ENG.5 accepted** (#106). Maintain independent equipment tests, readable request tracing and stable browser inventory as code changes.
+- **ENG.5a accepted separately** (#107). Deployment fixtures must protect contributor Git state in linked worktrees and on failed builds.
+
+The accepted ENG.6b.7 review and ENG.6c guide support the integrated disposition of D1–D8 and ENG.5a. The decisions above cover D1–D4, D7, D8 and fixture isolation. [Reviewed commerce](#commerce-decisions) addresses D5 through explicit confirmation and retry safety. The [contributor workflow](../development/workflow.md) and deployment guidance align responsibilities for D6. No identified engineering defect requires extending the feature pause.
+
+Keep managed secret scanning enabled. If automatic project checks are uncertain, follow the [direct hook fallback](../development/workflow.md#git-hooks-and-commits) before committing. Require both hosted checks on the current comparison and separate maintainer merge approval.
+
+### Gates that remain open
+
+Use the [Ruins release gates](ruins-v2-implementation-roadmap.md#r29-gates) to evaluate the eventual candidate.
+
+- **R2.8c and R2.9b.** Review integrated presentation and first-time journeys. Resolve contrast questions manually and test real devices, touch, zoom, keyboard, forced colors, assistive technology and browser differences. Keep the [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) separate.
+- **R2.9a.** Repeat balance and integrated regression checks across classes, supply policies, both floors, bosses, rewards and progression.
+- **R2.9c.** The accumulated epic requires controlled rollout. Verify [compatibility](../development/workflow.md#review-application-deployment-compatibility) and ancestry for the actual installed and proposed releases, clean build and fresh install, migration and catalog refresh, trips, sessions and historical reports. Rehearse rollback and [matched-backup recovery](../development/deployment-recovery.md#decide-whether-to-switch-code-or-restore-data). Document which progress a restore would lose.
+- **Operations.** Qualify infrastructure, provider permissions, off-server recovery, schedules and real notification delivery. Preserve genuine incidents and follow the [monitoring precautions](../development/deployment-automation.md#monitor-outside-the-game-host) without importing unpublished prototype state. Installation, activation, restore and alpha release each require separate authorization.

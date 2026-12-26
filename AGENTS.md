@@ -11,7 +11,7 @@ Drevan is a server-rendered, text-driven science-fantasy RPG with an early-2000s
 
 ## Active initiative
 
-[Engineering Foundations](docs/planning/engineering-foundations-roadmap.md) targets `epic/ruins-v2`. Ruins feature work is paused through maintainer acceptance of ENG.6. Consult the roadmap for current scope and update this note when the pause ends.
+The maintainer accepted ENG.6. The [Foundations pause](docs/planning/engineering-foundations-roadmap.md#eng6d-clearance) lifts only upon verified integration of ENG.6d into `epic/ruins-v2`. Check the integration evidence first. Then follow the [Ruins V2 roadmap](docs/planning/ruins-v2-implementation-roadmap.md#r28a-follow-up-order) on that branch. Equipment comparison needs separate scope and review. The epic stays off alpha pending release checks and explicit approval.
 
 ## Implementation and data integrity
 
