@@ -1,3 +1,4 @@
+import { createLesserPotionLookup } from "../../services/inventory";
 import { compareEquipment } from "../../presentation/equipment-comparison";
 import {
   bulkSaleForm,
@@ -233,6 +234,7 @@ router.get("/", (req, res) => {
     ? getItemCollection(sale.sellableItems, query, ...character)
     : getPurchaseCollection();
   function getPurchaseCollection() {
+    const lesserPotionBase = createLesserPotionLookup();
     const stock = getItemCollection(
       getEmporiumPurchaseItems(player.id),
       query,
@@ -243,7 +245,7 @@ router.get("/", (req, res) => {
       ...stock,
       rows: stock.rows.map((item) => ({
         ...withHealingCapacity(item, effects),
-        comparison: compareEquipment(player, item),
+        comparison: compareEquipment(player, item, lesserPotionBase),
       })),
     };
   }

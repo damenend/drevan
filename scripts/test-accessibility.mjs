@@ -4648,7 +4648,7 @@ async function checkGearPreviews(base, form) {
     "UPDATE users SET exp=900,character_class='ranged',hp=42,gold=9999,equipped_weapon_id=(SELECT id FROM items WHERE name='Patrol Longbow'),equipped_accessory_id=(SELECT id FROM items WHERE name='Wayfarer Band') WHERE id=?",
   ).run(id);
   db.prepare(
-    "INSERT INTO inventory(user_id,item_id,quantity,protected) SELECT ?,id,2,1 FROM items WHERE name IN ('Patrol Longbow','Breach Bow','Salvager Charm','Wayfarer Band')",
+    "INSERT INTO inventory(user_id,item_id,quantity,protected) SELECT ?,id,2,1 FROM items WHERE name IN ('Patrol Longbow','Breach Bow','Salvager Charm','Wayfarer Band','Field Medic Loop')",
   ).run(id);
   const saved = () =>
     db
@@ -4658,7 +4658,9 @@ async function checkGearPreviews(base, form) {
       .get(id);
   const before = saved();
   for (const enhanced of [false, true]) {
-    db.prepare("UPDATE users SET hp=42 WHERE id=?").run(id);
+    db.prepare(
+      "UPDATE users SET hp=42,exp=900,aptitude_endurance=0 WHERE id=?",
+    ).run(id);
     const ctx = await browser.newContext({
       storageState,
       javaScriptEnabled: enhanced,
@@ -4789,8 +4791,76 @@ async function checkGearPreviews(base, form) {
           db.prepare("SELECT id FROM items WHERE name=?").pluck().get(piece),
         );
       }
+      const { getLevelStartXp } = require("../src/services/progression.ts");
+      db.prepare("UPDATE users SET exp=?,aptitude_endurance=4 WHERE id=?").run(
+        getLevelStartXp(20),
+        id,
+      );
+      await checkEnlargedGearTotals(page, base);
     } finally {
       await ctx.close();
+    }
+  }
+}
+
+async function checkEnlargedGearTotals(page, base) {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const path of [
+      "/game/store?category=accessory",
+      "/game?view=inventory&category=accessory",
+    ]) {
+      await page.goto(base + path);
+      await page.evaluate(
+        () => (document.documentElement.style.fontSize = "200%"),
+      );
+      const summary = page.getByText("View stat changes for Field Medic Loop", {
+        exact: true,
+      });
+      await summary.focus();
+      await page.keyboard.press("Space");
+      const table = page.getByRole("table", {
+        name: "Stat changes for Field Medic Loop",
+      });
+      assert.equal(await table.getByRole("columnheader").count(), 3);
+      for (const [stat, current, next] of [
+        ["Potion Healing", "12%", "21.143%"],
+        ["Lesser Potion", "12 HP", "13 HP"],
+      ]) {
+        const row = table.getByRole("row").filter({
+          has: page.getByRole("rowheader", { name: stat, exact: true }),
+        });
+        for (const [label, value] of [
+          ["Current", current],
+          ["If equipped", next],
+        ]) {
+          const cell = row.getByRole("cell", { name: value, exact: true });
+          assert.ok(await cell.getByText(label, { exact: true }).isVisible());
+          // The page can fit while a decimal or its unit breaks inside a cell.
+          assert.ok(
+            await cell.evaluate((el) => {
+              const range = document.createRange();
+              range.selectNodeContents(el.lastChild);
+              const [line, extra] = range.getClientRects();
+              const bounds = el.getBoundingClientRect();
+              return (
+                line &&
+                !extra &&
+                line.left >= bounds.left &&
+                line.right <= bounds.right &&
+                line.top >= bounds.top &&
+                line.bottom <= bounds.bottom &&
+                bounds.left >= 0 &&
+                bounds.right <= innerWidth
+              );
+            }),
+            value + " split or clipped at " + width + " on " + path,
+          );
+        }
+      }
+      assert.ok(await summary.evaluate((el) => el === document.activeElement));
+      await page.keyboard.press("Enter");
+      assert.equal(await table.isVisible(), false);
     }
   }
 }

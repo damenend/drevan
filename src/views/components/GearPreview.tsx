@@ -52,8 +52,12 @@ export function GearPreview({
               {rows.map((row) => (
                 <tr key={row.label}>
                   <th scope="row">{row.label}</th>
-                  <td>{row.current}</td>
+                  <td>
+                    <span aria-hidden="true">Current</span>
+                    {row.current}
+                  </td>
                   <td className={`gear-preview__${row.direction}`}>
+                    <span aria-hidden="true">If equipped</span>
                     {row.next}
                   </td>
                 </tr>
