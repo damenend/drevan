@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Ruins V2
+
+- Unlock Floor 2 at the stairs, return directly on later trips, mine deposits and choose whether to face special enemies and the Containment Architect. Expedition summaries show the floors visited and the final encounter when a fight ends the trip.
+- Compare equipment before buying or equipping it, protect inventory stacks from sales and review purchases and sales before confirming. Recent transactions let you check a receipt after an interrupted response.
+- The Reliquary now collects location artwork. The Ruins has new portraits, map guidance and discovery feedback.
+
+### Upgrade and rollback
+
+- A controlled update from the Fishing V2 baseline requires stopped writes, a verified paired backup, migrations 0027–0031 and a catalog refresh. Retain the session store and signing secret for the upgrade.
+- The previous app cannot start on the migrated game. Restore the matching prior game backup and build only after reviewing the loss of all progress since capture. Default to fresh sign-in. [R2.9c rehearsal and remaining checks](docs/audits/r29c-release-readiness.md)
+
 ## 0.1.0-alpha.3
 
 Deployed to private alpha on December 17, 2026. [Deployment record](docs/audits/2026-12-17-f2-9b-alpha-deployment.md) · [Release readiness](docs/audits/2026-12-17-f2-9a-release-readiness.md)
