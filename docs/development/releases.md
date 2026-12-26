@@ -44,6 +44,21 @@ A package version describes what players and operators receive. An annotated tag
 
    For a new installation, use the [first deployment guide](deployment.md#performing-your-first-deployment) with separate authorization.
 
+## Ruins V2 private alpha candidate
+
+`0.1.0-alpha.4` is the [Ruins V2 candidate](../../CHANGELOG.md#010-alpha4). The [R2.9c rehearsal](../audits/r29c-release-readiness.md) used disposable data and two builds labeled `0.1.0-alpha.3`. Use full commit IDs to distinguish the rehearsal, the proposed merge and the actual running release. The [player review](../audits/r29d-player-acceptance.md) moves outstanding hands-on checks to [private alpha](../planning/playtesting.md#ruins-v2-private-alpha-follow-up).
+
+### Before merging into main
+
+- Record the running SHA, the current `main` SHA and the proposed integration tree. The dependency fix in [PR #110](https://github.com/damenend/drevan/pull/110) reached the epic through [a backport](https://github.com/damenend/drevan/pull/111). Verify ancestry separately from file equality. Bring the integration branch up to date with `main` and [compare the full candidate](deployment-automation.md#assess-two-commits-on-your-mac) against the running release. Review workflow and installed helper changes separately.
+- Require [both PR checks on the current comparison](workflow.md#branches-pull-requests-and-ci) and explicit maintainer merge approval. Before merging, [pause both automation controls](deployment-automation.md#everyday-deployment), verify the GitHub variable and Droplet flag are absent and reconcile any in-flight deployment. Keep automation paused through verification of the new baseline.
+
+### Before activating the merged build
+
+- Verify push CI, the [clean release checks](testing.md#before-a-release) and the compiled build identity on the exact merged SHA. Rehearse with an authorized [off-server copy](deployment-recovery.md#check-a-candidate-against-restored-data) and the matching prior build. Compare character counts, equipment, active expeditions, historical reports, commerce and fishing state, sessions and the rollback outcome.
+- Obtain separate activation approval. Follow the [controlled update procedure](deployment-updates.md) under the maintenance lock. Stop writers, verify a fresh paired backup and its off-server read-back, then run migrations 0027–0031 and the [catalog refresh](database.md#ruins-named-equipment-refresh) for an upgrade from the Fishing V2 baseline. Preserve the session store and signing secret. Require integrity and foreign key checks, matching account counts and zero [unsupported expeditions](deployment-recovery.md#check-saved-expeditions). Verify the running build, private HTTPS, sign-in and saved progress before reopening.
+- The previous build requires columns removed by migration 0027. A code-only rollback failed in rehearsal. Preserve incident files and obtain approval for the [matching game backup and build](deployment-recovery.md#decide-whether-to-switch-code-or-restore-data). A restore loses all writes after capture. Use fresh sign-in by default. Restoring sessions requires separate approval because it can restore revoked access. Resume routine automation only after verification and authorization.
+
 ## Fishing V2 private alpha release
 
 The maintainer activated `0.1.0-alpha.3` through a controlled update on December 17, 2026. The [F2.9b deployment record](../audits/2026-12-17-f2-9b-alpha-deployment.md) identifies the deployed SHA, paired rollback point and post-activation checks. See the [F2.9a rehearsal](../audits/2026-12-17-f2-9a-release-readiness.md) for the migration and catalog requirements. Automation was paused at that closeout. See [routine deployment status](deployment-automation.md#everyday-deployment) for the later maintainer report and verification steps.
