@@ -1,3 +1,4 @@
+import type { EquipmentComparison } from "../../../presentation/equipment-comparison";
 import { GoldAmount } from "../../components/GoldAmount";
 import {
   characterStatsBlockClass,
@@ -46,6 +47,7 @@ import { PlayerAvatar } from "../../components/PlayerAvatar";
 
 type CatalogItem = ReturnType<typeof getPlayerInventory>[number];
 type InventoryItem = CatalogItem & {
+  comparison?: EquipmentComparison;
   healingCapacity: number | undefined;
   available: number;
   equippedSlot: string | null;
@@ -472,6 +474,7 @@ export function QuartersPage({
                   key={item.id}
                   item={item}
                   requirements={item.requirements}
+                  comparison={item.comparison}
                 >
                   {item.equippedSlot ? (
                     <span>

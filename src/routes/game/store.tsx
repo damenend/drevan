@@ -1,3 +1,4 @@
+import { compareEquipment } from "../../presentation/equipment-comparison";
 import {
   bulkSaleForm,
   reviewBulkSale,
@@ -240,7 +241,10 @@ router.get("/", (req, res) => {
     const effects = getAptitudeEffects(player, player.aptitudeGear);
     return {
       ...stock,
-      rows: stock.rows.map((item) => withHealingCapacity(item, effects)),
+      rows: stock.rows.map((item) => ({
+        ...withHealingCapacity(item, effects),
+        comparison: compareEquipment(player, item),
+      })),
     };
   }
   const completed = Boolean(receipt);

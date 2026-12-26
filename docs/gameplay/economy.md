@@ -12,6 +12,14 @@ Equipment can require both level and class. Item entries show whether the charac
 
 In the Inventory view of The Quarters, use category links to find an item. **Only show equipment I can use** filters gear by the character’s current level and class and keeps other items visible. Inventory lists up to 15 stacks per page. Use and Equip return to Inventory with the current filters and page when possible. Unequip returns to Equipment. When the last stack on a page disappears, Inventory shows the nearest remaining page.
 
+### Compare equipment
+
+On Buy and Inventory, eligible weapons, armor and accessories show what would change if you equipped one copy in place of your current piece. The item’s own bonuses stay beside its name. The signed differences use your character’s totals. For example, replacing Armor +7 with Scout Weave trades 5 Defense for 1 Speed. Each preview starts from your worn gear, regardless of the other items or quantities in your cart. Buying never equips an item.
+
+Open **View stat changes** for both totals. A Ranger switching from Patrol Longbow to Breach Bow keeps the same Attack Power and gains 8 percentage points of Armor Penetration. Temporary ranks respect the rank limit. Direct bonuses can still matter, although healing can round to the same whole HP. Rare Find describes the relative bonus to eligible rewards.
+
+Check for an HP warning before using Equip. Switching back after a drop in current HP cannot restore that HP. An empty slot has no old bonus. A spare of the same piece shows **Already equipped**. Requirements remain visible on unusable gear, which can still be bought. Fishing tackle and selling have no combat comparison.
+
 ### Accessories
 
 | Item           | Rarity   | Requirement       | Modifier        | Source                          | Buyback |

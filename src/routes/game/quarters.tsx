@@ -1,3 +1,4 @@
+import { compareEquipment } from "../../presentation/equipment-comparison";
 import type { Request, Response } from "express";
 import { db } from "../../db";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
@@ -258,6 +259,10 @@ function showQuarters(
           rows: inventory.rows.map((item) => ({
             ...withHealingCapacity(item, effects),
             action: getInventoryAction(item),
+            comparison:
+              section === "inventory"
+                ? compareEquipment(player, item)
+                : undefined,
           })),
         }}
         protectionQuery={

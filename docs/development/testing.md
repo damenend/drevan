@@ -43,6 +43,8 @@ yarn node --import tsx --test --test-name-pattern="Ruins defeat" tests/game-rout
 yarn node --import tsx --test tests/production-runtime.test.ts
 ```
 
+Run `yarn node --import tsx --test tests/equipment-comparison.test.ts tests/equipment-journey.test.ts` for slot replacements, caps, refusal and saved outcomes. Compare small and full pages in the equipment reads diagnostics. The normal stock or inventory query is separate from the single equipped lookup. Empty slots need no equipped lookup. Browser checks cover independent disclosures, cart quantities and keyboard focus with native and enhanced forms.
+
 The equipment reads case records the player IDs for equipped-item lookups on each page and checks for a fresh lookup inside the potion transaction. It excludes stock and supply lists.
 
 After `yarn build`, test the compiled application by running `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts`. Expect the focused Node test run to exit successfully with zero failures. The test harness and seed still use TypeScript. The application child starts a copy of `dist/app.js` directly under Node with access to the public assets and installed dependencies. It checks the version and commit identity in the startup log and verifies that Express serves browser modules with a JavaScript content type.

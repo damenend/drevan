@@ -1,3 +1,4 @@
+export const MAX_HEALING_BONUS_BPS = 3_000;
 export const APTITUDE_UNLOCK_LEVEL = 2;
 export const APTITUDE_RANK_CAP = 40;
 export const aptitudeNames = ["luck", "dexterity", "endurance"] as const;
@@ -18,12 +19,19 @@ export type AptitudeGear = {
 const BASE_KOI_CHANCE = 0.05;
 const MAX_RARE_CHANCE = 0.1;
 
+export function effectiveRank(
+  invested: AptitudeRanks,
+  gear: AptitudeGear,
+  key: Aptitude,
+) {
+  return Math.min(APTITUDE_RANK_CAP, invested[key] + gear.ranks[key]);
+}
+
 export function getAptitudeEffects(
   invested: AptitudeRanks,
   gear: AptitudeGear,
 ) {
-  const effective = (key: Aptitude) =>
-    Math.min(APTITUDE_RANK_CAP, invested[key] + gear.ranks[key]);
+  const effective = (key: Aptitude) => effectiveRank(invested, gear, key);
   const luck = effective("luck");
   const dexterity = effective("dexterity");
   const endurance = effective("endurance");
@@ -34,7 +42,7 @@ export function getAptitudeEffects(
       (0.12 * dexterity) / (dexterity + 5) + gear.direct.dexterity / 10_000,
     // Keep healing as a fraction so an exact whole-HP boundary is rounded once.
     healingNumerator: Math.min(
-      3_000 * (endurance + 6),
+      MAX_HEALING_BONUS_BPS * (endurance + 6),
       3_000 * endurance + gear.direct.endurance * (endurance + 6),
     ),
     healingDenominator,

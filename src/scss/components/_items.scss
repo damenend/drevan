@@ -101,3 +101,96 @@
     }
   }
 }
+
+.item-list__entry:has(> .gear-preview) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: vars.$space-3;
+}
+.item-list:has(.gear-preview) {
+  container-type: inline-size;
+}
+@container (min-width: 54rem) {
+  .item-list__entry:has(> .gear-preview) {
+    grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr) minmax(0, 0.93fr);
+    column-gap: vars.$space-4;
+  }
+}
+.gear-preview {
+  min-inline-size: 0;
+  padding-inline-start: vars.$space-3;
+  border-inline-start: vars.$accent-width solid vars.$color-primary;
+  font-size: vars.$type-support;
+  color: vars.$color-muted;
+  font-variant-numeric: tabular-nums;
+  strong,
+  table {
+    color: vars.$color-text;
+  }
+  &__changes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: vars.$space-1 vars.$space-4;
+    margin-block: vars.$space-1;
+  }
+  &__gain,
+  &__loss {
+    font-weight: vars.$weight-semibold;
+  }
+  &__changes :is(&__gain, &__loss) {
+    font-size: 1rem;
+  }
+  &__gain {
+    color: vars.$color-stat-positive;
+  }
+  &__loss {
+    color: vars.$color-stat-negative;
+  }
+  &__same {
+    color: vars.$color-muted;
+  }
+  summary {
+    cursor: pointer;
+    min-block-size: 24px;
+    padding-block: vars.$space-1;
+    color: vars.$color-action-hover;
+    font-weight: vars.$weight-semibold;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-block: vars.$space-2;
+  }
+  th,
+  td {
+    text-align: end;
+    padding: vars.$space-1;
+    border-block-end: 1px solid vars.$color-surface-border;
+  }
+  th {
+    font-weight: vars.$weight-medium;
+  }
+  th:first-child {
+    text-align: start;
+    width: 40%;
+  }
+  thead {
+    background: vars.$color-surface;
+  }
+  details > div + div {
+    margin-block-start: vars.$space-1;
+  }
+  &__warning {
+    background: rgba(vars.$color-primary, 0.12);
+    color: vars.$color-text;
+    margin-block-start: vars.$space-2;
+    padding: vars.$space-2;
+    strong {
+      color: vars.$color-warning;
+    }
+  }
+}

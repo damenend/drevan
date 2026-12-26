@@ -1,3 +1,5 @@
+import type { EquipmentComparison } from "../../presentation/equipment-comparison";
+import { GearPreview } from "./GearPreview";
 import type { ComponentProps, ReactNode } from "react";
 import { ItemFigure } from "./ItemFigure";
 
@@ -21,13 +23,16 @@ export function ItemList({
 export function ItemListEntry({
   item,
   requirements,
+  comparison,
   children,
 }: Pick<ComponentProps<typeof ItemFigure>, "item" | "requirements"> & {
+  comparison?: EquipmentComparison;
   children: ReactNode;
 }) {
   return (
     <li className={`${itemListBlockClass}__entry`}>
       <ItemFigure item={item} requirements={requirements} />
+      {comparison && <GearPreview item={item.name} comparison={comparison} />}
       <div className={`${itemListBlockClass}__context`}>{children}</div>
     </li>
   );

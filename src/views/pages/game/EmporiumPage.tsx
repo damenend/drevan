@@ -1,3 +1,4 @@
+import type { EquipmentComparison } from "../../../presentation/equipment-comparison";
 import type {
   ManualSale,
   BulkSale as SaleOrder,
@@ -207,7 +208,9 @@ export function EmporiumPage({
   receipt,
 }: {
   view: "buy" | "sell";
-  collection: ItemCollection<StockItem & { healingCapacity?: number }>;
+  collection: ItemCollection<
+    StockItem & { healingCapacity?: number; comparison?: EquipmentComparison }
+  >;
   categories: ItemCategories;
   gold: number;
   limitMessage: string;
@@ -475,6 +478,7 @@ export function EmporiumPage({
                   key={item.id}
                   item={item}
                   requirements={item.requirements}
+                  comparison={item.comparison}
                 >
                   <span>
                     <GoldAmount
