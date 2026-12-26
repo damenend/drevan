@@ -296,13 +296,8 @@ test("current fixtures agree with owned gear, production combat and cast odds", 
   }
 });
 
-test("small seeded comparisons and real expedition reports survive the audit reader", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "drevan-report-"));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  const balance = join(root, "balance"),
-    journeys = join(root, "journeys"),
-    csv = join(root, "dominion");
-  const run = (...args: string[]) =>
+function analysisRunner(root: string) {
+  return (...args: string[]) =>
     execFileSync(process.execPath, ["--import", "tsx", ...args], {
       encoding: "utf8",
       env: {
@@ -313,6 +308,68 @@ test("small seeded comparisons and real expedition reports survive the audit rea
         DOTENV_CONFIG_PATH: join(root, ".env"),
       },
     });
+}
+
+test("integrated trips pair supplies, distinguish a boss win from a clear and replay the victory", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "drevan-integrated-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = analysisRunner(root);
+  const sample = (...flags: string[]) => {
+    const output = run(
+      "scripts/playtest-v28-balance.ts",
+      "--integrated-ruins",
+      "--sample",
+      ...flags,
+    );
+    return JSON.parse(output.trim().split("\n").at(-1)!);
+  };
+  const first = sample();
+  const second = sample("--floor-2");
+  assert.equal(first.expeditions.length, 18);
+  assert.equal(second.expeditions.length, 36);
+  assert.equal(second.rematches.length, 3);
+  for (const role of ["melee", "ranged", "caster"]) {
+    const id = `10-${role}-shared`;
+    const trips = new Map();
+    for (const trip of [...first.expeditions, ...second.expeditions]) {
+      if (trip.id !== id) continue;
+      assert.equal(trip.seed, 28000);
+      trips.set(`${trip.policy}-${trip.supply}`, trip);
+    }
+    assert.equal(trips.size, 6);
+    for (const supply of [2, 8]) {
+      const visit = trips.get(`sweep-${supply}`);
+      assert.equal(visit.revisited, true);
+      assert.equal(visit.floors[0].completed, true);
+      assert.equal(visit.floors[1].tilesExplored, 1);
+    }
+    assert.equal(trips.get("bypass-2").outcome, "recall");
+    assert.equal(trips.get("boss-2").reachedBoss, false);
+    const bypass = trips.get("bypass-8");
+    assert.equal(bypass.reachedBoss, true);
+    assert.equal(bypass.floors[0].completed, true);
+    assert.equal(bypass.specialVictories, undefined);
+    const boss = trips.get("boss-8");
+    assert.deepEqual(boss.specialVictories, ["The Containment Architect"]);
+    assert.equal(boss.outcome, "recall");
+    assert.equal(boss.floors[0].completed, false);
+  }
+  const repeated = new Set();
+  for (const { id, seed, report } of second.rematches) {
+    repeated.add(id);
+    assert.equal(seed, 128000);
+    assert.equal(report.outcome, "win");
+  }
+  assert.equal(repeated.size, 3);
+});
+
+test("small seeded comparisons and real expedition reports survive the audit reader", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "drevan-report-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const balance = join(root, "balance"),
+    journeys = join(root, "journeys"),
+    csv = join(root, "dominion");
+  const run = analysisRunner(root);
   const output = run(
     "scripts/playtest-v28-balance.ts",
     "--equipment-audit",
