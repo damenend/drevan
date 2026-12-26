@@ -37,7 +37,7 @@ import {
   getRuinsFloor,
   getSavedRuinsFloor,
 } from "../src/services/ruins-floors";
-import { getRuinsEncounter } from "../src/services/ruins-map";
+import { getRuinsEncounter, ruinsEnemies } from "../src/services/ruins-map";
 import { getGameDate } from "../src/utils/game-date";
 import crypto from "node:crypto";
 import { syncBuiltinESMExports } from "node:module";
@@ -2352,6 +2352,39 @@ test("a minimal receipt uses live HP and preserves guarded navigation during ano
   assert.equal(ruinsState().ruins_summary, saved);
 });
 
+test("Reliquary locations preserve the accounts and leave expedition discoveries concealed", async () => {
+  const { html } = await request("/game/reliquary", { headers: { cookie } });
+  assert.match(html, /The Great Unmaking/);
+  assert.match(html, /href="#locations-heading"/);
+  const guide = html.split('<article aria-labelledby="locations-heading">')[1];
+  assert.ok(guide);
+  for (const name of [
+    "drevan-ruins-banner",
+    "drevan-ruins-interior",
+    "sanctum",
+  ]) {
+    assert.ok(guide.includes(`src="/images/${name}.webp"`));
+  }
+  assert.match(guide, /href="\/game\/ruins"/);
+  assert.match(guide, /href="\/game\/hospital"/);
+  assert.doesNotMatch(
+    html,
+    /Calder|Vhar|Floor 2|supply locker|research apparatus|calibration note/i,
+  );
+  const entrance = (await viewRuins()).html;
+  assert.doesNotMatch(entrance, /drevan-ruins-|locations-heading/);
+  assert.match(entrance, /Enter The Ruins/);
+  await explore("enter");
+  const start = (await viewRuins()).html;
+  for (const { enemy, portrait, description } of ruinsEnemies) {
+    for (const page of [html, entrance, start]) {
+      assert.ok(!page.includes(portrait));
+      assert.ok(!page.includes(enemy.name));
+      assert.ok(!page.includes(description));
+    }
+  }
+});
+
 test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit", async (t) => {
   const rolls = [0, 0.24];
   const random = t.mock.method(Math, "random", () => rolls.shift() ?? 0.99);
@@ -2815,7 +2848,7 @@ test("the last unexplored square awards the completion bonus once", async () => 
   const page = await request("/game/ruins/summary", { headers: { cookie } });
   assert.equal(page.status, 200);
   assert.match(page.html, /Expedition complete[\s\S]*Floor 1 cleared/);
-  assert.doesNotMatch(page.html, /enemy-placeholder\.webp/);
+  assert.doesNotMatch(page.html, /enemy-placeholder\.webp|battle-encounter/);
   await explore("enter");
   assert.equal(expeditionStats().clearBonus, undefined);
 });
@@ -3030,8 +3063,9 @@ test("Ruins defeat preserves earlier rewards, returns to Nexaris, and requires h
   assert.match(defeat.html, /Battle summary/);
   assert.match(defeat.html, /Vault Scavenger/);
   assert.equal(
-    defeat.html.match(/<img\b[^>]*\bsrc="\/images\/enemy-placeholder\.webp"/g)
-      ?.length,
+    defeat.html.match(
+      /<img\b[^>]*\bsrc="\/images\/ruins-vault-scavenger\.webp"/g,
+    )?.length,
     1,
   );
   assert.equal(expeditionSummary().terminalBattle?.playerHp, 0);
@@ -3091,7 +3125,7 @@ test("Ruins draw applies damage but ends the expedition without combat rewards",
   assert.match(draw.html, /The battle ended in a draw/);
   assert.match(draw.html, /<\/span> encountered\./);
   assert.equal(
-    draw.html.match(/<img\b[^>]*\bsrc="\/images\/enemy-placeholder\.webp"/g)
+    draw.html.match(/<img\b[^>]*\bsrc="\/images\/ruins-vault-scavenger\.webp"/g)
       ?.length,
     1,
   );
@@ -3586,11 +3620,13 @@ test("Floor 2 terrain and optional interactions are enforced by the current save
   assert.equal(ruinsState().ruins_tile, 42);
   const research = (await viewRuins()).html;
   assert.match(research, /Examine research apparatus/);
+  assert.doesNotMatch(research, /calibration note|someone has drawn two/);
   assert.match(research, /src="\/images\/research-apparatus\.webp"/);
   const stats = expeditionStats();
   const hp = player().hp;
   const examined = await followAction(await explore("interact"));
   assert.match(examined.html, /Etched runes circle a cracked lens/);
+  assert.match(examined.html, /someone has drawn two/);
   assert.doesNotMatch(
     (await viewRuins()).html,
     /Etched runes circle a cracked lens/,
@@ -6891,7 +6927,10 @@ test("Boss discovery, concurrent engagement, rollback and rematch preserve a sin
   const discovery = await followAction(await explore("move", 48));
   assert.match(discovery.html, /Boss · The Containment Architect/);
   assert.match(discovery.html, /src="\/images\/ruins-boss-encounter\.webp"/);
-  assert.doesNotMatch(discovery.html, /enemy-placeholder\.webp/);
+  assert.doesNotMatch(
+    discovery.html,
+    /enemy-placeholder\.webp|ruins-containment-architect\.webp/,
+  );
   assert.equal(player().hp, 40);
   await explore("move", 47);
   assert.doesNotMatch(
@@ -6938,7 +6977,10 @@ test("Boss discovery, concurrent engagement, rollback and rematch preserve a sin
     1,
   );
   const report = await viewRuins();
-  assert.match(report.html, /src="\/images\/enemy-placeholder\.webp"/);
+  assert.match(
+    report.html,
+    /src="\/images\/ruins-containment-architect\.webp"/,
+  );
   assert.doesNotMatch((await viewRuins()).html, />Engage</);
   await explore("engage");
   assert.equal(ruinsState().ruins_revision, revision + 1);

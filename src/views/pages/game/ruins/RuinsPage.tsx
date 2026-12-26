@@ -7,14 +7,13 @@ import type {
 import { RuinsEntryFloor } from "./RuinsEntryFloor";
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
 import type { RuinsEncounterClass } from "../../../../services/ruins-encounters";
-import { getRuinsEnemyPortrait } from "../../../../services/ruins-map";
+import { getRuinsBattleIntroduction } from "../../../../services/ruins-map";
 import type { getRuinsSupplies, RuinsBattle } from "../../../../services/ruins";
 import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins-summary";
 import { formatNumber } from "../../../../utils/format-number";
 import { BattleLog } from "../../../components/BattleLog";
 import { HealthMeter } from "../../../components/HealthMeter";
 import { ItemFigure, itemIconBlockClass } from "../../../components/ItemFigure";
-import { LocationImage } from "../../../components/LocationImage";
 import { RuinsClearBonus } from "./RuinsClearBonus";
 import { RuinsMap, RuinsMapMarkers } from "./RuinsMap";
 
@@ -197,47 +196,35 @@ function RuinsEntrance({
   discovery: boolean;
 }) {
   return (
-    <>
-      <div className="compact-transaction ruins-entry">
-        {message && (
-          <RuinsNotice message={message} discovery={discovery} focus />
-        )}
-        <p className={iconTextClass}>
-          <RuinsIcon src="/images/ruins-entrance-icon.webp" />
-          <span>
-            The depths of the Ruins conceal dangers unseen. Tread carefully,
-            tend to your wounds, and know when to turn back.
-          </span>
+    <div className="compact-transaction ruins-entry">
+      {message && <RuinsNotice message={message} discovery={discovery} focus />}
+      <p className={iconTextClass}>
+        <RuinsIcon src="/images/ruins-entrance-icon.webp" />
+        <span>
+          Blue runes light the archway. Beyond it, a single step can start a
+          fight. Check your HP and supplies before entering.
+        </span>
+      </p>
+      <HealthMeter id="ruins-entry-hp" hp={player.hp} maxHp={player.maxHp} />
+      {player.hp > 0 ? (
+        <form action="/game/ruins/action" method="post">
+          <input type="hidden" name="revision" value={player.ruinsRevision} />
+          <RuinsEntryFloor floors={entryFloors} />
+          <div className="cluster">
+            <button type="submit" name="action" value="enter">
+              Enter The Ruins
+            </button>
+            {player.hp < player.maxHp && (
+              <a href="/game/hospital">Heal at Sanctum</a>
+            )}
+          </div>
+        </form>
+      ) : (
+        <p>
+          <a href="/game/hospital">Heal at Sanctum</a> before entering.
         </p>
-        <HealthMeter id="ruins-entry-hp" hp={player.hp} maxHp={player.maxHp} />
-        {player.hp > 0 ? (
-          <form action="/game/ruins/action" method="post">
-            <input type="hidden" name="revision" value={player.ruinsRevision} />
-            <RuinsEntryFloor floors={entryFloors} />
-            <div className="cluster">
-              <button type="submit" name="action" value="enter">
-                Enter The Ruins
-              </button>
-              {player.hp < player.maxHp && (
-                <a href="/game/hospital">Heal at Sanctum</a>
-              )}
-            </div>
-          </form>
-        ) : (
-          <p>
-            <a href="/game/hospital">Heal at Sanctum</a> before entering.
-          </p>
-        )}
-      </div>
-      <LocationImage
-        src="/images/drevan-ruins-banner.webp"
-        caption="The entrance to Floor 1 of The Ruins."
-        alt="Blue runes line a stone archway opening into darkness."
-        width={1774}
-        height={887}
-        banner
-      />
-    </>
+      )}
+    </div>
   );
 }
 
@@ -371,7 +358,7 @@ function RuinsExploration({
                 {player.hp <= 0 && <p>Recover HP before engaging.</p>}
               </>
             )}
-            {emptySquare && !message && (
+            {emptySquare && !message && !battle && (
               <p className="ruins-empty">There’s nothing to do here.</p>
             )}
           </div>
@@ -433,7 +420,7 @@ function RuinsExploration({
               report={battle}
               playerName={player.name}
               enemyName={battle.enemyName}
-              enemyPortrait={getRuinsEnemyPortrait(battle.enemyName)}
+              {...getRuinsBattleIntroduction(battle.enemyName)}
               loot={battle.loot}
               focusSummary
             />
