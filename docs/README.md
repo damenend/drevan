@@ -26,7 +26,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Plan and playtest
 
-- [Engineering Foundations](planning/engineering-foundations-roadmap.md) tracks the work before Ruins V2 feature development resumes.
+- [Engineering Foundations](planning/engineering-foundations-roadmap.md) records the completed engineering work and [maintainer decision](planning/engineering-foundations-roadmap.md#eng6d-clearance). Ruins V2 feature clearance takes effect only upon verified integration of ENG.6d into `epic/ruins-v2`.
 - [Curious Emporium checkout](planning/commerce-design.md) records the integrated design and review examples. See [current trading rules](gameplay/economy.md#buy-and-sell) for player behavior.
 
 - [Design refinement roadmap](planning/design-refinement-roadmap.md) tracks the approved UX changes and review gates.
