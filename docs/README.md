@@ -4,6 +4,8 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Develop and operate Drevan
 
+**Returning to the project?** [Engineering Foundations for returning developers](development/engineering-foundations.md) follows one Ranger through checkout, combat and recovery. Use the [milestone reference](development/engineering-foundations.md#milestone-reference) to find the code and tests behind a change.
+
 | I want to…                                     | Start here                                                                                                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Run Drevan locally                             | [Local setup](development/getting-started.md)                                                                                                                 |
