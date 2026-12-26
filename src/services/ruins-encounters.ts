@@ -19,7 +19,7 @@ export type RuinsEncounterClass = "Rare" | "Elite" | "Boss";
 export type RuinsEncounter = {
   enemyId: RuinsEnemyId;
   enemy: EnemyCombatant;
-  portrait?: string;
+  portrait: `/images/ruins-${RuinsEnemyId}.webp`;
   classification?: RuinsEncounterClass;
   goldReward: { min: number; max: number };
   xpReward: number;
@@ -42,8 +42,8 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 30,
     goldReward: { min: 25, max: 35 },
     trainingLevel: 3,
-    description:
-      "Claws rake through a heap of wiring. The scavenger pauses when you draw near.",
+    portrait: "/images/ruins-vault-scavenger.webp",
+    description: "The scavenger winds a strand of copper around one claw.",
   },
   "fractured-sentinel": {
     enemyId: "fractured-sentinel",
@@ -57,8 +57,8 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 40,
     goldReward: { min: 35, max: 45 },
     trainingLevel: 4,
-    description:
-      "The damaged sentinel turns with a scrape of metal. Its red eye follows you.",
+    portrait: "/images/ruins-fractured-sentinel.webp",
+    description: "A red eye flickers behind the cracked faceplate.",
   },
   "alloy-warden": {
     enemyId: "alloy-warden",
@@ -72,8 +72,8 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 50,
     goldReward: { min: 45, max: 55 },
     trainingLevel: 5,
-    description:
-      "The warden stands before the buried vault. Its armor shifts as it turns toward you.",
+    portrait: "/images/ruins-alloy-warden.webp",
+    description: "Brass plates slide into place as the warden bars the vault.",
   },
   "resonance-drone": {
     enemyId: "resonance-drone",
@@ -87,7 +87,9 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 50,
     goldReward: { min: 42, max: 52 },
     trainingLevel: 10,
-    description: "A dented instrument drone darts between broken conduits.",
+    portrait: "/images/ruins-resonance-drone.webp",
+    description:
+      "A brass ring spins around a blue lens, adjusting with every step you take.",
   },
   "corrupted-researcher": {
     enemyId: "corrupted-researcher",
@@ -101,8 +103,9 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 55,
     goldReward: { min: 46, max: 56 },
     trainingLevel: 10,
+    portrait: "/images/ruins-corrupted-researcher.webp",
     description:
-      "A figure in a stained lab coat turns from a dark instrument panel.",
+      "Violet light fills the researcher’s spectacles. One hand still works the controls of a dead panel.",
   },
   "ferrite-sentinel": {
     enemyId: "ferrite-sentinel",
@@ -116,8 +119,8 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 65,
     goldReward: { min: 53, max: 63 },
     trainingLevel: 10,
-    description:
-      "Layers of ferrite plating scrape as the sentinel leaves its station.",
+    portrait: "/images/ruins-ferrite-sentinel.webp",
+    description: "A slit of amber light opens between slabs of ferrite.",
   },
   "ruptured-specimen": {
     enemyId: "ruptured-specimen",
@@ -132,7 +135,9 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 70,
     goldReward: { min: 56, max: 66 },
     trainingLevel: 10,
-    description: "The specimen charges through the remains of a holding cage.",
+    portrait: "/images/ruins-ruptured-specimen.webp",
+    description:
+      "A broken collar hangs from its neck. The other half is still bolted to the cage.",
   },
   "containment-wraith": {
     enemyId: "containment-wraith",
@@ -147,8 +152,9 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 65,
     goldReward: { min: 53, max: 63 },
     trainingLevel: 10,
+    portrait: "/images/ruins-containment-wraith.webp",
     description:
-      "A wavering outline pulls loose from a cracked containment ring.",
+      "A pale blue shape peels away from a cracked containment ring.",
   },
   hemovore: {
     enemyId: "hemovore",
@@ -163,8 +169,8 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 70,
     goldReward: { min: 56, max: 66 },
     trainingLevel: 10,
-    description:
-      "A pale creature crouches beside a bank of shattered sample tubes.",
+    portrait: "/images/ruins-hemovore.webp",
+    description: "Pale ears twitch at the crunch of sample tubes underfoot.",
   },
   "phasebound-wraith": {
     enemyId: "phasebound-wraith",
@@ -180,8 +186,9 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 80,
     goldReward: { min: 65, max: 80 },
     trainingLevel: 10,
+    portrait: "/images/ruins-phasebound-wraith.webp",
     description:
-      "A translucent figure flickers in and out of the passage, scattering glassy fragments as it moves.",
+      "A violet face breaks into shards. They draw together again a few paces closer.",
   },
   "ferrite-overseer": {
     enemyId: "ferrite-overseer",
@@ -196,8 +203,9 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 90,
     goldReward: { min: 75, max: 90 },
     trainingLevel: 10,
+    portrait: "/images/ruins-ferrite-overseer.webp",
     description:
-      "The overseer braces its ferrite plating across a scarred chassis and waits for you to approach.",
+      "Heat pours from the vents in its faceplate. The overseer braces its iron shoulders against the door.",
   },
   "containment-architect": {
     enemyId: "containment-architect",
@@ -213,8 +221,9 @@ export const ruinsEncounterDefinitions: Readonly<
     xpReward: 150,
     goldReward: { min: 120, max: 150 },
     trainingLevel: 10,
+    portrait: "/images/ruins-containment-architect.webp",
     description:
-      "The facility’s custodian stands amid shattered containment rings. Their runes pulse through its frame.",
+      "Broken rings turn around a porcelain mask. As each gap passes the crystal, a row of runes lights up across the chamber.",
   },
 };
 

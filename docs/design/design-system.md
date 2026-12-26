@@ -48,9 +48,9 @@ Use Roboto for body text and Rajdhani for headings and buttons. Follow the share
 
 ### Imagery
 
-Location images are generally WebP, displayed in a figure with a caption. The standard illustration is capped at `30rem` and a banner can span its container. Location artwork normally follows the page heading. The Ruins entrance uses a banner after its entry controls. Item icons are `3 × 3rem` and sit beside the item name. Player portraits display at `10rem` wide with a `2:3` crop. Provide meaningful alt text when the image conveys information. Use empty alt text when the image is decorative or the adjacent text supplies its identity. [Image styles](../../src/scss/components/_images.scss)
+Location images are generally WebP, displayed in a figure with a caption. The standard illustration is capped at `30rem` and a banner can span its container. Location artwork normally follows the page heading. The Locations chapter in The Reliquary uses lazy-loaded banners within the reading measure for The Ruins and Sanctum. Keep the entrance, active map and treatment controls free of these large illustrations. Item icons are `3 × 3rem` and sit beside the item name. Player portraits display at `10rem` wide with a `2:3` crop. Provide meaningful alt text when the image conveys information. Use empty alt text when the image is decorative or the adjacent text supplies its identity. [Image styles](../../src/scss/components/_images.scss)
 
-Ruins encounter portraits use the square `3 × 3rem` item icon size. The default is a [256 × 256 WebP](../../public/images/enemy-placeholder.webp). Assign dedicated portrait paths in the [Ruins enemy definitions](../../src/services/ruins-map.ts).
+Ruins encounter portraits use the square `3 × 3rem` item icon size. Assign each opponent a separate 256 × 256 WebP in the [encounter definitions](../../src/services/ruins-encounters.ts). Only a battle report requests the portrait. Retain the [fallback](../../public/images/enemy-placeholder.webp) for unrecognized names in older reports.
 
 ## Components
 
@@ -175,7 +175,7 @@ Keep Recall status and activation before the potion list. Show each potion’s i
 
 The expedition summary leads with the outcome, remaining HP at expedition end, and next actions. On wide screens, put rewards and acquired items in the first column and expedition statistics and resource consumption in the second. Present both groups before the optional final battle ledger.
 
-Put discovery feedback and exit or stair actions in Surroundings. Mandatory encounters resolve on movement; place their victory report after the tile actions. Give unexplored squares a dark surface and explored or cleared squares a subtle blue tint without encoding enemy information. Keep HP, potions in strength order, and Recall status easy to find. Use an outlined Recall action. The entrance illustration and action introduce the expedition. At zero HP, guide the player to Sanctum.
+Put discovery feedback and exit or stair actions in Surroundings. Mandatory encounters resolve on movement; place their victory report after the tile actions. Give unexplored squares a dark surface and explored or cleared squares a subtle blue tint without encoding enemy information. Keep HP, potions in strength order, and Recall status easy to find. Use an outlined Recall action. The entrance pairs a small archway icon with a warning about combat, HP and supplies. At zero HP, guide the player to Sanctum.
 
 The outcome heading carries its meaning alongside the semantic border color. Show gold and XP, grouped item figures, and compact description lists for exploration and resource statistics. At narrow widths the summary reads as one column. The native progress element supplements the exact explored-tile fraction.
 

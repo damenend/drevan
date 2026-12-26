@@ -417,6 +417,39 @@ try {
   }
   await page.goto(base + "/game/reliquary");
   const chapters = page.getByRole("navigation", { name: "Reliquary sections" });
+  await chapters
+    .getByRole("link", { name: "Locations", exact: true })
+    .press("Enter");
+  await page.waitForURL("**/game/reliquary#locations-heading");
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "locations-heading",
+  );
+  const locations = page.getByRole("article", { name: "Locations" });
+  const illustrations = locations.getByRole("img");
+  assert.equal(await illustrations.count(), 3);
+  for (const image of await illustrations.all()) {
+    await image.scrollIntoViewIfNeeded();
+    assert.ok(
+      await image.evaluate(async (img) => {
+        await img.decode();
+        return (
+          img.loading === "lazy" &&
+          img.naturalWidth === Number(img.getAttribute("width")) &&
+          img.naturalHeight === Number(img.getAttribute("height")) &&
+          img.getBoundingClientRect().right <= innerWidth
+        );
+      }),
+    );
+  }
+  await locations
+    .getByRole("link", { name: "Back to The Reliquary" })
+    .press("Enter");
+  await page.waitForURL("**/game/reliquary#reliquary-heading");
+  assert.equal(
+    await page.locator(":focus").getAttribute("id"),
+    "reliquary-heading",
+  );
   const absolute = chapters.getByRole("link", { name: "The Absolute" });
   await absolute.press("Enter");
   await page.waitForURL("**/game/reliquary#absolute-heading");
@@ -1739,9 +1772,7 @@ try {
   await page.getByRole("button", { name: "Fight training dummy" }).click();
   await page.waitForURL("**/game/training");
   await scan("training-result");
-  const enemyPortrait = page.locator(
-    'img[src="/images/enemy-placeholder.webp"]',
-  );
+  const enemyPortrait = page.locator(".battle-encounter img");
   assert.equal(await enemyPortrait.count(), 0);
   assert.equal(
     await page.getByRole("heading", { name: "Combat readiness" }).count(),
@@ -1931,10 +1962,11 @@ try {
     .waitFor();
   await scan("victory-loot");
   assert.equal(await enemyPortrait.count(), 1);
-  assert.equal(await enemyPortrait.getAttribute("alt"), "");
+  await assertRuinsIcon(page, "ruins-vault-scavenger");
+  assert.equal(await page.locator(".ruins-empty").count(), 0);
   assert.match(
     await page.locator(".battle-encounter").innerText(),
-    /^Vault Scavenger encountered\.$/,
+    /^Vault Scavenger encountered\. The scavenger winds a strand of copper/,
   );
   assert.deepEqual(
     await enemyPortrait.evaluate((image) => ({
@@ -2757,6 +2789,12 @@ try {
   });
   await bossHeading.waitFor();
   await assertRuinsIcon(bossHeading, "ruins-boss-encounter");
+  assert.equal(
+    await page
+      .locator('img[src="/images/ruins-containment-architect.webp"]')
+      .count(),
+    0,
+  );
   await page.locator("h3[data-result-focus]:focus").waitFor();
   assert.doesNotMatch(
     await page.locator("[data-ruins-map]").innerHTML(),
@@ -2781,6 +2819,7 @@ try {
   await engage.focus();
   await nativePage.keyboard.press("Enter");
   await nativePage.getByText("Architect's Core ×1", { exact: false }).waitFor();
+  await assertRuinsIcon(nativePage, "ruins-containment-architect");
   assert.equal(await engage.count(), 0);
 
   // The boss can drop one Signet. Keep its requirement visible in every later
@@ -2880,6 +2919,7 @@ try {
     })
     .waitFor();
   await scan("expedition-defeat");
+  await assertRuinsIcon(page, "ruins-hemovore");
   assert.equal(await enemyPortrait.count(), 1);
   await page.reload();
   await page.getByRole("heading", { name: "Battle summary" }).waitFor();

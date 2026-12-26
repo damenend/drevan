@@ -11,7 +11,9 @@ The Ruins is Drevan’s first playable dungeon. Players leave Nexaris, explore a
 
 A victory awards gold, XP, and any loot that reaches inventory, saves remaining HP, and leaves the player on the same square. The battle report appears once in The Ruins. Defeat and draw save remaining HP and rewards from earlier actions, award nothing for that fight, and conclude the expedition with its summary and final battle log. A player at zero HP must recover before entering again.
 
-The encounter introduction shows a small portrait beside the enemy's name. Current Floor 1 enemies share the default portrait, which also appears in saved reports of final encounters.
+The Locations chapter in The Reliquary shows the entrance and upper passage. The entrance screen keeps HP, floor selection and entry actions together.
+
+A battle report shows the opponent’s portrait beside its name. Ordinary enemies have a short description there. Special enemies have their description before the fight. Final battle reports use the saved name to look up the illustration and fall back to a generic portrait for an unknown name. The artwork and descriptions have no effect on battle results.
 
 ## Unlocking and travelling between floors
 
@@ -45,7 +47,7 @@ Each victory rolls a 30% chance to grant one copy of the listed common material.
 
 ## Floor 2 special encounters
 
-Version 4 reserves the boss chamber at `(6, 6)` and independently rolls a 10% chance to place one rare enemy and a 35% chance to place one elite. Each encounter occupies its own square. The map and movement labels conceal their presence. Stepping onto an occupied square reveals the enemy’s name, portrait, classification, and description in **Surroundings**.
+Version 4 reserves the boss chamber at `(6, 6)` and independently rolls a 10% chance to place one rare enemy and a 35% chance to place one elite. Each encounter occupies its own square. The map and movement labels conceal their presence. Stepping onto an occupied square reveals the enemy’s name, classification emblem and description in **Surroundings**. The individual portrait appears only after you engage.
 
 Use **Engage** on the encounter square to start combat. You can drink a healing potion, walk away, or use Recall before engaging. Your current HP carries into the fight. Exploring the chamber counts toward the 39 squares even if you skip the fight. Special victories are optional for floor completion, ascent, and retreat.
 

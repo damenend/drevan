@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { validateRuinsEncounter } from "../src/services/ruins-encounters";
 import { generateRuinsDiscoveries } from "../src/services/ruins-discoveries";
 import {
@@ -14,7 +15,7 @@ import {
   canMoveInRuins,
   generateRuinsEnemies,
   getRuinsEncounter,
-  getRuinsEnemyPortrait,
+  getRuinsBattleIntroduction,
   ruinsEnemies,
   RUINS_ENCOUNTER_WEIGHTS,
   RUINS_ENTRANCE,
@@ -59,21 +60,26 @@ test("Ruins generation creates a distinct finite population off reserved tiles",
   );
 });
 
-test("Ruins portraits default for current and historical enemies and accept a dedicated asset", (t) => {
-  const fallback = "/images/enemy-placeholder.webp";
-  for (const { enemy } of ruinsEnemies) {
-    assert.equal(getRuinsEnemyPortrait(enemy.name), fallback);
+test("Ruins reports use a dedicated WebP per opponent and retain an older name fallback", () => {
+  const portraits = new Set<string>();
+  for (const { enemyId, enemy, classification, description } of ruinsEnemies) {
+    const { enemyPortrait, enemyDescription } = getRuinsBattleIntroduction(
+      enemy.name,
+    );
+    assert.equal(enemyPortrait, `/images/ruins-${enemyId}.webp`);
+    assert.equal(enemyDescription, classification ? undefined : description);
+    const asset = readFileSync(`${__dirname}/../public${enemyPortrait}`);
+    assert.equal(asset.toString("ascii", 8, 12), "WEBP");
+    portraits.add(enemyPortrait);
   }
-  assert.equal(
-    getRuinsEnemyPortrait("An opponent from an older report"),
-    fallback,
+  assert.equal(portraits.size, ruinsEnemies.length);
+  assert.deepEqual(
+    getRuinsBattleIntroduction("An opponent from an older report"),
+    {
+      enemyPortrait: "/images/enemy-placeholder.webp",
+      enemyDescription: undefined,
+    },
   );
-
-  const sentinel = getRuinsEncounter("fractured-sentinel");
-  sentinel.portrait = "/images/sentinel-portrait.webp";
-  t.after(() => delete sentinel.portrait);
-  assert.equal(getRuinsEnemyPortrait(sentinel.enemy.name), sentinel.portrait);
-  assert.equal(getRuinsEnemyPortrait("Vault Scavenger"), fallback);
 });
 
 test("Ruins generation uses the configured relative weight cutoffs", () => {

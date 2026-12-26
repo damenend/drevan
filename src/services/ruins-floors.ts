@@ -11,16 +11,18 @@ export type RuinsObstacle = "wall" | "flooded terrain";
 
 export const ruinsInteractionDefinitions = {
   "supply-locker": {
-    description: "A sealed supply locker is set into the wall.",
+    description:
+      "A sealed supply locker stands in a recess. The paint has worn away around the latch.",
     claimedDescription: "The supply locker is empty.",
     actionLabel: "Open supply locker",
     reward: { item: LESSER_POTION, quantity: 1 },
   },
   "research-apparatus": {
-    description: "A damaged research apparatus leans against the passage wall.",
+    description:
+      "A folded note sticks out from under the brass base of the apparatus.",
     actionLabel: "Examine research apparatus",
     feedback:
-      "Etched runes circle a cracked lens. A faded calibration note describes focusing ambient magic through the lens.",
+      "Etched runes circle a cracked lens. A calibration note reads, “Focus the ambient magic to a single point.” Below the last line, someone has drawn two.",
   },
 } as const;
 export type RuinsInteractionId = keyof typeof ruinsInteractionDefinitions;

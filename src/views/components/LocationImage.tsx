@@ -6,6 +6,7 @@ export function LocationImage({
   height,
   alt,
   caption,
+  loading,
   flush = false,
   banner = false,
   compact = false,
@@ -15,6 +16,7 @@ export function LocationImage({
   height: number;
   alt: string;
   caption?: string;
+  loading?: "eager" | "lazy";
   flush?: boolean;
   banner?: boolean;
   compact?: boolean;
@@ -28,7 +30,14 @@ export function LocationImage({
         [`${blockClass}--compact`]: compact,
       })}
     >
-      <img src={src} alt={alt} width={width} height={height} decoding="async" />
+      <img
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        decoding="async"
+        loading={loading}
+      />
       {caption && <figcaption>{caption}</figcaption>}
     </figure>
   );

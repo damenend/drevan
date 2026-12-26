@@ -28,9 +28,15 @@ export const RECALL_BEACON = "Recall Beacon";
 export type RuinsEnemy = { enemyId: RuinsEnemyId; tile: number };
 
 /** Saved encounter reports identify opponents by name, including older summaries. */
-export function getRuinsEnemyPortrait(enemyName: string) {
+export function getRuinsBattleIntroduction(enemyName: string) {
   const encounter = ruinsEnemies.find(({ enemy }) => enemy.name === enemyName);
-  return encounter?.portrait ?? "/images/enemy-placeholder.webp";
+  return {
+    enemyPortrait: encounter?.portrait ?? "/images/enemy-placeholder.webp",
+    // Optional opponents already have a description before the player engages.
+    enemyDescription: encounter?.classification
+      ? undefined
+      : encounter?.description,
+  };
 }
 
 export function getRuinsEnemy(enemies: RuinsEnemy[] | null, position: number) {

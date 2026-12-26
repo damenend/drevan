@@ -17,6 +17,7 @@ type BattleLogProps = {
   playerName: string;
   enemyName: string;
   enemyPortrait?: string;
+  enemyDescription?: string;
   loot?: { name: string; quantity: number; rarity?: ItemRarity }[];
   headingLevel?: 2 | 3;
   focusSummary?: boolean;
@@ -230,7 +231,10 @@ export function BattleLog(props: BattleLogProps) {
                 width={48}
                 height={48}
               />
-              <span>{introduction}</span>
+              <span>
+                {introduction}
+                {props.enemyDescription && " " + props.enemyDescription}
+              </span>
             </>
           ) : (
             introduction
