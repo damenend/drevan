@@ -277,3 +277,17 @@ F2.9b activation and verification are complete. Continue these checks in private
 - Complete hands-on accessibility checks for keyboard and screen reader use, zoom and text sizing, high contrast, touch, orientation, and cross-browser behavior. Record the device, browser, assistive technology, and affected task. [Manual accessibility procedure](../design/accessibility.md#regression-procedure)
 
 File focused gameplay or accessibility PRs as findings warrant under [roadmap item 2a](roadmap.md#2a-expand-driftwater-progression).
+
+## Ruins V2 private alpha follow-up
+
+The maintainer played Ruins V2 and reported no blockers. On December 26, 2026 the maintainer deferred the remaining [R2.8c and R2.9b hands-on checks](../audits/r29d-player-acceptance.md) to private alpha. Begin after an approved activation. Keep unobserved tasks open. The separate [Floor 1 reduced-marker assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) and invitations to external testers have their own decisions.
+
+For each session, record the date, running commit, device, OS, browser, input method, assistive technology and settings. Note the task, observed result, any help given and whether the player could continue. Use the [R2.9b observation prompt](../audits/r29b-player-accessibility.md#hands-on-acceptance-record) before providing any directions. Keep guided checks separate from the first trip.
+
+- [ ] **Safari keyboard.** Start with full keyboard navigation enabled. Follow the unlock message to Descend, then check Mine, Engage, Recall and recovery. Open the active and final battle logs at enlarged text. Tab into Combat actions, use short presses and held arrows to read Damage and Modifiers, then Shift+Tab back. Record any skipped control, trapped focus or column that needs a pointer.
+- [ ] **First trip.** Observe preparation, movement and the decision to retreat without hints. Ask what the player kept. Follow up on equipment comparisons, treatment and trade.
+- [ ] **Screen readers.** With VoiceOver and Safari, then NVDA and Firefox on Windows, listen for position after consecutive moves, discoveries, invalid actions, HP, requirements, modifiers, battle results, receipts and the next action. Record missing or repeated speech.
+- [ ] **Physical touch.** Try a phone and tablet in both orientations. Check movement beside walls, healing, stairs, optional encounters, log scrolling and retreat. Repeat with pinch zoom and larger system text.
+- [ ] **Contrast and zoom.** Check Windows High Contrast, browser zoom through 400% and 200% text. Inspect requirement symbols and text, native selects and arrows, focused controls, map symbols and the full ledger. Use the [contrast group breakdown](../audits/r29b-player-accessibility.md#inconclusive-contrast-results) to record which states were examined.
+
+Record reproducible problems with the affected step and smallest example. Escalate blocked navigation, unreadable outcomes or unexpected changes to saved progress for maintainer review before expanding access. Avoid including account or session data in reports.
