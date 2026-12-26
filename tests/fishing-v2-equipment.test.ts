@@ -1329,6 +1329,91 @@ test("full-stack releases and encounter handoffs leave ordinary rewards and depl
   }
 });
 
+test("refreshing signature buyback preserves owned stacks and keeps all five drops out of merchant stock", (t) => {
+  const game = fixture(t);
+  const prices = {
+    "grave-steel-gauntlets": 50,
+    "krakens-grasp": 100,
+    "illusion-fangblade": 125,
+    "ferrite-carapace": 150,
+    "vortex-hydra-helm": 175,
+  };
+  for (const [key, sellPrice] of Object.entries(prices)) {
+    const item = row(game, key);
+    assert.equal(item.price, null);
+    assert.equal(item.sellPrice, sellPrice);
+    assert.equal(buy(game, key), "invalid");
+    own(game, key);
+    game.db
+      .update(items)
+      .set({ sellPrice: null })
+      .where(eq(items.id, item.id))
+      .run();
+  }
+  const stacks = () =>
+    game.db.select().from(inventory).orderBy(inventory.id).all();
+  const before = stacks();
+  const validate = () => catalog.validateProductionFishingCatalog(game.db);
+  assert.throws(validate, /Invalid aquatic signature equipment/);
+  seed(game.file);
+  assert.doesNotThrow(validate);
+  assert.deepEqual(stacks(), before);
+  for (const [key, sellPrice] of Object.entries(prices)) {
+    assert.equal(row(game, key).sellPrice, sellPrice);
+    assert.equal(qty(game, key), 1);
+  }
+  for (const change of [{ sellPrice: 101 }, { price: 200 }]) {
+    game.db
+      .update(items)
+      .set({ sellPrice: 100, ...change })
+      .where(eq(items.fishingKey, "krakens-grasp"))
+      .run();
+    assert.throws(
+      validate,
+      /Invalid aquatic signature equipment for krakens-grasp/,
+    );
+  }
+});
+
+test("Kraken's Grasp respects stack protection and reserves the equipped copy in both sale paths", (t) => {
+  const game = fixture(t, 0);
+  const key = "krakens-grasp";
+  const { id } = row(game, key);
+  own(game, key);
+  const protect = (value: boolean) =>
+    bags.setInventoryProtection(1, id, value, game.db).kind;
+  assert.equal(protect(true), "saved");
+  assert.ok(bags.grantInventoryItem(game.db, 1, id));
+  assert.equal(sell(game, key), "protected");
+  assert.equal(sellAll(game), "empty");
+  assert.equal(qty(game, key), 2);
+  assert.equal(player(game).gold, 0);
+
+  assert.equal(protect(false), "saved");
+  game.db.update(users).set({ exp: 100_000, equippedAccessoryId: id }).run();
+  assert.equal(sell(game, key, 2), "equipped");
+  const buyer = purchases.purchaseBuyer(1, "test");
+  const order = manual.reviewManualSale(
+    buyer,
+    manual.manualSaleForm(buyer),
+    [{ itemId: id, quantity: 1 }],
+    game.db,
+  );
+  assert.ok(typeof order !== "string");
+  const confirm = () =>
+    manual.finishManualSale(buyer, order.id, "confirm", game.db);
+  assert.equal(confirm(), "success");
+  assert.equal(confirm(), "success");
+  assert.equal(qty(game, key), 1);
+  assert.equal(player(game).gold, 100);
+  assert.ok(bags.grantInventoryItem(game.db, 1, id));
+  assert.equal(sellAll(game), "success");
+  assert.equal(sellAll(game), "empty");
+  assert.equal(qty(game, key), 1);
+  assert.equal(player(game).equippedAccessoryId, id);
+  assert.equal(player(game).gold, 200);
+});
+
 test("aquatic signature equipment rejects explicit modifiers that override its catalog effect", (t) => {
   const game = fixture(t);
   const validate = () => catalog.validateProductionFishingCatalog(game.db);

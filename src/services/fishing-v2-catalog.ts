@@ -34,6 +34,7 @@ import {
   type FishingCastInput,
   type FishingEcology,
 } from "./fishing-ecology";
+import { isEmporiumBuybackItem } from "./item-rules";
 
 type CatalogDatabase = Pick<typeof db, "select">;
 type CatalogRow = typeof items.$inferSelect;
@@ -433,7 +434,7 @@ export function validateProductionFishingCatalog(database: CatalogDatabase) {
       !catalog.hostiles.has(creatureId) ||
       !(chance > 0 && chance < 1) ||
       item.price !== null ||
-      item.sellPrice !== null ||
+      !isEmporiumBuybackItem(item) ||
       item.requiredClass !== null ||
       // An explicit list would take precedence over the approved legacy effect.
       item.equipmentModifiers !== null ||

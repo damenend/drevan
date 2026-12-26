@@ -117,15 +117,15 @@ Grave Steel Serpent is organic and protected by metallic armor. Ferrite Leviatha
 
 ### Signature equipment
 
-These provisional rewards use standard inventory stacks and equipment restrictions. All three classes may equip them at the specified level. The associated creature drops each item only on a win. The Fangblade trades weapon damage for survivability, while the Hydra Helm trades armor Defense for offense. There is no merchant purchase or buyback for these items.
+These provisional rewards use standard inventory stacks and equipment restrictions. All three classes may equip them at the specified level. The associated creature drops each item only on a win. The Fangblade trades weapon damage for survivability, while the Hydra Helm trades armor Defense for offense. Curious Emporium buys spare copies for the gold amounts below. Players can obtain these items only from victories. [Stack protection and sales](../gameplay/economy.md#protect-inventory)
 
-| Creature            | Item and stable key                             | Slot      | Level | Effect          | Drop chance |
-| ------------------- | ----------------------------------------------- | --------- | ----: | --------------- | ----------: |
-| Grave Steel Serpent | Grave Steel Gauntlets (`grave-steel-gauntlets`) | Accessory |    10 | +5 Defense      |         35% |
-| Ghost Kraken        | Kraken’s Grasp (`krakens-grasp`)                | Accessory |    20 | +5 Attack Power |         42% |
-| Illusion Fang       | Illusion Fangblade (`illusion-fangblade`)       | Weapon    |    30 | +30 maximum HP  |         52% |
-| Ferrite Leviathan   | Ferrite Carapace (`ferrite-carapace`)           | Armor     |    40 | +24 maximum HP  |         62% |
-| Vortex Hydra        | Vortex Hydra Helm (`vortex-hydra-helm`)         | Armor     |    50 | +8 Attack Power |         75% |
+| Creature            | Item and stable key                             | Slot      | Level | Effect          | Drop chance | Buyback |
+| ------------------- | ----------------------------------------------- | --------- | ----: | --------------- | ----------: | ------: |
+| Grave Steel Serpent | Grave Steel Gauntlets (`grave-steel-gauntlets`) | Accessory |    10 | +5 Defense      |         35% |      50 |
+| Ghost Kraken        | Kraken’s Grasp (`krakens-grasp`)                | Accessory |    20 | +5 Attack Power |         42% |     100 |
+| Illusion Fang       | Illusion Fangblade (`illusion-fangblade`)       | Weapon    |    30 | +30 maximum HP  |         52% |     125 |
+| Ferrite Leviathan   | Ferrite Carapace (`ferrite-carapace`)           | Armor     |    40 | +24 maximum HP  |         62% |     150 |
+| Vortex Hydra        | Vortex Hydra Helm (`vortex-hydra-helm`)         | Armor     |    50 | +8 Attack Power |         75% |     175 |
 
 ## Equipment and bait
 

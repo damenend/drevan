@@ -82,6 +82,8 @@ V2.6 changes the purchase prices of the level-8 and level-10 numbered pairs and 
 
 ### Fishing V2 catalog refresh
 
+**Aquatic signature buyback.** Stop the app, back up the save and run `yarn db:seed` before starting the updated version. No new migration is required. The refresh sets the five [signature sell prices](../planning/fishing-v2-content-catalog.md#signature-equipment) by fishing key. Existing stacks keep their IDs, quantities and protection settings. Unprotected, unequipped copies become eligible for individual and bulk sales. The previous version expects null sell prices and rejects the refreshed catalog at startup. Keep the matching pre-refresh backup for [recovery](deployment-recovery.md).
+
 F2.8b.2 changes base catch XP in the compiled catalog. An existing Fishing V2 database needs no migration or seed rerun for this adjustment. Previously credited XP and saved receipts keep their original amounts. The initial Fishing V2 rollout still requires the migrations and catalog refresh below.
 
 F2.7 activates the existing V2 schema and seed on the integration branch. Its setup, encounter results, and Journal application require no additional migration. The legacy daily cast columns remain in SQLite for F2.9 compatibility and rollback review.

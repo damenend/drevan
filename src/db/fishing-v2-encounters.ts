@@ -49,6 +49,7 @@ type Signature = {
   name: string;
   type: "weapon" | "armor" | "accessory";
   rarity: ItemRarity;
+  sellPrice: number;
   level: number;
   effect: DirectModifier;
   effectValue: number;
@@ -59,6 +60,7 @@ export const aquaticSignatures = [
   {
     creatureId: "grave-steel-serpent",
     chance: 0.35,
+    sellPrice: 50,
     key: "grave-steel-gauntlets",
     name: "Grave Steel Gauntlets",
     type: "accessory",
@@ -72,6 +74,7 @@ export const aquaticSignatures = [
   {
     creatureId: "ghost-kraken",
     chance: 0.42,
+    sellPrice: 100,
     key: "krakens-grasp",
     name: "Kraken's Grasp",
     type: "accessory",
@@ -85,6 +88,7 @@ export const aquaticSignatures = [
   {
     creatureId: "illusion-fang",
     chance: 0.52,
+    sellPrice: 125,
     key: "illusion-fangblade",
     name: "Illusion Fangblade",
     type: "weapon",
@@ -98,6 +102,7 @@ export const aquaticSignatures = [
   {
     creatureId: "ferrite-leviathan",
     chance: 0.62,
+    sellPrice: 150,
     key: "ferrite-carapace",
     name: "Ferrite Carapace",
     type: "armor",
@@ -111,6 +116,7 @@ export const aquaticSignatures = [
   {
     creatureId: "vortex-hydra",
     chance: 0.75,
+    sellPrice: 175,
     key: "vortex-hydra-helm",
     name: "Vortex Hydra Helm",
     type: "armor",
