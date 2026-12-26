@@ -27,7 +27,7 @@ import { applyItemEffect } from "./items";
 import { addSummaryItem, emptyRuinsStats } from "./ruins-summary";
 import { getProgression } from "./progression";
 
-/** Reads the starter potion examples used in The Quarters' aptitude preview. */
+/** Reads the starter potions used in aptitude and equipment previews. */
 export function getExampleHealingPotions() {
   return db
     .select({ name: items.name, capacity: items.effectValue })
@@ -41,6 +41,19 @@ export function getExampleHealingPotions() {
     )
     .orderBy(asc(items.effectValue))
     .all();
+}
+
+/** Share one catalog read across a page, only if a preview affects healing. */
+export function createLesserPotionLookup() {
+  let capacity: number | null | undefined;
+  return () => {
+    if (capacity === undefined) {
+      capacity =
+        getExampleHealingPotions().find((item) => item.name === LESSER_POTION)
+          ?.capacity ?? null;
+    }
+    return capacity;
+  };
 }
 
 /** Lists stacks by item name. Quantities include equipped copies. */

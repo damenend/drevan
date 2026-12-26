@@ -5554,6 +5554,55 @@ test("Endurance affects owned potions during expeditions and leaves Sanctum and 
   assert.equal(player().hp, 1);
 });
 
+test("Buy and Inventory share one current potion example across healing previews", async (t) => {
+  t.after(() =>
+    sqlite.exec(`
+    UPDATE items SET effect_value = 10 WHERE id = 1;
+    UPDATE users SET equipped_accessory_id = NULL;
+    DELETE FROM inventory WHERE item_id IN (SELECT id FROM items WHERE description = 'Healing preview');
+    DELETE FROM items WHERE description = 'Healing preview';
+  `),
+  );
+  sqlite.exec(`
+    UPDATE users SET exp = 6300, aptitude_endurance = 4;
+    UPDATE items SET effect_value = 15 WHERE id = 1;
+    INSERT INTO items (name, description, type, price, equipment_modifiers)
+    VALUES ('Healing Loop', 'Healing preview', 'accessory', 25, '[{"effect":"endurance_rank","value":4},{"effect":"potion_healing_bonus","value":400}]'),
+           ('Healing Ring', 'Healing preview', 'accessory', 25, '[{"effect":"endurance_rank","value":2}]');
+    INSERT INTO inventory (user_id, item_id, quantity)
+      SELECT 1, id, 1 FROM items WHERE description = 'Healing preview';
+  `);
+  let reads = 0;
+  const prepare = applicationDatabase.prepare.bind(applicationDatabase);
+  t.mock.method(applicationDatabase, "prepare", (sql: string) => {
+    if (/from items where .*items.name in /i.test(sql.replaceAll('"', "")))
+      reads++;
+    return prepare(sql);
+  });
+  for (const path of [
+    "/game/store?category=accessory",
+    "/game?view=inventory&category=accessory",
+  ]) {
+    reads = 0;
+    const { html } = await request(path, { headers: { cookie } });
+    assert.equal(reads, 1);
+    for (const name of ["Healing Loop", "Healing Ring"]) {
+      const preview = html
+        .split(`Stat changes for ${name}"`)[1]
+        ?.split("</details>")[0];
+      assert.ok(preview, name);
+      assert.match(preview, /The Lesser Potion starts at 15 HP/);
+      if (name === "Healing Loop")
+        assert.match(preview, /17 HP<\/td>.*19 HP<\/td>/);
+    }
+  }
+  await post("/game/inventory/equip", { itemId: gearId("Healing Loop") });
+  const { html } = await request("/game?view=aptitudes", {
+    headers: { cookie },
+  });
+  assert.match(html, /19 HP per Lesser Potion/);
+});
+
 test("potion capacity follows current Endurance and gear across decision screens", async (t) => {
   t.after(() => {
     sqlite.exec(`

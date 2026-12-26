@@ -16,6 +16,7 @@ import {
 } from "../../services/equipment";
 import { getNaturalStats } from "../../services/character-stats";
 import {
+  createLesserPotionLookup,
   getExampleHealingPotions,
   getPlayerInventory,
 } from "../../services/inventory";
@@ -223,6 +224,7 @@ function showQuarters(
         : undefined,
     review,
   };
+  const lesserPotionBase = createLesserPotionLookup();
   const inventoryQuery = readItemCollectionQuery(req.query);
   const inventory = getItemCollection(
     playerInventory.filter((item) => item.available > 0),
@@ -261,7 +263,7 @@ function showQuarters(
             action: getInventoryAction(item),
             comparison:
               section === "inventory"
-                ? compareEquipment(player, item)
+                ? compareEquipment(player, item, lesserPotionBase)
                 : undefined,
           })),
         }}

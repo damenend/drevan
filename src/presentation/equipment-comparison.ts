@@ -1,3 +1,4 @@
+import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import type { AuthenticatedPlayer } from "../middleware/auth";
 import {
   APTITUDE_RANK_CAP,
@@ -79,6 +80,7 @@ function passiveRate(passive: ClassPassive) {
 export function compareEquipment(
   player: Character,
   item: Piece & { requirements: readonly { met: boolean }[] },
+  lesserPotionBase: () => number | null,
 ): EquipmentComparison | undefined {
   if (!getEquipmentColumn(item.type) || item.requirements.some((r) => !r.met))
     return;
@@ -128,7 +130,9 @@ export function compareEquipment(
           (magnitude === 1 ? "point" : "points") +
           " of " +
           label
-        : signed + suffix + " " + label;
+        : unit === "hp"
+          ? signed + suffix + " per " + label
+          : signed + suffix + " " + label;
     rows.push({
       label,
       current: total(current),
@@ -232,14 +236,18 @@ export function compareEquipment(
         "relative",
         MAX_HEALING_BONUS_BPS / 100,
       );
-      add(
-        "Lesser Potion",
-        getPotionCapacity(10, currentEffects),
-        getPotionCapacity(10, nextEffects),
-        "hp",
-      );
+      const base = lesserPotionBase();
+      if (base !== null && Number.isSafeInteger(base) && base > 0) {
+        add(
+          LESSER_POTION,
+          getPotionCapacity(base, currentEffects),
+          getPotionCapacity(base, nextEffects),
+          "hp",
+        );
+        notes.push(`The ${LESSER_POTION} starts at ${formatNumber(base)} HP.`);
+      }
       notes.push(
-        "Potion Healing adds a share of base capacity. The Lesser Potion example starts at 10 HP. Missing HP limits actual healing.",
+        "Potion Healing adds a share of base capacity. Missing HP limits actual healing.",
       );
     }
   }

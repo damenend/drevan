@@ -44,8 +44,12 @@ function character(
     passive,
   };
 }
-function swap(...args: Parameters<typeof compareEquipment>) {
-  const result = compareEquipment(...args);
+function swap(
+  player: Parameters<typeof compareEquipment>[0],
+  item: Parameters<typeof compareEquipment>[1],
+  base: number | null = 10,
+) {
+  const result = compareEquipment(player, item, () => base);
   assert.ok(result && !result.equipped);
   return {
     ...result,
@@ -71,12 +75,22 @@ test("single-slot previews use independent snapshots and preserve current HP", (
   assert.deepEqual(change.hpLoss, { from: 39, to: 34 });
   for (const hp of [25, 34])
     assert.equal(swap({ ...player, hp }, charm).hpLoss, undefined);
-  assert.deepEqual(compareEquipment(player, band), { equipped: true });
+  const noPotion = () => null;
+  assert.deepEqual(compareEquipment(player, band, noPotion), {
+    equipped: true,
+  });
   assert.equal(
-    compareEquipment(player, { ...charm, requirements: [{ met: false }] }),
+    compareEquipment(
+      player,
+      { ...charm, requirements: [{ met: false }] },
+      noPotion,
+    ),
     undefined,
   );
-  assert.equal(compareEquipment(player, gear("fishing-rod", 4)), undefined);
+  assert.equal(
+    compareEquipment(player, gear("fishing-rod", 4), noPotion),
+    undefined,
+  );
   assert.ok(
     swap(player, { ...band, id: 4 }).rows.every((r) => r.direction === "same"),
   );
@@ -154,6 +168,12 @@ test("temporary aptitude limits preserve direct bonuses and healing rounds once"
   const example = swap({ ...p, endurance: 4 }, loop);
   assert.deepEqual(example.totals.Endurance, ["4", "8"]);
   assert.deepEqual(example.totals["Lesser Potion"], ["12 HP", "13 HP"]);
+  assert.ok(
+    example.rows.some((row) => row.change === "+1 HP per Lesser Potion"),
+  );
+  const missing = swap({ ...p, endurance: 4 }, loop, null);
+  assert.equal(missing.totals["Lesser Potion"], undefined);
+  assert.deepEqual(missing.totals["Potion Healing"], ["12%", "21.143%"]);
   const capped = swap({ ...p, endurance: 40 }, loop);
   assert.deepEqual(capped.totals, {
     Endurance: ["40", "40"],
