@@ -138,8 +138,17 @@ router.get("/", (req, res) => {
     discovery && !isMineralDeposit(discovery.id)
       ? cacheImages[discovery.id]
       : undefined;
+  // The current tile can also host unrelated actions. Keep a reward message
+  // with the revision that granted it, even when another tab moves on.
+  const { discoveryRevision } = req.query;
+  const discoveryAwarded =
+    discovery?.claimed === true &&
+    discoveryRevision === String(player.ruinsRevision);
   const message =
-    typeof req.query.message === "string" ? req.query.message : undefined;
+    typeof req.query.message === "string" &&
+    (discoveryRevision === undefined || discoveryAwarded)
+      ? req.query.message
+      : undefined;
   const pendingBattle = req.session.ruinsBattle;
   const battle =
     position !== null && pendingBattle?.revision === player.ruinsRevision
@@ -218,7 +227,7 @@ router.get("/", (req, res) => {
         player={player}
         expedition={expedition}
         entryFloors={expedition ? [] : getRuinsEntryFloors(player.id)}
-        discovery={Boolean(discovery)}
+        discovery={discoveryAwarded}
         message={
           message ??
           (discovery && !deposit
@@ -279,7 +288,11 @@ router.post("/action", (req, res) => {
   }
   const path = result.left ? "/game/ruins/summary" : "/game/ruins";
   const query = new URLSearchParams();
-  if (result.message && !result.left) query.set("message", result.message);
+  if (result.message && !result.left) {
+    query.set("message", result.message);
+    if (result.discoveryAwarded && result.revision !== undefined)
+      query.set("discoveryRevision", String(result.revision));
+  }
   if (
     !result.left &&
     !result.battle &&

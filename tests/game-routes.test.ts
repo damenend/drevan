@@ -2469,17 +2469,26 @@ test("Ruins entrance, adjacency, discoveries, replay protection, and normal exit
     /data-position="1" data-size="7" data-restore-focus/,
   );
   assert.match(goldPage.html, /notification--success[\s\S]*You collect 8 gold/);
+  assert.match(goldPage.html, /<strong>Discovery\.<\/strong>/);
   assert.equal(player().gold, 108);
   assert.deepEqual(ownedItems(), [{ item_id: 4, quantity: 1 }]);
   assert.doesNotMatch(goldPage.html, /cracked supply case|potion-cache/);
   const refreshed = (await viewRuins()).html;
   assert.match(refreshed, /Position \(1, 0\)/);
   assert.match(refreshed, /You already collected this cache/);
+  assert.doesNotMatch(refreshed, /<strong>Discovery\.<\/strong>/);
+  const refusedExit = await followAction(await explore("exit"));
+  assert.match(refusedExit.html, /Return to this floor’s entrance/);
+  assert.doesNotMatch(refusedExit.html, /<strong>Discovery\.<\/strong>/);
   assert.equal(placedCaches()?.[0].claimed, true);
-  await explore("exit");
   assert.equal(ruinsState().ruins_tile, 1);
 
   await explore("move", 0);
+  const oldReward = await request(goldLocation, { headers: { cookie } });
+  assert.doesNotMatch(
+    oldReward.html,
+    /You collect 8 gold|<strong>Discovery\.<\/strong>/,
+  );
   await explore("move", 7);
   assert.match(
     (await viewRuins()).html,
@@ -2708,10 +2717,9 @@ test("capped gold and full inventory leave caches available for retry", async ()
       "INSERT INTO inventory (user_id, item_id, quantity) SELECT id, 1, ? FROM users",
     )
     .run(Number.MAX_SAFE_INTEGER);
-  assert.match(
-    (await followAction(await explore("move", 1))).html,
-    /cannot carry any more gold/,
-  );
+  const capped = await followAction(await explore("move", 1));
+  assert.match(capped.html, /cannot carry any more gold/);
+  assert.doesNotMatch(capped.html, /<strong>Discovery\.<\/strong>/);
   assert.equal(ruinsState().ruins_gold_claim_date, null);
   for (const tile of [0, 7]) await explore("move", tile);
   assert.match(
@@ -7296,6 +7304,12 @@ test("mining validates the current visit and saves the full grant and depletion 
     results.filter(({ html }) => /expedition has moved on/.test(html)).length,
     1,
   );
+  for (const { html } of results) {
+    assert.equal(
+      /<strong>Discovery\.<\/strong>/.test(html),
+      html.includes("You recover 2 × Copper Ore"),
+    );
+  }
   assert.equal(ruinsState().ruins_revision, before.ruins_revision + 1);
   assert.equal(
     ownedItems().find(({ item_id }) => item_id === copperId)?.quantity,

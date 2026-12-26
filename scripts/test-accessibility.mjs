@@ -2604,6 +2604,19 @@ try {
     assert.ok(recallBounds.y < (await potions.boundingBox()).y);
     await captureRuinsLayouts("mining-four-potions", [390, 1280]);
 
+    // The shortcut near HP must lead to the action even with a long supply list.
+    await page
+      .getByRole("link", { name: "Recall Beacon", exact: true })
+      .press("Enter");
+    assert.equal(
+      await page.locator(":focus").getAttribute("id"),
+      "ruins-beacon",
+    );
+    await page.keyboard.press("Tab");
+    assert.ok(
+      await recall.evaluate((button) => document.activeElement === button),
+    );
+
     applicationDatabase.exec(`
       DELETE FROM inventory WHERE user_id = 1 AND item_id IN
       (SELECT id FROM items WHERE name IN ('Recall Beacon', 'Shovel'))
@@ -2645,6 +2658,24 @@ try {
     .getByText("This deposit has already been excavated.", { exact: true })
     .waitFor();
   assert.equal(await mine.count(), 0);
+
+  // The other tab still offers the deposit just mined without JavaScript.
+  // Submitting that old form should focus the warning on the updated map.
+  const afterMining = readExpedition.get();
+  const inventoryAfterMining = readExpeditionInventory.all();
+  const outdatedMine = page.getByRole("button", { name: "Mine deposit" });
+  await outdatedMine.press("Enter");
+  const staleFeedback = page.locator("#ruins-tile-feedback:focus");
+  await staleFeedback.getByText(/Your expedition has moved on/).waitFor();
+  assert.match(await staleFeedback.innerText(), /already been excavated/);
+  assert.doesNotMatch(await staleFeedback.innerText(), /Success\.|Discovery\./);
+  assert.equal(await outdatedMine.count(), 0);
+  assert.deepEqual(readExpedition.get(), afterMining);
+  assert.deepEqual(readExpeditionInventory.all(), inventoryAfterMining);
+  await scan("ruins-stale-mining");
+  await playerTile.focus();
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await page.locator(":focus").getAttribute("value"), "9");
 
   // Exercise the same deposit with JavaScript to check feedback focus.
   applicationDatabase.exec(`
