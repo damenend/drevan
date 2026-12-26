@@ -245,6 +245,8 @@ div.ruins-icon-text {
 
 .ruins-summary {
   display: grid;
+  // Let the combat table scroll inside the receipt at enlarged text sizes.
+  grid-template-columns: minmax(0, 1fr);
   max-width: vars.$activity-max;
   gap: vars.$space-6;
 

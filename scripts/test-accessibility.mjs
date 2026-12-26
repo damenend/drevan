@@ -2921,6 +2921,37 @@ try {
   await scan("expedition-defeat");
   await assertRuinsIcon(page, "ruins-hemovore");
   assert.equal(await enemyPortrait.count(), 1);
+
+  // The expanded ledger must scroll inside the receipt even at enlarged text.
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 768 });
+    assert.ok(
+      await ledgerWrapper.evaluate(
+        (wrapper) => wrapper.scrollWidth > wrapper.clientWidth,
+      ),
+    );
+    // ResizeObserver adds the named keyboard stop after the layout changes.
+    await scrollableLedger.waitFor();
+    await scan(`expedition-final-log-enlarged-${width}`);
+  }
+  await defeatLog.focus();
+  await page.keyboard.press("Tab");
+  assert.ok(
+    await scrollableLedger.evaluate(
+      (region) => document.activeElement === region,
+    ),
+  );
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-scroll-label="Combat actions"]')
+        .scrollLeft > 0,
+  );
+  await page.setViewportSize({ width: 1280, height: 768 });
+  await scrollableLedger.waitFor({ state: "hidden" });
+  assert.equal(await ledgerWrapper.getAttribute("tabindex"), null);
+  await page.setViewportSize({ width: 320, height: 768 });
   await page.reload();
   await page.getByRole("heading", { name: "Battle summary" }).waitFor();
   assert.equal(await enemyPortrait.count(), 1);
