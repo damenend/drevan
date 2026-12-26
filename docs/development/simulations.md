@@ -22,6 +22,17 @@ Repeat the last two commands with another output name. Compare those gameplay fi
 
 At seed 28000 the level 5 Ranger with the **proposal** bow wins four fights, recalls and leaves the floor incomplete. The run pays 265 XP and 235 gold. Subtract 19 for recovery and 40 to replace eight missing potions at five each, leaving **176 gold**. Six gold of material buyback value remains unsold. The level 27 caster with the Signet clears the floor and exits. Read `floors[0].completed` for completion, `outcome` for the return and `enemiesDefeated` for victories. Floor 2 can clear without a Floor 1 bonus. One trip checks accounting and cannot establish a win rate.
 
+## Compare integrated Ruins trips
+
+After the [disposable setup](#try-four-trips), run both current floors. Append `--sample` before redirection for just seed 28000 (18 and 36 trips). The full matrix repeats each build and policy with seeds 28000–28099.
+
+```sh
+yarn node --import tsx scripts/playtest-v28-balance.ts --integrated-ruins > "$out/first"
+yarn node --import tsx scripts/playtest-v28-balance.ts --integrated-ruins --floor-2 > "$out/second"
+```
+
+Read the last line of each file as JSON. Pair `expeditions` by build `id` and `seed`, holding either `supply` (two or eight Lesser Potions) or `policy` fixed. Floor 1 checks a stair round trip on the walk out. Count `floors[0].completed` even when the receipt includes another floor. Floor 2 starts unlocked. Both policies visit the chamber if supplies last. Only `boss` engages. Distinguish `reachedBoss`, `specialVictories` and a completed floor. The separate `rematches` use extra supplies to check repeat rewards. See the [integrated balance audit](../audits/r29a-integrated-balance.md) for loadouts, accounting and limits.
+
 ## Match the tool to the question
 
 Use `yarn node --import tsx scripts/NAME` with the filename and arguments below. Each SQLite argument means the fresh file prepared in the next section. Campaigns are opt-in.
@@ -63,7 +74,7 @@ In the fresh Spring starter row, Supreme Flounder has about 0.45% probability **
 
 - At `4009da5940fbce598f2ad354410daccdbd4d8adc` use the [archived commands](../planning/playtesting.md#repeatable-simulations) for `playtest-battle.ts`, `audit-battle.ts`, `playtest-staging.ts`, `playtest-progression.ts`, `playtest-level-cap.ts`, `playtest-level-100.ts`, `playtest-v2-combat.ts` and `playtest-ruins.ts`. The external Speed curve belongs before V2.2. Today's Ruins command pairs fixed alpha stats with current enemies. `--historical` changes only the three builds.
 - Historical `playtest-v2-classes.ts`, `playtest-v2-equipment.ts` and `playtest-v2-aptitudes.ts` use earlier assumptions. `playtest-r27b2.ts` compares staged class changes at `f18f624`. Keep `r27b1-combat.ts` for Precision and 10% Surge. Current Ranger and Arcanist inputs come from the equipped loadout. Historical runs on today's engine cannot reproduce an old release. Use a separate checkout with its lockfile, migrations and seed. Where an audit lacks a verified harness revision, label the result a replay.
-- Without `--equipment-audit` the balance tool mixes historical passive comparisons and legacy fishing with current progression and runtime expeditions. Default and `--ruins-only` use saved Floor 1, `--floor-2` version 3 and `--specials` or `--signet-only` version 4. `--mining-current` selects current floors and `--gather` adds mining. `compare-ruins-mining.mjs` expects six historical reports in order (R2.5 baseline, replay, Floor 1 skip and mine, Floor 2 skip and mine). Retain the original inputs for regression comparisons.
+- Without `--equipment-audit` or `--integrated-ruins` the balance tool mixes historical passive comparisons and legacy fishing with current progression and runtime expeditions. Default and `--ruins-only` use saved Floor 1, `--floor-2` version 3 and `--specials` or `--signet-only` version 4. `--mining-current` selects current floors and `--gather` adds mining. `compare-ruins-mining.mjs` expects six historical reports in order (R2.5 baseline, replay, Floor 1 skip and mine, Floor 2 skip and mine). Retain the original inputs for regression comparisons.
 - For immediate checkout and net journeys use the integrated command at `d12c114` with or without `--v28`. See the [fishing baseline](../audits/2026-12-15-f2-8a-fishing-balance-baseline.md) and [experiment protocol](../audits/2026-12-17-f2-8b-1-fishing-balance-experiments.md) for the original policies. The base `8764e8e` still contains the earlier analysis fixtures but its HTTP and optional browser paths fail at retired checkout.
 
 ## Verification

@@ -92,7 +92,16 @@ function progressionCheckpoints() {
 
 const seedBase = 28_000;
 const signetOnly = process.argv.includes("--signet-only");
-const equipmentAudit = process.argv.includes("--equipment-audit");
+const integrated = process.argv.includes("--integrated-ruins");
+const equipmentAudit = integrated || process.argv.includes("--equipment-audit");
+if (integrated) {
+  for (const option of process.argv.slice(2)) {
+    assert.ok(
+      ["--integrated-ruins", "--floor-2", "--sample"].includes(option),
+      `Unexpected integrated option ${option}`,
+    );
+  }
+}
 const sample = process.argv.includes("--sample");
 const combatOnly = equipmentAudit && process.argv.includes("--combat-only");
 const specials =
@@ -115,8 +124,8 @@ const floorTwo =
 const expeditionFloor =
   floorTwo ?? (currentRuins ? getRuinsFloor("floor-1")! : floorOne);
 assert.ok(
-  !sample || (equipmentAudit && floorTwo && !combatOnly),
-  "Use --sample with --equipment-audit --floor-2",
+  !sample || integrated || (equipmentAudit && floorTwo && !combatOnly),
+  "Use --sample with --integrated-ruins or --equipment-audit --floor-2",
 );
 assert.ok(!(combatOnly && floorTwo), "Choose combat or Floor 2");
 const ruinsOnly = !!floorTwo || process.argv.includes("--ruins-only");
@@ -342,7 +351,7 @@ function main() {
       .update(JSON.stringify(catalog.map(({ id: _id, ...item }) => item)))
       .digest("hex");
     const byName = new Map(catalog.map((item) => [item.name, item]));
-    if (equipmentAudit) {
+    if (equipmentAudit && !integrated) {
       // Only the historical Attack Power delta is reconstructed in this database.
       for (const name of ["Breach Bow", "Pulse Rod"]) {
         const { id: _id, ...item } = byName.get(name)!;
@@ -371,7 +380,7 @@ function main() {
         (specials && classification),
     );
     const reference = [];
-    if (equipmentAudit && !floorTwo) {
+    if (equipmentAudit && !floorTwo && !integrated) {
       const loadouts = [
         ["original", "Sword +7", "Armor +7", "Architect's Signet"],
         ["sabre", "Quicksteel Sabre", "Armor +7", "Architect's Signet"],
@@ -477,6 +486,7 @@ function main() {
     for (const level of equipmentAudit
       ? equipmentAuditLevels
       : Array.from({ length: 10 }, (_, i) => i + 1)) {
+      if (integrated && ![5, 10, 15].includes(level)) continue;
       if (!equipmentAudit && ruinsOnly && !expeditionLevels.includes(level))
         continue;
       for (const characterClass of level < 3
@@ -492,8 +502,10 @@ function main() {
             ? equipmentAuditBuilds(level, characterClass)
             : buildLoadouts.map((loadout) => [loadout, undefined] as const);
         for (const [loadout, candidateGear] of choices) {
+          if (integrated && loadout !== "shared") continue;
           if (
             sample &&
+            !integrated &&
             !(
               level === 27 &&
               characterClass === "caster" &&
@@ -584,7 +596,7 @@ function main() {
             ...stats,
           });
           if (equipmentAudit) {
-            if (floorTwo) continue;
+            if (floorTwo || integrated) continue;
             const policies =
               loadout === "shared"
                 ? (["hybrid", "luck", "endurance", "dexterity"] as const)
@@ -796,8 +808,8 @@ function main() {
           ]),
       });
     }
-    // Follow a public grid sweep and track only visited tiles. Backtrack over
-    // the same route when supplies run short. No hidden-map information is used.
+    // Follow public terrain and recall when supplies run short.
+    // Walk back over visited tiles if the sweep finishes.
     const route = floorTwo
       ? terrainRoute(floorTwo)
       : Array.from({ length: RUINS_SIZE ** 2 }, (_, i) => {
@@ -808,16 +820,33 @@ function main() {
         });
     const expeditions = [];
     const rematches: { id: string; seed: number; report: RuinsBattle }[] = [];
+    // Pair supply and boss decisions independently on identical starting seeds.
+    const integratedPolicies = [
+      [floorTwo ? "bypass" : "sweep", "hybrid", 2, 0.75],
+      [floorTwo ? "bypass" : "sweep", "hybrid", 8, 0.75],
+      ...(floorTwo
+        ? [
+            ["boss", "hybrid", 2, 0.75] as const,
+            ["boss", "hybrid", 8, 0.75] as const,
+          ]
+        : []),
+    ] as const;
     for (const build of builds.filter(({ level, loadout, characterClass }) =>
       equipmentAudit
         ? !combatOnly &&
-          includesEquipmentAuditTrip(level, characterClass, loadout, !!floorTwo)
+          (integrated ||
+            includesEquipmentAuditTrip(
+              level,
+              characterClass,
+              loadout,
+              !!floorTwo,
+            ))
         : expeditionLevels.includes(level) &&
           (floorTwo ||
             loadout === "class" ||
             (loadout === "starter" && characterClass === "unaligned")),
     )) {
-      const policies = equipmentAudit
+      const defaultPolicies = equipmentAudit
         ? build.loadout === "shared"
           ? ([
               ["prepared", "hybrid", 8, 0.75],
@@ -862,6 +891,7 @@ function main() {
               ["prepared", "endurance", 12, 0.7],
               ["aggressive", "hybrid", 3, 0.35],
             ] as const);
+      const policies = integrated ? integratedPolicies : defaultPolicies;
       for (const [policy, allocation, supply, threshold] of policies) {
         for (let i = 0; i < expeditionSamples; i++) {
           const seed = seedBase + i;
@@ -959,6 +989,8 @@ function main() {
             hpLost: number;
             damageDealt: number;
           } & ReturnType<typeof combatMetrics>)[] = [];
+          let revisited = false;
+          let reachedBoss = false;
           let last = 0,
             consumed = 0,
             replayed = false,
@@ -967,13 +999,15 @@ function main() {
             let result = act({ kind: "move", destination: route[step] });
             const visit = read().ruinsState?.floors[0];
             if (
-              policy === "optional" &&
+              (policy === "optional" ||
+                (policy === "boss" && route[step] === floorTwo?.boss?.tile)) &&
               floorTwo &&
               visit &&
               getRuinsSpecialEncounter(floorTwo, visit.enemies, route[step])
             ) {
               result = act({ kind: "engage" });
             }
+            if (route[step] === floorTwo?.boss?.tile) reachedBoss = true;
             last = step;
             if (result.battle) {
               encounterGold += result.battle.goldEarned;
@@ -1043,14 +1077,60 @@ function main() {
           }
           if (read().ruinsTile !== null) {
             if (!floorTwo) {
-              for (let step = last - 1; step >= 0; step--)
+              for (let step = last - 1; step >= 0; step--) {
                 act({ kind: "move", destination: route[step] });
+                // Detour on the way out, after all randomized Floor 1 rewards.
+                if (
+                  integrated &&
+                  route[step] === expeditionFloor.stairs[0].tile
+                ) {
+                  const prior = read();
+                  const stacks = supplies();
+                  act({ kind: "descend" });
+                  assert.equal(read().ruinsState?.currentFloor, "floor-2");
+                  act({ kind: "ascend" });
+                  const returned = read();
+                  assert.equal(returned.ruinsTile, prior.ruinsTile);
+                  assert.equal(returned.ruinsState?.currentFloor, "floor-1");
+                  assert.deepEqual(
+                    returned.ruinsState?.floors[0],
+                    prior.ruinsState?.floors[0],
+                  );
+                  assert.deepEqual(returned.ruinsStats, prior.ruinsStats);
+                  assert.deepEqual(supplies(), stacks);
+                  for (const key of ["hp", "gold", "exp"] as const)
+                    assert.equal(returned[key], prior[key]);
+                  revisited = true;
+                }
+              }
             }
             assert.equal(read().ruinsTile, route[0]);
             act({ kind: "exit" });
           }
           const after = read();
           const summary = after.ruinsSummary!;
+          if (integrated) {
+            assert.equal(revisited, !floorTwo && summary.outcome === "exit");
+            const victories = db
+              .select()
+              .from(ruinsBossVictories)
+              .where(eq(ruinsBossVictories.userId, before.id))
+              .all();
+            const won =
+              summary.specialVictories?.includes("The Containment Architect") ??
+              false;
+            assert.equal(victories.length, Number(won));
+            assert.equal(
+              summary.itemsAcquired.find(
+                (item) => item.name === "Architect's Core",
+              )?.quantity ?? 0,
+              Number(won),
+            );
+            assert.equal(
+              encounters.some((e) => e.name === "The Containment Architect"),
+              policy === "boss" && reachedBoss,
+            );
+          }
           assert.equal(summary.goldAcquired, after.gold - before.gold);
           assert.equal(summary.xpGained, after.exp - before.exp);
           assert.equal(summary.remainingHp, after.hp);
@@ -1121,6 +1201,7 @@ function main() {
             seed,
             actions,
             encounterGold,
+            ...(integrated && { revisited, reachedBoss, threshold }),
             cacheGold:
               summary.goldAcquired -
               encounterGold -
@@ -1141,8 +1222,8 @@ function main() {
             ...(equipmentAudit && { economy }),
           });
           if (
-            !equipmentAudit &&
-            policy === "optional" &&
+            ((!equipmentAudit && policy === "optional") ||
+              (policy === "boss" && supply === 8)) &&
             build.level === 10 &&
             build.loadout === "shared" &&
             summary.specialVictories?.includes("The Containment Architect") &&
@@ -1161,6 +1242,11 @@ function main() {
                 set: { quantity: 20 },
               })
               .run();
+            const core = byName.get("Architect's Core")!;
+            const cores = () =>
+              supplies().find(({ itemId }) => itemId === core.id)?.quantity ??
+              0;
+            if (integrated) assert.equal(cores(), 1);
             enter(seed + 100_000);
             let bossReport;
             for (const tile of route.slice(1)) {
@@ -1173,6 +1259,16 @@ function main() {
               break;
             }
             assert.equal(bossReport?.outcome, "win");
+            if (integrated) {
+              assert.equal(cores(), 2);
+              assert.ok(
+                bossReport.loot.some(
+                  (item) =>
+                    item.name === "Architect's Core" && item.quantity === 1,
+                ),
+              );
+              assert.ok(bossReport.goldEarned > 0 && bossReport.xpEarned > 0);
+            }
             assert.equal(
               db
                 .select()
@@ -1217,15 +1313,21 @@ function main() {
     console.log(
       JSON.stringify({
         analysis: {
-          comparison: equipmentAudit ? "current" : "R2.7b.1 passive fixture",
+          comparison: integrated
+            ? "Integrated Ruins"
+            : equipmentAudit
+              ? "current"
+              : "R2.7b.1 passive fixture",
           floor: expeditionFloor.id,
           version: expeditionFloor.version,
           sample,
           gatherMinerals,
-          ...(equipmentAudit && {
-            control: "class-weapon",
-            variant: "original-class-weapon (proposal, Attack Power +2)",
-          }),
+          ...(integrated && { route }),
+          ...(equipmentAudit &&
+            !integrated && {
+              control: "class-weapon",
+              variant: "original-class-weapon (proposal, Attack Power +2)",
+            }),
         },
         seedBase,
         fingerprint,
