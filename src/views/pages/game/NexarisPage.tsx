@@ -1,5 +1,5 @@
 import { Notification } from "../../components/Notification";
-import { CLASS_SELECTION_LEVEL } from "../../../services/progression";
+import { CLASS_SELECTION_LEVEL } from "../../../services/character/progression";
 import { formatNumber } from "../../../utils/format-number";
 import { LocationImage } from "../../components/LocationImage";
 

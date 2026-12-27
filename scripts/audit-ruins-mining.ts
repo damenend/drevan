@@ -3,16 +3,16 @@ import { mineralDeposits, shovel } from "../src/db/ruins-mining-catalog";
 import {
   generateRuinsDiscoveries,
   isMineralDeposit,
-} from "../src/services/ruins-discoveries";
+} from "../src/services/ruins/discoveries";
 import {
   getSavedRuinsFloor,
   isRuinsTile,
   ruinsFloors,
-} from "../src/services/ruins-floors";
+} from "../src/services/ruins/floors";
 import {
   generateRuinsEnemies,
   getRuinsEncounter,
-} from "../src/services/ruins-map";
+} from "../src/services/ruins/map";
 import { seededRandom } from "./seeded-random";
 
 const seedBase = 28_000;

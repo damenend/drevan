@@ -1,4 +1,4 @@
-import { createLesserPotionLookup } from "../../services/inventory";
+import { createLesserPotionLookup } from "../../services/inventory/inventory";
 import { compareEquipment } from "../../presentation/equipment-comparison";
 import {
   bulkSaleForm,
@@ -6,19 +6,19 @@ import {
   getBulkSale,
   finishBulkSale,
   pendingSales,
-} from "../../services/bulk-sales";
+} from "../../services/commerce/bulk-sales";
 import {
   recentTransactions,
   readForm,
   saleReplacementId,
-} from "../../services/commerce-orders";
+} from "../../services/commerce/orders";
 import {
   manualSaleForm,
   getManualSale,
   pendingManualSales,
   reviewManualSale,
   finishManualSale,
-} from "../../services/manual-sales";
+} from "../../services/commerce/manual-sales";
 import { SalePage, ManualEditor } from "../../views/pages/game/BulkSalePage";
 import {
   purchaseBuyer,
@@ -29,7 +29,7 @@ import {
   getPurchase,
   reviewPurchase,
   finishPurchase,
-} from "../../services/purchases";
+} from "../../services/commerce/purchases";
 import {
   PurchaseReview,
   RecentTransactions,
@@ -46,15 +46,15 @@ import {
   inventoryCategories,
   withHealingCapacity,
 } from "../../presentation/items";
-import { isSaleCategory } from "../../services/item-rules";
-import { getAptitudeEffects } from "../../services/aptitude-effects";
+import { isSaleCategory } from "../../services/inventory/item-rules";
+import { getAptitudeEffects } from "../../services/character/aptitude-effects";
 import {
   getEmporiumPurchaseItems,
   getEmporiumSalePreview,
   manualEditorLines,
   type ItemSelection,
-} from "../../services/emporium";
-import { getProgression } from "../../services/progression";
+} from "../../services/commerce/emporium";
+import { getProgression } from "../../services/character/progression";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 import {
   EmporiumPage,

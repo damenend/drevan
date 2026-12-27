@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { getNaturalStats } from "../src/services/character-stats";
+import { getNaturalStats } from "../src/services/character/stats";
 import test from "node:test";
 import {
   getLevelStartXp,
   getProgression,
   MAX_PLAYER_LEVEL,
-} from "../src/services/progression";
+} from "../src/services/character/progression";
 
 test("XP thresholds derive every level through level 100", () => {
   const costs = Array.from(

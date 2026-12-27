@@ -18,7 +18,7 @@ import {
   getAptitudeEffects,
   getPotionCapacity,
   type AptitudeRanks,
-} from "../src/services/aptitude-effects";
+} from "../src/services/character/aptitude-effects";
 import {
   createTrainingDummy,
   simulateBattle as simulateCurrentBattle,
@@ -26,41 +26,44 @@ import {
   type Combatant,
   type EnemyCombatant,
   type BattleLogEntry,
-} from "../src/services/battle";
+} from "../src/services/combat/battle";
 import { classPassives, simulateBattle } from "./r27b1-combat";
 import {
   DAILY_CAST_LIMIT,
   getKoiChancePerCast,
   rollFishingCatch,
-} from "../src/services/fishing";
+} from "../src/services/fishing/legacy";
 import {
   getWardenAetherChance,
   rollRuinsLoot,
-} from "../src/services/ruins-loot";
+} from "../src/services/ruins/loot";
 import {
   floorOne,
   getSavedRuinsFloor,
   getRuinsFloor,
   getRuinsInteraction,
   type RuinsFloor,
-} from "../src/services/ruins-floors";
+} from "../src/services/ruins/floors";
 import {
   canMoveInRuins,
   generateRuinsEnemies,
   getRuinsSpecialEncounter,
   RUINS_SIZE,
   ruinsEnemies,
-} from "../src/services/ruins-map";
+} from "../src/services/ruins/map";
 import {
   generateRuinsDiscoveries,
   isMineralDeposit,
-} from "../src/services/ruins-discoveries";
+} from "../src/services/ruins/discoveries";
 import { shovel } from "../src/db/ruins-mining-catalog";
-import { getNaturalStats } from "../src/services/character-stats";
-import { getProgression, MAX_PLAYER_LEVEL } from "../src/services/progression";
-import type { RuinsBattle } from "../src/services/ruins";
-import { aquaticProfiles } from "../src/db/fishing-v2-encounters";
-import { getRuinsEncounter } from "../src/services/ruins-encounters";
+import { getNaturalStats } from "../src/services/character/stats";
+import {
+  getProgression,
+  MAX_PLAYER_LEVEL,
+} from "../src/services/character/progression";
+import type { RuinsBattle } from "../src/services/ruins/ruins";
+import { aquaticProfiles } from "../src/db/fishing-encounters";
+import { getRuinsEncounter } from "../src/services/ruins/encounters";
 import {
   equipmentAuditBuilds,
   equipmentAuditLevels,
@@ -339,13 +342,13 @@ function main() {
     migrate(db, { migrationsFolder: "drizzle" });
     require("../src/db/seed");
     const { getEffectiveLoadout, getEquipmentRequirement } =
-      require("../src/services/equipment") as typeof import("../src/services/equipment");
+      require("../src/services/inventory/equipment") as typeof import("../src/services/inventory/equipment");
     const { REVIVAL_FEE, healPlayer, revivePlayer } =
       require("../src/services/sanctum") as typeof import("../src/services/sanctum");
     const { actInRuins } =
-      require("../src/services/ruins") as typeof import("../src/services/ruins");
+      require("../src/services/ruins/ruins") as typeof import("../src/services/ruins/ruins");
     const { useInventoryItem } =
-      require("../src/services/inventory") as typeof import("../src/services/inventory");
+      require("../src/services/inventory/inventory") as typeof import("../src/services/inventory/inventory");
     const catalog = db.select().from(items).orderBy(items.name).all();
     const fingerprint = createHash("sha256")
       .update(JSON.stringify(catalog.map(({ id: _id, ...item }) => item)))

@@ -15,9 +15,9 @@ test("reviewed manual sales", async (t) => {
     count,
     setCookie,
   } = await startShop(cleanup);
-  const manual = await import("../src/services/manual-sales.js");
-  const bulk = await import("../src/services/bulk-sales.js");
-  const { purchaseBuyer } = await import("../src/services/commerce-orders.js");
+  const manual = await import("../src/services/commerce/manual-sales.js");
+  const bulk = await import("../src/services/commerce/bulk-sales.js");
+  const { purchaseBuyer } = await import("../src/services/commerce/orders.js");
   const buyer = purchaseBuyer(1, "manual test");
   const exec = (sql: string) => sqlite.exec(sql);
   exec(`INSERT INTO items(id,name,type,sell_price,description,effect,effect_value,level) VALUES

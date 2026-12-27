@@ -4,10 +4,13 @@ import {
   salvagerCharm,
 } from "../src/db/ruins-loot-catalog";
 import { formatCharacterClass } from "../src/presentation/characters";
-import { createTrainingDummy, type Combatant } from "../src/services/battle";
-import { getNaturalStats } from "../src/services/character-stats";
+import {
+  createTrainingDummy,
+  type Combatant,
+} from "../src/services/combat/battle";
+import { getNaturalStats } from "../src/services/character/stats";
 import { classPassives, simulateBattle } from "./r27b1-combat";
-import { getRuinsEncounter } from "../src/services/ruins-map";
+import { getRuinsEncounter } from "../src/services/ruins/map";
 import { seededRandom } from "./seeded-random";
 
 const fights = 10_000;

@@ -19,18 +19,18 @@ import {
 } from "../../../presentation/item-collections";
 import { equipmentModifierDisplay } from "../../../presentation/equipment-modifiers";
 import { inventoryCategories } from "../../../presentation/items";
-import type { getNaturalStats } from "../../../services/character-stats";
-import type { getEffectiveStats } from "../../../services/equipment";
-import { getEquipmentRequirements } from "../../../services/equipment-rules";
-import type { getPlayerInventory } from "../../../services/inventory";
+import type { getNaturalStats } from "../../../services/character/stats";
+import type { getEffectiveStats } from "../../../services/inventory/equipment";
+import { getEquipmentRequirements } from "../../../services/inventory/equipment-rules";
+import type { getPlayerInventory } from "../../../services/inventory/inventory";
 import {
   isEmporiumBuybackItem,
   matchesItemCategory,
-} from "../../../services/item-rules";
+} from "../../../services/inventory/item-rules";
 import {
   CLASS_SELECTION_LEVEL,
   type getProgression,
-} from "../../../services/progression";
+} from "../../../services/character/progression";
 import { formatNumber } from "../../../utils/format-number";
 import { formatPlayerName } from "../../../utils/format-player-name";
 import { HealthMeter } from "../../components/HealthMeter";

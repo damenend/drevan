@@ -1,4 +1,4 @@
-import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins-summary";
+import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins/summary";
 import { formatNumber } from "../../../../utils/format-number";
 
 export function RuinsClearBonus({ bonus }: { bonus: ClearBonus }) {

@@ -59,7 +59,7 @@ Keep unsupported data available for diagnosis. Any proposed conversion, reset or
 
 ## ENG.4 — Equipment rules
 
-ENG.4 separates [equipment requirements](../../src/services/equipment-rules.ts) and [item categories and buyback](../../src/services/item-rules.ts) from database access. [Fresh-process tests](../../tests/item-view-imports.test.ts) cover the three affected views and Notification. [Route tests](../../tests/game-routes.test.ts) compare preview and checkout for all eleven sale categories and reject a display-only filter.
+ENG.4 separates [equipment requirements](../../src/services/inventory/equipment-rules.ts) and [item categories and buyback](../../src/services/inventory/item-rules.ts) from database access. [Fresh-process tests](../../tests/item-view-imports.test.ts) cover the three affected views and Notification. [Route tests](../../tests/game-routes.test.ts) compare preview and checkout for all eleven sale categories and reject a display-only filter.
 
 Use fresh processes to show whether importing ItemFigure, BattleLog and QuartersPage creates a database. Keep slot resolution, eligibility and category membership available without a connection. Keep labels in presentation and writes in transactions. Compare before and after results for class and level limits, legacy and multi-stat gear, protection, equipped copies, unknown categories and bulk sales. Preserve the shared effective-stat calculation. Leave the comparison interface for the later feature.
 

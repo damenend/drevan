@@ -4,11 +4,11 @@ import {
   getEquipmentColumn,
   getEquipmentRequirement,
   getEquipmentRequirements,
-} from "../src/services/equipment-rules";
+} from "../src/services/inventory/equipment-rules";
 import {
   isEmporiumBuybackItem,
   matchesItemCategory,
-} from "../src/services/item-rules";
+} from "../src/services/inventory/item-rules";
 
 test("only gear slots apply level and class requirements", () => {
   const unrestricted = { level: null, requiredClass: null };

@@ -1,4 +1,4 @@
-import type { RuinsFloor } from "../../../../services/ruins-floors";
+import type { RuinsFloor } from "../../../../services/ruins/floors";
 
 export function RuinsEntryFloor({ floors }: { floors: readonly RuinsFloor[] }) {
   return floors.length > 1 ? (

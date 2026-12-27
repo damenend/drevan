@@ -1,6 +1,6 @@
 import "express-session";
-import type { TrainingBattle } from "../services/training";
-import type { RuinsBattle } from "../services/ruins";
+import type { TrainingBattle } from "../services/combat/training";
+import type { RuinsBattle } from "../services/ruins/ruins";
 
 declare module "express-session" {
   interface SessionData {

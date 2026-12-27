@@ -9,7 +9,7 @@ import {
   setInventoryProtection,
   unequipInventoryItem,
   useInventoryItem,
-} from "../../services/inventory";
+} from "../../services/inventory/inventory";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 
 const router = Router();

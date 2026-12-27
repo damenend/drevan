@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Router, type Request, type Response } from "express";
 import { getSessionSecret } from "../../config/runtime";
 import { db } from "../../db";
-import { defaultFishingHabitat } from "../../db/fishing-v2-content";
+import { defaultFishingHabitat } from "../../db/fishing-content";
 import {
   type AuthenticatedPlayer,
   findPlayer,
@@ -12,16 +12,16 @@ import {
 import { renderError } from "../../middleware/errors";
 import { getDriftwater } from "../../presentation/driftwater";
 import {
-  castFishingV2,
+  castFishingLine,
   getFishingCastState,
-} from "../../services/fishing-v2-cast";
-import { loadProductionFishingCatalog } from "../../services/fishing-v2-catalog";
-import { resolveAquaticEncounter } from "../../services/fishing-v2-encounters";
+} from "../../services/fishing/cast";
+import { loadProductionFishingCatalog } from "../../services/fishing/catalog";
+import { resolveAquaticEncounter } from "../../services/fishing/encounters";
 import {
   changeFishingSetup,
   recoverStarterFishingGear,
   setFishingTackle,
-} from "../../services/fishing-v2-setup";
+} from "../../services/fishing/setup";
 import { Driftwater, FishingPage } from "../../views/pages/game/FishingPage";
 import { renderPage } from "../../views/render";
 import { parseFormInteger } from "../../utils/parse-form-integer";
@@ -227,7 +227,7 @@ router.post("/", (req, res) => {
     expectedRevision === null
   )
     return actionResponse(req, res, "invalid");
-  const outcome = castFishingV2(
+  const outcome = castFishingLine(
     db,
     getAuthenticatedPlayer(res).id,
     { habitatId: habitat, expectedRevision, day },

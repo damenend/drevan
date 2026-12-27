@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { startShop, raceOrders } from "./commerce-fixture";
-import type { SaleCategory } from "../src/services/item-rules";
+import type { SaleCategory } from "../src/services/inventory/item-rules";
 
 test("reviewed bulk sales", async (t) => {
   await using cleanup = new AsyncDisposableStack();
@@ -16,8 +16,8 @@ test("reviewed bulk sales", async (t) => {
     count,
     setCookie,
   } = await startShop(cleanup);
-  const bulk = await import("../src/services/bulk-sales.js");
-  const shop = await import("../src/services/commerce-orders.js");
+  const bulk = await import("../src/services/commerce/bulk-sales.js");
+  const shop = await import("../src/services/commerce/orders.js");
   const buyer = shop.purchaseBuyer(1, "bulk test");
   const exec = (sql: string) => sqlite.exec(sql);
   exec(`INSERT INTO items(id,name,type,sell_price,description,effect,effect_value,level) VALUES

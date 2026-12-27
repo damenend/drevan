@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyItemEffect } from "../src/services/items";
+import { applyItemEffect } from "../src/services/inventory/items";
 
 test("a healing item restores its listed amount when enough HP is missing", () => {
   const player = Object.freeze({ hp: 25, maxHp: 100 });

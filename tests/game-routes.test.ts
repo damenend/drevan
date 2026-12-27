@@ -29,15 +29,15 @@ import {
   emptyRuinsStats,
   type RuinsClearBonus,
   type RuinsSummaryItem,
-} from "../src/services/ruins-summary";
+} from "../src/services/ruins/summary";
 import { mineralDeposits, shovel } from "../src/db/ruins-mining-catalog";
-import { readExpedition, type RuinsState } from "../src/services/ruins-state";
-import type { RuinsDiscovery } from "../src/services/ruins-discoveries";
+import { readExpedition, type RuinsState } from "../src/services/ruins/state";
+import type { RuinsDiscovery } from "../src/services/ruins/discoveries";
 import {
   getRuinsFloor,
   getSavedRuinsFloor,
-} from "../src/services/ruins-floors";
-import { getRuinsEncounter, ruinsEnemies } from "../src/services/ruins-map";
+} from "../src/services/ruins/floors";
+import { getRuinsEncounter, ruinsEnemies } from "../src/services/ruins/map";
 import { getGameDate } from "../src/utils/game-date";
 import crypto from "node:crypto";
 import { syncBuiltinESMExports } from "node:module";
@@ -623,7 +623,8 @@ test("the retired Admin route uses the game guards and leaves character state in
 });
 
 test("equipment reconciliation clamps HP to the prospective level and preserves defeat", async () => {
-  const { reconcileEquipment } = await import("../src/services/equipment.js");
+  const { reconcileEquipment } =
+    await import("../src/services/inventory/equipment.js");
   const database = drizzle(sqlite);
   const loadout = {
     id: 1,
@@ -1508,7 +1509,8 @@ test("equipment requires the catalog level on the server", async () => {
   });
   assert.equal(player().equipped_weapon_id, woodenAxe.id);
 
-  const { reconcileEquipment } = await import("../src/services/equipment.js");
+  const { reconcileEquipment } =
+    await import("../src/services/inventory/equipment.js");
   assert.deepEqual(
     reconcileEquipment(
       {
@@ -2951,7 +2953,8 @@ test("a Scavenger victory stacks and reports multiple drops once even if replaye
   assert.match(armorPage, /Equip Armor \+2/);
   assert.doesNotMatch(armorPage, /Equip Sword \+2/);
 
-  const { getEffectiveStats } = await import("../src/services/equipment.js");
+  const { getEffectiveStats } =
+    await import("../src/services/inventory/equipment.js");
   const { db } = await import("../src/db/index.js");
   const { users } = await import("../src/db/schema.js");
   const readStats = () => getEffectiveStats(db.select().from(users).get()!);
@@ -3382,7 +3385,7 @@ test("Ruins rolls back unlocks and travel and rejects a competing SQLite writer"
     sqlite.exec("DROP TRIGGER fail_travel");
   }
 
-  const { actInRuins } = await import("../src/services/ruins.js");
+  const { actInRuins } = await import("../src/services/ruins/ruins.js");
   const competing = new Database(process.env.DATABASE_URL!, { timeout: 0 });
   try {
     const database = drizzle(competing);
@@ -4156,7 +4159,8 @@ test("Emporium milestone equipment uses level gates and protects equipped copies
   ).html;
   assert.match(quarters, /Sword \+15/);
   assert.match(quarters, /Armor \+15/);
-  const { getEffectiveStats } = await import("../src/services/equipment.js");
+  const { getEffectiveStats } =
+    await import("../src/services/inventory/equipment.js");
   const { db } = await import("../src/db/index.js");
   const { users } = await import("../src/db/schema.js");
   assert.deepEqual(getEffectiveStats(db.select().from(users).get()!), {
@@ -5475,7 +5479,8 @@ test("allocation rejects malformed, stale, overspent, and over-cap points", asyn
     /Rank cap reached/,
   );
 
-  const { reconcileAptitudes } = await import("../src/services/aptitudes.js");
+  const { reconcileAptitudes } =
+    await import("../src/services/character/aptitudes.js");
   const overinvested = {
     exp: 5_148_000,
     luck: 40,
@@ -6741,7 +6746,7 @@ test("fishing forms from a previous sign-in cannot act on the next character", a
 
 test("Emporium previews and sells the same spare copies for every sale category", async (t) => {
   const { getEmporiumSalePreview } =
-    await import("../src/services/emporium.js");
+    await import("../src/services/commerce/emporium.js");
   const { db } = await import("../src/db/index.js");
   const { users } = await import("../src/db/schema.js");
   const insert = sqlite.prepare(
@@ -6810,7 +6815,8 @@ test("Emporium previews and sells the same spare copies for every sale category"
 
 test("a display-only filter cannot authorize a bulk sale", async (t) => {
   const { inventoryCategories } = await import("../src/presentation/items.js");
-  const { reviewBulkSale } = await import("../src/services/bulk-sales.js");
+  const { reviewBulkSale } =
+    await import("../src/services/commerce/bulk-sales.js");
   Object.assign(inventoryCategories, { favorites: "Favorites" });
   t.after(() => {
     Reflect.deleteProperty(inventoryCategories, "favorites");
@@ -7662,12 +7668,14 @@ test("multi-stat equipment flows through Quarters, Emporium, healing and shared 
   const { db } = await import("../src/db/index.js");
   const { users, items } = await import("../src/db/schema.js");
   const { calculateEquipmentLoadout } =
-    await import("../src/services/equipment-stats.js");
-  const { getEffectiveLoadout } = await import("../src/services/equipment.js");
+    await import("../src/services/inventory/equipment-stats.js");
+  const { getEffectiveLoadout } =
+    await import("../src/services/inventory/equipment.js");
   const { resolvePlayerBattle } =
-    await import("../src/services/player-battle.js");
-  const { simulateBattle } = await import("../src/services/battle.js");
-  const { getClassPassive } = await import("../src/services/class-passives.js");
+    await import("../src/services/combat/player-battle.js");
+  const { simulateBattle } = await import("../src/services/combat/battle.js");
+  const { getClassPassive } =
+    await import("../src/services/character/class-passives.js");
   const { sword, band, swordModifiers } = insertMultiStatGear(sqlite);
   try {
     sqlite.exec(`
@@ -7928,8 +7936,9 @@ for (const [fault, mutation] of [
       );
       assert.deepEqual(rawExpeditionRows(), before);
     }
-    const { actInRuins } = await import("../src/services/ruins.js");
-    const { useInventoryItem } = await import("../src/services/inventory.js");
+    const { actInRuins } = await import("../src/services/ruins/ruins.js");
+    const { useInventoryItem } =
+      await import("../src/services/inventory/inventory.js");
     for (const kind of [
       "enter",
       "exit",
@@ -8019,7 +8028,7 @@ test("expedition recovery blocks a damaged return visit before travel and in the
     "UPDATE users SET ruins_state=json_remove(ruins_state,'$.floors[1].definitionVersion') WHERE id=1",
   );
   const before = rawExpeditionRows();
-  const { actInRuins } = await import("../src/services/ruins.js");
+  const { actInRuins } = await import("../src/services/ruins/ruins.js");
   for (const action of ["descend", "move", "recall"] as const) {
     assertRecovery(await viewRuins());
     assertRecovery(await explore(action, 1));

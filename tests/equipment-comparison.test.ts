@@ -4,9 +4,9 @@ import { compareEquipment } from "../src/presentation/equipment-comparison";
 import {
   calculateEquipmentLoadout,
   type EquipmentModifier,
-} from "../src/services/equipment-stats";
-import { getLevelStartXp } from "../src/services/progression";
-import { emptyAptitudeRanks } from "../src/services/aptitude-effects";
+} from "../src/services/inventory/equipment-stats";
+import { getLevelStartXp } from "../src/services/character/progression";
+import { emptyAptitudeRanks } from "../src/services/character/aptitude-effects";
 import type { CharacterClass } from "../src/db/schema";
 
 function gear(

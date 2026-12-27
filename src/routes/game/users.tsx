@@ -7,8 +7,8 @@ import { renderError } from "../../middleware/errors";
 import {
   equipmentPlayerFields,
   getEffectiveLoadout,
-} from "../../services/equipment";
-import { getProgression } from "../../services/progression";
+} from "../../services/inventory/equipment";
+import { getProgression } from "../../services/character/progression";
 import { formatPlayerName } from "../../utils/format-player-name";
 import { ProfilePage } from "../../views/pages/users/ProfilePage";
 import { RegistryPage } from "../../views/pages/users/RegistryPage";

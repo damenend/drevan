@@ -68,9 +68,9 @@ The [December 23 architecture audit](../audits/2026-12-23-architecture-audit.md)
 
 ## R2.8b artwork and worldbuilding
 
-The [Locations chapter](../../src/views/pages/game/ReliquaryPage.tsx) collects the entrance and interior views of The Ruins and the Sanctum illustration. Nexaris remains the destination directory. The [encounter catalog](../../src/services/ruins-encounters.ts) pairs each opponent with a dedicated portrait. Ordinary descriptions appear with battle reports. Special encounters retain their classification emblems and reveal the portrait after engagement. The Floor 2 apparatus reveals the calibration note only on examination.
+The [Locations chapter](../../src/views/pages/game/ReliquaryPage.tsx) collects the entrance and interior views of The Ruins and the Sanctum illustration. Nexaris remains the destination directory. The [encounter catalog](../../src/services/ruins/encounters.ts) pairs each opponent with a dedicated portrait. Ordinary descriptions appear with battle reports. Special encounters retain their classification emblems and reveal the portrait after engagement. The Floor 2 apparatus reveals the calibration note only on examination.
 
-Review the chapter, the twelve portraits and the [discovery text](../../src/services/ruins-floors.ts) for tone, readability and concealed information. The proposed floor names and deeper history remain open. Device and assistive technology checks continue in private alpha.
+Review the chapter, the twelve portraits and the [discovery text](../../src/services/ruins/floors.ts) for tone, readability and concealed information. The proposed floor names and deeper history remain open. Device and assistive technology checks continue in private alpha.
 
 ## R2.2 verification
 

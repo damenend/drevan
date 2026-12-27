@@ -5,7 +5,7 @@ import {
 } from "../../components/character-stats-classes";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
-import type { ClassPassive } from "../../../services/class-passives";
+import type { ClassPassive } from "../../../services/character/class-passives";
 import { formatNumber } from "../../../utils/format-number";
 import { formatPlayerName } from "../../../utils/format-player-name";
 import { PlayerAvatar } from "../../components/PlayerAvatar";

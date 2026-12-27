@@ -1,19 +1,19 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "./index";
-import { fishingItems } from "./fishing-v2-catalog";
-import { aquaticSignatures } from "./fishing-v2-encounters";
-import { backfillPendingAquaticEncounters } from "../services/fishing-v2-encounters";
+import { fishingItems } from "./fishing-catalog";
+import { aquaticSignatures } from "./fishing-encounters";
+import { backfillPendingAquaticEncounters } from "../services/fishing/encounters";
 import {
   loadProductionFishingCatalog,
   validateProductionFishingCatalog,
-} from "../services/fishing-v2-catalog";
+} from "../services/fishing/catalog";
 import {
   equipmentPlayerFields,
   getEquipmentColumn,
   reconcileEquipment,
-} from "../services/equipment";
-import { normalizeEquipmentModifiers } from "../services/equipment-stats";
-import { RECALL_BEACON } from "../services/ruins-map";
+} from "../services/inventory/equipment";
+import { normalizeEquipmentModifiers } from "../services/inventory/equipment-stats";
+import { RECALL_BEACON } from "../services/ruins/map";
 import {
   architectsSignet,
   classWeapons,

@@ -1,6 +1,6 @@
-import type { Order } from "../../../services/commerce-orders";
+import type { Order } from "../../../services/commerce/orders";
 import { SaleDetails } from "./BulkSalePage";
-import type { Purchase } from "../../../services/purchases";
+import type { Purchase } from "../../../services/commerce/purchases";
 import { formatNumber } from "../../../utils/format-number";
 import { GoldAmount } from "../../components/GoldAmount";
 import { PlayerGold } from "../../components/PlayerGold";

@@ -1,4 +1,4 @@
-import type { EquipmentModifier } from "../services/equipment-stats";
+import type { EquipmentModifier } from "../services/inventory/equipment-stats";
 import { formatNumber } from "../utils/format-number";
 
 type ModifierDisplay = { label: string } & (

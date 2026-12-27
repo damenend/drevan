@@ -308,8 +308,8 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
     "docs/gameplay/character.md",
     "src/views/pages/game/QuartersPage.tsx",
     "src/routes/game/training.ts",
-    "src/services/training.ts",
-    "src/services/fishing-v2-cast.ts",
+    "src/services/combat/training.ts",
+    "src/services/fishing/cast.ts",
     "src/client/driftwater.ts",
     "src/presentation/characters.ts",
     "src/utils/format-number.ts",
@@ -331,12 +331,19 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
     "src/db/seed.ts",
     "src/db/ruins-loot-catalog.ts",
     "src/db/starter-supplies.ts",
+    // Releases built before the service reorganization use the flat paths.
     "src/services/fishing.ts",
     "src/services/equipment.ts",
     "src/services/ruins-map.ts",
     "src/services/ruins-loot.ts",
     "src/services/ruins-discoveries.ts",
     "src/services/ruins-summary.ts",
+    "src/services/fishing/legacy.ts",
+    "src/services/inventory/equipment.ts",
+    "src/services/ruins/map.ts",
+    "src/services/ruins/loot.ts",
+    "src/services/ruins/discoveries.ts",
+    "src/services/ruins/summary.ts",
     "src/utils/game-date.ts",
     "src/db/session-store.ts",
     "src/types/express-session.d.ts",
@@ -359,7 +366,7 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
     "scripts/deployment/drevan-build.service",
     "scripts/write-build-identity.mjs",
     "deployment-compatibility.txt",
-    "src/services/inventory.js",
+    "src/services/inventory/inventory.js",
     "src/client/fishing.tsx",
     "public/images/example.svg",
     "unrecognized.cfg",
@@ -414,7 +421,7 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
 });
 
 test("fails closed on malformed records and unsupported status or file modes", () => {
-  const filename = "src/services/training.ts";
+  const filename = "src/services/combat/training.ts";
   const valid = `:100644 100644 aaaa bbbb M\0${filename}\0`;
   assert.equal(firstIncompatibleChange(valid), undefined);
   for (const invalid of [

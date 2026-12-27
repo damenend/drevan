@@ -339,7 +339,7 @@ test("a funded retry, a deliberate repeat and recovery after later play", async 
     "independent SQLite connections serialize duplicate and competing actions",
     async () => {
       const { purchaseBuyer, purchaseForm } =
-        await import("../src/services/purchases.js");
+        await import("../src/services/commerce/purchases.js");
       const buyer = purchaseBuyer(1, "worker");
       type Action =
         { review: string } | { order: string; action: "confirm" | "edit" };
@@ -497,7 +497,7 @@ test("a funded retry, a deliberate repeat and recovery after later play", async 
   await t.test(
     "deadlines, bounded cleanup and isolated damaged receipts",
     async (t) => {
-      const shop = await import("../src/services/purchases.js");
+      const shop = await import("../src/services/commerce/purchases.js");
       const buyer = shop.purchaseBuyer(1, "clock");
       let now = Date.now() + 8 * 86400000;
       t.mock.method(Date, "now", () => now);

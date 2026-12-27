@@ -1,4 +1,4 @@
-import type { BattleLogEntry } from "../services/battle";
+import type { BattleLogEntry } from "../services/combat/battle";
 import { formatNumber } from "../utils/format-number";
 
 type AttackEntry = Extract<BattleLogEntry, { type: "attack" }>;

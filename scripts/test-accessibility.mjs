@@ -1503,10 +1503,10 @@ try {
   const { db: gameDatabase } = require("../src/db/index.ts");
   const {
     loadProductionFishingCatalog,
-  } = require("../src/services/fishing-v2-catalog.ts");
+  } = require("../src/services/fishing/catalog.ts");
   const {
     getFishingCastProbabilities,
-  } = require("../src/services/fishing-ecology.ts");
+  } = require("../src/services/fishing/ecology.ts");
   function outcomeDraw(habitatId, creatureId, baitId) {
     const catalog = loadProductionFishingCatalog(gameDatabase);
     const { outcomes } = getFishingCastProbabilities(catalog.ecology, {
@@ -3026,7 +3026,7 @@ try {
       '$.floors[0].enemies', json('[{"enemyId":"vault-scavenger","tile":1}]'),
       '$.floors[0].discoveries', json('[]')) WHERE id = 1;
   `);
-  const { getRuinsEncounter } = require("../src/services/ruins-encounters.ts");
+  const { getRuinsEncounter } = require("../src/services/ruins/encounters.ts");
   const longOpponent = getRuinsEncounter("vault-scavenger").enemy;
   const originalOpponent = { ...longOpponent };
   try {
@@ -3577,7 +3577,7 @@ try {
   const {
     fishingHabitats,
     fishingCreatures,
-  } = require("../src/db/fishing-v2-content.ts");
+  } = require("../src/db/fishing-content.ts");
   const byCreature = new Map(
     fishingCreatures.map((creature) => [creature.id, creature]),
   );
@@ -3644,7 +3644,9 @@ try {
   }
 
   // Prepare a level-5 Ranger with a numbered sword, then trade through the real forms.
-  const { getLevelStartXp } = require("../src/services/progression.ts");
+  const {
+    getLevelStartXp,
+  } = require("../src/services/character/progression.ts");
   applicationDatabase
     .prepare(
       `
@@ -4893,7 +4895,9 @@ async function checkGearPreviews(base, form) {
           db.prepare("SELECT id FROM items WHERE name=?").pluck().get(piece),
         );
       }
-      const { getLevelStartXp } = require("../src/services/progression.ts");
+      const {
+        getLevelStartXp,
+      } = require("../src/services/character/progression.ts");
       db.prepare("UPDATE users SET exp=?,aptitude_endurance=4 WHERE id=?").run(
         getLevelStartXp(20),
         id,

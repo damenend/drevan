@@ -12,15 +12,18 @@ import {
   emptyAptitudeRanks,
   getPotionCapacity,
   type AptitudeRanks,
-} from "../src/services/aptitude-effects";
+} from "../src/services/character/aptitude-effects";
 import {
   simulateBattle,
   createTrainingDummy,
   MAX_TRAINING_LEVEL,
   type Combatant,
-} from "../src/services/battle";
+} from "../src/services/combat/battle";
 import { analysisFighter } from "./analysis-combat";
-import { getProgression, getLevelStartXp } from "../src/services/progression";
+import {
+  getProgression,
+  getLevelStartXp,
+} from "../src/services/character/progression";
 import { seededRandom } from "./seeded-random";
 
 export const header =
@@ -184,7 +187,7 @@ async function main() {
     process.env.DOTENV_CONFIG_PATH = path.join(directory, ".env");
     execFileSync(process.execPath, ["--import", "tsx", "src/db/seed.ts"]);
     const { getEffectiveLoadout } =
-      await import("../src/services/equipment.js");
+      await import("../src/services/inventory/equipment.js");
     const { REVIVAL_FEE } = await import("../src/services/sanctum.js");
     const { db } = await import("../src/db/index.js");
     try {

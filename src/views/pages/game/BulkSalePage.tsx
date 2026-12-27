@@ -1,5 +1,5 @@
-import type { manualEditorLines } from "../../../services/emporium";
-import type { BulkSale, ManualSale } from "../../../services/commerce-orders";
+import type { manualEditorLines } from "../../../services/commerce/emporium";
+import type { BulkSale, ManualSale } from "../../../services/commerce/orders";
 import { inventoryCategories } from "../../../presentation/items";
 import { formatNumber } from "../../../utils/format-number";
 import { GoldAmount } from "../../components/GoldAmount";

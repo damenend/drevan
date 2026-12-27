@@ -4,7 +4,7 @@ import { mineralDeposits } from "../../db/ruins-mining-catalog";
 import { users } from "../../db/schema";
 import { renderError } from "../../middleware/errors";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
-import { getAptitudeEffects } from "../../services/aptitude-effects";
+import { getAptitudeEffects } from "../../services/character/aptitude-effects";
 import { withHealingCapacity } from "../../presentation/items";
 import { getRuinsMap } from "../../presentation/ruins-map";
 import { Router } from "express";
@@ -15,23 +15,23 @@ import {
   isMineralDeposit,
   MISSING_SHOVEL,
   ownsShovel,
-} from "../../services/ruins-discoveries";
+} from "../../services/ruins/discoveries";
 import {
   actInRuins,
   exploredWalkableTiles,
   getRuinsSupplies,
   getRuinsEntryFloors,
   type RuinsAction,
-} from "../../services/ruins";
-import { getRuinsSpecialEncounter } from "../../services/ruins-map";
-import { readRuinsSummary } from "../../services/ruins-summary";
-import { getRuinsVisit } from "../../services/ruins-state";
+} from "../../services/ruins/ruins";
+import { getRuinsSpecialEncounter } from "../../services/ruins/map";
+import { readRuinsSummary } from "../../services/ruins/summary";
+import { getRuinsVisit } from "../../services/ruins/state";
 import {
   getRuinsFloor,
   getRuinsInteraction,
   isRuinsTile,
   ruinsInteractionDefinitions,
-} from "../../services/ruins-floors";
+} from "../../services/ruins/floors";
 import { getGameDate } from "../../utils/game-date";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 

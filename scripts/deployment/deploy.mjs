@@ -33,6 +33,8 @@ const protectedPaths = [
   /^(?:\.env(?:\..+)?|\.nvmrc|\.yarnrc\.yml|package\.json|yarn\.lock|drizzle\.config\.ts|tsconfig(?:\.[\w-]+)?\.json)$/u,
   /^src\/(?:app\.ts|client\/tsconfig\.json|routes\/(?:auth\.tsx|index\.ts|game\/(?:admin|index)\.tsx))$/u,
   // Catalog keys, seed reconciliation, and stored identifiers outside src/db.
+  // Check both layouts so removing a former protected path is also controlled.
+  /^src\/services\/(?:inventory\/equipment|fishing\/legacy|ruins\/(?:discoveries|loot|map|summary))\.ts$/u,
   /^src\/(?:services\/(?:equipment|fishing|ruins-discoveries|ruins-loot|ruins-map|ruins-summary)|utils\/game-date)\.ts$/u,
   /\.d\.ts$/u,
 ];

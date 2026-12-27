@@ -235,7 +235,10 @@ export async function rehearse(root, prior, next, scope, fresh = false) {
         "-e",
         `
       const {db}=require("./dist/db");
-      const {getPendingAquaticEncounter}=require("./dist/services/fishing-v2-encounters");
+      // Pinned rehearsals also exercise releases with the flat service layout.
+      const {getPendingAquaticEncounter} = require("node:fs").existsSync("./dist/services/fishing/encounters.js")
+        ? require("./dist/services/fishing/encounters")
+        : require("./dist/services/fishing-v2-encounters");
       const {fishingObservations}=require("./dist/db/schema");
       for(const row of db.select().from(fishingObservations).all()){
         if(row.status!=="pending") continue;

@@ -50,7 +50,7 @@ Use Roboto for body text and Rajdhani for headings and buttons. Follow the share
 
 Location images are generally WebP, displayed in a figure with a caption. The standard illustration is capped at `30rem` and a banner can span its container. Location artwork normally follows the page heading. The Locations chapter in The Reliquary uses lazy-loaded banners within the reading measure for The Ruins and Sanctum. Keep the entrance, active map and treatment controls free of these large illustrations. Item icons are `3 × 3rem` and sit beside the item name. Player portraits display at `10rem` wide with a `2:3` crop. Provide meaningful alt text when the image conveys information. Use empty alt text when the image is decorative or the adjacent text supplies its identity. [Image styles](../../src/scss/components/_images.scss)
 
-Ruins encounter portraits use the square `3 × 3rem` item icon size. Assign each opponent a separate 256 × 256 WebP in the [encounter definitions](../../src/services/ruins-encounters.ts). Only a battle report requests the portrait. Retain the [fallback](../../public/images/enemy-placeholder.webp) for unrecognized names in older reports.
+Ruins encounter portraits use the square `3 × 3rem` item icon size. Assign each opponent a separate 256 × 256 WebP in the [encounter definitions](../../src/services/ruins/encounters.ts). Only a battle report requests the portrait. Retain the [fallback](../../public/images/enemy-placeholder.webp) for unrecognized names in older reports.
 
 ## Components
 

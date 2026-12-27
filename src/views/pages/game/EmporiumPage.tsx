@@ -2,12 +2,12 @@ import type { EquipmentComparison } from "../../../presentation/equipment-compar
 import type {
   ManualSale,
   BulkSale as SaleOrder,
-} from "../../../services/commerce-orders";
+} from "../../../services/commerce/orders";
 import { inventoryCategories } from "../../../presentation/items";
-import type { Purchase } from "../../../services/purchases";
+import type { Purchase } from "../../../services/commerce/purchases";
 import { PurchaseDetails } from "./PurchasePage";
 import { GoldAmount } from "../../components/GoldAmount";
-import { matchesItemCategory } from "../../../services/item-rules";
+import { matchesItemCategory } from "../../../services/inventory/item-rules";
 import {
   Notification,
   type NotificationVariant,
@@ -20,7 +20,7 @@ import {
 import type {
   getEmporiumPurchaseItems,
   getEmporiumSalePreview,
-} from "../../../services/emporium";
+} from "../../../services/commerce/emporium";
 import { formatNumber } from "../../../utils/format-number";
 import {
   ItemCollectionControls,

@@ -6,11 +6,14 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { items, inventory, users } from "../src/db/schema";
-import { getLevelStartXp } from "../src/services/progression";
-import { createTrainingDummy, simulateBattle } from "../src/services/battle";
-import { emptyAptitudeRanks } from "../src/services/aptitude-effects";
-import { getClassPassive } from "../src/services/class-passives";
-import { loadProductionFishingCatalog } from "../src/services/fishing-v2-catalog";
+import { getLevelStartXp } from "../src/services/character/progression";
+import {
+  createTrainingDummy,
+  simulateBattle,
+} from "../src/services/combat/battle";
+import { emptyAptitudeRanks } from "../src/services/character/aptitude-effects";
+import { getClassPassive } from "../src/services/character/class-passives";
+import { loadProductionFishingCatalog } from "../src/services/fishing/catalog";
 import { analysisFighter, fixtureLoadout } from "../scripts/analysis-combat";
 import { classPassives } from "../scripts/r27b1-combat";
 import { seededRandom } from "../scripts/seeded-random";
@@ -80,9 +83,9 @@ test("current fixtures agree with owned gear, production combat and cast odds", 
     migrate(db, { migrationsFolder: "drizzle" });
     await import("../src/db/seed.js");
     const { getEffectiveLoadout } =
-      await import("../src/services/equipment.js");
+      await import("../src/services/inventory/equipment.js");
     const { resolvePlayerBattle } =
-      await import("../src/services/player-battle.js");
+      await import("../src/services/combat/player-battle.js");
     const stock = db.select().from(items).all();
     const exp = getLevelStartXp(10);
     const ranks = { ...emptyAptitudeRanks, dexterity: 9 };
