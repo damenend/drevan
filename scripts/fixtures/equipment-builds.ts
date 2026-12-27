@@ -1,4 +1,4 @@
-import type { CharacterClass } from "../src/db/schema";
+import type { CharacterClass } from "../../src/db/schema";
 
 export const equipmentAuditLevels = [3, 5, 10, 15, 20, 27, 30, 50, 100];
 const classGear = {

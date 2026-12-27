@@ -19,21 +19,21 @@ Report per-action and per-session means with empirical tail percentiles. Treat e
 
 The analytical runs used macOS arm64, Node 26.13.1 and Yarn 4.18.1. The harness reports SHA-256 `b1d6cb38fae2497d10014f257d919ce90d581055723efed4d33760b27bb90093` for the name-sorted item catalog without generated IDs, together with the ecology definitions. The three-day model assumes independent replenishment of each habitat at each modeled day boundary and no offline XP or income. The browser checks use the live Central date conversion and test an explicit winter midnight.
 
-Run from the repository root with the pinned Node version. The directory created below holds only disposable data and generated reports.
+The commands below use the current tool paths. For a historical replay use the script names and dependencies from the original audit checkout. The directory created below holds only disposable data and generated reports.
 
 ```sh
 audit_dir=$(mktemp -d)
 DATABASE_URL="$audit_dir/game.sqlite" yarn db:migrate
 DATABASE_URL="$audit_dir/game.sqlite" node --import tsx src/db/seed.ts
-yarn node --import tsx scripts/analyze-fishing-v2.ts "$audit_dir/game.sqlite" > "$audit_dir/odds.csv" 2> "$audit_dir/odds-check.log"
-yarn node --import tsx scripts/analyze-aquatic-encounters.ts "$audit_dir/game.sqlite" > "$audit_dir/aquatic.log"
-yarn node --import tsx scripts/playtest-f28a-fishing.ts "$audit_dir/game.sqlite" > "$audit_dir/sessions.json"
-yarn node --import tsx scripts/playtest-v2-dominion.ts > "$audit_dir/dominion.csv"
-yarn node --import tsx scripts/playtest-v28-balance.ts > "$audit_dir/character-v2.log"
+yarn node --import tsx scripts/analysis/fishing-odds.ts "$audit_dir/game.sqlite" > "$audit_dir/odds.csv" 2> "$audit_dir/odds-check.log"
+yarn node --import tsx scripts/analysis/aquatic-encounters.ts "$audit_dir/game.sqlite" > "$audit_dir/aquatic.log"
+yarn node --import tsx scripts/analysis/fishing-sessions.ts "$audit_dir/game.sqlite" > "$audit_dir/sessions.json"
+yarn node --import tsx scripts/analysis/dominion-training.ts > "$audit_dir/dominion.csv"
+yarn node --import tsx scripts/analysis/balance.ts > "$audit_dir/character-v2.log"
 DREVAN_F28A_BROWSER_OUTPUT="$audit_dir/browser.json" yarn test:a11y
 ```
 
-The [session harness](../../scripts/playtest-f28a-fishing.ts) emits per-cohort means, standard errors and empirical 10th, 50th and 90th percentiles. The `affinity` array records exact probabilities and the `aquatic` array records separate results for gear, aptitude, class and frenzy. The `dominion` array uses independent fights at starting stats. The `sustainable` array carries HP, cash and XP across 30 attempts. Critical fights use the shared battle engine. The balance simulation models inventory and transactions in memory. Existing route and persistence tests plus the signed-in journey verify actual writes. The dynamic simulations kept allocations and equipment fixed as XP accrued. Discovery XP and combat XP were carried into the shared stat calculation. Cash begins after the reported up-front equipment purchase.
+The [session harness](../../scripts/analysis/fishing-sessions.ts) emits per-cohort means, standard errors and empirical 10th, 50th and 90th percentiles. The `affinity` array records exact probabilities and the `aquatic` array records separate results for gear, aptitude, class and frenzy. The `dominion` array uses independent fights at starting stats. The `sustainable` array carries HP, cash and XP across 30 attempts. Critical fights use the shared battle engine. The balance simulation models inventory and transactions in memory. Existing route and persistence tests plus the signed-in journey verify actual writes. The dynamic simulations kept allocations and equipment fixed as XP accrued. Discovery XP and combat XP were carried into the shared stat calculation. Cash begins after the reported up-front equipment purchase.
 
 ## Persona definitions and starting conditions
 

@@ -10,20 +10,20 @@ GitHub's `epic/fishing-v2` and the clean starting checkout both pointed to `27c6
 
 ## Experimental configurations and reproduction
 
-Run from the repository root with Node 26.13.1 and Yarn 4.18.1. The [extended F2.8a harness](../../scripts/playtest-f28a-fishing.ts) reads a disposable SQLite fixture and closes the connection before calculating outcomes. Candidate reward and combat inputs exist in memory within the script. The ordinary app, seeded values, saves, sessions and migrations keep their existing contracts.
+Run from the current repository root with Node 26.13.1 and Yarn 4.18.1. Historical checkouts use the paths from that revision. The [extended F2.8a harness](../../scripts/analysis/fishing-sessions.ts) reads a disposable SQLite fixture and closes the connection before calculating outcomes. Candidate reward and combat inputs exist in memory within the script. The ordinary app, seeded values, saves, sessions and migrations keep their existing contracts.
 
 ```sh
 audit_dir=$(mktemp -d)
 DATABASE_URL="$audit_dir/game.sqlite" yarn db:migrate
 DATABASE_URL="$audit_dir/game.sqlite" yarn db:seed
-yarn node --import tsx scripts/playtest-f28a-fishing.ts "$audit_dir/game.sqlite" > "$audit_dir/control.json"
-yarn node --import tsx scripts/playtest-f28a-fishing.ts "$audit_dir/game.sqlite" --experiments > "$audit_dir/experiments.json"
-yarn node --import tsx scripts/playtest-f28a-fishing.ts "$audit_dir/game.sqlite" --experiments > "$audit_dir/repeat.json"
+yarn node --import tsx scripts/analysis/fishing-sessions.ts "$audit_dir/game.sqlite" > "$audit_dir/control.json"
+yarn node --import tsx scripts/analysis/fishing-sessions.ts "$audit_dir/game.sqlite" --experiments > "$audit_dir/experiments.json"
+yarn node --import tsx scripts/analysis/fishing-sessions.ts "$audit_dir/game.sqlite" --experiments > "$audit_dir/repeat.json"
 cmp "$audit_dir/experiments.json" "$audit_dir/repeat.json"
-yarn node --import tsx scripts/analyze-fishing-v2.ts "$audit_dir/game.sqlite" > "$audit_dir/odds.csv" 2> "$audit_dir/odds-check.log"
-yarn node --import tsx scripts/analyze-aquatic-encounters.ts "$audit_dir/game.sqlite" > "$audit_dir/aquatic.log"
-yarn node --import tsx scripts/playtest-v2-dominion.ts > "$audit_dir/dominion.csv"
-yarn node --import tsx scripts/playtest-v28-balance.ts > "$audit_dir/character.log"
+yarn node --import tsx scripts/analysis/fishing-odds.ts "$audit_dir/game.sqlite" > "$audit_dir/odds.csv" 2> "$audit_dir/odds-check.log"
+yarn node --import tsx scripts/analysis/aquatic-encounters.ts "$audit_dir/game.sqlite" > "$audit_dir/aquatic.log"
+yarn node --import tsx scripts/analysis/dominion-training.ts > "$audit_dir/dominion.csv"
+yarn node --import tsx scripts/analysis/balance.ts > "$audit_dir/character.log"
 ```
 
 - **Sessions.** 120 paired replications per policy, starting at seed `0xf28000`. Cast, combat and drop streams have offsets of zero, `0x100000` and `0x200000`. Policies carry gold, inventory, HP and credited XP forward and replenish abundance between modeled days. Allocation, character class and equipment remain fixed as levels accrue. Different branching paths can consume different numbers of rolls from the same stream. The JSON includes means, standard errors and p10/p50/p90. First encounter and first drop quantiles describe successful trials only. Counts and longest observed target droughts include the unfinished tail of each run.

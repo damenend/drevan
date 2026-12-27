@@ -4,7 +4,7 @@
 
 ## Reproduce
 
-Run with Node 26.13.1 and Yarn 4.18.1. The harness migrates and seeds a disposable SQLite database. Each invocation writes a seed message followed by a JSON record. Run the Floor 1 command on both this branch and R2.4 merge commit `6884a22e3479c6651db26ffe261098aee3d8fbd1` for comparison.
+Use the R2.5 checkout at `b582a3b` with Node 26.13.1 and Yarn 4.18.1. See the [mining audit](r26-mining.md#reproduce) for the equivalent PR snapshot. The harness migrates and seeds a disposable SQLite database. Each invocation writes a seed message followed by a JSON record. Run the Floor 1 command on both R2.5 and R2.4 merge commit `6884a22e3479c6651db26ffe261098aee3d8fbd1` for comparison.
 
 ```sh
 yarn node --import tsx scripts/playtest-v28-balance.ts --specials > /tmp/drevan-r25-specials.jsonl

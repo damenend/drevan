@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { seededRandom } from "../scripts/seeded-random";
+import { seededRandom } from "../scripts/fixtures/seeded-random";
 import {
   emptyAptitudeRanks,
   getAptitudeEffects,

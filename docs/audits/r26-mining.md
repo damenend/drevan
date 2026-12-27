@@ -6,13 +6,20 @@
 
 Use Node 26.13.1 and Yarn 4.18.1. The population audit checks generated visits directly. The expedition harness migrates and seeds its own temporary SQLite database for every run.
 
-Run the baseline command from a checkout of the accepted R2.5 merge.
+The comparator belongs to this historical campaign. Use the [epic replay procedure](../development/simulations.md#replaying-an-epic-snapshot) for each PR below, checking the tree before export. Keep the six output files together until the comparator finishes.
+
+| Snapshot      | PR head to fetch                                                                                      | Expected Git tree                          |
+| ------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| R2.5 baseline | [refs/pull/84/head](https://github.com/damenend/drevan/tree/415146606a8e6f70ebb5e6691e7d1f3d8cf414f4) | `c0ac90cb88fdebe520934481058df2c765d5cf30` |
+| R2.6 mining   | [refs/pull/85/head](https://github.com/damenend/drevan/tree/2bb3203dd729f247d366281dde3db2d9ce1ebb91) | `0e3acc7f34ed06e370fbaf9c7d82d302316b24a0` |
+
+Run the baseline command from the R2.5 export.
 
 ```sh
 yarn node --import tsx scripts/playtest-v28-balance.ts --ruins-only > /tmp/drevan-r25-floor1.jsonl
 ```
 
-Run the following commands from R2.6.
+Run the following commands from the R2.6 export, including the [six-report comparator](https://github.com/damenend/drevan/blob/2bb3203dd729f247d366281dde3db2d9ce1ebb91/scripts/compare-ruins-mining.mjs).
 
 ```sh
 yarn node --import tsx scripts/audit-ruins-mining.ts

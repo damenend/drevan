@@ -4,7 +4,7 @@
 
 ## Fresh character progression
 
-The [playthrough script](../../scripts/playtest-v2-integrated.mjs) creates and seeds a disposable SQLite game. All character changes go through normal signed-in gameplay routes, with Admin disabled. The script reads saved state to reconcile results. It uses seeded rolls and a predetermined Floor 1 sweep, with no advance knowledge of enemy or cache locations.
+The [playthrough script](../../scripts/playtests/signed-in.mjs) creates and seeds a disposable SQLite game. All character changes go through normal signed-in gameplay routes, with Admin disabled. The script reads saved state to reconcile results. It uses seeded rolls and a predetermined Floor 1 sweep, with no advance knowledge of enemy or cache locations.
 
 The main character starts Unaligned, buys the level-1 weapon, armor, and Wayfarer Band for 75 gold, spends the first Aptitude Point at level 2, and chooses Ranger at level 3. Patrol Longbow and Armor +2 cost 85 gold together. The character fits the level-4 armor upgrade while keeping the longbow, then buys both universal slots at levels 6, 8, and 10.
 
@@ -214,7 +214,7 @@ The existing design and planning references continue to own new gold sinks, craf
 
 ## Reproduce
 
-From the repository root with the pinned Node and Yarn versions:
+For the original V2.7 journey, run these commands at `3cd5f04` with the pinned Node and Yarn versions. For current routes, use the [signed-in journey](../development/simulations.md#match-the-tool-to-the-question).
 
 ```sh
 yarn node --import tsx scripts/playtest-v2-integrated.mjs

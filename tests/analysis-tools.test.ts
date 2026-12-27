@@ -14,16 +14,19 @@ import {
 import { emptyAptitudeRanks } from "../src/services/character/aptitude-effects";
 import { getClassPassive } from "../src/services/character/class-passives";
 import { loadProductionFishingCatalog } from "../src/services/fishing/catalog";
-import { analysisFighter, fixtureLoadout } from "../scripts/analysis-combat";
-import { classPassives } from "../scripts/r27b1-combat";
-import { seededRandom } from "../scripts/seeded-random";
-import { compare, header } from "../scripts/playtest-v2-dominion";
-import { summarize } from "../scripts/analyze-fishing-v2";
+import {
+  analysisFighter,
+  fixtureLoadout,
+} from "../scripts/fixtures/combatants";
+import { classPassives } from "../scripts/fixtures/legacy-combat";
+import { seededRandom } from "../scripts/fixtures/seeded-random";
+import { compare, header } from "../scripts/analysis/dominion-training";
+import { summarize } from "../scripts/analysis/fishing-odds";
 
 import {
   summarizeWait,
   summarizeDrops,
-} from "../scripts/playtest-f28a-fishing";
+} from "../scripts/analysis/fishing-sessions";
 
 test("waits include only observed events while retaining the trial denominator", () => {
   const empty = {
@@ -175,7 +178,12 @@ test("current fixtures agree with owned gear, production combat and cast odds", 
       () => {
         const csv = execFileSync(
           process.execPath,
-          ["--import", "tsx", "scripts/playtest-v2-dominion.ts", "--sample"],
+          [
+            "--import",
+            "tsx",
+            "scripts/analysis/dominion-training.ts",
+            "--sample",
+          ],
           { encoding: "utf8" },
         );
         const [columns, ...lines] = csv.trim().split("\n");
@@ -319,7 +327,7 @@ test("integrated trips pair supplies, distinguish a boss win from a clear and re
   const run = analysisRunner(root);
   const sample = (...flags: string[]) => {
     const output = run(
-      "scripts/playtest-v28-balance.ts",
+      "scripts/analysis/balance.ts",
       "--integrated-ruins",
       "--sample",
       ...flags,
@@ -374,7 +382,7 @@ test("small seeded comparisons and real expedition reports survive the audit rea
     csv = join(root, "dominion");
   const run = analysisRunner(root);
   const output = run(
-    "scripts/playtest-v28-balance.ts",
+    "scripts/analysis/balance.ts",
     "--equipment-audit",
     "--floor-2",
     "--sample",
@@ -436,7 +444,7 @@ test("small seeded comparisons and real expedition reports survive the audit rea
   assert.equal(fields.length, header.split(",").length);
   writeFileSync(csv, header + "\n" + fields.join(",") + "\n");
   const report = JSON.parse(
-    run("scripts/summarize-v28-audit.mjs", balance, journeys, csv),
+    run("scripts/analysis/summarize-balance.mjs", balance, journeys, csv),
   );
   assert.equal(report.samples.dominionRows, 1);
   assert.equal(report.dominionByBuild[0].mean_xp[1], Number(row[9]));

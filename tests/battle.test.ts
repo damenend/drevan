@@ -1,4 +1,4 @@
-import { classPassives as historicalPassives } from "../scripts/r27b1-combat";
+import { classPassives as historicalPassives } from "../scripts/fixtures/legacy-combat";
 import { formatBattleModifiers } from "../src/presentation/battle";
 import assert from "node:assert/strict";
 import { test } from "node:test";

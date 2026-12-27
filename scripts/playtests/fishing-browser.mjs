@@ -1,4 +1,4 @@
-import { expectTrade } from "./playtest-commerce.mjs";
+import { expectTrade } from "./commerce.mjs";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 

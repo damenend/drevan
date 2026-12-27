@@ -168,26 +168,25 @@ Start with the [simulation reference](../development/simulations.md) for current
 - Keep deterministic rule checks in the [battle unit tests](../../tests/battle.test.ts).
   Record balance decisions with the matchups that support them. The [balance reports](../audits/balance-playtests.md) contain past results.
 
-| Script in `scripts/`                                             | What it measures                                                                                                               |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| [playtest-ruins.ts](../../scripts/playtest-ruins.ts)             | Fixed alpha builds against every imported enemy and paired dummy. The optional `--historical` flag selects the earlier builds. |
-| [playtest-battle.ts](../../scripts/playtest-battle.ts)           | Historical starter gear comparison with player-first ties.                                                                     |
-| [audit-battle.ts](../../scripts/audit-battle.ts)                 | Historical stat, timing, and build sensitivity experiments.                                                                    |
-| [playtest-progression.ts](../../scripts/playtest-progression.ts) | Historical early XP pacing.                                                                                                    |
-| [playtest-level-cap.ts](../../scripts/playtest-level-cap.ts)     | Historical paths to level 10.                                                                                                  |
-| [playtest-level-100.ts](../../scripts/playtest-level-100.ts)     | Historical level 100 XP checkpoints, winning-bout pacing, and milestone combat viability.                                      |
+### Isolated Ruins fights
+
+Run [the isolated combat comparison](../../scripts/analysis/ruins-combat.ts) in the current checkout to compare fixed alpha builds against each imported enemy and a paired training dummy. Use the [integrated expedition tool](../development/simulations.md#compare-integrated-ruins-trips) to include travel, supplies and rewards.
 
 ```sh
-node --import tsx scripts/playtest-ruins.ts > /tmp/drevan-ruins.csv
+node --import tsx scripts/analysis/ruins-combat.ts > /tmp/drevan-ruins.csv
 ```
+
+The pre-V2.2 Ruins run at `4009da5` prints 18 data rows. At the ENG.6b.5 base, three fixed builds × 12 enemies (including later floors and special encounters) × two opponents give **72 rows** with 1,000 seeded fights each. The default and `--historical` change build values only. Mean HP covers all attempts. It imports live enemy definitions without opening SQLite. Both modes start at full HP and use midpoint gold payouts so a separate reward roll cannot shift the combat rolls. This comparison omits travel, supplies, and drops.
+
+### Historical comparisons
+
+Follow the [archived simulation instructions](../development/simulations.md#archived-simulations) for the pre-V2.2 commands below. Run them inside the exported snapshot.
 
 At `4009da5` run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv` for XP checkpoints and carryover under three training policies. Its combat section uses fixed starter gear and Speed, without class bonuses, at every level. It runs 1,000 seeded bouts per allocation plan, character-level milestone, and representative dummy level. Net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
 
 The staging script used the pre-V2 progression and class rules. Run `node --import tsx scripts/playtest-staging.ts` at pre-V2.2 checkout `4009da5` for that comparison. Use the same checkout for the archived V2.1 combat comparison, which applies the candidate Speed curve outside the simulator. [Solo staging baseline](../audits/2026-11-30-solo-staging.md#how-the-simulations-ran) · [V2.1 comparison](character-progression-and-itemization-v2.md#first-combat-comparison)
 
 For the historical starter equipment trial on the same pre-V2.2 checkout, run `node --import tsx scripts/playtest-battle.ts`. Expect 64 data rows, each covering 1,000 fights per combination of dummy level, offensive rating, and Defense. Explicit loadouts keep the trial reproducible after catalog changes.
-
-The pre-V2.2 Ruins run at `4009da5` prints 18 data rows. At the ENG.6b.5 base, three fixed builds × 12 enemies (including later floors and special encounters) × two opponents give **72 rows** with 1,000 seeded fights each. The default and `--historical` change build values only. Mean HP covers all attempts. It imports live enemy definitions without opening SQLite. Both modes start at full HP and use midpoint gold payouts so a separate reward roll cannot shift the combat rolls. This comparison omits travel, supplies, and drops.
 
 ## Full expeditions
 

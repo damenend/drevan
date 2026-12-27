@@ -4,7 +4,7 @@
 
 ## Comparison method
 
-Use two complementary measurements. A pure seeded simulation controls outcome variance, and timed play using the normal interface measures decisions and interactions the simulation cannot time. Reuse [the seeded random helper](../../scripts/seeded-random.ts), [V2 balance harness patterns](../../scripts/playtest-v28-balance.ts), and the [signed-in journey patterns](../../scripts/playtest-v28-journeys.mjs). Run analysis and route fixtures on disposable databases.
+Use two complementary measurements. A pure seeded simulation controls outcome variance, and timed play using the normal interface measures decisions and interactions the simulation cannot time. Reuse [the seeded random helper](../../scripts/fixtures/seeded-random.ts), [V2 balance harness patterns](../../scripts/analysis/balance.ts), and the [signed-in journey patterns](../../scripts/playtests/extended-journeys.mjs). Run analysis and route fixtures on disposable databases.
 
 1. Record the exact revision, catalog values, starting level and XP, class, build and gear, aptitudes, HP, cash, starting bait and inventory, location/day state, policy, action budget, seeds, and timed measurement protocol. Use reproducible seeds for debugging and independent replications for uncertainty. Pair seeds across configurations when comparing isolated effects and keep distinct bite, selection, preservation and combat draws identifiable when comparing branching policies.
 2. Compare fresh and depleted locations, fixed cast budgets, timed sessions, and repeated Central days. Include both one-location policies and switching where sensible. Report casts, encounters, locations, fights, and shops visited. Keep per-cast and per-session results separate.
@@ -56,7 +56,7 @@ fishing_db_dir=$(mktemp -d)
 export DATABASE_URL="$fishing_db_dir/game.sqlite"
 yarn db:migrate
 yarn db:seed
-yarn node --import tsx scripts/analyze-fishing-v2.ts "$DATABASE_URL" > "$fishing_db_dir/odds.csv"
+yarn node --import tsx scripts/analysis/fishing-odds.ts "$DATABASE_URL" > "$fishing_db_dir/odds.csv"
 ```
 
 The CSV covers each habitat with starter equipment, every dedicated and direct-use bait, Bread Ball with Barbed and Retention Hooks, Merchant's Rod, Reinforced Rod, and Amplified Lure with both specialist hooks. The phases are fresh, the habitat's half-depletion catch count, and ten times that count. Luck ranks 0, 5 and 40 use the shared aptitude calculation with no gear Luck. The engine-cap stress case uses a 99 effective bonus, which yields a 100× Luck factor.
@@ -128,7 +128,7 @@ Incidental encounters are rare per cast but can interrupt roughly 10% of this Ki
 Run from the repository root with Node from `.nvmrc`. Use a migrated, seeded disposable file. The script opens it read-only and uses the real ecology and combat engines.
 
 ```sh
-yarn node --import tsx scripts/analyze-aquatic-encounters.ts /path/to/disposable.sqlite
+yarn node --import tsx scripts/analysis/aquatic-encounters.ts /path/to/disposable.sqlite
 ```
 
 ### Encounter odds and sessions

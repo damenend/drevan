@@ -6,7 +6,7 @@ This covers the [balance gate](../planning/ruins-v2-implementation-roadmap.md#r2
 
 ## Reproduce the main comparison
 
-Use Node 26.13.1, Yarn 4.18.1 and the [disposable simulation setup and commands](../development/simulations.md#compare-integrated-ruins-trips). The [runner](../../scripts/playtest-v28-balance.ts) creates and seeds temporary SQLite databases and calls the game services. Both reports used catalog digest `40a8cada4803dce38c5605155c8fa1677bd0d8babc9f04839207ffdc6185c231`. The [sample test](../../tests/analysis-tools.test.ts) covers both floors at seed 28000.
+Use Node 26.13.1, Yarn 4.18.1 and the [disposable simulation setup and commands](../development/simulations.md#compare-integrated-ruins-trips). The [runner](../../scripts/analysis/balance.ts) creates and seeds temporary SQLite databases and calls the game services. Both reports used catalog digest `40a8cada4803dce38c5605155c8fa1677bd0d8babc9f04839207ffdc6185c231`. The [sample test](../../tests/analysis-tools.test.ts) covers both floors at seed 28000.
 
 - **5,400 attempts.** Use seeds 28000–28099 for each class, level, supply and route policy. Restart the random stream on entry. Matched starts share the same population. Combat and loot can consume different draws later. The 100 seeds are reused across classes and policies.
 - **Merchant gear.** Start at the level threshold with full HP, 1,000 gold, a Wayfarer Band, a Shovel, two or eight Lesser Potions and the gear below. Each trip starts with Recall available. No rare gear, purchased upgrades during the trip or optional rare and elite fights.
