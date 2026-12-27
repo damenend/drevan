@@ -116,13 +116,13 @@ The balanced build reaches the 55 HP Potion breakpoint and improves ordinary cri
 
 ## Reproduce the assessment
 
-Run from the repository root with Node 26.13.1 and Yarn 4.18.1.
+For a replay with the integrated V2.5 script, use the [archived snapshot](../development/simulations.md#archived-simulations) at `04e61f1` with Node 26.13.1 and Yarn 4.18.1. The original Phase A assessment used the V2.4 baseline described above.
 
 ```sh
 yarn node --import tsx scripts/playtest-v2-aptitudes.ts
 ```
 
-The [analysis script](../../scripts/playtest-v2-aptitudes.ts) probes the live fishing boundaries and the eligible independent loot thresholds, then evaluates probabilities, sales, and potion capacities analytically. Combat uses 10,000 matched seeds per row, an independent tie stream, and separate streams per fight in the three-encounter sequence. Phase A loaded the simulator in memory with a player-only threshold adjustment. The current script passes that modifier through the released combatant model and checks zero-bonus parity for each class. No gameplay source or save is changed by the run. Clock values use the simulator's time units. Recovery assumes enough gold for the 10-gold revival fee on defeat and full healing at Sanctum. Expedition supply cost uses a 5-gold Lesser Potion after either of the first two wins if HP is below 75%, with no potions found along the way. Reports give approximate paired 95% sampling intervals for changes in wins. These intervals describe seed-to-seed variation for the fixture. They cannot establish a result for different gear, routing, healing policies, economy, or actual play time.
+The [analysis script](https://github.com/damenend/drevan/blob/04e61f1270096263560b9f4be6264997b1c7e9d6/scripts/playtest-v2-aptitudes.ts) probes the live fishing boundaries and the eligible independent loot thresholds, then evaluates probabilities, sales, and potion capacities analytically. Combat uses 10,000 matched seeds per row, an independent tie stream, and separate streams per fight in the three-encounter sequence. Phase A loaded the simulator in memory with a player-only threshold adjustment. The current script passes that modifier through the released combatant model and checks zero-bonus parity for each class. No gameplay source or save is changed by the run. Clock values use the simulator's time units. Recovery assumes enough gold for the 10-gold revival fee on defeat and full healing at Sanctum. Expedition supply cost uses a 5-gold Lesser Potion after either of the first two wins if HP is below 75%, with no potions found along the way. Reports give approximate paired 95% sampling intervals for changes in wins. These intervals describe seed-to-seed variation for the fixture. They cannot establish a result for different gear, routing, healing policies, economy, or actual play time.
 
 ### Phase A verification
 

@@ -7,8 +7,8 @@
 Run the harness from the repository root with Node 26.13.1 and Yarn 4.18.1. Each invocation migrates and seeds a disposable SQLite database. The output is a seed message followed by one JSON line.
 
 ```sh
-yarn node --import tsx scripts/playtest-v28-balance.ts --floor-2 > /tmp/drevan-r24-floor2.jsonl
-yarn node --import tsx scripts/playtest-v28-balance.ts --ruins-only > /tmp/drevan-r24-floor1.jsonl
+yarn node --import tsx scripts/analysis/balance.ts --floor-2 > /tmp/drevan-r24-floor2.jsonl
+yarn node --import tsx scripts/analysis/balance.ts --ruins-only > /tmp/drevan-r24-floor1.jsonl
 ```
 
 - Floor 2 uses seeds 28000–28099 for each of 12 builds and two supply policies, for 2,400 integrated expeditions. It also runs 500 full-HP fights per build and enemy using seeds 28000–28499, for 36,000 isolated fights.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import { formatNumber } from "../src/utils/format-number.ts";
+import { formatNumber } from "../../src/utils/format-number.ts";
 
 // Both HTTP responses and browser snapshots contain the rendered currency span.
 function goldMarkup(amount) {

@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
-import { seededRandom } from "./seeded-random";
+import { seededRandom } from "../fixtures/seeded-random";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { fishingItems } from "../src/db/fishing-catalog";
+import { fishingItems } from "../../src/db/fishing-catalog";
 import {
   emptyAptitudeRanks,
   getAptitudeEffects,
-} from "../src/services/character/aptitude-effects";
+} from "../../src/services/character/aptitude-effects";
 import {
   getFishingCastProbabilities,
   resolveFishingCast,
   type FishingCastInput,
-} from "../src/services/fishing/ecology";
-import { loadProductionFishingCatalog } from "../src/services/fishing/catalog";
+} from "../../src/services/fishing/ecology";
+import { loadProductionFishingCatalog } from "../../src/services/fishing/catalog";
 
 const definitions = new Map(fishingItems.map((item) => [item.key, item]));
 export function summarize(

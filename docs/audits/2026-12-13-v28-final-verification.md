@@ -297,7 +297,7 @@ The balance model fixes player policies, a full-recovery baseline and the same t
 
 ## Reproduction instructions
 
-Use the pinned tools and run from a checkout that includes the audit scripts. The report data comes from unchanged gameplay source at the baseline above. Create a directory for optional untracked raw outputs.
+Use the pinned tools in the [V2.8 audit checkout](https://github.com/damenend/drevan/tree/d12c114bf0b5ee57ee95c3b4f85974b156d21f1c/scripts) at `d12c114`. The commands below record that campaign. For the original V2.1 Speed comparison, use the [pre-V2.2 snapshot](../development/simulations.md#archived-simulations). The report data comes from unchanged gameplay source at the baseline above. Create a directory for optional untracked raw outputs.
 
 ```sh
 mkdir -p /tmp/drevan-v28

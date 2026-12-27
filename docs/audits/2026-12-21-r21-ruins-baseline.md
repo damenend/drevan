@@ -60,12 +60,12 @@ The [implemented gameplay guide](../gameplay/ruins.md) owns exact values and pla
 
 ## Reproduce the balance baseline
 
-The [original Ruins playtest](../../scripts/playtest-ruins.ts) compares isolated fights against training dummies. It uses today's generic battle simulator with hard-coded early stats and mean gold. At this revision it ran 1,000 bouts per matchup, including 839 wins for the fresh fixture against Alloy Warden. It omits owned gear resolution, the three class passives, aptitudes, real inventory and potion use, cache rewards, and sustained exploration. Its historical flag swaps stat fixtures within today's simulator.
+The [original Ruins playtest](../../scripts/analysis/ruins-combat.ts) compares isolated fights against training dummies. It uses today's generic battle simulator with hard-coded early stats and mean gold. At this revision it ran 1,000 bouts per matchup, including 839 wins for the fresh fixture against Alloy Warden. It omits owned gear resolution, the three class passives, aptitudes, real inventory and potion use, cache rewards, and sustained exploration. Its historical flag swaps stat fixtures within today's simulator.
 
-Use the [V2 balance harness](../../scripts/playtest-v28-balance.ts) in Ruins-only mode from the repository root with the pinned Node and installed dependencies. It migrates and seeds a fresh temporary database and removes it on exit. Output includes one seed log line followed by one JSON record. The `comparisons` array holds isolated full-HP fights from resolved builds with unspent aptitudes. `expeditions` holds real trip actions, inventory and summary totals. `builds` identifies equipment, maximum HP and effective combat stats.
+Use the [V2 balance harness](../../scripts/analysis/balance.ts) in Ruins-only mode from the repository root with the pinned Node and installed dependencies. It migrates and seeds a fresh temporary database and removes it on exit. Output includes one seed log line followed by one JSON record. The `comparisons` array holds isolated full-HP fights from resolved builds with unspent aptitudes. `expeditions` holds real trip actions, inventory and summary totals. `builds` identifies equipment, maximum HP and effective combat stats.
 
 ```sh
-yarn node --import tsx scripts/playtest-v28-balance.ts --ruins-only > /tmp/drevan-r21-balance.jsonl
+yarn node --import tsx scripts/analysis/balance.ts --ruins-only > /tmp/drevan-r21-balance.jsonl
 ```
 
 - Starter builds at levels 3, 5 and 10 use Sword +1 and Armor +1. Class builds use Bulwark Hammer (Vanguard), Patrol Longbow (Ranger), or Resonant Staff (Arcanist), plus Wayfarer Band and Armor +2, +3 or +6 at the respective level. Start at minimum XP for that level, full HP, 100 gold and no allocated attributes. Spare aptitude points are assigned by trip policy and do not auto-allocate on level-up.

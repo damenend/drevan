@@ -3,31 +3,31 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import {
   starterHookKey as iron,
   starterRodKey as starter,
-} from "../src/db/fishing-catalog";
-import { items, type CharacterClass } from "../src/db/schema";
-import { LESSER_POTION } from "../src/db/ruins-loot-catalog";
-import { REVIVAL_POTION } from "../src/db/starter-supplies";
+} from "../../src/db/fishing-catalog";
+import { items, type CharacterClass } from "../../src/db/schema";
+import { LESSER_POTION } from "../../src/db/ruins-loot-catalog";
+import { REVIVAL_POTION } from "../../src/db/starter-supplies";
 import {
   APTITUDE_RANK_CAP,
   emptyAptitudeRanks,
   getAptitudeEffects,
   getPotionCapacity,
-} from "../src/services/character/aptitude-effects";
+} from "../../src/services/character/aptitude-effects";
 import {
   createTrainingDummy,
   type Combatant,
-} from "../src/services/combat/battle";
-import { applyBattleModifiers } from "../src/services/character/stats";
-import { fixtureLoadout, analysisFighter } from "./analysis-combat";
-import { getLevelStartXp } from "../src/services/character/progression";
-import { getAquaticCombatEffects } from "../src/services/fishing/combat";
-import { simulateBattle } from "../src/services/combat/battle";
+} from "../../src/services/combat/battle";
+import { applyBattleModifiers } from "../../src/services/character/stats";
+import { fixtureLoadout, analysisFighter } from "../fixtures/combatants";
+import { getLevelStartXp } from "../../src/services/character/progression";
+import { getAquaticCombatEffects } from "../../src/services/fishing/combat";
+import { simulateBattle } from "../../src/services/combat/battle";
 import {
   getFishingCastProbabilities,
   resolveFishingCast,
-} from "../src/services/fishing/ecology";
-import { loadProductionFishingCatalog } from "../src/services/fishing/catalog";
-import { seededRandom } from "./seeded-random";
+} from "../../src/services/fishing/ecology";
+import { loadProductionFishingCatalog } from "../../src/services/fishing/catalog";
+import { seededRandom } from "../fixtures/seeded-random";
 
 function main() {
   const file = process.argv[2];

@@ -1,5 +1,5 @@
-import { withCastRandom } from "./fishing-draws.mjs";
-import { expectTrade } from "./playtest-commerce.mjs";
+import { withCastRandom } from "../fixtures/fishing-draws.mjs";
+import { expectTrade } from "./commerce.mjs";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -9,12 +9,14 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { runV28Journeys } from "./playtest-v28-journeys.mjs";
+import { runExtendedJourneys } from "./extended-journeys.mjs";
 
-const root = path.resolve(import.meta.dirname, "..");
+const root = path.resolve(import.meta.dirname, "../..");
 const require = createRequire(import.meta.url);
-const { getProgression } = require("../src/services/character/progression.ts");
-const { seededRandom } = require("./seeded-random.ts");
+const {
+  getProgression,
+} = require("../../src/services/character/progression.ts");
+const { seededRandom } = require("../fixtures/seeded-random.ts");
 if (import.meta.main) await main();
 async function main() {
   const directory = mkdtempSync(path.join(tmpdir(), "drevan-v27-"));
@@ -38,13 +40,13 @@ async function main() {
     } finally {
       setup.close();
     }
-    require("../src/db/seed.ts");
-    sqlite = require("../src/db/index.ts").db.$client;
+    require("../../src/db/seed.ts");
+    sqlite = require("../../src/db/index.ts").db.$client;
     const {
       getEffectiveStats,
-    } = require("../src/services/inventory/equipment.ts");
-    const { RUINS_SIZE } = require("../src/services/ruins/map.ts");
-    server = require("../src/app.ts").app.listen(0, "127.0.0.1");
+    } = require("../../src/services/inventory/equipment.ts");
+    const { RUINS_SIZE } = require("../../src/services/ruins/map.ts");
+    server = require("../../src/app.ts").app.listen(0, "127.0.0.1");
     await once(server, "listening");
     const origin = `http://127.0.0.1:${server.address().port}`;
 
@@ -530,7 +532,7 @@ async function main() {
     }
 
     if (process.argv.includes("--v28")) {
-      await runV28Journeys({ createPlayer, item, itemName, route, fish });
+      await runExtendedJourneys({ createPlayer, item, itemName, route, fish });
     } else {
       await measuredStarterActivities();
 

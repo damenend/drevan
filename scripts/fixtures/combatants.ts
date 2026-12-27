@@ -1,16 +1,16 @@
-import type { CharacterClass, items } from "../src/db/schema";
+import type { CharacterClass, items } from "../../src/db/schema";
 import {
   getEquipmentColumn,
   getEquipmentRequirement,
-} from "../src/services/inventory/equipment-rules";
-import { calculateEquipmentLoadout } from "../src/services/inventory/equipment-stats";
+} from "../../src/services/inventory/equipment-rules";
+import { calculateEquipmentLoadout } from "../../src/services/inventory/equipment-stats";
 import {
   getAptitudeEffects,
   type AptitudeRanks,
-} from "../src/services/character/aptitude-effects";
-import { getProgression } from "../src/services/character/progression";
-import { clampCurrentHp } from "../src/services/character/stats";
-import type { Combatant } from "../src/services/combat/battle";
+} from "../../src/services/character/aptitude-effects";
+import { getProgression } from "../../src/services/character/progression";
+import { clampCurrentHp } from "../../src/services/character/stats";
+import type { Combatant } from "../../src/services/combat/battle";
 
 // Offline fixtures assume ownership. Reject impossible sets instead of silently
 // including an ineligible modifier in a comparison.

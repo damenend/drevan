@@ -13,7 +13,7 @@ import {
   getCriticalThresholds,
   simulateBattle,
 } from "../src/services/combat/battle";
-import { classPassives } from "../scripts/r27b1-combat";
+import { classPassives } from "../scripts/fixtures/legacy-combat";
 import {
   fishingSpecies,
   rollFishingCatch,

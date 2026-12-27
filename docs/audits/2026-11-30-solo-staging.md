@@ -13,7 +13,7 @@ Candidate `167944e9ec3806b36d65d6707ef9cec44dcd4329` on `main`, package version 
 
 ## How the simulations ran
 
-Run these from the repository root with pinned Node and installed dependencies.
+Use the [archived simulation procedure](../development/simulations.md#archived-simulations) with the [staging tools](https://github.com/damenend/drevan/tree/c12664d37999e26711577ba6917a972fb97ef287/scripts) at `c12664d`. Run these commands from that checkout for a replay of the staging scenarios.
 
 ```sh
 node --import tsx scripts/playtest-staging.ts > /tmp/drevan-staging-foundation.csv

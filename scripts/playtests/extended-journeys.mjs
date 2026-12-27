@@ -27,7 +27,7 @@ const policies = [
 ];
 
 /** Uses signed-in routes and inspects committed rows for reconciliation. */
-export async function runV28Journeys({
+export async function runExtendedJourneys({
   createPlayer,
   item,
   itemName,

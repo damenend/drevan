@@ -7,8 +7,8 @@
 Use Node 26.13.1 and pinned Yarn from the repository root. The harness migrates and seeds a fresh disposable database on each run. It reads production items, reconstructs the original +2 Attack Power bow and rod under suffixed fixture names, and emits JSON on the final line. Use the [PR #90 procedure](r27b3a-equipment-economy.md#reproduce) for the original catalog and trip policies.
 
 ```sh
-yarn node --import tsx scripts/playtest-v28-balance.ts --equipment-audit > /tmp/drevan-r27b3b-floor1.jsonl
-yarn node --import tsx scripts/playtest-v28-balance.ts --equipment-audit --floor-2 > /tmp/drevan-r27b3b-floor2.jsonl
+yarn node --import tsx scripts/analysis/balance.ts --equipment-audit > /tmp/drevan-r27b3b-floor1.jsonl
+yarn node --import tsx scripts/analysis/balance.ts --equipment-audit --floor-2 > /tmp/drevan-r27b3b-floor2.jsonl
 tail -n 1 /tmp/drevan-r27b3b-floor1.jsonl | jq '.reference[] | {loadout, allocation, dummyLevel, win, win95, recovery}'
 ```
 

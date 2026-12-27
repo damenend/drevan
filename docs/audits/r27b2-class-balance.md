@@ -4,15 +4,15 @@
 
 ## Reproduce
 
-From the repository root with Node 26.13.1 and pinned Yarn:
+Follow the [epic replay procedure](../development/simulations.md#replaying-an-epic-snapshot) for PR #89. Its head has the same Git tree as `f18f624`. Run the following command there with Node 26.13.1 and pinned Yarn.
 
 ```sh
 yarn node --import tsx scripts/playtest-r27b2.ts > /tmp/drevan-r27b2.json
 ```
 
-The [audit harness](../../scripts/playtest-r27b2.ts) emits 2,601 matchup rows, 504 accessory comparisons, 24 level-50 merchant gear comparisons, 10 Signet comparisons, two minimum-damage probes, and 136 ordinary-encounter trip rows. Each row uses 1,000 seeds. Matchups start at seed 270200, with a separate tie stream starting at 271200. Trips start at seed 272200 with the same floor population per comparison. Roll streams can diverge when builds take a different number of turns or consume different rolls. The report gives 95% Wilson intervals for wins and completion, plus mean, 10th percentile, median, and 90th percentile for the other measurements. Intervals describe individual rates. Small differences between builds need additional evidence.
+The [audit harness](https://github.com/damenend/drevan/blob/531bc1c5f5406ddc0c019840629600e41a9fe58f/scripts/playtest-r27b2.ts) emits 2,601 matchup rows, 504 accessory comparisons, 24 level-50 merchant gear comparisons, 10 Signet comparisons, two minimum-damage probes, and 136 ordinary-encounter trip rows. Each row uses 1,000 seeds. Matchups start at seed 270200, with a separate tie stream starting at 271200. Trips start at seed 272200 with the same floor population per comparison. Roll streams can diverge when builds take a different number of turns or consume different rolls. The report gives 95% Wilson intervals for wins and completion, plus mean, 10th percentile, median, and 90th percentile for the other measurements. Intervals describe individual rates. Small differences between builds need additional evidence.
 
-- **A, accepted baseline.** Iron Resolve 10%, Precision +5 pp critical chance, and Surge 10% activation for 25% extra damage. The [fixed historical fixture](../../scripts/r27b1-combat.ts) preserves those rules. The pre-change output of `scripts/playtest-v2-classes.ts` matched its candidate replay byte for byte. For historical reports that exercise saved live routes, run their original commands at the revision cited by that report. Run `yarn node --import tsx scripts/playtest-v28-balance.ts --mining-current --specials` at the PR #88 merge to reproduce the accepted live Floor 2 baseline with 4,500 seeded trips.
+- **A, accepted baseline.** Iron Resolve 10%, Precision +5 pp critical chance, and Surge 10% activation for 25% extra damage. The [fixed historical fixture](../../scripts/fixtures/legacy-combat.ts) preserves those rules. The pre-change output of `scripts/playtest-v2-classes.ts` matched its candidate replay byte for byte. For historical reports that exercise saved live routes, run their original commands at the revision cited by that report. Run `yarn node --import tsx scripts/playtest-v28-balance.ts --mining-current --specials` at the PR #88 merge to reproduce the accepted live Floor 2 baseline with 4,500 seeded trips.
 - **B, revised base.** Iron Resolve 10%, Piercing Shot 25% penetration, and Surge 20% activation. Surge damage stays at 25%.
 - **C, modest specialization.** Total rates of 13%, 35%, and 25% respectively. **D, cap stress test.** 20%, 50%, and 40%. **E, intermediate tuning.** 15%, 40%, and 30%. All bonuses are additive percentage points. The equipment used to grant them is synthetic.
 

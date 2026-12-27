@@ -1,4 +1,4 @@
-import { simulateBattle as simulate } from "../src/services/combat/battle";
+import { simulateBattle as simulate } from "../../src/services/combat/battle";
 
 /** Fixed R2.7b.1 fixture for historical balance commands and paired comparisons. */
 export const classPassives = {

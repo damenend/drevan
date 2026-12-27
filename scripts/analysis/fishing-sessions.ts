@@ -2,29 +2,29 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { items, type CharacterClass } from "../src/db/schema";
+import { items, type CharacterClass } from "../../src/db/schema";
 import {
   APTITUDE_RANK_CAP,
   emptyAptitudeRanks,
   getAptitudeEffects,
   getPotionCapacity,
-} from "../src/services/character/aptitude-effects";
-import { createTrainingDummy } from "../src/services/combat/battle";
-import { applyBattleModifiers } from "../src/services/character/stats";
-import { simulateBattle } from "../src/services/combat/battle";
-import { fixtureLoadout, analysisFighter } from "./analysis-combat";
-import { firstFishingCatchXp } from "../src/services/fishing/discovery";
+} from "../../src/services/character/aptitude-effects";
+import { createTrainingDummy } from "../../src/services/combat/battle";
+import { applyBattleModifiers } from "../../src/services/character/stats";
+import { simulateBattle } from "../../src/services/combat/battle";
+import { fixtureLoadout, analysisFighter } from "../fixtures/combatants";
+import { firstFishingCatchXp } from "../../src/services/fishing/discovery";
 import {
   getFishingCastProbabilities,
   resolveFishingCast,
-} from "../src/services/fishing/ecology";
-import { loadProductionFishingCatalog } from "../src/services/fishing/catalog";
-import { getAquaticCombatEffects } from "../src/services/fishing/combat";
+} from "../../src/services/fishing/ecology";
+import { loadProductionFishingCatalog } from "../../src/services/fishing/catalog";
+import { getAquaticCombatEffects } from "../../src/services/fishing/combat";
 import {
   getLevelStartXp,
   getProgression,
-} from "../src/services/character/progression";
-import { seededRandom } from "./seeded-random";
+} from "../../src/services/character/progression";
+import { seededRandom } from "../fixtures/seeded-random";
 
 function distribution(values: number[]) {
   const n = values.length;

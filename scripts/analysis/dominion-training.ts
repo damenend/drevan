@@ -7,24 +7,29 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { inventory, items, users, type CharacterClass } from "../src/db/schema";
+import {
+  inventory,
+  items,
+  users,
+  type CharacterClass,
+} from "../../src/db/schema";
 import {
   emptyAptitudeRanks,
   getPotionCapacity,
   type AptitudeRanks,
-} from "../src/services/character/aptitude-effects";
+} from "../../src/services/character/aptitude-effects";
 import {
   simulateBattle,
   createTrainingDummy,
   MAX_TRAINING_LEVEL,
   type Combatant,
-} from "../src/services/combat/battle";
-import { analysisFighter } from "./analysis-combat";
+} from "../../src/services/combat/battle";
+import { analysisFighter } from "../fixtures/combatants";
 import {
   getProgression,
   getLevelStartXp,
-} from "../src/services/character/progression";
-import { seededRandom } from "./seeded-random";
+} from "../../src/services/character/progression";
+import { seededRandom } from "../fixtures/seeded-random";
 
 export const header =
   "build,level,start_hp,max_hp,ap,defense,speed,dummy,samples_win,samples_loss,samples_draw,mean_remaining_hp,mean_damage_received,mean_damage_dealt,mean_attacks,mean_combat_time,mean_xp,mean_gold,mean_sanctum_cost,mean_sanctum_net,mean_potion_cost,mean_potion_net,xp_per_attack,sanctum_net_per_attack,expected_bouts_to_next";
@@ -180,16 +185,18 @@ async function main() {
   const sqlite = new Database(file);
   try {
     const database = drizzle(sqlite);
-    migrate(database, { migrationsFolder: path.join(__dirname, "../drizzle") });
+    migrate(database, {
+      migrationsFolder: path.join(__dirname, "../../drizzle"),
+    });
     process.env.NODE_ENV = "test";
     process.env.SESSION_DB_PATH = "";
     process.env.DATABASE_URL = file;
     process.env.DOTENV_CONFIG_PATH = path.join(directory, ".env");
     execFileSync(process.execPath, ["--import", "tsx", "src/db/seed.ts"]);
     const { getEffectiveLoadout } =
-      await import("../src/services/inventory/equipment.js");
-    const { REVIVAL_FEE } = await import("../src/services/sanctum.js");
-    const { db } = await import("../src/db/index.js");
+      await import("../../src/services/inventory/equipment.js");
+    const { REVIVAL_FEE } = await import("../../src/services/sanctum.js");
+    const { db } = await import("../../src/db/index.js");
     try {
       const catalog = new Map(
         database

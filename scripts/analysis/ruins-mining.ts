@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
-import { mineralDeposits, shovel } from "../src/db/ruins-mining-catalog";
+import { mineralDeposits, shovel } from "../../src/db/ruins-mining-catalog";
 import {
   generateRuinsDiscoveries,
   isMineralDeposit,
-} from "../src/services/ruins/discoveries";
+} from "../../src/services/ruins/discoveries";
 import {
   getSavedRuinsFloor,
   isRuinsTile,
   ruinsFloors,
-} from "../src/services/ruins/floors";
+} from "../../src/services/ruins/floors";
 import {
   generateRuinsEnemies,
   getRuinsEncounter,
-} from "../src/services/ruins/map";
-import { seededRandom } from "./seeded-random";
+} from "../../src/services/ruins/map";
+import { seededRandom } from "../fixtures/seeded-random";
 
 const seedBase = 28_000;
 const visits = 10_000;

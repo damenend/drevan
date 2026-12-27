@@ -1,4 +1,4 @@
-import { withCastRandom } from "./fishing-draws.mjs";
+import { withCastRandom } from "./fixtures/fishing-draws.mjs";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -3631,7 +3631,7 @@ try {
 
   if (process.env.DREVAN_F28A_BROWSER_OUTPUT) {
     const { runFishingBaselineJourney } =
-      await import("./playtest-f28a-browser.mjs");
+      await import("./playtests/fishing-browser.mjs");
     await runFishingBaselineJourney({
       browser,
       base,

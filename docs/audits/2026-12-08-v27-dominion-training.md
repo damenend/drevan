@@ -108,7 +108,7 @@ The simulations start from fixed snapshots and have no purchase timing, cooldown
 Run from the repository root with Node 26.13.1 and Yarn 4.18.1. The script writes a CSV header and one row per matchup. It needs the locked dependencies and a writable temporary directory for its database.
 
 ```sh
-yarn node --import tsx scripts/playtest-v2-dominion.ts > /tmp/drevan-dominion.csv
+yarn node --import tsx scripts/analysis/dominion-training.ts > /tmp/drevan-dominion.csv
 ```
 
-[Simulation script](../../scripts/playtest-v2-dominion.ts) · [Seeded random stream](../../scripts/seeded-random.ts)
+[Simulation script](../../scripts/analysis/dominion-training.ts) · [Seeded random stream](../../scripts/fixtures/seeded-random.ts)

@@ -3,9 +3,9 @@
 import {
   createTrainingDummy,
   simulateBattle,
-} from "../src/services/combat/battle";
-import { ruinsEnemies } from "../src/services/ruins/map";
-import { seededRandom } from "./seeded-random";
+} from "../../src/services/combat/battle";
+import { ruinsEnemies } from "../../src/services/ruins/map";
+import { seededRandom } from "../fixtures/seeded-random";
 
 const bouts = 1000;
 // The historical fixtures reproduce the original Floor 1 comparison.

@@ -1,6 +1,6 @@
 # Balance playtest results
 
-These trials record the builds, rules, and results used for earlier balance decisions. The scripts listed here describe pre-V2 allocations and linear Speed. Use their original recorded revisions or pre-V2.2 checkout `4009da5` when the revision is unspecified. Use the [playtesting guide](../planning/playtesting.md) for current procedures and the [gameplay index](../gameplay/README.md) for live rules.
+These trials record the builds, rules, and results used for earlier balance decisions. The scripts listed here describe pre-V2 allocations and linear Speed. Run the commands in the recorded revisions. Where a revision is unspecified, use the [pre-V2.2 snapshot](../development/simulations.md#archived-simulations) at `4009da5` and label the results as a replay. Use the [playtesting guide](../planning/playtesting.md) for current procedures and the [gameplay index](../gameplay/README.md) for live rules.
 
 - [Starter equipment](#starter-equipment-results)
 - [Combat stat audit](#combat-stat-audit)
@@ -518,7 +518,7 @@ potions, and switching dummies earlier when armor becomes affordable.
 
 ## Historical Ruins Floor 1 comparison
 
-Run from the repository root after selecting the pinned Node version.
+Run both Ruins comparisons in the [pre-V2.2 snapshot](../development/simulations.md#archived-simulations) at `4009da5`. For the current enemy roster, use the [isolated combat comparison](../planning/playtesting.md#isolated-ruins-fights).
 
 ```sh
 node --import tsx scripts/playtest-ruins.ts --historical > /tmp/drevan-ruins-historical.csv

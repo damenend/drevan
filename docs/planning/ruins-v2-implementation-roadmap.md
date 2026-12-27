@@ -104,7 +104,7 @@ The Chromium suite checked signed modifiers at 320 CSS pixels in both Quarters c
 
 ### Seeded balance comparison
 
-Run each command in both the accepted R2.7a checkout (`59574d189255682be56e7f6dcd179e3b2b2f6dca`) and the R2.7b.1 candidate with Node 26.13.1 and the repository's pinned Yarn version. Save each output separately. The [harness](../../scripts/playtest-v28-balance.ts) migrates and seeds a disposable database for every run. Its final output line is the JSON report.
+Run each command in both the accepted R2.7a checkout (`59574d189255682be56e7f6dcd179e3b2b2f6dca`) and the R2.7b.1 candidate with Node 26.13.1 and the repository's pinned Yarn version. Save each output separately. The [harness](../../scripts/analysis/balance.ts) migrates and seeds a disposable database for every run. Its final output line is the JSON report.
 
 ```sh
 yarn node --import tsx scripts/playtest-v28-balance.ts
