@@ -1,6 +1,6 @@
 import type { CharacterClass } from "../db/schema";
-import { getEquipmentRequirements } from "../services/equipment-rules";
-import { matchesItemCategory } from "../services/item-rules";
+import { getEquipmentRequirements } from "../services/inventory/equipment-rules";
+import { matchesItemCategory } from "../services/inventory/item-rules";
 import { parseFormInteger } from "../utils/parse-form-integer";
 import {
   getInventoryCategory,

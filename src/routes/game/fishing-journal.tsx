@@ -8,7 +8,7 @@ import {
   getFishingJournalEntry,
   journalClassifications,
   type JournalFilters,
-} from "../../services/fishing-journal";
+} from "../../services/fishing/journal";
 import {
   FishingJournalEntryPage,
   FishingJournalPage,
@@ -16,7 +16,7 @@ import {
 import {
   changeFishingSetup,
   getFishingSetupOptions,
-} from "../../services/fishing-v2-setup";
+} from "../../services/fishing/setup";
 import {
   driftwaterRedirect,
   fishingFormMismatch,

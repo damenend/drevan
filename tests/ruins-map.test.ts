@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { validateRuinsEncounter } from "../src/services/ruins-encounters";
-import { generateRuinsDiscoveries } from "../src/services/ruins-discoveries";
+import { validateRuinsEncounter } from "../src/services/ruins/encounters";
+import { generateRuinsDiscoveries } from "../src/services/ruins/discoveries";
 import {
   floorOne,
   getSavedRuinsFloor,
@@ -10,7 +10,7 @@ import {
   ruinsPopulationTiles,
   validateRuinsFloors,
   type RuinsFloor,
-} from "../src/services/ruins-floors";
+} from "../src/services/ruins/floors";
 import {
   canMoveInRuins,
   generateRuinsEnemies,
@@ -20,7 +20,7 @@ import {
   RUINS_ENCOUNTER_WEIGHTS,
   RUINS_ENTRANCE,
   RUINS_NEXT_FLOOR,
-} from "../src/services/ruins-map";
+} from "../src/services/ruins/map";
 
 test("Floor 1 movement stays inside the seven-by-seven grid without wrapping rows", () => {
   const width = 7;

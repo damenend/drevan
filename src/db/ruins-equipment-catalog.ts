@@ -1,6 +1,6 @@
 import type { items } from "./schema";
-import type { EquipmentModifier } from "../services/equipment-stats";
-import type { RuinsEnemyId } from "../services/ruins-encounters";
+import type { EquipmentModifier } from "../services/inventory/equipment-stats";
+import type { RuinsEnemyId } from "../services/ruins/encounters";
 
 type NamedEquipment = Pick<
   typeof items.$inferInsert,

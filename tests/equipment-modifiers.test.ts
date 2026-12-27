@@ -4,13 +4,13 @@ import {
   getAptitudeEffects,
   getPotionCapacity,
   getRareDropChance,
-} from "../src/services/aptitude-effects";
-import { getCriticalThresholds } from "../src/services/battle";
-import { MAX_ATTACK_POWER } from "../src/services/character-stats";
+} from "../src/services/character/aptitude-effects";
+import { getCriticalThresholds } from "../src/services/combat/battle";
+import { MAX_ATTACK_POWER } from "../src/services/character/stats";
 import {
   calculateEquipmentLoadout,
   normalizeEquipmentModifiers,
-} from "../src/services/equipment-stats";
+} from "../src/services/inventory/equipment-stats";
 
 test("an explicit list replaces the legacy effect, including when empty", () => {
   const legacy = { effect: "speed", effectValue: 2 };

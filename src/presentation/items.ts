@@ -2,12 +2,12 @@ import type { ItemRarity } from "../db/schema";
 import {
   getAptitudeEffects,
   getPotionCapacity,
-} from "../services/aptitude-effects";
-import { getEquipmentColumn } from "../services/equipment-rules";
+} from "../services/character/aptitude-effects";
+import { getEquipmentColumn } from "../services/inventory/equipment-rules";
 import {
   normalizeEquipmentModifiers,
   type EquipmentEffects,
-} from "../services/equipment-stats";
+} from "../services/inventory/equipment-stats";
 import { formatNumber } from "../utils/format-number";
 import {
   describeEquipmentModifier,

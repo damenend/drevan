@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { aetherWhaleArtwork } from "../../../db/fishing-v2-content";
+import { aetherWhaleArtwork } from "../../../db/fishing-content";
 import { ItemFigure } from "../../components/ItemFigure";
 import { LocationImage } from "../../components/LocationImage";
 

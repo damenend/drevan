@@ -1,18 +1,18 @@
-import type { EquipmentModifier } from "../services/equipment-stats";
+import type { EquipmentModifier } from "../services/inventory/equipment-stats";
 import type {
   AquaticCommitment,
   AquaticReward,
-} from "../services/fishing-v2-encounters";
+} from "../services/fishing/encounters";
 import type {
   FishingSetup,
   StoredFishingCastReceipt,
-} from "../services/fishing-v2-receipt";
-import type { RuinsFloorId } from "../services/ruins-floors";
-import type { RuinsState } from "../services/ruins-state";
+} from "../services/fishing/receipt";
+import type { RuinsFloorId } from "../services/ruins/floors";
+import type { RuinsState } from "../services/ruins/state";
 import type {
   RuinsExpeditionStats,
   RuinsExpeditionSummary,
-} from "../services/ruins-summary";
+} from "../services/ruins/summary";
 import { sql } from "drizzle-orm";
 import {
   sqliteTable,
@@ -23,8 +23,8 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import { APTITUDE_RANK_CAP } from "../services/aptitude-effects";
-import { STARTING_HP } from "../services/character-stats";
+import { APTITUDE_RANK_CAP } from "../services/character/aptitude-effects";
+import { STARTING_HP } from "../services/character/stats";
 
 const characterClasses = ["unaligned", "melee", "ranged", "caster"] as const;
 export type CharacterClass = (typeof characterClasses)[number];

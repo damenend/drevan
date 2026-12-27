@@ -3,9 +3,9 @@ import { test } from "node:test";
 import {
   getRuinsFloor,
   getSavedRuinsFloor,
-} from "../src/services/ruins-floors";
-import { readExpedition } from "../src/services/ruins-state";
-import { emptyRuinsStats } from "../src/services/ruins-summary";
+} from "../src/services/ruins/floors";
+import { readExpedition } from "../src/services/ruins/state";
+import { emptyRuinsStats } from "../src/services/ruins/summary";
 
 const visit = {
   floorId: "floor-1",

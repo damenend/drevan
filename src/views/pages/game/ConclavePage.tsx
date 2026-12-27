@@ -4,8 +4,8 @@ import {
 } from "../../components/Notification";
 import type { CharacterClass } from "../../../db/schema";
 import { formatCharacterClass } from "../../../presentation/characters";
-import type { ClassPassive } from "../../../services/class-passives";
-import { CLASS_SELECTION_LEVEL } from "../../../services/progression";
+import type { ClassPassive } from "../../../services/character/class-passives";
+import { CLASS_SELECTION_LEVEL } from "../../../services/character/progression";
 import { formatNumber } from "../../../utils/format-number";
 import { LocationImage } from "../../components/LocationImage";
 

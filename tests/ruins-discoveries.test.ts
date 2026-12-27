@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ruinsFloors } from "../src/services/ruins-floors";
+import { ruinsFloors } from "../src/services/ruins/floors";
 import {
   generateRuinsDiscoveries,
   isMineralDeposit,
-} from "../src/services/ruins-discoveries";
+} from "../src/services/ruins/discoveries";
 import {
   canMoveInRuins,
   generateRuinsEnemies,
   RUINS_ENTRANCE,
   RUINS_NEXT_FLOOR,
   RUINS_SIZE,
-} from "../src/services/ruins-map";
+} from "../src/services/ruins/map";
 
 test("discovery placement samples distinct reachable non-reserved tiles", () => {
   const tiles = Array.from({ length: RUINS_SIZE ** 2 }, (_, tile) => tile);

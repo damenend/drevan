@@ -692,7 +692,7 @@ test("production binds to loopback and preserves an isolated character and sessi
         );
         const fishingModule = path.join(
           candidateDist,
-          "services/fishing-v2-cast.js",
+          "services/fishing/cast.js",
         );
         const compiledFishing = readFileSync(fishingModule, "utf8");
         // Make the candidate hook a Grave Steel Serpent deterministically.

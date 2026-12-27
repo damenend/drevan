@@ -3,13 +3,16 @@ import type { AuthenticatedPlayer } from "../../../../middleware/auth";
 import type {
   RuinsFloor,
   RuinsTravel,
-} from "../../../../services/ruins-floors";
+} from "../../../../services/ruins/floors";
 import { RuinsEntryFloor } from "./RuinsEntryFloor";
 import type { getRuinsMap } from "../../../../presentation/ruins-map";
-import type { RuinsEncounterClass } from "../../../../services/ruins-encounters";
-import { getRuinsBattleIntroduction } from "../../../../services/ruins-map";
-import type { getRuinsSupplies, RuinsBattle } from "../../../../services/ruins";
-import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins-summary";
+import type { RuinsEncounterClass } from "../../../../services/ruins/encounters";
+import { getRuinsBattleIntroduction } from "../../../../services/ruins/map";
+import type {
+  getRuinsSupplies,
+  RuinsBattle,
+} from "../../../../services/ruins/ruins";
+import type { RuinsClearBonus as ClearBonus } from "../../../../services/ruins/summary";
 import { formatNumber } from "../../../../utils/format-number";
 import { BattleLog } from "../../../components/BattleLog";
 import { HealthMeter } from "../../../components/HealthMeter";

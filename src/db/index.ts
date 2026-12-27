@@ -3,10 +3,10 @@ import Database from "better-sqlite3";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { getGameDatabasePath } from "../config/database";
-import { validateProductionFishingCatalog } from "../services/fishing-v2-catalog";
-import { normalizeEquipmentModifiers } from "../services/equipment-stats";
-import { fishingSpecies } from "../services/fishing";
-import { RECALL_BEACON } from "../services/ruins-map";
+import { validateProductionFishingCatalog } from "../services/fishing/catalog";
+import { normalizeEquipmentModifiers } from "../services/inventory/equipment-stats";
+import { fishingSpecies } from "../services/fishing/legacy";
+import { RECALL_BEACON } from "../services/ruins/map";
 import {
   fishingAbundance,
   fishingCatchObservations,

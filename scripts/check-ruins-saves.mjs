@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { readExpedition } from "../dist/services/ruins-state.js";
+import { readExpedition } from "../dist/services/ruins/state.js";
 
 // Use the candidate build without starting the app or loading its environment.
 const [, , copy] = process.argv;

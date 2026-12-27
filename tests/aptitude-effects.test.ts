@@ -8,11 +8,17 @@ import {
   getPotionCapacity,
   getRareDropChance,
   type AptitudeGear,
-} from "../src/services/aptitude-effects";
-import { getCriticalThresholds, simulateBattle } from "../src/services/battle";
+} from "../src/services/character/aptitude-effects";
+import {
+  getCriticalThresholds,
+  simulateBattle,
+} from "../src/services/combat/battle";
 import { classPassives } from "../scripts/r27b1-combat";
-import { fishingSpecies, rollFishingCatch } from "../src/services/fishing";
-import { rollRuinsLoot } from "../src/services/ruins-loot";
+import {
+  fishingSpecies,
+  rollFishingCatch,
+} from "../src/services/fishing/legacy";
+import { rollRuinsLoot } from "../src/services/ruins/loot";
 
 const noGear: AptitudeGear = {
   ranks: emptyAptitudeRanks,

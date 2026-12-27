@@ -4,15 +4,15 @@ import { db } from "../../db";
 import { users, type CharacterClass } from "../../db/schema";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { formatCharacterClass } from "../../presentation/characters";
-import { getClassPassive } from "../../services/class-passives";
+import { getClassPassive } from "../../services/character/class-passives";
 import {
   equipmentPlayerFields,
   reconcileEquipment,
-} from "../../services/equipment";
+} from "../../services/inventory/equipment";
 import {
   CLASS_SELECTION_LEVEL,
   getProgression,
-} from "../../services/progression";
+} from "../../services/character/progression";
 import { formatNumber } from "../../utils/format-number";
 import { ConclavePage } from "../../views/pages/game/ConclavePage";
 import { renderPage } from "../../views/render";

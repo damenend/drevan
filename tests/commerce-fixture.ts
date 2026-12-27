@@ -159,7 +159,7 @@ export async function startShop(cleanup: AsyncDisposableStack) {
 }
 
 export async function raceOrders(
-  buyer: import("../src/services/commerce-orders").Buyer,
+  buyer: import("../src/services/commerce/orders").Buyer,
   ...actions: object[]
 ) {
   const gate = new Int32Array(new SharedArrayBuffer(4));
@@ -169,10 +169,10 @@ export async function raceOrders(
         `
         require(require("node:worker_threads").workerData.loader);
         const {parentPort,workerData:w}=require("node:worker_threads");
-        const shop=require(w.root+"/src/services/purchases.ts");
+        const shop=require(w.root+"/src/services/commerce/purchases.ts");
         const {db}=require(w.root+"/src/db/index.ts");
-        const manual=require(w.root+"/src/services/manual-sales.ts");
-        const bulk=require(w.root+"/src/services/bulk-sales.ts");
+        const manual=require(w.root+"/src/services/commerce/manual-sales.ts");
+        const bulk=require(w.root+"/src/services/commerce/bulk-sales.ts");
         parentPort.postMessage("ready");
         if(Atomics.wait(w.gate,0,0,10000)==="timed-out")throw Error("race timeout");
         const a=w.action;

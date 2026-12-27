@@ -159,4 +159,4 @@ The player record stores the current tile (null outside), revision, shared count
 
 If Drevan cannot open a saved expedition, it keeps the save unchanged and blocks gameplay, including potion use. Choose **Log out** and contact the maintainer. Logging out ends the session. It leaves the expedition in place without using Recall or granting rewards. Signing back in returns to the same message while the save remains unreadable.
 
-[Map and encounter values](../../src/services/ruins-map.ts) · [Discovery placement](../../src/services/ruins-discoveries.ts) · [Loot tables](../../src/services/ruins-loot.ts) · [Cache and loot grants](../../src/services/ruins-rewards.ts) · [Expedition service](../../src/services/ruins.ts) · [Route tests](../../tests/game-routes.test.ts)
+[Map and encounter values](../../src/services/ruins/map.ts) · [Discovery placement](../../src/services/ruins/discoveries.ts) · [Loot tables](../../src/services/ruins/loot.ts) · [Cache and loot grants](../../src/services/ruins/rewards.ts) · [Expedition service](../../src/services/ruins/ruins.ts) · [Route tests](../../tests/game-routes.test.ts)

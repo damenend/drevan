@@ -29,4 +29,4 @@ Training keeps remaining HP on every outcome. A level gain raises the maximum HP
 
 Dominion shows current HP, level progress, and effective equipment-aware combat stats before training. After a fight, it reloads those values before showing the one-time result. At 0 HP, the training action is unavailable and Dominion directs the player to revival at Sanctum.
 
-[Simulator and dummy definition](../../src/services/battle.ts) · [Training persistence](../../src/services/training.ts) · [Battle tests](../../tests/battle.test.ts) · [Playtesting](../planning/playtesting.md)
+[Simulator and dummy definition](../../src/services/combat/battle.ts) · [Training persistence](../../src/services/combat/training.ts) · [Battle tests](../../tests/battle.test.ts) · [Playtesting](../planning/playtesting.md)

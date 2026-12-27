@@ -17,10 +17,10 @@ import {
   type Aptitude,
   type AptitudeGear,
   type AptitudeRanks,
-} from "../../../services/aptitude-effects";
-import type { AptitudeChange } from "../../../services/aptitudes";
-import { getCriticalThresholds } from "../../../services/battle";
-import { getWardenAetherChance } from "../../../services/ruins-loot";
+} from "../../../services/character/aptitude-effects";
+import type { AptitudeChange } from "../../../services/character/aptitudes";
+import { getCriticalThresholds } from "../../../services/combat/battle";
+import { getWardenAetherChance } from "../../../services/ruins/loot";
 import { formatNumber } from "../../../utils/format-number";
 
 const modifiers = {

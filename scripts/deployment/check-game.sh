@@ -18,7 +18,7 @@ sha=${BASH_REMATCH[1]}
   /bin/bash -ec '
     cd /srv/reader
     test -s scripts/check-ruins-saves.mjs
-    test -s dist/services/ruins-state.js
+    test -s dist/services/ruins/state.js || test -s dist/services/ruins-state.js
     /usr/bin/cat > /tmp/game.sqlite
     exec /usr/bin/env -i PATH=/opt/drevan-node/bin:/usr/bin:/bin \
       /opt/drevan-node/bin/node scripts/check-ruins-saves.mjs /tmp/game.sqlite

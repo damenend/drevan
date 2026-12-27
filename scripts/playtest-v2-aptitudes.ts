@@ -1,18 +1,21 @@
 // Phase A balance experiment. The game does not import these candidates.
 import assert from "node:assert/strict";
 import { materials, ruinsEquipment } from "../src/db/ruins-loot-catalog";
-import { createTrainingDummy, type Combatant } from "../src/services/battle";
-import { getNaturalStats } from "../src/services/character-stats";
+import {
+  createTrainingDummy,
+  type Combatant,
+} from "../src/services/combat/battle";
+import { getNaturalStats } from "../src/services/character/stats";
 import { classPassives, simulateBattle } from "./r27b1-combat";
 import {
   DAILY_CAST_LIMIT,
   fishingSpecies,
   rollFishingCatch,
-} from "../src/services/fishing";
-import { applyItemEffect } from "../src/services/items";
-import { getProgression } from "../src/services/progression";
-import { rollRuinsLoot } from "../src/services/ruins-loot";
-import { getRuinsEncounter, ruinsEnemies } from "../src/services/ruins-map";
+} from "../src/services/fishing/legacy";
+import { applyItemEffect } from "../src/services/inventory/items";
+import { getProgression } from "../src/services/character/progression";
+import { rollRuinsLoot } from "../src/services/ruins/loot";
+import { getRuinsEncounter, ruinsEnemies } from "../src/services/ruins/map";
 import { seededRandom } from "./seeded-random";
 
 const samples = 10_000;

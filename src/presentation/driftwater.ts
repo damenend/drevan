@@ -1,19 +1,16 @@
 import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { fishingAbundance } from "../db/schema";
-import {
-  defaultFishingHabitat,
-  fishingHabitats,
-} from "../db/fishing-v2-content";
-import { aquaticSignatures } from "../db/fishing-v2-encounters";
+import { defaultFishingHabitat, fishingHabitats } from "../db/fishing-content";
+import { aquaticSignatures } from "../db/fishing-encounters";
 import type { AuthenticatedPlayer } from "../middleware/auth";
-import { getFishingJournal } from "../services/fishing-journal";
-import { getFishingCastState } from "../services/fishing-v2-cast";
+import { getFishingJournal } from "../services/fishing/journal";
+import { getFishingCastState } from "../services/fishing/cast";
 import {
   getAquaticResolution,
   getPendingAquaticEncounter,
-} from "../services/fishing-v2-encounters";
-import { getFishingSetupOptions } from "../services/fishing-v2-setup";
+} from "../services/fishing/encounters";
+import { getFishingSetupOptions } from "../services/fishing/setup";
 import { getGameDate } from "../utils/game-date";
 
 type HabitatArtwork = { src: string; width: number; height: number };

@@ -8,19 +8,22 @@ import {
   emptyAptitudeRanks,
   getAptitudeEffects,
   getPotionCapacity,
-} from "../src/services/aptitude-effects";
-import { createTrainingDummy } from "../src/services/battle";
-import { applyBattleModifiers } from "../src/services/character-stats";
-import { simulateBattle } from "../src/services/battle";
+} from "../src/services/character/aptitude-effects";
+import { createTrainingDummy } from "../src/services/combat/battle";
+import { applyBattleModifiers } from "../src/services/character/stats";
+import { simulateBattle } from "../src/services/combat/battle";
 import { fixtureLoadout, analysisFighter } from "./analysis-combat";
-import { firstFishingCatchXp } from "../src/services/fishing-discovery";
+import { firstFishingCatchXp } from "../src/services/fishing/discovery";
 import {
   getFishingCastProbabilities,
   resolveFishingCast,
-} from "../src/services/fishing-ecology";
-import { loadProductionFishingCatalog } from "../src/services/fishing-v2-catalog";
-import { getAquaticCombatEffects } from "../src/services/fishing-v2-combat";
-import { getLevelStartXp, getProgression } from "../src/services/progression";
+} from "../src/services/fishing/ecology";
+import { loadProductionFishingCatalog } from "../src/services/fishing/catalog";
+import { getAquaticCombatEffects } from "../src/services/fishing/combat";
+import {
+  getLevelStartXp,
+  getProgression,
+} from "../src/services/character/progression";
 import { seededRandom } from "./seeded-random";
 
 function distribution(values: number[]) {

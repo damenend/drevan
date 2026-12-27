@@ -109,7 +109,10 @@ export function reconcile(original, directory, env) {
       "-e",
       `
  const {db}=require("./dist/db");
- const {reconcileEquipment}=require("./dist/services/equipment");
+ // Pinned rehearsals also exercise releases with the flat service layout.
+ const {reconcileEquipment} = require("node:fs").existsSync("./dist/services/inventory/equipment.js")
+   ? require("./dist/services/inventory/equipment")
+   : require("./dist/services/equipment");
  const players=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
  process.stdout.write(JSON.stringify(players.map(player=>reconcileEquipment(player,db))));`,
     ],

@@ -9,30 +9,30 @@ import {
 import {
   equipmentSlots,
   getEquipmentColumn,
-} from "../../services/equipment-rules";
+} from "../../services/inventory/equipment-rules";
 import {
   getFishingEquipmentSelection,
   getStackAvailability,
-} from "../../services/equipment";
-import { getNaturalStats } from "../../services/character-stats";
+} from "../../services/inventory/equipment";
+import { getNaturalStats } from "../../services/character/stats";
 import {
   createLesserPotionLookup,
   getExampleHealingPotions,
   getPlayerInventory,
-} from "../../services/inventory";
-import { getProgression } from "../../services/progression";
+} from "../../services/inventory/inventory";
+import { getProgression } from "../../services/character/progression";
 
 import {
   aptitudeNames,
   getAptitudeEffects,
-} from "../../services/aptitude-effects";
+} from "../../services/character/aptitude-effects";
 import { withHealingCapacity } from "../../presentation/items";
 import {
   getAptitudeBalance,
   reviewAptitudeChange,
   saveAptitudeChange,
   type AptitudeChange,
-} from "../../services/aptitudes";
+} from "../../services/character/aptitudes";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 import type { AptitudePanelProps } from "../../views/pages/game/Aptitudes";
 import {

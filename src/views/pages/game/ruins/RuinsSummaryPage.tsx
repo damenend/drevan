@@ -1,12 +1,12 @@
 import cx from "classnames";
 import type { AuthenticatedPlayer } from "../../../../middleware/auth";
-import type { RuinsFloor } from "../../../../services/ruins-floors";
-import { getRuinsBattleIntroduction } from "../../../../services/ruins-map";
+import type { RuinsFloor } from "../../../../services/ruins/floors";
+import { getRuinsBattleIntroduction } from "../../../../services/ruins/map";
 import type {
   RuinsExpeditionSummary,
   RuinsFloorSummary,
   RuinsSummaryItem,
-} from "../../../../services/ruins-summary";
+} from "../../../../services/ruins/summary";
 import { formatNumber } from "../../../../utils/format-number";
 import { BattleLog } from "../../../components/BattleLog";
 import { GoldAmount } from "../../../components/GoldAmount";

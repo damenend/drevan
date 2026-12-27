@@ -1,24 +1,24 @@
 import type { CharacterClass } from "../src/db/schema";
 import { architectsSignet, ruinsEquipment } from "../src/db/ruins-loot-catalog";
-import { aquaticProfiles } from "../src/db/fishing-v2-encounters";
+import { aquaticProfiles } from "../src/db/fishing-encounters";
 import {
   createTrainingDummy,
   getEffectiveSpeed,
   simulateBattle,
   type Combatant,
   type EnemyCombatant,
-} from "../src/services/battle";
+} from "../src/services/combat/battle";
 import {
   calculateEquipmentLoadout,
   type EquipmentModifier,
-} from "../src/services/equipment-stats";
-import { getProgression } from "../src/services/progression";
+} from "../src/services/inventory/equipment-stats";
+import { getProgression } from "../src/services/character/progression";
 import {
   getRuinsEncounter,
   ruinsEnemies,
   generateRuinsEnemies,
-} from "../src/services/ruins-map";
-import { getRuinsFloor } from "../src/services/ruins-floors";
+} from "../src/services/ruins/map";
+import { getRuinsFloor } from "../src/services/ruins/floors";
 import { classPassives } from "./r27b1-combat";
 import { seededRandom } from "./seeded-random";
 

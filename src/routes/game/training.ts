@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
-import { MAX_TRAINING_LEVEL } from "../../services/battle";
-import { trainAgainstDummy } from "../../services/training";
+import { MAX_TRAINING_LEVEL } from "../../services/combat/battle";
+import { trainAgainstDummy } from "../../services/combat/training";
 import { parseFormInteger } from "../../utils/parse-form-integer";
 import { renderArena } from "./arena";
 

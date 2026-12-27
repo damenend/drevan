@@ -1,6 +1,6 @@
 import cx from "classnames";
-import { canMoveInRuins } from "../services/ruins-map";
-import { floorOne, getRuinsFloor } from "../services/ruins-floors";
+import { canMoveInRuins } from "../services/ruins/map";
+import { floorOne, getRuinsFloor } from "../services/ruins/floors";
 
 export const ruinsTileBlockClass = "ruins-tile";
 

@@ -1,12 +1,15 @@
-import { calculateEquipmentLoadout } from "../services/equipment-stats";
-import { readExpedition, expeditionFields } from "../services/ruins-state";
+import { calculateEquipmentLoadout } from "../services/inventory/equipment-stats";
+import { readExpedition, expeditionFields } from "../services/ruins/state";
 import { eq } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
 import { db } from "../db";
 import { users } from "../db/schema";
-import { aptitudePlayerFields } from "../services/aptitudes";
-import { clampCurrentHp } from "../services/character-stats";
-import { equipmentPlayerFields, getEquippedItems } from "../services/equipment";
+import { aptitudePlayerFields } from "../services/character/aptitudes";
+import { clampCurrentHp } from "../services/character/stats";
+import {
+  equipmentPlayerFields,
+  getEquippedItems,
+} from "../services/inventory/equipment";
 
 export type AuthenticatedPlayer = NonNullable<ReturnType<typeof findPlayer>>;
 type PlayerLocals = { user?: AuthenticatedPlayer | null };

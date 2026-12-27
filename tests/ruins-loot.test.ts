@@ -7,7 +7,7 @@ import {
   salvagerCharm,
   WARDEN_SEAL,
 } from "../src/db/ruins-loot-catalog";
-import { rollRuinsLoot } from "../src/services/ruins-loot";
+import { rollRuinsLoot } from "../src/services/ruins/loot";
 
 test("Scavenger entries roll independently and an exact cutoff misses", () => {
   const rolls = [

@@ -5,10 +5,10 @@ import {
   type NotificationVariant,
 } from "../../components/Notification";
 import { FishingFormFields } from "./FishingFormFields";
-import { fishingCreatures } from "../../../db/fishing-v2-content";
+import { fishingCreatures } from "../../../db/fishing-content";
 import type { getDriftwater } from "../../../presentation/driftwater";
-import type { FishingDiscovery } from "../../../services/fishing-discovery";
-import { getProgression } from "../../../services/progression";
+import type { FishingDiscovery } from "../../../services/fishing/discovery";
+import { getProgression } from "../../../services/character/progression";
 import { formatNumber as number } from "../../../utils/format-number";
 import { BattleLog } from "../../components/BattleLog";
 import { HealthMeter } from "../../components/HealthMeter";

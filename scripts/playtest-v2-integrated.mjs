@@ -13,7 +13,7 @@ import { runV28Journeys } from "./playtest-v28-journeys.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const require = createRequire(import.meta.url);
-const { getProgression } = require("../src/services/progression.ts");
+const { getProgression } = require("../src/services/character/progression.ts");
 const { seededRandom } = require("./seeded-random.ts");
 if (import.meta.main) await main();
 async function main() {
@@ -40,8 +40,10 @@ async function main() {
     }
     require("../src/db/seed.ts");
     sqlite = require("../src/db/index.ts").db.$client;
-    const { getEffectiveStats } = require("../src/services/equipment.ts");
-    const { RUINS_SIZE } = require("../src/services/ruins-map.ts");
+    const {
+      getEffectiveStats,
+    } = require("../src/services/inventory/equipment.ts");
+    const { RUINS_SIZE } = require("../src/services/ruins/map.ts");
     server = require("../src/app.ts").app.listen(0, "127.0.0.1");
     await once(server, "listening");
     const origin = `http://127.0.0.1:${server.address().port}`;

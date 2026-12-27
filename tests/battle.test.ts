@@ -7,8 +7,8 @@ import {
   MAX_TRAINING_LEVEL,
   simulateBattle,
   type Combatant,
-} from "../src/services/battle";
-import { getClassPassive } from "../src/services/class-passives";
+} from "../src/services/combat/battle";
+import { getClassPassive } from "../src/services/character/class-passives";
 
 const player: Combatant = {
   name: "Player",

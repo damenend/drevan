@@ -7,21 +7,24 @@ import {
   getPotionCapacity,
   MAX_HEALING_BONUS_BPS,
   type Aptitude,
-} from "../services/aptitude-effects";
-import { getCriticalThresholds, MAX_CRITICAL_CHANCE } from "../services/battle";
-import { clampCurrentHp, MAX_ATTACK_POWER } from "../services/character-stats";
+} from "../services/character/aptitude-effects";
+import {
+  getCriticalThresholds,
+  MAX_CRITICAL_CHANCE,
+} from "../services/combat/battle";
+import { clampCurrentHp, MAX_ATTACK_POWER } from "../services/character/stats";
 import {
   classPassiveModifiers,
   type ClassPassive,
-} from "../services/class-passives";
-import { getEquipmentColumn } from "../services/equipment-rules";
+} from "../services/character/class-passives";
+import { getEquipmentColumn } from "../services/inventory/equipment-rules";
 import {
   calculateEquipmentLoadout,
   directModifiers,
   normalizeEquipmentModifiers,
   type EquipmentEffects,
   type DirectModifier,
-} from "../services/equipment-stats";
+} from "../services/inventory/equipment-stats";
 import { formatNumber } from "../utils/format-number";
 import { equipmentModifierDisplay as labels } from "./equipment-modifiers";
 

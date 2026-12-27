@@ -1,0 +1,75 @@
+import { formatPlayerName } from "../../utils/format-player-name";
+import {
+  simulateBattle,
+  type BattleResult,
+  type EnemyCombatant,
+} from "./battle";
+import {
+  applyBattleModifiers,
+  clampCurrentHp,
+  type BattleModifiers,
+} from "../character/stats";
+import { getEffectiveLoadout } from "../inventory/equipment";
+import { capReward } from "../character/progression";
+import {
+  getAptitudeEffects,
+  type AptitudeRanks,
+} from "../character/aptitude-effects";
+
+export type PlayerBattleReport = BattleResult & { xpEarned: number };
+
+type BattlePlayer = Parameters<typeof getEffectiveLoadout>[0] &
+  AptitudeRanks & {
+    name: string;
+    hp: number;
+    gold: number;
+  };
+
+/**
+ * Resolves a fight for a living player using owned equipment from the caller's
+ * transaction. Returns the report and player changes. The caller saves the
+ * changes together with any encounter-specific state, capping remaining HP
+ * after it applies any additional XP awards.
+ */
+export function resolvePlayerBattle(
+  player: BattlePlayer,
+  enemy: EnemyCombatant,
+  rewards: { gold: number; xp: number },
+  database: Parameters<typeof getEffectiveLoadout>[1],
+  {
+    modifiers,
+    random,
+  }: { modifiers?: BattleModifiers; random?: () => number } = {},
+) {
+  const {
+    stats: { maxHp, ...stats },
+    aptitudeGear,
+    passive,
+  } = getEffectiveLoadout(player, database);
+  const effects = getAptitudeEffects(player, aptitudeGear);
+  const result = simulateBattle(
+    {
+      name: formatPlayerName(player.name),
+      hp: clampCurrentHp(player.hp, maxHp),
+      ...applyBattleModifiers(stats, modifiers),
+      passive,
+      criticalChanceBonus: effects.criticalBonus,
+    },
+    enemy,
+    capReward(player.gold, rewards.gold),
+    { random },
+  );
+  const xpEarned =
+    result.outcome === "win" ? capReward(player.exp, rewards.xp) : 0;
+  const exp = player.exp + xpEarned;
+  const battle: PlayerBattleReport = { ...result, xpEarned };
+  return {
+    battle,
+    effects,
+    changes: {
+      hp: battle.playerHp,
+      gold: player.gold + battle.goldEarned,
+      exp,
+    },
+  };
+}

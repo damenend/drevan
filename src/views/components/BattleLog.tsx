@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { ItemRarityLabel, itemIconBlockClass } from "./ItemFigure";
 import cx from "classnames";
 import { formatBattleModifiers } from "../../presentation/battle";
-import type { BattleLogEntry } from "../../services/battle";
-import type { PlayerBattleReport } from "../../services/player-battle";
+import type { BattleLogEntry } from "../../services/combat/battle";
+import type { PlayerBattleReport } from "../../services/combat/player-battle";
 import { formatNumber } from "../../utils/format-number";
 import { formatPlayerName } from "../../utils/format-player-name";
 

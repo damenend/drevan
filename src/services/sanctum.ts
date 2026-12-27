@@ -1,7 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { users } from "../db/schema";
-import { equipmentPlayerFields, getEffectiveStats } from "./equipment";
+import {
+  equipmentPlayerFields,
+  getEffectiveStats,
+} from "./inventory/equipment";
 
 /** Provisional flat fee. Players with less gold surrender only their balance. */
 export const REVIVAL_FEE = 10;

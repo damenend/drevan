@@ -1,8 +1,8 @@
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { Router, type Request, type Response } from "express";
-import { MAX_TRAINING_LEVEL } from "../../services/battle";
-import { getProgression } from "../../services/progression";
-import type { TrainingBattle } from "../../services/training";
+import { MAX_TRAINING_LEVEL } from "../../services/combat/battle";
+import { getProgression } from "../../services/character/progression";
+import type { TrainingBattle } from "../../services/combat/training";
 
 import { parseFormInteger } from "../../utils/parse-form-integer";
 

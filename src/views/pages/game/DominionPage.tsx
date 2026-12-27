@@ -1,8 +1,8 @@
 import { Notification } from "../../components/Notification";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
-import type { getEffectiveStats } from "../../../services/equipment";
-import type { getProgression } from "../../../services/progression";
-import type { TrainingBattle } from "../../../services/training";
+import type { getEffectiveStats } from "../../../services/inventory/equipment";
+import type { getProgression } from "../../../services/character/progression";
+import type { TrainingBattle } from "../../../services/combat/training";
 import { formatNumber } from "../../../utils/format-number";
 import { BattleLog } from "../../components/BattleLog";
 import { HealthMeter } from "../../components/HealthMeter";

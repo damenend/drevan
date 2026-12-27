@@ -1,6 +1,6 @@
 import cx from "classnames";
 import { Fragment } from "react";
-import { alphaFishImages } from "../../db/fishing-v2-catalog";
+import { alphaFishImages } from "../../db/fishing-catalog";
 import type { ItemRarity } from "../../db/schema";
 import {
   describeItemEffects,

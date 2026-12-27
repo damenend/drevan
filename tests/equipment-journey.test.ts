@@ -57,7 +57,8 @@ async function startMiraJourney(cleanup: AsyncDisposableStack) {
     db.$client.close();
   });
   const { users } = await import("../src/db/schema.js");
-  const { getEffectiveLoadout } = await import("../src/services/equipment.js");
+  const { getEffectiveLoadout } =
+    await import("../src/services/inventory/equipment.js");
   const { app } = await import("../src/app.js");
   const server = cleanup.use(app.listen(0, "127.0.0.1"));
   await once(server, "listening");

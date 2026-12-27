@@ -1,13 +1,13 @@
 import { Notification } from "../../components/Notification";
 import { FishingFormFields } from "./FishingFormFields";
-import type { getFishingSetupOptions } from "../../../services/fishing-v2-setup";
+import type { getFishingSetupOptions } from "../../../services/fishing/setup";
 import { itemRarityLabels } from "../../../presentation/items";
 import {
   journalClassifications,
   type getFishingJournal,
   type getFishingJournalEntry,
   type JournalFilters,
-} from "../../../services/fishing-journal";
+} from "../../../services/fishing/journal";
 import { formatNumber } from "../../../utils/format-number";
 import {
   ItemRarityLabel,

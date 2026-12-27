@@ -79,7 +79,7 @@ Floor 1 remains useful for cash. At level 10, prepared trips netted 469.26 gold 
 
 Across the main matrix, 628 Architect victories produced 628 Cores and 71 Signets. The [configured Signet chance](../gameplay/ruins.md#floor-2-special-encounters) is 15%. Repeated seeds and shared combat sequences limit inference from the observed drops. Every victory recorded one permanent credit. Bypasses and failed fights gave none.
 
-[Aquatic signature buyback](../../src/db/fishing-v2-encounters.ts) adds a separate incentive to sell surplus drops. At the listed drop rates, selling every awarded signature adds an expected 17.50, 42, 65, 93 and 131.25 gold per eligible victory from Grave Steel Serpent through Vortex Hydra respectively. These figures assume inventory space and exclude encounter frequency, fishing costs and kept items. They contribute zero to the Ruins totals.
+[Aquatic signature buyback](../../src/db/fishing-encounters.ts) adds a separate incentive to sell surplus drops. At the listed drop rates, selling every awarded signature adds an expected 17.50, 42, 65, 93 and 131.25 gold per eligible victory from Grave Steel Serpent through Vortex Hydra respectively. These figures assume inventory space and exclude encounter frequency, fishing costs and kept items. They contribute zero to the Ruins totals.
 
 ## Repeat rewards and route sensitivity
 

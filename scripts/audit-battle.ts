@@ -4,7 +4,7 @@ import {
   createTrainingDummy,
   simulateBattle,
   type Combatant,
-} from "../src/services/battle";
+} from "../src/services/combat/battle";
 import { seededRandom } from "./seeded-random";
 
 const starter = {

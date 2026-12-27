@@ -4,13 +4,13 @@ import { seededRandom } from "../scripts/seeded-random";
 import {
   emptyAptitudeRanks,
   getAptitudeEffects,
-} from "../src/services/aptitude-effects";
+} from "../src/services/character/aptitude-effects";
 import {
   getFishingCastProbabilities,
   resolveFishingCast,
   type FishingCastInput,
   type FishingEcology,
-} from "../src/services/fishing-ecology";
+} from "../src/services/fishing/ecology";
 
 const ecology = {
   creatures: [
