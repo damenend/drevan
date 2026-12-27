@@ -23,6 +23,16 @@ This document owns durable design direction. The [roadmap](roadmap.md) owns comm
 
 Automated combat is a defining constraint, not a missing feature. Combat depth should come primarily from preparation, character builds, equipment, passives, enemy characteristics, and clearly explained automatic effects. Drevan should not require active ability selection or real-time input to make builds meaningful.
 
+## What players should know
+
+- **Character transparency.** Explain the player’s own stats, equipment, abilities and limits. Show what a change would actually do after bonuses and caps.
+- **Discoverable world.** Let exploration, experiments and observation reveal enemies, places, rewards and strategies. A player can see their Rare Find bonus while still discovering what a fishing spot holds.
+- **Knowledge as progression.** Where useful, keep a record of firsthand discoveries so players can return to what they learned.
+- **Informed consequences.** Explain costs, commitments, restrictions, lasting consequences and meaningful risks before the player acts.
+- **Meaningful clues.** Give players ways to investigate secrets while leaving room for surprise.
+- **Player autonomy.** Show trade-offs and let players choose, including unconventional builds.
+- **Optional optimization.** Ordinary play should remain viable without a guide, constant equipment swaps or a specialist build.
+
 ## Progression pillars
 
 1. **Character power** grows through leveling and choices that improve combat effectiveness.

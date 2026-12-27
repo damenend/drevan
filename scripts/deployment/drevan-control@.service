@@ -1,0 +1,15 @@
+[Unit]
+Description=Single-use controlled Drevan operation %i
+
+[Service]
+Type=oneshot
+User=drevan-deploy
+Group=drevan-deploy
+UMask=0022
+Environment=PATH=/opt/drevan-node/bin:/usr/bin:/bin
+Environment=LC_ALL=C
+EnvironmentFile=/etc/drevan/offsite.env
+ExecStart=/usr/bin/flock --nonblock --conflict-exit-code 75 --no-fork /var/lib/drevan-deploy/deploy.lock /opt/drevan-node/bin/node /usr/local/libexec/drevan-control/server.mjs work %i
+TimeoutStartSec=90min
+KillMode=control-group
+Restart=no

@@ -6,9 +6,24 @@ Run commands from the repository root after `nvm use`. Use the Yarn version in `
 | ----------------- | ---------------------------------------------------------------------------------------------- |
 | `yarn test`       | Node unit, HTTP integration, migration, and production-process tests.                          |
 | `yarn test:watch` | The same test files in watch mode.                                                             |
-| `yarn check`      | Formatting, lint, application and test types, and the Node suite.                              |
+| `yarn check`      | Formatting, lint, application, test and analysis types, and the Node suite.                    |
 | `yarn test:a11y`  | Browser module compilation, Chromium journeys, axe checks, overflow, and keyboard interaction. |
 | `yarn build`      | Compiled Node application and the Sass build.                                                  |
+
+See [simulation checks and on-demand journeys](simulations.md) for `yarn typecheck:analysis` and deterministic analysis fixtures.
+
+`yarn test` and `yarn test:watch` discover `tests/*.test.ts` and `tests/controlled/*.test.mjs`. Watch mode reruns affected tests on edits. Restart it after adding files so the shell expands both patterns again. Use Ctrl+C to stop. Browser checks, compiled runtime verification and the longer deployment campaigns are separate.
+
+## Independent journeys
+
+Run any command below on its own from the repository root. Each journey creates disposable data and exercises the named flow without a running development server.
+
+```sh
+yarn node --import tsx --test tests/equipment-journey.test.ts
+yarn node --import tsx --test tests/purchase-journey.test.ts
+yarn node --import tsx --test tests/bulk-sale-journey.test.ts
+yarn node --import tsx --test tests/manual-sale-journey.test.ts
+```
 
 ## Choose the smallest useful test
 
@@ -23,9 +38,14 @@ Run one domain or match one integration case by name.
 
 ```sh
 yarn node --import tsx --test tests/fishing-ecology.test.ts tests/fishing-v2-cast.test.ts tests/fishing-v2-equipment.test.ts
+yarn node --import tsx --test --test-name-pattern="equipment reads" tests/game-routes.test.ts
 yarn node --import tsx --test --test-name-pattern="Ruins defeat" tests/game-routes.test.ts
 yarn node --import tsx --test tests/production-runtime.test.ts
 ```
+
+Run `yarn node --import tsx --test tests/equipment-comparison.test.ts tests/equipment-journey.test.ts` for slot replacements, caps, refusal and saved outcomes. Compare small and full pages in the equipment reads diagnostics. The normal stock or inventory query is separate from the single equipped lookup. Empty slots need no equipped lookup. Browser checks cover independent disclosures, cart quantities and keyboard focus with native and enhanced forms.
+
+The equipment reads case records the player IDs for equipped-item lookups on each page and checks for a fresh lookup inside the potion transaction. It excludes stock and supply lists.
 
 After `yarn build`, test the compiled application by running `DREVAN_TEST_COMPILED=1 yarn node --import tsx --test tests/production-runtime.test.ts`. Expect the focused Node test run to exit successfully with zero failures. The test harness and seed still use TypeScript. The application child starts a copy of `dist/app.js` directly under Node with access to the public assets and installed dependencies. It checks the version and commit identity in the startup log and verifies that Express serves browser modules with a JavaScript content type.
 
@@ -55,3 +75,15 @@ yarn test:a11y
 Verify the [CI result and build identity](releases.md) for the approved SHA. Rehearse clean initialization and any changed migration or catalog refresh with disposable data. Follow the [deployment guide](deployment.md) for the selected SHA, private HTTPS, and operational checks.
 
 For gameplay milestone 6b, observe first-time Floor 1 exploration with a player who has no route hints. Solo staging can begin after Gate 3 while this verification is pending. Follow the [manual accessibility procedure](../design/accessibility.md#regression-procedure) for screen readers, text sizing, browser zoom, touch and orientation, high contrast, and cross-browser checks. Record tester observations and platforms alongside the automated results.
+
+## Controlled deployment drills
+
+Run `yarn node --test tests/controlled/recovery.test.mjs` for UTC retention, monitoring, failure and status rules. That fast suite substitutes the expedition check. For the separate hourly campaign, install restic and run `yarn build` first so the actual compiled expedition reader is available. Check that the worker accepts legacy and outside saves, rejects unknown floors and leftover data without changing the source or verified point, and captures a separate integrity alert during critical age. Run `node tests/controlled/hourly.mjs` for a disposable local restic campaign. It exercises WAL commits, restores exact IDs, forgets only named disposable snapshots across simulated capture years and prints simulated email. Record peak storage, contention and elapsed time. No external credentials required. Repeat monthly and after backup changes alongside the [replacement walkthrough](deployment-recovery.md#restore-on-a-replacement-machine).
+
+For Linux, use the [installed helper procedure](deployment-automation.md#rehearse-the-installed-helper-on-disposable-linux) in a disposable guest with independent test storage. Include the [inactive plan](deployment-automation.md#hourly-protection-and-activation-plan). Hold the manual lock during starts, release it and expect the backup to retry while routine and controlled requests refuse contention. Reconnect by original ID, terminate a fixture worker during private HTTP 503 and reboot. Require a persistent closed gate and no replay. Recover independently in another guest. Verify fresh login and all three receipt types against unchanged balances and stock. Keep session recovery a separate fixture choice.
+
+Run `yarn node --test tests/controlled/control.test.mjs` for the quick file-backed state, refusal, interruption and loopback guard tests. These run in `yarn check` too. Linux exercises the installed lock syntax. Other platforms skip that check. Use the [two-terminal fixture](deployment-automation.md#try-a-disposable-update) to exercise command transport and status.
+
+Run `node tests/controlled/pair.mjs` from the repository root for the longer offline drill. It needs pinned Node and Yarn, cached Corepack and Yarn packages, a local restic executable, loopback access, several GiB of temporary space and local commits `065876f5f53749f3a32b627709389937bf4605f7` and `b9704df4ee52029f02144a7b96a35763b1914f42` with their parents. Missing inputs should fail the drill. It creates its own repository, six compiled builds, synthetic character, private session and encrypted local backup repositories. It never targets a real host or configured backup store.
+
+The historical main and epic trees diverge. Only the offline conversion exercise uses that pair. Execution uses a disposable child of main with the epic tree and a separate compatible forward pair from PR #119. Check preserved balances, inventory IDs, equipment, HP, activity and sign-in, malformed trips, catalog failure, previous-reader refusal and matching backup recovery. Two additional disposable children inject a gold cap or lost inventory into 0031. Both must fail the stopped trial without source writes. A discrepancy injected after the write must keep the gate closed and backup intact. The fixture supplies local pointers and process adapters. It does not exercise production credentials, systemd, off-server transport or the eventual release pair.

@@ -1,3 +1,4 @@
+import type { EquipmentModifier } from "../services/equipment-stats";
 import type {
   AquaticCommitment,
   AquaticReward,
@@ -6,8 +7,8 @@ import type {
   FishingSetup,
   StoredFishingCastReceipt,
 } from "../services/fishing-v2-receipt";
-import type { RuinsDiscovery } from "../services/ruins-discoveries";
-import type { RuinsEnemy } from "../services/ruins-map";
+import type { RuinsFloorId } from "../services/ruins-floors";
+import type { RuinsState } from "../services/ruins-state";
 import type {
   RuinsExpeditionStats,
   RuinsExpeditionSummary,
@@ -79,19 +80,9 @@ export const users = sqliteTable(
     fishing_cast_date: text("fishing_cast_date"),
     ruinsTile: integer("ruins_tile"),
     ruinsRevision: integer("ruins_revision").notNull().default(0),
-    // Retained for migration compatibility; randomized encounters use ruinsEnemies.
-    ruinsEnemyPending: integer("ruins_enemy_pending", { mode: "boolean" })
-      .notNull()
-      .default(false),
     recallDate: text("recall_date"),
-    ruinsDiscoveries: text("ruins_discoveries", { mode: "json" }).$type<
-      RuinsDiscovery[]
-    >(),
     ruinsGoldClaimDate: text("ruins_gold_claim_date"),
-    ruinsEnemies: text("ruins_enemies", { mode: "json" }).$type<RuinsEnemy[]>(),
-    ruinsExploredTiles: text("ruins_explored_tiles", { mode: "json" }).$type<
-      number[]
-    >(),
+    ruinsState: text("ruins_state", { mode: "json" }).$type<RuinsState>(),
     ruinsStats: text("ruins_stats", {
       mode: "json",
     }).$type<RuinsExpeditionStats>(),
@@ -124,6 +115,28 @@ export const users = sqliteTable(
   ],
 );
 
+export const ruinsFloorUnlocks = sqliteTable(
+  "ruins_floor_unlocks",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    floorId: text("floor_id").notNull().$type<RuinsFloorId>(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.floorId] })],
+);
+
+export const ruinsBossVictories = sqliteTable(
+  "ruins_boss_victories",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    bossId: text("boss_id").notNull().$type<"containment-architect">(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.bossId] })],
+);
+
 export const items = sqliteTable("items", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull().unique(),
@@ -133,6 +146,9 @@ export const items = sqliteTable("items", {
   type: text("type").notNull().default("consumable"),
   effect: text("effect"),
   effectValue: integer("effect_value"),
+  equipmentModifiers: text("equipment_modifiers", { mode: "json" }).$type<
+    EquipmentModifier[]
+  >(),
   image: text("image"),
   level: integer("level"),
   requiredClass: text("required_class", { enum: equipmentClasses }),
@@ -151,6 +167,9 @@ export const inventory = sqliteTable(
       .notNull()
       .references(() => items.id, { onDelete: "cascade" }),
     quantity: integer("quantity").notNull().default(1),
+    protected: integer("protected", { mode: "boolean" })
+      .notNull()
+      .default(false),
   },
   (table) => [
     uniqueIndex("inventory_user_item_unique").on(table.userId, table.itemId),
@@ -279,6 +298,48 @@ export const fishingCatchObservations = sqliteTable(
     check(
       "fishing_catch_observation_count_check",
       sql`typeof(${table.catchCount}) = 'integer' and ${table.catchCount} between 1 and 9007199254740991`,
+    ),
+  ],
+);
+
+export const commerceOrders = sqliteTable(
+  "commerce_orders",
+  {
+    id: text("id").primaryKey().notNull(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    operation: text("operation").notNull(),
+    signIn: text("sign_in").notNull(),
+    status: text("status", {
+      enum: ["pending", "completed", "cancelled", "rejected"],
+    }).notNull(),
+    reviewedAt: integer("reviewed_at").notNull(),
+    completedAt: integer("completed_at"),
+    expiresAt: integer("expires_at").notNull(),
+    snapshot: text("snapshot").notNull(),
+    isolated: integer("isolated", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [
+    index("commerce_history").on(
+      t.userId,
+      t.operation,
+      t.status,
+      t.completedAt,
+      t.id,
+    ),
+    index("commerce_expiry").on(t.isolated, t.expiresAt),
+    check(
+      "commerce_identity",
+      sql`length(${t.id}) = 32 AND length(${t.signIn}) = 64 AND length(${t.operation}) > 0`,
+    ),
+    check(
+      "commerce_state",
+      sql`${t.status} IN ('pending','completed','cancelled','rejected') AND (${t.status} = 'completed') = (${t.completedAt} IS NOT NULL) AND ${t.expiresAt} > ${t.reviewedAt} AND ${t.isolated} IN (0,1)`,
+    ),
+    check(
+      "commerce_size",
+      sql`length(cast(${t.snapshot} as blob)) BETWEEN 1 AND 65536`,
     ),
   ],
 );

@@ -8,12 +8,8 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { items, users, type CharacterClass } from "../src/db/schema";
-import {
-  createTrainingDummy,
-  simulateBattle,
-  type Combatant,
-} from "../src/services/battle";
-import { classPassives } from "../src/services/class-passives";
+import { createTrainingDummy, type Combatant } from "../src/services/battle";
+import { classPassives, simulateBattle } from "./r27b1-combat";
 import { getProgression } from "../src/services/progression";
 import { getRuinsEncounter } from "../src/services/ruins-map";
 import { seededRandom } from "./seeded-random";

@@ -42,6 +42,7 @@ import {
   type FishingCastInput,
   type FishingEcology,
 } from "../src/services/fishing-ecology";
+import { getAptitudeEffects } from "../src/services/aptitude-effects";
 import type { FishingCastCatalog } from "../src/services/fishing-v2-cast";
 
 const root = path.resolve(__dirname, "..");
@@ -54,6 +55,9 @@ let encounters: typeof import("../src/services/fishing-v2-encounters");
 let setup: typeof import("../src/services/fishing-v2-setup");
 let catalog: typeof import("../src/services/fishing-v2-catalog");
 let cast: typeof import("../src/services/fishing-v2-cast");
+let manual: typeof import("../src/services/manual-sales");
+let bulk: typeof import("../src/services/bulk-sales");
+let purchases: typeof import("../src/services/purchases");
 let emporium: typeof import("../src/services/emporium");
 let equipment: typeof import("../src/services/equipment");
 let bags: typeof import("../src/services/inventory");
@@ -83,6 +87,9 @@ before(async () => {
   seed(seededFile);
   process.env.NODE_ENV = "test";
   process.env.DATABASE_URL = path.join(directory, "runtime.sqlite");
+  manual = await import("../src/services/manual-sales.js");
+  bulk = await import("../src/services/bulk-sales.js");
+  purchases = await import("../src/services/purchases.js");
   [setup, catalog, cast, emporium, equipment, bags, encounters] =
     await Promise.all([
       import("../src/services/fishing-v2-setup.js"),
@@ -149,19 +156,45 @@ function select(
     game.db,
   );
 }
-function buy(game: Game, key: string, quantity = 1) {
-  return emporium.buyEmporiumItems(
-    1,
-    [{ itemId: row(game, key).id, quantity }],
+function checkout(game: Game, items: { itemId: number; quantity: number }[]) {
+  const buyer = purchases.purchaseBuyer(1, "test");
+  const order = purchases.reviewPurchase(
+    buyer,
+    purchases.purchaseForm(buyer),
+    items,
     game.db,
   );
+  return typeof order === "string"
+    ? order
+    : purchases.finishPurchase(buyer, order.id, "confirm", game.db);
 }
+function buy(game: Game, key: string, quantity = 1) {
+  return checkout(game, [{ itemId: row(game, key).id, quantity }]);
+}
+function sellAll(game: Game) {
+  const buyer = purchases.purchaseBuyer(1, "test");
+  const order = bulk.reviewBulkSale(
+    buyer,
+    "all",
+    bulk.bulkSaleForm(buyer, "all"),
+    game.db,
+  );
+  return typeof order === "string"
+    ? order
+    : bulk.finishBulkSale(buyer, order.id, "all", "confirm", game.db);
+}
+
 function sell(game: Game, key: string, quantity = 1) {
-  return emporium.sellEmporiumItems(
-    1,
+  const buyer = purchases.purchaseBuyer(1, "test");
+  const order = manual.reviewManualSale(
+    buyer,
+    manual.manualSaleForm(buyer),
     [{ itemId: row(game, key).id, quantity }],
     game.db,
   );
+  return typeof order === "string"
+    ? order
+    : manual.finishManualSale(buyer, order.id, "confirm", game.db);
 }
 
 function copyMigrationsThrough(index: number) {
@@ -435,7 +468,7 @@ test("permanent tackle stays out of sales and consumption while equipped and une
     preview.sellableItems.find(({ id }) => id === row(game, "axe-rod").id),
     undefined,
   );
-  assert.equal(emporium.sellEmporiumItems(1, "all", game.db), "sold");
+  assert.equal(sellAll(game), "success");
   assert.equal(qty(game, "axe-rod"), 2);
   assert.equal(qty(game, "merchants-rod"), 2);
   assert.equal(qty(game, "barbed-hook"), 2);
@@ -459,7 +492,7 @@ test("zero-gold recovery restores missing pieces once, with no sell-back or setu
   assert.equal(qty(game, "simple-fishing-rod"), 1);
   assert.equal(qty(game, "iron-hook"), 1);
   assert.equal(sell(game, "simple-fishing-rod"), "unavailable");
-  assert.equal(emporium.sellEmporiumItems(1, "all", game.db), "empty");
+  assert.equal(sellAll(game), "empty");
   assert.equal(player(game).gold, 0);
   assert.equal(cast.getFishingCastState(game.db, 1), undefined);
 });
@@ -504,14 +537,10 @@ test("ignored checkout and recovery writes roll back complete basket changes", (
   game.db.update(users).set({ gold: 15 }).run();
   assert.throws(
     () =>
-      emporium.buyEmporiumItems(
-        1,
-        [
-          { itemId: row(game, "simple-fishing-rod").id, quantity: 1 },
-          { itemId: hook, quantity: 1 },
-        ],
-        game.db,
-      ),
+      checkout(game, [
+        { itemId: row(game, "simple-fishing-rod").id, quantity: 1 },
+        { itemId: hook, quantity: 1 },
+      ]),
     /stack could not be updated/,
   );
   assert.equal(player(game).gold, 15);
@@ -775,17 +804,26 @@ async function race(
     const { file, root, operation, ecology, gate, date } = workerData;
     process.env.DATABASE_URL = file;
     const setup = require(root + "/src/services/fishing-v2-setup.ts");
-    const emporium = require(root + "/src/services/emporium.ts");
+    const manual = require(root + "/src/services/manual-sales.ts");
     const { db } = require(root + "/src/db/index.ts");
     const signal = new Int32Array(gate);
     parentPort.postMessage("ready");
     if (Atomics.wait(signal, 0, 0, 5000) === "timed-out") throw Error("Race never started");
     let result;
     try {
-      if (operation.kind === "buy") result = emporium.buyEmporiumItems(1, [{ itemId: operation.itemId, quantity: 1 }]);
+      if (operation.kind === "buy") {
+        const purchases = require(root + "/src/services/purchases.ts");
+        const buyer = purchases.purchaseBuyer(1,"race");
+        const order = purchases.reviewPurchase(buyer,purchases.purchaseForm(buyer),[{itemId:operation.itemId,quantity:1}]);
+        result = typeof order === "string" ? order : purchases.finishPurchase(buyer,order.id,"confirm");
+      }
       if (operation.kind === "recover") result = setup.recoverStarterFishingGear(1);
       if (operation.kind === "select") result = setup.setFishingSelection(1, "rod", operation.itemId, 0);
-      if (operation.kind === "sell") result = emporium.sellEmporiumItems(1, [{ itemId: operation.itemId, quantity: 1 }]);
+      if (operation.kind === "sell") {
+const buyer=require(root + "/src/services/purchases.ts").purchaseBuyer(1,"race");
+const order=manual.reviewManualSale(buyer,manual.manualSaleForm(buyer),[{itemId:operation.itemId,quantity:1}]);
+result=typeof order==="string"?order:manual.finishManualSale(buyer,order.id,"confirm");
+}
       if (operation.kind === "engage" || operation.kind === "release") {
         const { resolveAquaticEncounter } = require(root + "/src/services/fishing-v2-encounters.ts");
         result = resolveAquaticEncounter(db, 1, 1, operation.kind, { random: () => 0 }).status;
@@ -883,7 +921,7 @@ test("a cast and sale cannot both consume the last fish bait", async (t) => {
   if (castResult === "committed") assert.equal(sale, "unavailable");
   else {
     assert.equal(castResult, "bait-exhausted");
-    assert.equal(sale, "sold");
+    assert.equal(sale, "success");
   }
   assert.equal(qty(game, "murkfin"), 0);
 });
@@ -1110,6 +1148,33 @@ test("production setup gates, affinities and Luck affect the reviewed targets", 
 
   const base = pool("spectral-sea", "amplified-lure", "reinforced-rod");
   const lucky = pool("spectral-sea", "amplified-lure", "reinforced-rod", 0.667);
+  const lens = game.db
+    .select()
+    .from(items)
+    .where(eq(items.name, "Surveyor Lens"))
+    .get()!;
+  game.db
+    .insert(inventory)
+    .values({ userId: 1, itemId: lens.id, quantity: 1 })
+    .run();
+  game.db.update(users).set({ exp: 6_300, equippedAccessoryId: lens.id }).run();
+  const wearer = player(game);
+  const gear = equipment.getEquippedAptitudeBonuses(wearer, game.db);
+  assert.equal(gear.ranks.luck, 4);
+  assert.equal(gear.direct.luck, 500);
+  const lensPool = pool(
+    "spectral-sea",
+    "amplified-lure",
+    "reinforced-rod",
+    getAptitudeEffects(wearer, gear).rareRewardBonus,
+  );
+  assert.ok(lensPool.get("frost-goby")! < base.get("frost-goby")!);
+  assert.ok(
+    fishingCreatures.some(
+      ({ id, benefitsFromLuck }) =>
+        benefitsFromLuck && (lensPool.get(id) ?? 0) > (base.get(id) ?? 0),
+    ),
+  );
   for (const target of ["ferrite-leviathan", "aether-whale"]) {
     assert.ok(lucky.get(target)! < base.get(target)!);
     assert.ok(
@@ -1221,7 +1286,7 @@ test("a purchased fish joins the catch stack, and selling the last bait exhausts
   assert.ok(miss.status === "committed");
   assert.equal(miss.receipt.bait, "consume");
   assert.equal(qty(game, "murkfin"), 1);
-  assert.equal(sell(game, "murkfin"), "sold");
+  assert.equal(sell(game, "murkfin"), "success");
   assert.deepEqual(productionCast(game, habitat, 2), {
     status: "bait-exhausted",
   });
@@ -1261,6 +1326,114 @@ test("full-stack releases and encounter handoffs leave ordinary rewards and depl
     const before = cast.getFishingCastState(game.db, 1);
     seed(game.file);
     assert.deepEqual(cast.getFishingCastState(game.db, 1), before);
+  }
+});
+
+test("refreshing signature buyback preserves owned stacks and keeps all five drops out of merchant stock", (t) => {
+  const game = fixture(t);
+  const prices = {
+    "grave-steel-gauntlets": 50,
+    "krakens-grasp": 100,
+    "illusion-fangblade": 125,
+    "ferrite-carapace": 150,
+    "vortex-hydra-helm": 175,
+  };
+  for (const [key, sellPrice] of Object.entries(prices)) {
+    const item = row(game, key);
+    assert.equal(item.price, null);
+    assert.equal(item.sellPrice, sellPrice);
+    assert.equal(buy(game, key), "invalid");
+    own(game, key);
+    game.db
+      .update(items)
+      .set({ sellPrice: null })
+      .where(eq(items.id, item.id))
+      .run();
+  }
+  const stacks = () =>
+    game.db.select().from(inventory).orderBy(inventory.id).all();
+  const before = stacks();
+  const validate = () => catalog.validateProductionFishingCatalog(game.db);
+  assert.throws(validate, /Invalid aquatic signature equipment/);
+  seed(game.file);
+  assert.doesNotThrow(validate);
+  assert.deepEqual(stacks(), before);
+  for (const [key, sellPrice] of Object.entries(prices)) {
+    assert.equal(row(game, key).sellPrice, sellPrice);
+    assert.equal(qty(game, key), 1);
+  }
+  for (const change of [{ sellPrice: 101 }, { price: 200 }]) {
+    game.db
+      .update(items)
+      .set({ sellPrice: 100, ...change })
+      .where(eq(items.fishingKey, "krakens-grasp"))
+      .run();
+    assert.throws(
+      validate,
+      /Invalid aquatic signature equipment for krakens-grasp/,
+    );
+  }
+});
+
+test("Kraken's Grasp respects stack protection and reserves the equipped copy in both sale paths", (t) => {
+  const game = fixture(t, 0);
+  const key = "krakens-grasp";
+  const { id } = row(game, key);
+  own(game, key);
+  const protect = (value: boolean) =>
+    bags.setInventoryProtection(1, id, value, game.db).kind;
+  assert.equal(protect(true), "saved");
+  assert.ok(bags.grantInventoryItem(game.db, 1, id));
+  assert.equal(sell(game, key), "protected");
+  assert.equal(sellAll(game), "empty");
+  assert.equal(qty(game, key), 2);
+  assert.equal(player(game).gold, 0);
+
+  assert.equal(protect(false), "saved");
+  game.db.update(users).set({ exp: 100_000, equippedAccessoryId: id }).run();
+  assert.equal(sell(game, key, 2), "equipped");
+  const buyer = purchases.purchaseBuyer(1, "test");
+  const order = manual.reviewManualSale(
+    buyer,
+    manual.manualSaleForm(buyer),
+    [{ itemId: id, quantity: 1 }],
+    game.db,
+  );
+  assert.ok(typeof order !== "string");
+  const confirm = () =>
+    manual.finishManualSale(buyer, order.id, "confirm", game.db);
+  assert.equal(confirm(), "success");
+  assert.equal(confirm(), "success");
+  assert.equal(qty(game, key), 1);
+  assert.equal(player(game).gold, 100);
+  assert.ok(bags.grantInventoryItem(game.db, 1, id));
+  assert.equal(sellAll(game), "success");
+  assert.equal(sellAll(game), "empty");
+  assert.equal(qty(game, key), 1);
+  assert.equal(player(game).equippedAccessoryId, id);
+  assert.equal(player(game).gold, 200);
+});
+
+test("aquatic signature equipment rejects explicit modifiers that override its catalog effect", (t) => {
+  const game = fixture(t);
+  const validate = () => catalog.validateProductionFishingCatalog(game.db);
+  const signature = eq(items.fishingKey, "grave-steel-gauntlets");
+  assert.doesNotThrow(validate);
+
+  // Both lists override the approved +5 Defense, even with the legacy fields intact.
+  for (const equipmentModifiers of [
+    [{ effect: "defense", value: 50 }] as const,
+    [],
+  ]) {
+    game.db
+      .update(items)
+      .set({ equipmentModifiers: [...equipmentModifiers] })
+      .where(signature)
+      .run();
+    assert.throws(
+      validate,
+      /Invalid aquatic signature equipment for grave-steel-gauntlets/,
+    );
   }
 });
 
@@ -1426,14 +1599,35 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
       equippedWeaponId: sword.id,
     })
     .run();
+  game.db
+    .update(items)
+    .set({
+      equipmentModifiers: [
+        { effect: "attack_power", value: sword.effectValue! },
+        { effect: "arcane_surge_chance_bonus", value: 500 },
+      ],
+    })
+    .where(eq(items.id, sword.id))
+    .run();
+  game.db.update(users).set({ characterClass: "caster" }).run();
   const stats = equipment.getEffectiveStats(player(game), game.db);
-  const opts = { random: () => 0 };
+  const enhancedRoll = () => {
+    const rolls = [0, 0, 0, 0.22];
+    return { random: () => rolls.shift() ?? 0 };
+  };
   game.sqlite.exec(
     "CREATE TRIGGER reject_aquatic_resolution BEFORE UPDATE ON fishing_observations BEGIN SELECT RAISE(IGNORE); END",
   );
   const before = player(game);
   assert.throws(
-    () => encounters.resolveAquaticEncounter(game.db, 1, 2, "engage", opts),
+    () =>
+      encounters.resolveAquaticEncounter(
+        game.db,
+        1,
+        2,
+        "engage",
+        enhancedRoll(),
+      ),
     /Could not save/,
   );
   assert.deepEqual(player(game), before);
@@ -1446,11 +1640,15 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
     1,
     2,
     "engage",
-    opts,
+    enhancedRoll(),
   );
   assert.equal(result.status, "resolved");
   assert.equal(result.outcome, "win");
   assert.equal(result.reward.battle?.startingPlayerHp, 195);
+  const firstHit = result.reward.battle?.battleLog.find(
+    (entry) => entry.type === "attack",
+  );
+  assert.ok(firstHit?.passiveEffects?.some(({ id }) => id === "arcane-surge"));
   assert.equal(result.reward.xp, 170);
   assert.equal(result.reward.firstBonusXp, 15);
   assert.equal(getFishingJournal(game.db, 1).defeated, 1);
@@ -1467,7 +1665,8 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
   assert.equal(player(game).exp, Number.MAX_SAFE_INTEGER);
   assert.deepEqual(equipment.getEffectiveStats(player(game), game.db), stats);
   assert.equal(
-    encounters.resolveAquaticEncounter(game.db, 1, 2, "release", opts).status,
+    encounters.resolveAquaticEncounter(game.db, 1, 2, "release", enhancedRoll())
+      .status,
     "replay",
   );
   game.db
@@ -1485,7 +1684,7 @@ test("aquatic combat commits current HP and gear, scoped modifiers, first XP, an
     1,
     3,
     "engage",
-    opts,
+    enhancedRoll(),
   );
   assert.equal(repeat.status, "resolved");
   assert.equal(repeat.outcome, "win");
@@ -1792,7 +1991,7 @@ test("discovery stays private and habitat-specific and configurations survive in
   assert.equal(next.discoveryBonusXp, 0);
   const another = open(game.file);
   t.after(() => another.sqlite.close());
-  assert.equal(sell(game, bogShrimp, 2), "sold");
+  assert.equal(sell(game, bogShrimp, 2), "success");
 
   const before = player(game);
   const entry = getFishingJournalEntry(another.db, 1, bogShrimp)!;

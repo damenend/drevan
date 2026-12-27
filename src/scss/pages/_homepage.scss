@@ -17,7 +17,7 @@
   &-auth {
     grid-area: auth;
     width: 100%;
-    max-width: 28rem;
+    max-width: vars.$compact-content-max;
   }
 
   &-art {

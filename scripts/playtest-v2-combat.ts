@@ -1,11 +1,7 @@
 // Historical V2.1 comparison. Run on checkout 4009da5, before the simulator
 // applies the Speed curve itself. This script applies the candidate externally.
-import {
-  createTrainingDummy,
-  simulateBattle,
-  type Combatant,
-} from "../src/services/battle";
-import { classPassives } from "../src/services/class-passives";
+import { createTrainingDummy, type Combatant } from "../src/services/battle";
+import { classPassives, simulateBattle } from "./r27b1-combat";
 import { ruinsEncounterDefinitions } from "../src/services/ruins-map";
 import { seededRandom } from "./seeded-random";
 

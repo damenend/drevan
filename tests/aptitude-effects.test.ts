@@ -10,7 +10,7 @@ import {
   type AptitudeGear,
 } from "../src/services/aptitude-effects";
 import { getCriticalThresholds, simulateBattle } from "../src/services/battle";
-import { classPassives } from "../src/services/class-passives";
+import { classPassives } from "../scripts/r27b1-combat";
 import { fishingSpecies, rollFishingCatch } from "../src/services/fishing";
 import { rollRuinsLoot } from "../src/services/ruins-loot";
 
@@ -80,7 +80,7 @@ test("only eligible Rare rolls change and keep their quantity and exact threshol
   );
   assert.deepEqual(
     rollRuinsLoot("fractured-sentinel", () => 0.04, bonus),
-    [],
+    [{ item: "Vault Runner's Buckle", quantity: 1 }],
   );
   assert.equal(getRareDropChance(0.08, 20), 0.1);
   assert.equal(getRareDropChance(0.03, 20), 0.06);

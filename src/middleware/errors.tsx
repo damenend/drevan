@@ -49,6 +49,25 @@ const errorCopy = new Map([
   ],
 ]);
 
+function resolveRecoveryLink(
+  player: PageResponse["locals"]["user"],
+  explicit?: RecoveryLink,
+): RecoveryLink {
+  // Recovery links use GET. During an expedition the guard redirects
+  // other gameplay destinations to The Ruins.
+  const guarded =
+    explicit?.href.startsWith("/game") && explicit.href !== "/game/ruins";
+  if (player && player.ruinsTile !== null && (!explicit || guarded)) {
+    return { href: "/game/ruins", label: "Return to The Ruins" };
+  }
+  return (
+    explicit ??
+    (player
+      ? { href: "/game", label: "Return to The Quarters" }
+      : { href: "/", label: "Return to the homepage" })
+  );
+}
+
 /**
  * Renders an error with its HTTP status and player-facing copy. The layout
  * also works when a request fails before the session and navigation load.
@@ -62,6 +81,20 @@ export function renderError(
     recoveryLink?: RecoveryLink;
   },
 ) {
+  if (res.locals.user?.expeditionUnsupported) {
+    const title = "Your expedition cannot be opened";
+    return renderPage(res.status(status), {
+      title,
+      recovery: true,
+      content: (
+        <ErrorPage
+          title={title}
+          status={status}
+          message="Drevan has kept your saved expedition unchanged. Log out and contact the maintainer for help. Logging out will leave your expedition in place."
+        />
+      ),
+    });
+  }
   const copy =
     errorCopy.get(status) ??
     (status >= 500
@@ -82,8 +115,10 @@ export function renderError(
         status={status}
         title={title}
         message={details?.message ?? copy.message}
-        recoveryLink={details?.recoveryLink}
-        signedIn={Boolean(res.locals.user)}
+        recoveryLink={resolveRecoveryLink(
+          res.locals.user,
+          details?.recoveryLink,
+        )}
       />
     ),
   });

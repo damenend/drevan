@@ -24,10 +24,11 @@ function ClassChoice({
   option: ClassOption;
   current: boolean;
 }) {
+  const blockClass = "conclave-class-option";
   const { id } = option;
   return (
-    <label className="choice-card conclave-class-option" htmlFor={id}>
-      <span className="conclave-class-option__heading">
+    <label className={`choice-card ${blockClass}`} htmlFor={id}>
+      <span className={`${blockClass}__heading`}>
         <input
           type="radio"
           name="characterClass"
@@ -41,18 +42,15 @@ function ClassChoice({
         />
         <span id={`${id}-name`}>{option.name}</span>
         {current && (
-          <span id={`${id}-current`} className="conclave-class-option__current">
+          <span id={`${id}-current`} className={`${blockClass}__current`}>
             Current class
           </span>
         )}
       </span>
-      <span
-        id={`${id}-description`}
-        className="conclave-class-option__description"
-      >
+      <span id={`${id}-description`} className={`${blockClass}__description`}>
         {option.description}
       </span>
-      <span id={`${id}-passive`} className="conclave-class-option__description">
+      <span id={`${id}-passive`} className={`${blockClass}__description`}>
         <strong>{option.passive.name}.</strong> {option.passive.flavor}{" "}
         {option.passive.description}
       </span>
@@ -107,7 +105,7 @@ export function ConclavePage({
               </legend>
               <p id="class-selection-note" className="text-muted">
                 {characterClass === "unaligned"
-                  ? "You can choose a combat passive or continue playing Unaligned."
+                  ? "Choose a class to gain its combat passive. You can also stay Unaligned."
                   : "Changing class replaces your combat passive."}{" "}
                 Class changes are free.
               </p>

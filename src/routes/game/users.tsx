@@ -2,8 +2,12 @@ import { Router } from "express";
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { users } from "../../db/schema";
+import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { renderError } from "../../middleware/errors";
-import { classPassives } from "../../services/class-passives";
+import {
+  equipmentPlayerFields,
+  getEffectiveLoadout,
+} from "../../services/equipment";
 import { getProgression } from "../../services/progression";
 import { formatPlayerName } from "../../utils/format-player-name";
 import { ProfilePage } from "../../views/pages/users/ProfilePage";
@@ -13,10 +17,8 @@ import { renderPage } from "../../views/render";
 const router = Router();
 
 const playerFields = {
-  id: users.id,
+  ...equipmentPlayerFields,
   name: users.name,
-  exp: users.exp,
-  characterClass: users.characterClass,
 };
 
 router.get("/", (_req, res) => {
@@ -37,31 +39,38 @@ router.get("/", (_req, res) => {
 
 router.get("/:id", (req, res) => {
   const id = Number(req.params.id);
-  const player =
-    /^[1-9]\d*$/.test(req.params.id) && Number.isSafeInteger(id)
-      ? db
-          .select({ ...playerFields, avatarModel: users.avatarModel })
-          .from(users)
-          .where(eq(users.id, id))
-          .get()
-      : undefined;
-
-  if (!player) {
-    return renderError(res, 404, {
+  const notFound = () =>
+    renderError(res, 404, {
       title: "Player not found",
       message: "That player profile could not be found.",
       recoveryLink: { href: "/game/users", label: "Back to The Registry" },
     });
-  }
+  if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(id))
+    return notFound();
 
-  const { exp, ...profile } = player;
+  const viewer = getAuthenticatedPlayer(res);
+  const ownProfile = id === viewer.id;
+  const player = ownProfile
+    ? viewer
+    : db
+        .select({ ...playerFields, avatarModel: users.avatarModel })
+        .from(users)
+        .where(eq(users.id, id))
+        .get();
+  if (!player) return notFound();
+
+  const { exp, name, avatarModel, characterClass } = player;
+  // Unaligned players have no passive, so only identity determines reuse.
+  const passive = ownProfile
+    ? viewer.passive
+    : getEffectiveLoadout(player).passive;
   return renderPage(res, {
-    title: formatPlayerName(player.name),
+    title: formatPlayerName(name),
     content: (
       <ProfilePage
-        player={profile}
+        player={{ id, name, avatarModel, characterClass }}
         level={getProgression(exp).level}
-        classPassive={classPassives[player.characterClass]}
+        classPassive={passive}
       />
     ),
   });

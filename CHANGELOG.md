@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.4
+
+Ruins V2 candidate for private alpha. Deployment is pending. [Release checklist](docs/development/releases.md#ruins-v2-private-alpha-candidate) · [Player review](docs/audits/r29d-player-acceptance.md)
+
+### Ruins V2
+
+- Unlock Floor 2 at the stairs, return directly on later trips, mine deposits and choose whether to face special enemies and the Containment Architect. Expedition summaries show the floors visited and the final encounter when a fight ends the trip.
+- The Reliquary now collects location artwork. The Ruins has new portraits, map guidance and discovery feedback.
+
+### Combat, equipment and trade
+
+- Compare equipment before buying or equipping it and review purchases and sales before confirming. Recent transactions let you check a receipt after an interrupted response.
+- Rangers gain Piercing Shot in place of Precision. It ignores 25% of the target’s Defense before equipment bonuses. Arcanists now have a 20% base chance to trigger Arcane Surge. New equipment can improve class passives and several stats at once.
+- Curious Emporium now buys aquatic signature gear. Protect a stack to keep even your last unequipped copy safe. Retry an interrupted confirmation from the same order to avoid repeating the transaction.
+
+### Upgrade and rollback
+
+- Plan downtime for a controlled update from the Fishing V2 baseline. Stop writes and verify matching game and session backups locally and off-server. Run `yarn db:migrate` for migrations 0027–0031, then `yarn db:seed` to refresh the catalog. Retain the session store and signing secret for the upgrade.
+- Active Floor 1 expeditions keep their saved maps. Check migrated trips before reopening the game. Stop for investigation if the migration fails or the expedition checker reports unsupported saves. [Save checks](docs/development/deployment-recovery.md#check-saved-expeditions)
+- The previous app cannot start on the migrated game. Restore the matching prior game backup and build only after reviewing the loss of all progress since capture. Default to fresh sign-in. [R2.9c rehearsal and remaining checks](docs/audits/r29c-release-readiness.md)
+
 ## 0.1.0-alpha.3
 
 Deployed to private alpha on December 17, 2026. [Deployment record](docs/audits/2026-12-17-f2-9b-alpha-deployment.md) · [Release readiness](docs/audits/2026-12-17-f2-9a-release-readiness.md)

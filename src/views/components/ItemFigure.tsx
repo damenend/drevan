@@ -1,9 +1,16 @@
 import cx from "classnames";
+import { Fragment } from "react";
 import { alphaFishImages } from "../../db/fishing-v2-catalog";
 import type { ItemRarity } from "../../db/schema";
-import { describeItemEffect, itemRarityLabels } from "../../presentation/items";
+import {
+  describeItemEffects,
+  itemRarityLabels,
+} from "../../presentation/items";
 import { ItemEffect } from "./ItemEffect";
 import { ItemRequirements, type ItemRequirement } from "./ItemRequirements";
+
+export const itemGroupBlockClass = "item-group";
+export const itemIconBlockClass = "item-icon";
 
 /** Resolves catalog artwork, including paths saved before the fish icon refresh. */
 export function getCatalogImage(image: string | null) {
@@ -42,6 +49,8 @@ export function ItemFigure({
     name: string;
     description?: string | null;
     rarity?: ItemRarity | null;
+    type?: string;
+    equipmentModifiers?: unknown;
     effect?: string | null;
     effectValue?: number | null;
     healingCapacity?: number;
@@ -50,35 +59,35 @@ export function ItemFigure({
   effectId?: string;
   requirements?: readonly ItemRequirement[];
 }) {
-  const effect = describeItemEffect(
-    item.effect ?? null,
-    item.effectValue ?? null,
-    item.healingCapacity,
-  );
+  const effects = describeItemEffects(item);
   const image = getCatalogImage(item.image);
-  const iconBlockClass = "item-icon";
   return (
-    <div className="item-group">
+    <div className={itemGroupBlockClass}>
       {image && (
         <img
           src={image}
           alt=""
           width={48}
           height={48}
-          className={cx(iconBlockClass, {
-            [`${iconBlockClass}--compact`]: compact,
+          className={cx(itemIconBlockClass, {
+            [`${itemIconBlockClass}--compact`]: compact,
           })}
         />
       )}
-      <div className="item-group__details">
+      <div className={`${itemGroupBlockClass}__details`}>
         <strong>{item.name}</strong>
         <ItemRarityLabel rarity={item.rarity} />
         {!compact && item.description?.trim() && (
           <span className="item-description">{item.description}</span>
         )}
-        {effect && (
-          <div className="item-group__effects" id={effectId}>
-            <ItemEffect effect={effect} />
+        {effects.length > 0 && (
+          <div className={`${itemGroupBlockClass}__effects`} id={effectId}>
+            {effects.map((effect, index) => (
+              <Fragment key={effect.text}>
+                {index > 0 && <br />}
+                <ItemEffect effect={effect} />
+              </Fragment>
+            ))}
           </div>
         )}
         <ItemRequirements requirements={requirements} />

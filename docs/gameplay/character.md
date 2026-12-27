@@ -13,9 +13,11 @@ Signup trims and lowercases email addresses for sign-in and uniqueness. Signup s
 | Stat         | Level 1 | Rule                                                                                                                                        |
 | ------------ | ------: | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Attack Power |      10 | Gain 1 per level after level 1. Owned equipped weapons add their catalog bonus.                                                             |
-| Maximum HP   |      25 | Gain 3 per level after level 1. Current HP carries forward and is capped by the new maximum.                                                |
+| Max HP       |      25 | Gain 3 per level after level 1. Current HP carries forward and is capped by the new maximum.                                                |
 | Speed        |       5 | Shared starting value. The [combat simulator](combat.md#resolve-attacks) uses effective Speed to determine initiative and attack intervals. |
 | Defense      |       0 | Owned equipped armor adds its catalog bonus.                                                                                                |
+
+The Quarters shows base and equipment bonuses for Attack Power, Defense, and Speed when gear changes those totals. The Speed total is the raw combat input. [Combat timing](combat.md)
 
 All classes share natural growth. Level 10 gives 19 bare Attack Power and 52 maximum HP. At level 100 these are 109 Attack Power and 322 maximum HP. A character who gains a level with 18 of 25 HP has 18 of 28 HP afterward. A defeated character stays at zero until revival. [Shared stat calculation](../../src/services/character-stats.ts) · [Equipment](economy.md#items-and-equipment)
 
@@ -29,13 +31,13 @@ The database retains the original `melee`, `ranged`, and `caster` identifiers so
 
 Each specialization grants one automatic combat passive.
 
-| Class    | Passive      | Provisional effect                                         |
-| -------- | ------------ | ---------------------------------------------------------- |
-| Vanguard | Iron Resolve | Reduces incoming attack damage by 10% after Defense.       |
-| Ranger   | Precision    | Adds 5 percentage points to critical strike chance.        |
-| Arcanist | Arcane Surge | Gives each hit a 10% chance to deal 25% additional damage. |
+| Class    | Passive       | Base effect                                                   | Total with equipment, up to |
+| -------- | ------------- | ------------------------------------------------------------- | --------------------------- |
+| Vanguard | Iron Resolve  | Reduces incoming attack damage by 10% after Defense.          | 20% mitigation              |
+| Ranger   | Piercing Shot | Ignores 25% of the target's Defense on every attack.          | 50% penetration             |
+| Arcanist | Arcane Surge  | Gives each attack a 20% chance to deal 25% additional damage. | 40% activation chance       |
 
-The Conclave previews each passive before selection. The Registry profile shows the player's current passive or **None** if the player is Unaligned. The combat ledger names a passive when it changes a critical roll or the rounded damage. For example, a weak hit can land for the same damage after Iron Resolve rounds the result. [Combat resolution](combat.md#resolve-attacks)
+These values are provisional. The Quarters, The Conclave, and Registry profiles show the active passive with eligible gear applied. The Conclave previews other classes at their base values. Unaligned characters have no passive. [Combat resolution](combat.md#resolve-attacks) · [Balance audit](../audits/r27b2-class-balance.md)
 
 ## Experience and level
 
@@ -50,9 +52,15 @@ At level 2, The Quarters unlocks Aptitudes. You earn one Aptitude Point each tim
 | Aptitude  | Benefit                                                                                     |
 | --------- | ------------------------------------------------------------------------------------------- |
 | Luck      | Improves your odds of catching Astral Koi and finding eligible Rare materials in The Ruins. |
-| Dexterity | Improves critical-hit chance in Dominion and The Ruins. It adds to the Ranger's Precision.  |
+| Dexterity | Improves critical-hit chance in Dominion, The Ruins, and Driftwater.                        |
 | Endurance | Increases the HP your healing potions can restore, up to your missing HP.                   |
 
 In The Quarters, enter the points to add and choose **Review allocation**. Review the resulting ranks, bonuses, and points left before you confirm. Bonuses grow quickly at early ranks and more slowly as you invest. A potion may keep the same capacity for several ranks because healing uses whole HP. **Review free reset** returns every invested point after confirmation. Resets are free and unlimited in alpha.
 
-Aptitude changes are available between expeditions. The points you earn during an expedition are ready when you return. Each aptitude card shows your current total chance or healing capacity. For example, a Ranger with 25 Dexterity ranks and no critical-hit gear has a 20% total critical-hit chance, including the base chance and Precision. Gear that grants a rank or effect bonus uses no points. Its bonus goes away when you remove the piece or no longer meet its requirements. The current catalog includes no aptitude modifiers. Existing characters start with the full points for their level. Retired Attribute Points stay in the legacy record. [Design and exact rules](../planning/character-progression-and-itemization-v2.md#aptitudes)
+Aptitude changes are available between expeditions. The points you earn during an expedition are ready when you return. Each aptitude card shows the effect with current gear, including Critical Chance, Rare Find with a sample material drop chance, or Potion Healing with example capacities. For example, 25 Dexterity ranks and no critical-hit gear give any class a 15% total critical-hit chance, including the base chance. Gear that grants a rank or effect bonus uses no points. Its bonus goes away when you remove the piece or no longer meet its requirements. Temporary rank bonuses add to invested ranks up to the same 40-rank limit. Eligible gear can also grant a direct bonus that applies to the derived effect. [Design and exact rules](../planning/character-progression-and-itemization-v2.md#aptitudes)
+
+### Bonus calculations
+
+- **Rare Find.** Add the relative bonus from Luck ranks and the relative bonus from gear. An eligible Ruins material chance is its base chance multiplied by one plus that combined bonus, capped at twice the base chance or 10%, whichever is lower. Base chances at or above 10% stay at their original rate. Fishing applies the multiplier to the weight of eligible creatures that benefit from Luck before dividing each weight by the total eligible weight. The resulting probability depends on the catch pool.
+- **Critical Chance.** Add the Dexterity and gear bonuses to the ordinary 5% base critical-hit chance. Cap the ordinary total at 25%. Class-passive bonuses also add percentage points to their own rates, subject to the caps in the [class-passive table](#class-passives).
+- **Potion Healing.** Add the relative bonus from Endurance ranks and the relative bonus from gear, then cap the combined multiplier bonus at 30%. Multiply the potion’s base capacity by that combined bonus and round the extra HP up to a whole number. At use, restored HP cannot exceed missing HP.

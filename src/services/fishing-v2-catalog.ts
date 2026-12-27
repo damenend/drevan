@@ -34,6 +34,7 @@ import {
   type FishingCastInput,
   type FishingEcology,
 } from "./fishing-ecology";
+import { isEmporiumBuybackItem } from "./item-rules";
 
 type CatalogDatabase = Pick<typeof db, "select">;
 type CatalogRow = typeof items.$inferSelect;
@@ -136,7 +137,8 @@ export function loadFishingInventoryCatalog(
       item.level !== null ||
       item.requiredClass !== null ||
       item.effect !== null ||
-      item.effectValue !== null
+      item.effectValue !== null ||
+      item.equipmentModifiers !== null
     ) {
       throw new Error(`Invalid fishing item category or scope for ${key}.`);
     }
@@ -432,8 +434,10 @@ export function validateProductionFishingCatalog(database: CatalogDatabase) {
       !catalog.hostiles.has(creatureId) ||
       !(chance > 0 && chance < 1) ||
       item.price !== null ||
-      item.sellPrice !== null ||
+      !isEmporiumBuybackItem(item) ||
       item.requiredClass !== null ||
+      // An explicit list would take precedence over the approved legacy effect.
+      item.equipmentModifiers !== null ||
       Object.entries(definition).some(
         ([field, expected]) => item[field as keyof CatalogRow] !== expected,
       )

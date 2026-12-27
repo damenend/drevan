@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -256,9 +257,25 @@ test("retry refuses an existing candidate with matching metadata and altered bui
   assert.equal(snapshot().current, newRelease.directory);
 });
 
+// Hooks export repository paths that override both git -C and Bash's cwd.
+// Ask Git for its own list before any writes, including configuration overrides.
+function fixtureGitEnvironment(): NodeJS.ProcessEnv {
+  const names = execFileSync("git", ["rev-parse", "--local-env-vars"], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH },
+  })
+    .trim()
+    .split(/\s+/);
+  assert.ok(names.includes("GIT_DIR") && names.includes("GIT_INDEX_FILE"));
+  const env = { ...process.env };
+  for (const name of names) delete env[name];
+  return env;
+}
+
 test("classifies real Git changes, including unknown paths and links", (t) => {
   const root = mkdtempSync(path.join(os.tmpdir(), "drevan-deploy-diff-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  const env = fixtureGitEnvironment();
   const git = (...args: string[]) =>
     execFileSync(
       "git",
@@ -266,7 +283,7 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
       {
         encoding: "utf8",
         env: {
-          ...process.env,
+          ...env,
           GIT_AUTHOR_NAME: "Fixture",
           GIT_COMMITTER_NAME: "Fixture",
           GIT_AUTHOR_EMAIL: "fixture@example.com",
@@ -275,6 +292,10 @@ test("classifies real Git changes, including unknown paths and links", (t) => {
       },
     );
   git("init", "-q");
+  assert.equal(
+    git("rev-parse", "--absolute-git-dir").trim(),
+    realpathSync(path.join(root, ".git")),
+  );
   git("commit", "-qm", "baseline", "--allow-empty");
   const diff = () =>
     git("diff", "--cached", "--raw", "-z", "--no-renames", "HEAD", "--");
@@ -453,6 +474,7 @@ test("isolated build checks the runtime and stops at the first failed Yarn comma
   const bundle = path.join(root, "candidate.bundle");
   for (const folder of [source, tools, staging]) mkdirSync(folder);
 
+  const env = fixtureGitEnvironment();
   const git = (...args: string[]) =>
     execFileSync(
       "git",
@@ -469,9 +491,13 @@ test("isolated build checks the runtime and stops at the first failed Yarn comma
         "user.email=fixture@example.com",
         ...args,
       ],
-      { encoding: "utf8" },
+      { encoding: "utf8", env },
     ).trim();
   git("init", "--quiet");
+  assert.equal(
+    git("rev-parse", "--absolute-git-dir"),
+    realpathSync(path.join(source, ".git")),
+  );
   writeFileSync(path.join(source, ".nvmrc"), process.versions.node + "\n");
   writeFileSync(
     path.join(source, "package.json"),
@@ -481,6 +507,12 @@ test("isolated build checks the runtime and stops at the first failed Yarn comma
   git("commit", "--quiet", "-m", "candidate");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
   git("bundle", "create", bundle, "refs/remotes/origin/main");
+
+  const candidate = git("rev-parse", "HEAD");
+  assert.equal(
+    git("bundle", "list-heads", bundle),
+    `${candidate} refs/remotes/origin/main`,
+  );
 
   const trace = path.join(root, "yarn-trace");
   writeFileSync(
@@ -505,7 +537,7 @@ test("isolated build checks the runtime and stops at the first failed Yarn comma
     const result = spawnSync("/bin/bash", [script, bundle], {
       cwd: staging,
       env: {
-        ...process.env,
+        ...env,
         PATH: [tools, path.dirname(process.execPath), process.env.PATH].join(
           path.delimiter,
         ),
@@ -521,6 +553,12 @@ test("isolated build checks the runtime and stops at the first failed Yarn comma
       result.stderr,
     );
     assert.equal(readFileSync(trace, "utf8"), commands);
+    const checkout = path.join(staging, "candidate");
+    assert.equal(
+      git("-C", checkout, "rev-parse", "--absolute-git-dir"),
+      realpathSync(path.join(checkout, ".git")),
+    );
+    assert.equal(git("-C", checkout, "rev-parse", "HEAD"), candidate);
   }
 });
 

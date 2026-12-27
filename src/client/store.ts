@@ -70,27 +70,23 @@ function addFormField(form: HTMLFormElement, name: string, value: string) {
   form.append(field);
 }
 
-function markSubmitted(form: HTMLFormElement) {
-  form.querySelector('input[name="receipt"]')?.remove();
-  const receipt = Array.from(
-    crypto.getRandomValues(new Uint8Array(16)),
-    (byte) => byte.toString(16).padStart(2, "0"),
-  ).join("");
-  addFormField(form, "receipt", receipt);
-  return receipt;
-}
-
-function readQuantity(field: HTMLInputElement) {
+// A manual draft can outlive availability. Keep the requested count even
+// when the native max constraint prevents submitting it for review.
+function requestedQuantity(field: HTMLInputElement) {
   const quantity = Number(field.value);
-  return field.validity.valid &&
-    (field.value === "" || /^\d+$/.test(field.value)) &&
+  return (field.value === "" || /^\d+$/.test(field.value)) &&
     Number.isSafeInteger(quantity)
     ? quantity
     : null;
 }
 
+function readQuantity(field: HTMLInputElement) {
+  return field.validity.valid ? requestedQuantity(field) : null;
+}
+
 /** Keeps the fixed bar clear of focused controls and returns it to flow for short viewports. */
 function trackSummary(summary: HTMLElement) {
+  const fixedSummaryClass = "cart-summary-fixed";
   const root = document.documentElement;
   const adjust = () => {
     const viewport = window.visualViewport?.height ?? window.innerHeight;
@@ -100,7 +96,7 @@ function trackSummary(summary: HTMLElement) {
       height > 0 &&
       height < viewport / 3 &&
       viewport >= window.innerHeight * 0.8;
-    root.classList.toggle("cart-summary-fixed", fits);
+    root.classList.toggle(fixedSummaryClass, fits);
     root.style.setProperty(
       "--cart-summary-height",
       fits ? `${height}px` : "0px",
@@ -109,7 +105,7 @@ function trackSummary(summary: HTMLElement) {
   const keepFocusVisible = () => {
     const target = document.activeElement;
     if (
-      root.classList.contains("cart-summary-fixed") &&
+      root.classList.contains(fixedSummaryClass) &&
       target instanceof HTMLElement &&
       !summary.contains(target) &&
       target !== document.body &&
@@ -176,6 +172,8 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
   const scope = `${draftPrefix}${draftScope}:`;
   const key = scope + storeView;
   clearPreviousSessions(scope);
+  if (storeView === "buy" && cartReceipt)
+    writeDraft(scope + "edit:" + cartReceipt, { lines: [] });
   const fields = new Map(
     Array.from(
       form.querySelectorAll<HTMLInputElement>("input[data-item]"),
@@ -183,6 +181,27 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     ),
   );
   const lines = new Map<string, CartLine>();
+  const protectedItems = new Set(
+    (store.dataset.protectedItems ?? "").split(" "),
+  );
+  // The server includes availability across all pages, not just visible inputs.
+  const stock = new Map<
+    string,
+    { id: string; price: number; available: number; name: string }
+  >();
+  if (store.dataset.saleStock) {
+    for (const item of JSON.parse(store.dataset.saleStock))
+      stock.set(item.id, item);
+  }
+  function unavailable(line: CartLine) {
+    if (storeView !== "sell") return "";
+    if (protectedItems.has(line.id)) return "Protected";
+    const current = stock.get(line.id);
+    if (!current) return "Unavailable";
+    return line.quantity > current.available
+      ? `Only ${formatter.format(current.available)} available`
+      : "";
+  }
   let receipt: string | undefined;
   let announcement = 0;
   let previouslySelected = false;
@@ -199,7 +218,16 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     let quantity = 0n;
     let gold = 0n;
     let issue = "";
+    let invalidSale = "";
     for (const line of lines.values()) {
+      const reason = unavailable(line);
+      if (reason) {
+        invalidSale ||=
+          reason === "Protected"
+            ? "Review your selection and remove protected items, or unprotect them in The Quarters."
+            : `${line.name}: ${reason}. Review items to remove or correct this quantity.`;
+        continue;
+      }
       quantity += BigInt(line.quantity);
       gold += BigInt(line.quantity) * BigInt(line.price);
     }
@@ -217,6 +245,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
       issue = form.dataset.cartLimitMessage ?? "";
     }
 
+    if (invalidSale) issue = invalidSale;
     const hasSelection = lines.size > 0;
     const countText = `${formatter.format(quantity)} ${quantity === 1n ? "item" : "items"}`;
     const totalText = gold > maximumGold ? "—" : formatter.format(gold);
@@ -224,7 +253,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     total.textContent = totalText;
     message.textContent = issue;
     notice.hidden = !issue;
-    totals.hidden = !hasSelection;
+    totals.hidden = !hasSelection || Boolean(invalidSale);
     open.hidden = !hasSelection;
     submit.disabled = !hasSelection || Boolean(issue);
     summary.hidden = !hasSelection;
@@ -251,6 +280,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     const adjacent = row?.nextElementSibling ?? row?.previousElementSibling;
     const field = fields.get(id);
     if (field) field.value = "0";
+    receipt = undefined;
     lines.delete(id);
     row?.remove();
     save();
@@ -263,7 +293,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     for (const line of lines.values()) {
       const row = document.createElement("li");
       const label = document.createElement("span");
-      label.textContent = `${line.name} × ${formatter.format(line.quantity)} · ${formatter.format(BigInt(line.price) * BigInt(line.quantity))} gold`;
+      label.textContent = `${line.name} × ${formatter.format(line.quantity)} · ${unavailable(line) || `${formatter.format(BigInt(line.price) * BigInt(line.quantity))} gold`}`;
       const button = document.createElement("button");
       button.type = "button";
       button.className = "button--secondary";
@@ -300,6 +330,7 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
   form.addEventListener("input", (event) => {
     const field = event.target;
     if (!(field instanceof HTMLInputElement) || !field.dataset.item) return;
+    receipt = undefined;
     updateLine(field.dataset.item, field);
     save();
     closeReview();
@@ -323,18 +354,11 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
         addFormField(form, `items[item-${line.id}]`, String(line.quantity));
       }
     }
-    receipt = markSubmitted(form);
+    receipt = form
+      .querySelector<HTMLInputElement>('input[name="review"]')
+      ?.value.split(".")[0];
     save();
   });
-
-  store
-    .querySelector<HTMLFormElement>("[data-cart-bulk]")
-    ?.addEventListener("submit", (event) => {
-      if (event.currentTarget instanceof HTMLFormElement) {
-        receipt = markSubmitted(event.currentTarget);
-        save();
-      }
-    });
 
   const restore = () => {
     const draft = readDraft(key);
@@ -345,6 +369,15 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
         receipt = undefined;
       } else {
         for (const line of draft.lines) lines.set(line.id, line);
+      }
+    } else {
+      for (const [id, field] of fields) updateLine(id, field);
+    }
+    for (const line of lines.values()) {
+      const current = stock.get(line.id);
+      if (current) {
+        line.price = current.price;
+        line.name = current.name;
       }
     }
     for (const [id, field] of fields) {
@@ -360,11 +393,107 @@ function connectCart(store: HTMLElement, form: HTMLFormElement) {
     render();
   };
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted) restore();
+    if (!event.persisted) return;
+    if (storeView === "sell") window.location.reload();
+    else restore();
   });
   restore();
 }
 
+/** The editor owns only the rows the server rendered. Keep its changes
+ * separate from an unrelated draft, including an intentionally empty edit. */
+function connectEditor(form: HTMLFormElement) {
+  const manual = form.dataset.manualEditor;
+  const scope = draftPrefix + (manual ?? form.dataset.purchaseEditor) + ":";
+  const cart = scope + (manual ? "sell" : "buy");
+  const source =
+    form.dataset.source ??
+    form.querySelector<HTMLInputElement>('[name="editing"]')!.value;
+  const receipt = form
+    .querySelector<HTMLInputElement>('[name="review"]')!
+    .value.split(".")[0];
+  const key = scope + "edit:" + receipt;
+  const fields = Array.from(
+    form.querySelectorAll<HTMLInputElement>("input[data-item]"),
+  );
+  const restore = () => {
+    const draft = readDraft(key);
+    if (draft?.receipt !== receipt) return;
+    for (const field of fields) {
+      const line = draft.lines.find((line) => line.id === field.dataset.item);
+      field.value = String(line?.quantity ?? 0);
+    }
+  };
+  const save = () => {
+    const lines = fields.flatMap((field) => {
+      const quantity = manual ? requestedQuantity(field) : readQuantity(field);
+      return quantity
+        ? [
+            {
+              id: field.dataset.item!,
+              name: field.dataset.itemName!,
+              price: Number(field.dataset.price),
+              quantity,
+            },
+          ]
+        : [];
+    });
+    const draft = { lines, receipt };
+    writeDraft(key, draft);
+    return draft;
+  };
+  form.addEventListener("input", save);
+  form.addEventListener("submit", () => {
+    const draft = save();
+    const draftCart = readDraft(cart);
+    if (draftCart?.receipt === source || draftCart?.receipt === receipt)
+      writeDraft(cart, draft);
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) restore();
+  });
+  // A failed POST already contains every quantity just submitted.
+  if (!manual || !document.getElementById("sale-result")) restore();
+}
+
+const editor = document.querySelector<HTMLFormElement>(
+  "form[data-purchase-editor], form[data-manual-editor]",
+);
+if (editor) connectEditor(editor);
+
 const store = document.querySelector<HTMLElement>("[data-draft-scope]");
 const form = store?.querySelector<HTMLFormElement>("form[data-cart-max-total]");
 if (store && form) connectCart(store, form);
+
+const saleReceipt = document.querySelector<HTMLElement>(
+  "[data-manual-receipt]",
+);
+if (saleReceipt) {
+  const { scope, manualReceipt } = saleReceipt.dataset;
+  const prefix = draftPrefix + scope + ":";
+  // Competing editors share a replacement ID. A rejected submission may
+  // have saved different quantities under that ID before the server replied.
+  const sold = Array.from(
+    saleReceipt.querySelectorAll<HTMLElement>("[data-sold-item]"),
+  );
+  for (const key of [prefix + "sell", prefix + "edit:" + manualReceipt]) {
+    const draft = readDraft(key);
+    if (
+      !draft ||
+      draft.receipt !== manualReceipt ||
+      draft.lines.length !== sold.length
+    )
+      continue;
+    const requested = new Map(
+      draft.lines.map((line) => [line.id, line.quantity]),
+    );
+    if (
+      sold.length &&
+      sold.every(
+        ({ dataset }) =>
+          requested.get(dataset.soldItem!) === Number(dataset.soldQuantity),
+      )
+    )
+      writeDraft(key, { lines: [] });
+  }
+}

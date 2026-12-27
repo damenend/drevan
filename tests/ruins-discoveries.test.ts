@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { generateRuinsDiscoveries } from "../src/services/ruins-discoveries";
+import { ruinsFloors } from "../src/services/ruins-floors";
+import {
+  generateRuinsDiscoveries,
+  isMineralDeposit,
+} from "../src/services/ruins-discoveries";
 import {
   canMoveInRuins,
+  generateRuinsEnemies,
   RUINS_ENTRANCE,
   RUINS_NEXT_FLOOR,
   RUINS_SIZE,
@@ -35,4 +40,30 @@ test("discovery placement samples distinct reachable non-reserved tiles", () => 
     generateRuinsDiscoveries(() => 0),
     generateRuinsDiscoveries(() => 0.999),
   );
+});
+
+test("both current floors place two distinct deposits after enemies and caches", () => {
+  const expected = [
+    ["copper-deposit", "ferrite-deposit"],
+    ["cobalt-deposit", "quartz-deposit"],
+  ];
+  for (const [index, floor] of ruinsFloors.entries()) {
+    for (const roll of [0, 0.5, 0.999]) {
+      const occupied = new Set(
+        generateRuinsEnemies(() => roll, floor).map(({ tile }) => tile),
+      );
+      const discoveries = generateRuinsDiscoveries(() => roll, occupied, floor);
+      const deposits = discoveries.filter(({ id }) => isMineralDeposit(id));
+      assert.deepEqual(
+        deposits.map(({ id }) => id),
+        expected[index],
+      );
+      for (const { tile, claimed } of discoveries) {
+        assert.ok(floor.walkable.has(tile) && !floor.reserved.has(tile));
+        assert.ok(!occupied.has(tile));
+        assert.equal(claimed, false);
+        occupied.add(tile);
+      }
+    }
+  }
 });

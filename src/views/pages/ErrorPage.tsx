@@ -1,9 +1,15 @@
+import { LogoutForm } from "../components/LogoutForm";
 import { Notification } from "../components/Notification";
 export type RecoveryLink = {
   href:
     | "/"
     | "/game"
+    | `/game/store?order=${string}`
+    | `/game/store/manual?order=${string}`
+    | `/game/store/bulk?order=${string}`
     | "/game?view=equipment#equipped"
+    | "/game?view=inventory#inventory-heading"
+    | "/game/ruins"
     | "/game/users"
     | "/?view=register";
   label: string;
@@ -14,20 +20,12 @@ export function ErrorPage({
   title,
   message,
   recoveryLink,
-  signedIn,
 }: {
   status: number;
   title: string;
   message: string;
   recoveryLink?: RecoveryLink;
-  signedIn: boolean;
 }) {
-  const link =
-    recoveryLink ??
-    (signedIn
-      ? { href: "/game", label: "Return to The Quarters" }
-      : { href: "/", label: "Return to the homepage" });
-
   return (
     <section aria-labelledby="error-heading">
       <h1
@@ -41,9 +39,13 @@ export function ErrorPage({
       <Notification id="error-message" variant="error">
         {message}
       </Notification>
-      <p>
-        <a href={link.href}>{link.label}</a>
-      </p>
+      {recoveryLink ? (
+        <p>
+          <a href={recoveryLink.href}>{recoveryLink.label}</a>
+        </p>
+      ) : (
+        <LogoutForm />
+      )}
     </section>
   );
 }

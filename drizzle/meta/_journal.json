@@ -190,6 +190,41 @@
       "when": 1797388848055,
       "tag": "0026_fishing_v2_journal",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1797897744051,
+      "tag": "0027_ruins_multi_floor",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1797902238304,
+      "tag": "0028_ruins_boss_victories",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797956820342,
+      "tag": "0029_inventory_protection",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797970985541,
+      "tag": "0030_equipment_modifiers",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1798130246604,
+      "tag": "0031_commerce_orders",
+      "breakpoints": true
     }
   ]
 }

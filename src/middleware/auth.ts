@@ -1,13 +1,12 @@
+import { calculateEquipmentLoadout } from "../services/equipment-stats";
+import { readExpedition, expeditionFields } from "../services/ruins-state";
 import { eq } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";
 import { db } from "../db";
 import { users } from "../db/schema";
 import { aptitudePlayerFields } from "../services/aptitudes";
 import { clampCurrentHp } from "../services/character-stats";
-import {
-  equipmentPlayerFields,
-  getEffectiveStats,
-} from "../services/equipment";
+import { equipmentPlayerFields, getEquippedItems } from "../services/equipment";
 
 export type AuthenticatedPlayer = NonNullable<ReturnType<typeof findPlayer>>;
 type PlayerLocals = { user?: AuthenticatedPlayer | null };
@@ -40,22 +39,34 @@ export function findPlayer(userId: number) {
       avatarModel: users.avatarModel,
       gold: users.gold,
       hp: users.hp,
-      ruinsTile: users.ruinsTile,
-      ruinsRevision: users.ruinsRevision,
-      ruinsDiscoveries: users.ruinsDiscoveries,
-      ruinsExploredTiles: users.ruinsExploredTiles,
-      ruinsStats: users.ruinsStats,
+      ...expeditionFields,
       recallDate: users.recallDate,
     })
     .from(users)
     .where(eq(users.id, userId))
     .get();
   if (!player) return undefined;
-  const effectiveStats = getEffectiveStats(player);
+  const equippedPieces = getEquippedItems(player, db);
+  const {
+    stats: effectiveStats,
+    aptitudeGear,
+    passive,
+  } = calculateEquipmentLoadout(
+    player.exp,
+    equippedPieces,
+    player.characterClass,
+  );
   const { maxHp } = effectiveStats;
+  const expedition = readExpedition(player);
   return {
     ...player,
+    ruinsStats: expedition.kind === "active" ? expedition.ruinsStats : null,
+    ruinsState: expedition.kind === "active" ? expedition.ruinsState : null,
+    expeditionUnsupported: expedition.kind === "unsupported",
+    equippedPieces,
     effectiveStats,
+    aptitudeGear,
+    passive,
     maxHp,
     hp: clampCurrentHp(player.hp, maxHp),
   };

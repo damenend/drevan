@@ -1,0 +1,1 @@
+ALTER TABLE `inventory` ADD `protected` integer DEFAULT false NOT NULL;

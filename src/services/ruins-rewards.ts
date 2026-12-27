@@ -9,8 +9,11 @@ import {
   describeRuinsDiscovery,
   discoveryDefinitions,
   getRuinsDiscovery,
+  isMineralDeposit,
+  type RuinsDiscovery,
 } from "./ruins-discoveries";
-import { rollRuinsLoot, type RuinsEnemyId } from "./ruins-loot";
+import type { RuinsEnemyId } from "./ruins-encounters";
+import { rollRuinsLoot } from "./ruins-loot";
 import type { RuinsClearBonus, RuinsSummaryItem } from "./ruins-summary";
 
 type RewardDatabase = Pick<typeof db, "select" | "insert">;
@@ -18,8 +21,7 @@ type GoldCacheState = Pick<
   typeof users.$inferSelect,
   "gold" | "ruinsGoldClaimDate"
 >;
-type DiscoveryPlayer = GoldCacheState &
-  Pick<typeof users.$inferSelect, "id" | "ruinsDiscoveries">;
+type DiscoveryPlayer = GoldCacheState & Pick<typeof users.$inferSelect, "id">;
 type CacheAward = {
   message: string;
   granted: boolean;
@@ -49,7 +51,8 @@ function awardGoldCache(player: GoldCacheState, amount: number): CacheAward {
   };
 }
 
-function awardNamedItem(
+/** Adds a trusted named reward within the caller’s transaction. */
+export function awardNamedItem(
   database: RewardDatabase,
   userId: number,
   definition: { item: string; quantity: number },
@@ -93,10 +96,11 @@ function awardNamedItem(
 export function claimRuinsDiscovery(
   database: RewardDatabase,
   player: DiscoveryPlayer,
+  discoveries: RuinsDiscovery[],
   destination: number,
 ) {
-  const discovery = getRuinsDiscovery(player.ruinsDiscoveries, destination);
-  if (!discovery) return;
+  const discovery = getRuinsDiscovery(discoveries, destination);
+  if (!discovery || isMineralDeposit(discovery.id)) return;
   if (discovery.claimed) return { message: describeRuinsDiscovery(discovery) };
 
   const definition = discoveryDefinitions[discovery.id];
@@ -109,12 +113,10 @@ export function claimRuinsDiscovery(
 
   return {
     message,
-    changes: {
-      ...award.goldChanges,
-      ruinsDiscoveries: player.ruinsDiscoveries?.map((entry) =>
-        entry === discovery ? { ...entry, claimed: true } : entry,
-      ),
-    },
+    changes: award.goldChanges ?? {},
+    discoveries: discoveries.map((entry) =>
+      entry === discovery ? { ...entry, claimed: true } : entry,
+    ),
     awardedGold: award.awardedGold,
     awardedItem: award.awardedItem,
   };

@@ -3,7 +3,9 @@ import { LocationImage } from "../../components/LocationImage";
 export function ReliquaryPage() {
   return (
     <section className="reliquary" aria-labelledby="reliquary-heading">
-      <h1 id="reliquary-heading">The Reliquary</h1>
+      <h1 id="reliquary-heading" tabIndex={-1}>
+        The Reliquary
+      </h1>
 
       <p>
         The Reliquary keeps what survives of Drevan’s histories. Read the
@@ -16,6 +18,7 @@ export function ReliquaryPage() {
       >
         <a href="#drevan-heading">The world of Drevan</a>
         <a href="#absolute-heading">The Absolute</a>
+        <a href="#locations-heading">Locations</a>
       </nav>
 
       <LocationImage
@@ -142,6 +145,53 @@ export function ReliquaryPage() {
           surviving fragments suggest the builders may have mistaken what they
           reached for the greatest danger beyond creation.
         </p>
+      </article>
+
+      <article aria-labelledby="locations-heading">
+        <h2 id="locations-heading" tabIndex={-1}>
+          Locations
+        </h2>
+
+        <h3 className="section-heading">The Ruins</h3>
+        <p>
+          From the steps of <a href="/game/ruins">The Ruins</a>, you can hear
+          the falls. A few arches in, all you hear is water dripping onto stone.
+        </p>
+        <LocationImage
+          src="/images/drevan-ruins-banner.webp"
+          width={1774}
+          height={887}
+          alt="Blue runes trace a stone arch between two purple banners. A brass cylinder lies in the grass beside the steps."
+          caption="The entrance to The Ruins."
+          loading="lazy"
+          banner
+        />
+        <LocationImage
+          src="/images/drevan-ruins-interior.webp"
+          width={959}
+          height={540}
+          alt="A row of arches recedes into violet light. A metal ring rises through the flagstones beside a pillar."
+          caption="The runes continue down the pillars. Where the stone has worn smooth, only the blue light remains."
+          loading="lazy"
+          banner
+        />
+
+        <h3 className="section-heading">Sanctum</h3>
+        <p>
+          Back in Nexaris, a blue cross marks the door to{" "}
+          <a href="/game/hospital">Sanctum</a>. When the attendants open the
+          doors, the hum of the healing apparatus carries down the steps.
+        </p>
+        <LocationImage
+          src="/images/sanctum.webp"
+          width={1672}
+          height={941}
+          alt="A low stone dome banded in gold, with blue lamps on either side of the stairs."
+          caption="Sanctum, Nexaris."
+          loading="lazy"
+          banner
+        />
+        <a href="#reliquary-heading">Back to The Reliquary</a>
       </article>
     </section>
   );

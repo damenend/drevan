@@ -1,3 +1,4 @@
+import { LogoutForm } from "../components/LogoutForm";
 import cx from "classnames";
 import type { ReactNode } from "react";
 import type { AuthenticatedPlayer } from "../../middleware/auth";
@@ -6,6 +7,7 @@ type NavigationContext = {
   player?: Pick<AuthenticatedPlayer, "ruinsTile"> | null;
   currentPath?: string;
   registering?: boolean;
+  recovery?: boolean;
 };
 
 export type PageScript =
@@ -31,11 +33,7 @@ function Navigation({ player, currentPath, registering }: NavigationContext) {
               </a>
             </>
           )}
-          <form action="/logout" method="POST">
-            <button className="button--link" type="submit">
-              Log out
-            </button>
-          </form>
+          <LogoutForm />
         </>
       ) : (
         <a href="/" aria-current={registering ? undefined : current("/")}>
@@ -100,7 +98,7 @@ export function MainLayout({
                 The old world is gone. The unknown awaits.
               </p>
             )}
-            <Navigation {...context} />
+            {!context.recovery && <Navigation {...context} />}
           </div>
         </header>
         <main id="main-content" tabIndex={-1}>

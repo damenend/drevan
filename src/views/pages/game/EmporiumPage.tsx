@@ -1,3 +1,13 @@
+import type { EquipmentComparison } from "../../../presentation/equipment-comparison";
+import type {
+  ManualSale,
+  BulkSale as SaleOrder,
+} from "../../../services/commerce-orders";
+import { inventoryCategories } from "../../../presentation/items";
+import type { Purchase } from "../../../services/purchases";
+import { PurchaseDetails } from "./PurchasePage";
+import { GoldAmount } from "../../components/GoldAmount";
+import { matchesItemCategory } from "../../../services/item-rules";
 import {
   Notification,
   type NotificationVariant,
@@ -17,6 +27,7 @@ import {
   ItemCollectionEmpty,
 } from "../../components/ItemCollectionControls";
 import { ItemList, ItemListEntry } from "../../components/ItemList";
+import { EquipmentModifierHelp } from "../../components/EquipmentModifierHelp";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerGold } from "../../components/PlayerGold";
 
@@ -25,11 +36,17 @@ type StockItem =
   | ReturnType<typeof getEmporiumPurchaseItems>[number]
   | SalePreview["sellableItems"][number];
 
-function CartQuantity({ item }: { item: StockItem }) {
+function CartQuantity({
+  item,
+  quantity,
+}: {
+  item: StockItem;
+  quantity?: number;
+}) {
   const buy = "price" in item;
   const fieldId = `${buy ? "item" : "sell"}-${item.id}`;
   return (
-    <div className="item-list__quantity">
+    <div className="emporium-quantity">
       <label htmlFor={fieldId}>
         Quantity
         <span className="visually-hidden">
@@ -42,7 +59,7 @@ function CartQuantity({ item }: { item: StockItem }) {
         type="number"
         id={fieldId}
         name={`items[item-${item.id}]`}
-        defaultValue={0}
+        defaultValue={quantity ?? 0}
         min={0}
         max={buy ? item.purchaseLimit : item.available}
         step={1}
@@ -58,24 +75,96 @@ function CartQuantity({ item }: { item: StockItem }) {
   );
 }
 
+export function PurchaseEditor({
+  lines,
+  source,
+  review,
+  scope,
+  gold,
+  search,
+  error,
+}: {
+  lines: {
+    itemId: number;
+    quantity: number;
+    name: string;
+    item?: ReturnType<typeof getEmporiumPurchaseItems>[number];
+  }[];
+  source: string;
+  review: string;
+  scope: string;
+  gold: number;
+  search: string;
+  error?: string;
+}) {
+  return (
+    <section className="item-collection">
+      <h1>Edit purchase</h1>
+      <PlayerGold gold={gold} />
+      <Notification
+        id="purchase-result"
+        focus
+        variant={error ? "error" : "info"}
+      >
+        {error ?? "Edit your selection and review it again."}
+      </Notification>
+      <p>
+        Set a quantity to zero to remove an item. Unavailable items are left out
+        of the next review.
+      </p>
+      <form
+        method="POST"
+        action={`/game/store/review${search}`}
+        data-purchase-editor={scope}
+      >
+        <input type="hidden" name="review" value={review} />
+        <input type="hidden" name="editing" value={source} />
+        <ul>
+          {lines.map(({ itemId, item, name, quantity }) => (
+            <li key={itemId}>
+              <strong>{name}</strong>
+              {" · "}
+              {item ? (
+                <>
+                  <GoldAmount amount={item.price} showUnit /> each
+                  <CartQuantity item={item} quantity={quantity} />
+                </>
+              ) : (
+                "Unavailable"
+              )}
+            </li>
+          ))}
+        </ul>
+        {lines.some((line) => line.item) && (
+          <button type="submit">Review purchase</button>
+        )}
+      </form>
+      <a href={`/game/store${search}#buy-heading`}>Return to Buy items</a>
+    </section>
+  );
+}
+
 function BulkSale({
+  token,
   sale,
   action,
   categoryLabel,
   limitMessage,
 }: {
   sale: SalePreview;
+  token: string;
   action: string;
   categoryLabel?: string;
   limitMessage: string;
 }) {
   if (!sale.hasSellableCopies) return null;
   return (
-    <form action={action} method="POST" data-cart-bulk="">
+    <form action={action} method="POST">
+      <input type="hidden" name="bulk" value={token} />
       <p id="sell-all-note">
         Sell every eligible copy in{" "}
         {categoryLabel ? "this category" : "your inventory"}, across all pages.
-        Equipped copies stay in your inventory.
+        Equipped copies and protected stacks stay in your inventory.
       </p>
       <button
         type="submit"
@@ -87,7 +176,7 @@ function BulkSale({
         }
         disabled={sale.sellAllExceedsGoldLimit}
       >
-        {categoryLabel ? `Sell all ${categoryLabel.toLowerCase()}` : "Sell all"}
+        Review sale of all {categoryLabel?.toLowerCase() ?? "eligible items"}
         {Number.isSafeInteger(sale.sellAllTotal) &&
           ` for ${formatNumber(sale.sellAllTotal)} gold`}
       </button>
@@ -110,10 +199,18 @@ export function EmporiumPage({
   feedback,
   variant,
   draftScope,
+  reviewToken,
+  bulkToken,
+  pendingManual,
+  pendingSales,
+  purchase,
+  pending,
   receipt,
 }: {
   view: "buy" | "sell";
-  collection: ItemCollection<StockItem & { healingCapacity?: number }>;
+  collection: ItemCollection<
+    StockItem & { healingCapacity?: number; comparison?: EquipmentComparison }
+  >;
   categories: ItemCategories;
   gold: number;
   limitMessage: string;
@@ -121,8 +218,15 @@ export function EmporiumPage({
   feedback?: string;
   variant: NotificationVariant;
   draftScope: string;
+  reviewToken?: string;
+  bulkToken?: string;
+  pendingManual: ManualSale[];
+  pendingSales: SaleOrder[];
+  purchase?: Purchase;
+  pending: Purchase[];
   receipt?: string;
 }) {
+  const cartSummaryBlockClass = "cart-summary";
   const buy = view === "buy";
   const heading = buy ? "buy-heading" : "sell-heading";
   const context = buy ? undefined : { view };
@@ -135,10 +239,22 @@ export function EmporiumPage({
 
   return (
     <section
-      className="emporium"
+      className="item-collection"
       data-draft-scope={draftScope}
       data-store-view={view}
       data-cart-receipt={receipt}
+      data-sale-stock={
+        sale &&
+        JSON.stringify(
+          sale.sellableItems.map(({ id, name, available, sellPrice }) => ({
+            id: String(id),
+            name,
+            available,
+            price: sellPrice,
+          })),
+        )
+      }
+      data-protected-items={sale?.protectedItemIds.join(" ")}
     >
       <h1>Curious Emporium</h1>
       <nav
@@ -157,6 +273,7 @@ export function EmporiumPage({
         >
           Sell items
         </a>
+        <a href="/game/store/recent">Recent transactions</a>
       </nav>
       <section id={buy ? "buy" : "sell"} aria-labelledby={heading}>
         <h2 id={heading} className="emporium-heading" tabIndex={-1}>
@@ -171,6 +288,71 @@ export function EmporiumPage({
           >
             {feedback}
           </Notification>
+        )}
+        {purchase && <PurchaseDetails order={purchase} />}
+        {pending.length > 0 && (
+          <section aria-labelledby="pending-heading">
+            <h3 id="pending-heading">Pending purchases</h3>
+            <p>
+              Open a review to edit or cancel it. Starting a separate purchase
+              leaves earlier reviews open.
+            </p>
+            <ul>
+              {pending.map((order) => (
+                <li key={order.id}>
+                  <a
+                    href={`/game/store${itemCollectionSearch(collection.query, { order: order.id })}`}
+                  >
+                    Review {order.lines[0].name} ×{" "}
+                    {formatNumber(order.lines[0].quantity)}
+                    {order.lines.length > 1 ? " and more" : ""} ·{" "}
+                    {formatNumber(order.total)} gold
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {pendingManual.length > 0 && (
+          <section aria-label="Pending manual sales">
+            <h3>Pending manual sales</h3>
+            <p>
+              Continue a review below or submit quantities for a separate sale.
+            </p>
+            <ul>
+              {pendingManual.map((order) => (
+                <li key={order.id}>
+                  <a
+                    className="pending-sale"
+                    href={`/game/store/manual?order=${order.id}`}
+                  >
+                    Review {order.lines[0].name} ×{" "}
+                    {formatNumber(order.lines[0].quantity)}
+                    {order.lines.length > 1 ? " and more" : ""} ·{" "}
+                    {formatNumber(order.total)} gold · {order.id.slice(0, 8)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {pendingSales.length > 0 && (
+          <section aria-label="Pending bulk sales">
+            <h3>Pending bulk sales</h3>
+            <ul>
+              {pendingSales.map((order) => (
+                <li key={order.id}>
+                  <a
+                    className="pending-sale"
+                    href={`/game/store/bulk?order=${order.id}`}
+                  >
+                    Review {inventoryCategories[order.category]} ·{" "}
+                    {formatNumber(order.total)} gold · {order.id.slice(0, 8)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         <ItemCollectionControls
           collection={collection}
@@ -190,10 +372,14 @@ export function EmporiumPage({
               : "You have nothing available to sell here."
           }
         />
-        {sale && (
+        {collection.rows.some(({ type }) =>
+          matchesItemCategory(type, "equipment"),
+        ) && <EquipmentModifierHelp />}
+        {sale && bulkToken && (
           <BulkSale
+            token={bulkToken}
             sale={sale}
-            action={`/game/store/sell-all${search}`}
+            action={`/game/store/bulk/review${search}`}
             categoryLabel={
               collection.query.category === "all"
                 ? undefined
@@ -205,11 +391,14 @@ export function EmporiumPage({
         <form
           id={buy ? "purchase-form" : "sell-form"}
           aria-labelledby={heading}
-          action={`/game/store${buy ? "" : "/sell"}${search}`}
+          action={`/game/store${buy ? "/review" : "/manual/review"}${search}`}
           method="POST"
           data-cart-max-total={buy ? gold : Number.MAX_SAFE_INTEGER - gold}
           data-cart-limit-message={limitMessage}
         >
+          {reviewToken && (
+            <input type="hidden" name="review" value={reviewToken} />
+          )}
           <section
             id="cart-review"
             aria-labelledby="cart-review-heading"
@@ -222,8 +411,7 @@ export function EmporiumPage({
             </h3>
             {buy && (
               <p>
-                Available gold:{" "}
-                <span className="currency">{formatNumber(gold)}</span>
+                Available gold: <GoldAmount amount={gold} />
               </p>
             )}
             <ul data-cart-lines="" />
@@ -236,11 +424,11 @@ export function EmporiumPage({
             </button>
           </section>
           <div
-            className="cart-summary"
+            className={cartSummaryBlockClass}
             data-cart-summary=""
             hidden={!hasQuantity}
           >
-            <div className="cart-summary__inner">
+            <div className={`${cartSummaryBlockClass}__inner`}>
               <div data-cart-totals="" hidden>
                 <span data-cart-count="" /> selected
                 <br />
@@ -252,7 +440,7 @@ export function EmporiumPage({
                 />{" "}
                 gold
               </div>
-              <div className="cart-summary__actions">
+              <div className={`${cartSummaryBlockClass}__actions`}>
                 <button
                   type="button"
                   className="button--secondary"
@@ -263,11 +451,19 @@ export function EmporiumPage({
                 >
                   Review items
                 </button>
-                <button type="submit">{buy ? "Purchase" : "Sell"}</button>
+                <button type="submit">
+                  {!buy
+                    ? pendingManual.length
+                      ? "Review separate sale"
+                      : "Review sale"
+                    : pending.length
+                      ? "Review separate purchase"
+                      : "Review purchase"}
+                </button>
               </div>
               <Notification
                 id="cart-message"
-                className="cart-summary__message"
+                className={`${cartSummaryBlockClass}__message`}
                 variant="error"
                 hidden
               >
@@ -282,14 +478,14 @@ export function EmporiumPage({
                   key={item.id}
                   item={item}
                   requirements={item.requirements}
+                  comparison={item.comparison}
                 >
                   <span>
-                    <strong className="currency">
-                      {formatNumber(
-                        "price" in item ? item.price : item.sellPrice,
-                      )}{" "}
-                      gold
-                    </strong>{" "}
+                    <GoldAmount
+                      as="strong"
+                      amount={"price" in item ? item.price : item.sellPrice}
+                      showUnit
+                    />{" "}
                     each
                   </span>
                   {"quantity" in item && (

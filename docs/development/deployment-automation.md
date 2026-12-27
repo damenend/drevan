@@ -16,7 +16,7 @@ The CI workflow can deploy a validated push to `main` when GitHub and the Drople
 
 ## 2. In GitHub repository settings, scope deployment access
 
-In `damenend/drevan`, protect `main` with required review and the `validate` check. Require changes to arrive through pull requests and restrict force pushes, branch deletion and bypass. Review changes to `.github/workflows/ci.yml` as changes to production access.
+In `damenend/drevan`, follow the [PR policy and enforcement checks](workflow.md#branches-pull-requests-and-ci) for protected `main`. Require changes to arrive through pull requests and restrict force pushes, branch deletion and bypass. Review changes to `.github/workflows/ci.yml` as changes to production access.
 
 Create the **alpha** environment. Set deployment branches to the specific branch `main`, with a branch rule and no tag rule. Confirm your GitHub plan supports environment branch restrictions and secrets. Use a required reviewer for the first run if supported and compatible with your reviewer setup. The routine deployment job can run without a fresh review after the rehearsal once the maintainer removes that environment requirement. Keep protected-branch review in place. [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
@@ -163,7 +163,7 @@ Review `df -h /srv/drevan /var/lib/drevan-deploy /var/lib/drevan-build`, `df -i`
 ## 6. Verify restrictions and rehearse the first automated update
 
 1. **Before scheduling the window**, review the [Gate 5 checklist](../planning/deployment-automation.md#gate-5-requirements-and-evidence). Review the [completed supervised deployment](../audits/2026-12-13-alpha-automated-deployment.md) and the [accepted installed-helper rehearsal](../audits/2026-12-13-alpha-installed-helper.md). Before a future supervised run, confirm the reviewed production administrative settings still apply and obtain maintainer approval for that run. Keep GitHub's enable variable absent and the server flag absent while preparing.
-2. **On your Mac**, record the active SHA and expected previous SHA, keep an enrolled browser signed in and note the character's current state. Review the ready PR and require successful hosted `validate` and protected-branch checks. Recheck the complete diff from the actual active SHA to the prospective merge tree after any intervening changes on `main`. From the repository root, set `ACTIVE_SHA` and `CANDIDATE_SHA` to those two full SHAs and run
+2. **On your Mac**, record the active SHA and expected previous SHA, keep an enrolled browser signed in and note the character's current state. Review the ready PR and require successful hosted `validate` and `dependency-review` jobs and maintainer approval. Recheck the complete diff from the actual active SHA to the prospective merge tree after any intervening changes on `main`. From the repository root, set `ACTIVE_SHA` and `CANDIDATE_SHA` to those two full SHAs and run
 
    ```sh
    set -o pipefail
@@ -241,6 +241,94 @@ Set the fixture's active release to `d12c114bf0b5ee57ee95c3b4f85974b156d21f1c`. 
 
 For each scenario record the request exit and deploy journal, the app invocation and pointers before and after, and whether a build or paired backup ran. For backup and activation cases include the exact snapshot ID, restore comparison, HTTP result and fixture character and session checks. Hosted CI already covers the PR skip and disabled Droplet. For a hosted failed-validation example, use a throwaway GitHub repository with the same `needs` and deployment conditions, its own repository name in the condition, and a deploy step that only prints a marker. Set its own fixture enable variable and push to fixture `main` with a deliberately failing validation step. Expect `validate` to fail and deployment to skip. Keep all production secrets, access, and identities out of that repository.
 
+## Assess two commits on your Mac
+
+Use a trusted checkout with the local Git history and the project Node and Yarn versions. For a real release, obtain the active commit from independently verified release records and the approved newest `main` tip from GitHub. Confirm both full lowercase IDs are available locally. Stop if either identity is uncertain. The planner cannot identify the running release or verify the installed helper.
+
+Try these historical examples from the repository root. The first compares two snapshots. The second isolates PR #118.
+
+```sh
+yarn deploy:plan --from 065876f5f53749f3a32b627709389937bf4605f7 --to 374cb481b98ba5b218e7bbcfbabc664af43f4563
+yarn deploy:plan --from 8764e8e78ea442c8a5b01c7012677facd68e5843 --to 374cb481b98ba5b218e7bbcfbabc664af43f4563
+```
+
+1. Check direction first. The active commit must be an ancestor of the target. Reversed or divergent history blocks routine deployment. Identical commits and different commits with equal trees have no file changes.
+2. Read the repository restrictions for the **whole difference** between endpoints. Each path appears in one group with its status and old and new Git modes. A move appears as deletion and addition. Investigate unknown paths and history warnings. Labels suggest what to inspect. Check SQL, journal entries, snapshots, catalog, startup, saves and sessions yourself, including how older code handles newer writes.
+3. Exit `0` means inspection finished, even with blockers. Exit `1` means no conclusion. Check arguments, missing objects, shallow or partial history and the 16 MiB or 30 second limit per Git call. Use a complete local copy. The command never fetches, approves or activates anything.
+
+The proposed screenshot exception is advisory. Keep using the enforced classifier for the full release range. The first pair **diverged**. Neither example identifies a live or eventual release pair. Of 371 paths, 206 are restricted. The build and static file routes do not use `docs/audits/` as application assets. The 131 JPEGs and 16 PNGs there are review evidence. The proposal counts only ordinary non-executable `100644` files with conservative names and lowercase `.jpg` or `.png` extensions there. Verify the images during review. Even if accepted, 59 other restrictions remain. The second pair still has 16 restrictions among 21 paths because 14 scripts, `package.json` and `tsconfig.analysis.json` are protected. The installed policy is unverified. Changing live eligibility needs separate review, rehearsal and installation authorization.
+
+### Read the persistence evidence
+
+The marker moved from `fishing-v2-0026` to `reviewed-manual-sales`. That signals a controlled transition. These five migrations were **introduced between the snapshots**. Their applied state is unknown.
+
+| Migration | What to check                                                                                                           |
+| --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 0027      | Converts active trips to multiple floors and drops fields older code needs. Do not assume a code-only rollback is safe. |
+| 0028      | Permanent boss victories need matching reward catalog entries.                                                          |
+| 0029      | Older code may read inventory while ignoring protection.                                                                |
+| 0030      | Check equipment catalog profiles and how older builds interpret modifiers.                                              |
+| 0031      | Check old forms, transaction behavior and receipt recovery across versions.                                             |
+
+The combined change requires a [catalog refresh](database.md) based on the game data changes. A filename alone cannot decide that. Seeding can change gear eligibility and HP. Before a [controlled update](deployment-updates.md), require explicit authorization, a fresh verified paired backup and [rehearsed recovery](deployment-recovery.md) with matching pre-update code and data. Restoring may lose later progress. Decide session recovery separately. Actual release-pair rehearsal, capacity, backup readiness, session health and downtime remain unknown.
+
+Run `yarn node --import tsx --test tests/deployment-plan.test.ts` for disposable planner checks and `yarn node --import tsx --test tests/deployment.test.ts tests/deployment-isolation.test.ts` for the helper and isolation checks.
+
+## Controlled operations
+
+**Integrated tooling, inactive pending separate approval.** Keep using the existing restricted routine path and the [manual update procedure](deployment-updates.md). No server installation or release is approved. The planner, rehearsal, CI and screenshot estimate grant no authority.
+
+### Try a disposable update
+
+With pinned Node and Yarn in a trusted checkout, run `node tests/controlled/demo.mjs success`. This starts a temporary local socket with simulated releases and a simulated database. Copy the three printed shell assignments into a second terminal at the repository root. Keep the first terminal running. These commands never use SSH.
+
+```sh
+yarn deploy:rehearse --fixture "$from" "$to" refresh
+```
+
+Copy the **Status ID** into `request`. Check status again if the job is still working. At `review`, read the exact revisions, ordered changes, recovery limit and uncertainties. Copy `planId` into `plan` only after review. The following placeholders must be replaced by the two IDs from your run.
+
+```sh
+request=REHEARSAL_STATUS_ID
+yarn deploy:status --fixture "$request"
+plan=REVIEWED_PLAN_ID
+yarn deploy:apply --fixture "$plan" "$from" "$to" approve
+yarn deploy:status --fixture "$plan"
+```
+
+The last command is also the way back after losing a response. Approval consumes this ID once. Never repeat an uncertain operation. Exit 0 means a request was admitted or status was read. Check `stage` for the outcome. Exit 1 means refusal or no trustworthy response. Exit 2 reports an unsuccessful disposition.
+
+- **success** means the controlled checks passed. Verify HTTPS, sign-in and player state separately.
+- **failed** before shutdown leaves the old service alone. Check the failure stage and any occupied paths.
+- **recovered** means the update failed before a possible incompatible write and the prior release passed its restart check. Use Ctrl+C to stop the demo and repeat with `upload` instead of `success` to see it.
+- **held** means keep the game closed. Repeat with `seed` to see migration confirmed and catalog refresh uncertain. Check the backup reference, last confirmed step, pointers and actual history before deciding how to proceed.
+- **interrupted**, missing evidence or corrupt status requires investigation. Read the observed gate, maintenance marker and service separately. A failed close may leave the prior game running. A closed gate blocks ordinary startup but does not prove a writer stopped. An unknown gate needs direct inspection. A busy lock can leave an admitted job without a worker. Check the unit and hold independently. Never assume the absence of a running job means the game is safe.
+
+Stop the demo with Ctrl+C. Use a fresh demo for each scenario. See [compiled rehearsal coverage](testing.md#controlled-deployment-drills) for the real SQLite and application exercises.
+
+### Proposed trust and recovery boundaries
+
+The separate `--alpha` mode requires the existing authenticated operator and pinned SSH host alias `drevan-alpha`. It sends only a bounded request through a fixed sudo command. Do not use this mode yet. No caller can supply a script, host, branch, backup path or database destination. The CI SSH account retains its SHA-only forced command. A root-owned `controlled-enabled` flag under `/etc/drevan` independently gates admission and execution. Status remains available when disabled.
+
+Rehearsal checks the running build and protected main ancestry under the existing manual and routine lock. It prepares an isolated trial worktree, starts both compiled releases on copies with a temporary session secret and checks the proposed conversion. It cannot prove that a real player can sign in. Review actual gameplay and sessions on the release pair separately. `keep` skips the catalog action. `refresh` explicitly includes it after migrations and may unequip gear or adjust HP. The rehearsal binds the pair, environment, build fingerprints, Node and Yarn pins, history, schema fingerprints, ordered operations, session policy and fallback to a server-side plan. Plans expire after 24 hours. The server rebuilds for application and rejects changed output. A changed target or action requires a fresh rehearsal.
+
+The worker verifies a fresh stopped pair through the existing encrypted backup and restore comparison, then repeats conversion checks on new copies. Ordinary progress is allowed. A new unsupported trip stops the upgrade. The trusted data runner checks every applied SQL hash and timestamp against the approved prefix before invoking Drizzle against the explicit game file. It checks the new history, schema, catalog, saved trips where supported, integrity and foreign keys. Startup may write sessions. Once migration, seed or candidate startup might have begun, uncertain results require intervention. Never infer safe fallback from a failed process exit. Keep the interrupted record and gate in place.
+
+Each trial compares its own starting and resulting character, stack, activity and unexpired session state. This allows play between trials. The comparison accounts for Floor 1 conversion, initial protection defaults, pending fishing backfill and the compiled equipment and HP reconciliation rule. Only the fresh stopped trial supplies the in-memory fingerprints checked against the upgraded data and again after private startup. Player values and these fingerprints stay out of the plan and operation journal.
+
+After the last private probe, the worker rechecks both pointers, service invocation, guard and operation. Candidate activation also requires the approved build, current main tip and unexpired plan. The local lock cannot freeze remote GitHub. The durable open gate is the point when gameplay may resume. A verified private probe or intended outcome alone grants no public access. The worker records completion only after confirming the open gate, cleared marker and active service. If finalization stops, an open gate can coexist with a maintenance marker or incomplete record. Verify availability and the recorded release before any intervention. Status reports observations without repairing state.
+
+For [independent manual recovery](deployment-recovery.md), acquire the same lock, disable automation, inspect evidence and obtain separate repair or restoration approval. A matching earlier release and verified game backup may be necessary. Restoring loses progress since that backup. Restoring an older session file can revive revoked sign-ins and needs a separate decision. Never delete the gate as a recovery shortcut.
+
+### Inactive layout for later qualification
+
+- Keep the standalone routine helper. The coordinated layout requires a matching protected copy of `deploy.mjs` with `control.mjs`, `execute.mjs`, `release.mjs`, `data.mjs`, `progress.mjs`, `server.mjs`, `gate.mjs` and `startup.mjs` under `/usr/local/libexec/drevan-control`. All are root-owned outside releases. Use the same pinned runtime. The no-argument wrappers `operator.sh` and `data.sh` correspond to `/usr/local/libexec/drevan-operator` and `/usr/local/libexec/drevan-data`. Review `controlled-sudoers` separately. No CI grant changes.
+- `drevan-control@.service` owns the job as `drevan-deploy` after submission. It takes the nonblocking `deploy.lock` through recovery. The isolated build service stays unchanged. Reserve `/srv/drevan/trials` for disposable worktrees with release-directory permissions. Interrupted staging needs inspection under the lock. Never reuse occupied output.
+- The deploy account needs private mode 0700 `operations` inside `/var/lib/drevan-deploy/private`. Retain records and consumed IDs. Keep `/var/lib/drevan-deploy/access` separate, owned by `drevan-deploy:drevan` with mode 2750 for read-only game traversal and the short-lived group socket. The persistent gate must be initialized only on an independently verified safe baseline. Missing or malformed gate data blocks startup.
+- `controlled.conf` is the game service drop-in. `routine.conf` is the companion routine worker drop-in. A held game startup requires a single live worker socket exchange before opening either database. Public requests receive 503 during verification. Only an anonymous worker probe can reach the home page. A lost worker leaves no reusable permit. Release requires verified pointers, systemd identity, database paths and HTTP health. Normal boots use the open gate.
+- The temporary data unit runs as `drevan` with private networking, no coordinator credentials and restricted writable paths. Reserve mode 0700 `/var/lib/drevan-trial` for that account. The copy phase reads shared files. The rehearsal phase hides the shared directory. Only migration and catalog refresh can write shared data. Verification mounts it read-only. Keep backups, the deployment state and settings inaccessible to candidate code.
+- Before activation, confirm target-platform qualification of unit behavior, privilege boundaries, gate and socket permissions, interrupted workers, boot and reboot, off-server read-back, failure drills and a coordinated installation plan. Obtain explicit authority before any installation.
+
 ## Deployment eligibility
 
 The installed helper compares the complete candidate tree with the actual active release. Both versions must use the same game and session databases as they are. The previous release must also understand any values the candidate writes before rollback. A successful build, startup, or unchanged schema provides only part of that evidence.
@@ -298,10 +386,45 @@ The [controlled baseline](../audits/2026-12-13-alpha-compatible-deployment-basel
 
 ## Everyday deployment
 
-Routine compatible automation was approved on December 13, 2026. Both controls were paused after the supervised run. The maintainer will restore the Droplet flag under the shared lock, verify it is visible to `drevan-deploy`, release the lock, and set the GitHub repository variable `DREVAN_ALPHA_ENABLED=true`. Use the [enablement commands](#6-verify-restrictions-and-rehearse-the-first-automated-update). [Approval and supervised evidence](../audits/2026-12-13-alpha-compatible-gameplay-deployment.md)
+Routine compatible automation was approved on December 13, 2026. Both controls were paused after the [supervised run](../audits/2026-12-13-alpha-compatible-gameplay-deployment.md). The maintainer reports restoring routine automation after dependency remediation. That report does not verify current live settings. Before relying on it, check the GitHub variable and server flag through the [authorized procedure](#6-verify-restrictions-and-rehearse-the-first-automated-update). Controlled tooling requires separate rollout. The [hourly plan](#hourly-protection-and-activation-plan) has its own activation decision.
 
 When both controls are enabled, merge a reviewed, eligible PR after the required checks pass. Verify semantic save and session compatibility during [PR review](workflow.md#review-application-deployment-compatibility) and check the full diff from the actual active release. Watch the new **CI** run on `main` for the **deploy-alpha** job and compare its reported SHA with the commit. Check private HTTPS from an enrolled device after the first change in a maintenance window. A superseded run can fail while a newer one is waiting for CI. Check the latest `main` run before rerunning anything. For a deliberate server, dependency, runtime, configuration or persistence change, use the manual workflow and rehearse on restored data.
 
 For a failure, start with the Actions message and inspect the matching unit using `sudo journalctl -u "drevan-deploy@<sha>.service" --no-pager`. For build and runtime errors, check `drevan-build.service` and `drevan.service` separately. GitHub can replace a pending deployment with a newer pending one. The maintenance lock also blocks overlap with manual operations. An SSH disconnect leaves server work running. Check systemd and the lock before retrying. If a prior attempt left the candidate worktree, [quarantine it under the lock](deployment-recovery.md#retry-an-existing-candidate) before rerunning.
 
 To pause or respond to a credential incident, remove the GitHub enable variable and run `sudo rm -f /etc/drevan/automation-enabled` on the Droplet. Check the deploy unit for in-flight work, then wait for it to finish or recover under the lock. Disable the CI trust credential and remove the dedicated authorized key when rotating or revoking access. If the host key changes, pin the replacement from a trusted operator session before re-enabling. For a helper update, disable automation, hold the lock, review the exact helper revision and install it explicitly as root using the setup commands. Confirm unit and sudo syntax and rehearse before re-enabling. A GitHub merge does not replace the installed helper.
+
+## Hourly protection and activation plan
+
+**Plan only.** Nothing here establishes the current server configuration. The goal is one hour of exposure under healthy operation. Count from capture, including upload, verification, missed intervals and time deferred for maintenance. It can exceed one hour. Keep mandatory stopped game and session snapshots before updates even if an hourly point just succeeded.
+
+The inactive timer runs on each hour including idle periods. Persistent scheduling coalesces missed triggers. A single service invokes `hourly-run.sh` up to three times with five minutes between failures. Each attempt takes the same nonblocking lock. Exit 75 indicates contention. The wrapper logs elapsed time and releases the lock while waiting. Check `journalctl -u drevan-hourly.service` for waits and failed stages. `delayMs` is time past the UTC hour and `gapMs` measures actual time between captures. Neither is a promise that the timer ran. The existing interrupted marker, gate, capacity and live invocation must all permit capture.
+
+The game user streams a SQLite online backup through a fixed no-argument helper. The deployment account checks integrity, foreign keys and character data, attaches the release and capture time, uploads to encrypted append-only HTTPS restic, restores the exact ID and compares all three files before recording success. It verifies the release and service invocation again. Service-private temporary files are disposable. The service caps individual files at 512 MiB. Review size well before 400 MiB, monitor tmp and restore working space and leave at least 10 GiB free plus the existing inode, memory and deployment checks. A local 2 MiB incompressible sample used about 4.1 MiB for the two staged copies and about 2 MiB of repository growth. Budget at least three game copies plus restic overhead. Size remote storage from measured changed bytes, paired sets, holds and monthly growth. Warn independently below 20 percent free or one month of headroom, whichever comes first. Verify quotas before activation.
+
+Before upload the worker passes the disposable image on standard input to the fixed `drevan-check-game` helper. A temporary systemd identity gets a private copy, the current release mounted read-only and no shared saves, deployment secrets, heartbeat credentials or external network. It runs `scripts/check-ruins-saves.mjs` with that build’s compiled reader on every character, including those outside. Only the matching release SHA comes back on success. Unsupported visits, a missing build or a different release fail the check. Read-back must match the checked bytes.
+
+**Preflight before activation.** Keep the working backup schedule until this path is demonstrated. Require the matching build, native dependencies and migration 0027 layout or later with `users.ruins_tile`, `ruins_revision`, `ruins_state` and `ruins_stats`. Historical `065876f5f53749f3a32b627709389937bf4605f7` predates this layout and cannot qualify. Confirm the actual schema separately. Rehearse with a private disposable copy on an isolated matching installation. Prove the installed worker accepts outside and supported legacy visits, refuses unsupported visits without promotion and restores the exact encrypted capture. Check status and notification delivery. If any prerequisite fails, leave activation blocked and investigate separately. Never migrate or rewrite a visit to pass backup checks.
+
+### Monitor outside the game host
+
+The service reads optional root-only `/etc/drevan/heartbeat.env` with `DREVAN_HEARTBEAT` (dedicated HTTPS endpoint) and `DREVAN_HEARTBEAT_TOKEN` (separate bearer credential). Missing endpoint disables notification. Never grant repository access to this receiver. Require TLS, authentication, checked clocks, a short timeout and durable acknowledgement. POST JSON uses `type` and `at` in Unix milliseconds. Only `verified` carries `captured`. Other types are `failed`, `storage` and `integrity`. Log each failure locally. Record delivery separately. Replayed or delayed success cannot advance coverage beyond its capture time.
+
+**Never import unpublished prototype monitoring state.** Its shared timestamp can clear a new alarm on a later tick. Initialize from verified recovery records and unresolved incidents, preserving genuine alarms. Any future conversion needs a reviewed fix and regression tests first.
+
+Persist the state from `monitor` in `recovery.mjs` independently and evaluate every minute without waiting for a request. Start the clock when monitoring is armed. Warn at two hours and escalate at six. Integrity and read-back problems are immediately critical. Feed host and independent repository capacity alarms into the storage signal. Track the latest occurrence of each cause separately. Alert once on an integrity failure even if a later storage warning arrived first or coverage age is already critical. A verified capture between the two failures clears only the earlier cause. Equal timestamps preserve the alarm. Suppress repeats until a capture newer than the incident verifies, send one recovery and keep routine success silent. Queue mail durably with retries and independent delivery alarms. Example email — “Critical. Last verified game capture 03:00 UTC. Check storage and the hourly journal before considering recovery.” Select a provider, budget, contact and fallback explicitly later. The bundled receiver only simulates mail.
+
+### Retention preview
+
+The independent backup administrator owns deletion and a separate recovery key copy. Keep the game host append-only. Inventory all repositories and reconcile full IDs against verified read-backs, journal evidence and release records. New tags are `drevan-game` and `drevan-pair`. Unique timestamped directories make default host/path grouping misleading. Never use path-grouped blanket expiration. Keep legacy, incomplete, uncertain, incident and recovery-required sets and their matching source. Never trust the uploading host's labels alone.
+
+Run `node scripts/deployment/recovery.mjs preview < inventory.json` on the administrator side with a checked UTC clock. Input is an array with one row per full snapshot ID. Start unknown points as `{"id":"FULL_64_HEX_ID"}` using the real ID. Add `kind` (game or pair), `release` (40 hex), `captured`, `uploaded` and `checked` (UTC epoch milliseconds), `verified: true` only after independent reconciliation, and explicit boolean `hold` and `required`. Only rows with both flags false can expire. Keep the inventory independently of the server. Never infer capture time from a restic upload. Duplicate IDs stop preview. Unknown or inconsistent times stay protected.
+
+Keep the latest verified game point and the newest per current partial UTC bucket and preceding 48 hours, 30 days, 12 Monday-based weeks and 12 months. Use the union, skip empty buckets and break timestamp ties by ascending ID. Keep all verified pairs for at least 30 days plus the latest two regardless of age. Review exact keep and expire lists with incident and release inventories. Freeze changes and repeat immediately before separately approved maintenance. Use only individual reviewed full IDs with `restic forget` on the administration side, verify retained copies and record the result. No automatic space reclamation. Read the [append-only precautions](https://restic.readthedocs.io/en/stable/060_forget.html#security-considerations-in-append-only-mode).
+
+### Coordinated installation gates
+
+1. After separate inventory permission, record existing units, schedules, cron, flags, helper hashes, Node pin, sudoers, permissions, capacity, snapshots, retention, alerts, costs and recovery access. Avoid duplicate schedules. Rehearse the actual release pair, independent restore, incident handling, service limits and reboot on the intended platform first.
+2. Only after installation approval, acquire the maintenance lock, preserve current units, grants, flags, links and standalone helper, and stage root-owned reviewed files while disabled. Include `status.mjs`, `hourly.mjs` and `recovery.mjs` in the protected module directory. Map `online.sh` and `hourly-run.sh` to `/usr/local/libexec/drevan-online` and `/usr/local/libexec/drevan-hourly-run` with mode 0755. Install root-owned `check-game.sh` as `/usr/local/libexec/drevan-check-game` mode 0755 with the matching no-argument grant in `controlled-sudoers` for `drevan-deploy` only. Install both hourly unit files inactive. Verify sudo rules, systemd definitions, access separation and startup prerequisites. No changes to CI authority.
+3. Establish the gate only on a verified baseline with known writers, no unresolved marker or job, matching links, build and backup. Coordinate the game preload, routine guard and controlled entry points under lock. Check boot, private probes, actual invocation, reconnect, denial cases and a verified snapshot before scheduling. Activation requires separate authorization. Only then enable the selected controls, `/etc/drevan/hourly-enabled`, timer and independent monitor in a supervised window. Verify the first scheduled run, missed-run alert and reboot. Application release and migration still need a separate decision.
+4. On failure stop new starts, retain evidence, inspect live workers and keep unresolved holds closed. Under lock and only on a proven safe baseline restore the saved units, helpers and permissions together, reload definitions, verify the prior service and reinstate the known-good schedule. Never discard a hold to revert infrastructure. Use the [emergency card](deployment-recovery.md#emergency-card) if safety is uncertain.

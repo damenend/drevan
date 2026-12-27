@@ -1,19 +1,27 @@
+import { isDeepStrictEqual } from "node:util";
 import Database from "better-sqlite3";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { getGameDatabasePath } from "../config/database";
 import { validateProductionFishingCatalog } from "../services/fishing-v2-catalog";
+import { normalizeEquipmentModifiers } from "../services/equipment-stats";
 import { fishingSpecies } from "../services/fishing";
 import { RECALL_BEACON } from "../services/ruins-map";
 import {
   fishingAbundance,
   fishingCatchObservations,
   fishingObservations,
+  commerceOrders,
   fishingState,
   inventory,
   items,
+  ruinsFloorUnlocks,
+  ruinsBossVictories,
   users,
 } from "./schema";
+import { architectsSignet, specialMaterials } from "./ruins-loot-catalog";
+import { namedEquipment } from "./ruins-equipment-catalog";
+import { mineralDeposits, shovel } from "./ruins-mining-catalog";
 import { starterSupplies } from "./starter-supplies";
 
 function openGameDatabase() {
@@ -42,6 +50,9 @@ export function verifyGameSchema() {
       users,
       items,
       inventory,
+      ruinsFloorUnlocks,
+      ruinsBossVictories,
+      commerceOrders,
       fishingState,
       fishingAbundance,
       fishingCatchObservations,
@@ -69,17 +80,25 @@ const requiredCatalogItems = [
     effect: null,
   })),
   { name: RECALL_BEACON, type: "utility", effect: null },
+  ...specialMaterials.map(({ name }) => ({
+    name,
+    type: "material",
+    effect: null,
+  })),
+  architectsSignet,
+  ...namedEquipment,
+  { name: shovel.name, type: shovel.type, effect: null },
+  ...Object.values(mineralDeposits).map(({ material }) => ({
+    name: material.name,
+    type: "material",
+    effect: null,
+  })),
 ];
 
-/** Checks that production can grant starter supplies, award fish, and enter The Ruins. */
+/** Verifies the catalog entries required for starter supplies, fishing, and Ruins rewards. */
 export function verifyGameCatalog() {
   const catalog = db
-    .select({
-      name: items.name,
-      type: items.type,
-      effect: items.effect,
-      value: items.effectValue,
-    })
+    .select()
     .from(items)
     .where(
       inArray(
@@ -89,14 +108,37 @@ export function verifyGameCatalog() {
     )
     .all();
   const byName = new Map(catalog.map((item) => [item.name, item]));
-  const unavailable = requiredCatalogItems.filter(({ name, type, effect }) => {
+  const unavailable = requiredCatalogItems.filter((definition) => {
+    const { name, type } = definition;
     const item = byName.get(name);
+    if (!item || item.type !== type) return true;
+    if ("equipmentModifiers" in definition) {
+      return (
+        item.effect !== null ||
+        item.effectValue !== null ||
+        item.level !== definition.level ||
+        item.requiredClass !== (definition.requiredClass ?? null) ||
+        item.rarity !== definition.rarity ||
+        item.price !== definition.price ||
+        item.sellPrice !== definition.sellPrice ||
+        !isDeepStrictEqual(
+          item.equipmentModifiers,
+          definition.equipmentModifiers,
+        )
+      );
+    }
+    const { effect } = definition;
+    if (type === architectsSignet.type) {
+      return !normalizeEquipmentModifiers(item).some(
+        (modifier) => modifier.effect === effect,
+      );
+    }
     return (
-      !item ||
-      item.type !== type ||
+      item.equipmentModifiers !== null ||
       item.effect !== effect ||
-      (effect === "heal" && (item.value === null || item.value <= 0)) ||
-      (effect === "revive" && item.value !== 1)
+      (effect === "heal" &&
+        (item.effectValue === null || item.effectValue <= 0)) ||
+      (effect === "revive" && item.effectValue !== 1)
     );
   });
   if (unavailable.length > 0) {

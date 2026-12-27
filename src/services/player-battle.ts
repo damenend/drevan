@@ -1,12 +1,14 @@
-import type { CharacterClass } from "../db/schema";
 import { formatPlayerName } from "../utils/format-player-name";
-import { simulateBattle, type BattleResult, type Combatant } from "./battle";
+import {
+  simulateBattle,
+  type BattleResult,
+  type EnemyCombatant,
+} from "./battle";
 import {
   applyBattleModifiers,
   clampCurrentHp,
   type BattleModifiers,
 } from "./character-stats";
-import { classPassives } from "./class-passives";
 import { getEffectiveLoadout } from "./equipment";
 import { capReward } from "./progression";
 import { getAptitudeEffects, type AptitudeRanks } from "./aptitude-effects";
@@ -18,7 +20,6 @@ type BattlePlayer = Parameters<typeof getEffectiveLoadout>[0] &
     name: string;
     hp: number;
     gold: number;
-    characterClass: CharacterClass;
   };
 
 /**
@@ -29,7 +30,7 @@ type BattlePlayer = Parameters<typeof getEffectiveLoadout>[0] &
  */
 export function resolvePlayerBattle(
   player: BattlePlayer,
-  enemy: Combatant,
+  enemy: EnemyCombatant,
   rewards: { gold: number; xp: number },
   database: Parameters<typeof getEffectiveLoadout>[1],
   {
@@ -40,6 +41,7 @@ export function resolvePlayerBattle(
   const {
     stats: { maxHp, ...stats },
     aptitudeGear,
+    passive,
   } = getEffectiveLoadout(player, database);
   const effects = getAptitudeEffects(player, aptitudeGear);
   const result = simulateBattle(
@@ -47,7 +49,7 @@ export function resolvePlayerBattle(
       name: formatPlayerName(player.name),
       hp: clampCurrentHp(player.hp, maxHp),
       ...applyBattleModifiers(stats, modifiers),
-      passive: classPassives[player.characterClass],
+      passive,
       criticalChanceBonus: effects.criticalBonus,
     },
     enemy,

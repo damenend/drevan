@@ -1,23 +1,33 @@
+import {
+  readExpedition,
+  expeditionFields,
+  unsafeExpeditionAction,
+  validRuinsStats,
+} from "./ruins-state";
 import { and, asc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { getFishingGearSlot } from "../db/fishing-v2-catalog";
+import { shovel } from "../db/ruins-mining-catalog";
 import { LESSER_POTION } from "../db/ruins-loot-catalog";
 import { inventory, items, users } from "../db/schema";
 import {
   equipmentPlayerFields,
-  equipmentSlots,
   getEffectiveLoadout,
-  getEquipmentColumn,
-  getEquipmentRequirement,
   reconcileEquipment,
 } from "./equipment";
+import {
+  equipmentSlots,
+  getEquipmentColumn,
+  getEquipmentRequirement,
+} from "./equipment-rules";
+import { isEmporiumBuybackItem } from "./item-rules";
 import { getAptitudeEffects, getPotionCapacity } from "./aptitude-effects";
 import { aptitudeRankFields } from "./aptitudes";
 import { applyItemEffect } from "./items";
 import { addSummaryItem, emptyRuinsStats } from "./ruins-summary";
 import { getProgression } from "./progression";
 
-/** Reads the starter potion examples used in The Quarters' aptitude preview. */
+/** Reads the starter potions used in aptitude and equipment previews. */
 export function getExampleHealingPotions() {
   return db
     .select({ name: items.name, capacity: items.effectValue })
@@ -33,6 +43,19 @@ export function getExampleHealingPotions() {
     .all();
 }
 
+/** Share one catalog read across a page, only if a preview affects healing. */
+export function createLesserPotionLookup() {
+  let capacity: number | null | undefined;
+  return () => {
+    if (capacity === undefined) {
+      capacity =
+        getExampleHealingPotions().find((item) => item.name === LESSER_POTION)
+          ?.capacity ?? null;
+    }
+    return capacity;
+  };
+}
+
 /** Lists stacks by item name. Quantities include equipped copies. */
 export function getPlayerInventory(userId: number) {
   return db
@@ -45,8 +68,10 @@ export function getPlayerInventory(userId: number) {
       sellPrice: items.sellPrice,
       type: items.type,
       quantity: inventory.quantity,
+      protected: inventory.protected,
       effect: items.effect,
       effectValue: items.effectValue,
+      equipmentModifiers: items.equipmentModifiers,
       level: items.level,
       requiredClass: items.requiredClass,
       rarity: items.rarity,
@@ -60,6 +85,40 @@ export function getPlayerInventory(userId: number) {
 
 function inventoryStack(userId: number, itemId: number) {
   return and(eq(inventory.userId, userId), eq(inventory.itemId, itemId));
+}
+
+/** Sets the desired state on one owned stack under the same write lock used by sales. */
+export function setInventoryProtection(
+  userId: number,
+  itemId: number,
+  protectedStack: boolean,
+  database = db,
+) {
+  return database.transaction(
+    (tx) => {
+      const stack = tx
+        .select({
+          name: items.name,
+          type: items.type,
+          sellPrice: items.sellPrice,
+          ruinsTile: users.ruinsTile,
+        })
+        .from(inventory)
+        .innerJoin(items, eq(items.id, inventory.itemId))
+        .innerJoin(users, eq(users.id, inventory.userId))
+        .where(and(inventoryStack(userId, itemId), gt(inventory.quantity, 0)))
+        .get();
+      if (!stack || !isEmporiumBuybackItem(stack))
+        return { kind: "unavailable" } as const;
+      if (stack.ruinsTile !== null) return { kind: "in-expedition" } as const;
+      tx.update(inventory)
+        .set({ protected: protectedStack })
+        .where(inventoryStack(userId, itemId))
+        .run();
+      return { kind: "saved", name: stack.name } as const;
+    },
+    { behavior: "immediate" },
+  );
 }
 
 export function getInventoryQuantity(
@@ -76,6 +135,10 @@ export function getInventoryQuantity(
   );
 }
 
+export function isPermanentInventoryItem(type: string) {
+  return type === shovel.type || getFishingGearSlot(type) !== null;
+}
+
 /** Removes one available unit and clears an empty stack within the caller's transaction. */
 export function consumeInventoryUnit(
   database: Pick<typeof db, "select" | "update" | "delete">,
@@ -87,7 +150,7 @@ export function consumeInventoryUnit(
     .from(items)
     .where(eq(items.id, itemId))
     .get();
-  if (!item || getFishingGearSlot(item.type)) return false;
+  if (!item || isPermanentInventoryItem(item.type)) return false;
   const stack = inventoryStack(userId, itemId);
   const consumed = database
     .update(inventory)
@@ -160,24 +223,26 @@ export function grantInventoryItem(
 
 /**
  * Applies a consumable and removes one copy in the same transaction.
- * Returns null when no effect was saved.
+ * Returns a message without HP for unsafe expedition totals, or null for no effect.
  */
 export function useInventoryItem(userId: number, itemId: number) {
   return db.transaction(
     (tx) => {
       const playerFilter = eq(users.id, userId);
-      const player = tx
+      const row = tx
         .select({
           hp: users.hp,
           ...equipmentPlayerFields,
           ...aptitudeRankFields,
-          ruinsTile: users.ruinsTile,
-          ruinsStats: users.ruinsStats,
+          ...expeditionFields,
         })
         .from(users)
         .where(playerFilter)
         .get();
-      if (!player) return null;
+      if (!row) return null;
+      const expedition = readExpedition(row);
+      if (expedition.kind === "unsupported") return null;
+      const player = { ...row, ...expedition };
 
       const item = findOwnedItem(tx, userId, itemId);
       if (
@@ -214,8 +279,6 @@ export function useInventoryItem(userId: number, itemId: number) {
       );
       if (!result) return null;
 
-      if (!consumeInventoryUnit(tx, userId, itemId)) return null;
-
       const ruinsStats =
         player.ruinsTile === null
           ? undefined
@@ -231,6 +294,9 @@ export function useInventoryItem(userId: number, itemId: number) {
                 },
               ),
             };
+      if (ruinsStats && !validRuinsStats(ruinsStats))
+        return { message: unsafeExpeditionAction };
+      if (!consumeInventoryUnit(tx, userId, itemId)) return null;
       tx.update(users)
         .set({ hp: result.hp, ...(ruinsStats && { ruinsStats }) })
         .where(playerFilter)

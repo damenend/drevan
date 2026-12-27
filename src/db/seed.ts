@@ -12,15 +12,20 @@ import {
   getEquipmentColumn,
   reconcileEquipment,
 } from "../services/equipment";
+import { normalizeEquipmentModifiers } from "../services/equipment-stats";
 import { RECALL_BEACON } from "../services/ruins-map";
 import {
+  architectsSignet,
   classWeapons,
   LESSER_POTION,
   materials,
   ruinsEquipment,
   salvagerCharm,
+  specialMaterials,
   WARDEN_SEAL,
 } from "./ruins-loot-catalog";
+import { namedEquipment } from "./ruins-equipment-catalog";
+import { mineralDeposits, shovel } from "./ruins-mining-catalog";
 import { items, users } from "./schema";
 import { REVIVAL_POTION } from "./starter-supplies";
 
@@ -30,6 +35,7 @@ const itemDescriptions = {
   accessory: "",
   consumable: "A standard potion.",
   material: "A material from The Ruins.",
+  "gathering-tool": "A tool for gathering materials.",
   utility: "A reusable tool for returning from The Ruins.",
 } as const;
 
@@ -193,7 +199,8 @@ function seed() {
       image: equipmentImages.weapon,
     })),
     salvagerCharm,
-    ...materials.map<CatalogItem>((material) => ({
+    architectsSignet,
+    ...[...materials, ...specialMaterials].map<CatalogItem>((material) => ({
       type: "material",
       price: null,
       effect: null,
@@ -208,7 +215,26 @@ function seed() {
     },
     ...baselineEquipment,
     ...largerPotions,
+    ...namedEquipment.map(({ drop: _drop, ...item }) => ({
+      ...item,
+      image: equipmentImages[item.type],
+    })),
+    shovel,
+    ...Object.values(mineralDeposits).map<CatalogItem>(({ material }) => ({
+      ...material,
+      type: "material",
+    })),
   ];
+
+  for (const item of catalog) {
+    if (getEquipmentColumn(item.type)) {
+      normalizeEquipmentModifiers(item);
+    } else if (item.equipmentModifiers != null) {
+      throw new RangeError(
+        "Equipment modifiers require a combat equipment slot",
+      );
+    }
+  }
 
   db.transaction((tx) => {
     tx.insert(items)
@@ -232,6 +258,7 @@ function seed() {
           type: sql`excluded.type`,
           effect: sql`excluded.effect`,
           effectValue: sql`excluded.effect_value`,
+          equipmentModifiers: sql`excluded.equipment_modifiers`,
           image: sql`excluded.image`,
           level: sql`excluded.level`,
           requiredClass: sql`excluded.required_class`,
@@ -283,6 +310,7 @@ function seed() {
         rarity,
         effect: null,
         effectValue: null,
+        equipmentModifiers: null,
         level: null,
         requiredClass: null,
       };
@@ -299,8 +327,8 @@ function seed() {
     } of aquaticSignatures) {
       const stock = {
         ...definition,
+        equipmentModifiers: null,
         price: null,
-        sellPrice: null,
         requiredClass: null,
       };
       tx.insert(items)

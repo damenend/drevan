@@ -1,2 +1,2 @@
-fishing-v2-0026
-Fishing V2 adds habitat abundance, revisioned setups and receipts, keyed fishing items, and persistent encounter and Journal observations.
+reviewed-manual-sales
+Manual sales now store selected stacks and receipts in commerce_orders. Use a controlled update. The previous build cannot recover manual receipts and still sells immediately from old manual forms.

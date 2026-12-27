@@ -1,5 +1,9 @@
+import { and, eq, gt } from "drizzle-orm";
+import type { db } from "../db";
+import { mineralDeposits, shovel } from "../db/ruins-mining-catalog";
+import { inventory, items } from "../db/schema";
 import { LESSER_POTION } from "../db/ruins-loot-catalog";
-import { RUINS_ENTRANCE, RUINS_NEXT_FLOOR, RUINS_SIZE } from "./ruins-map";
+import { floorOne, ruinsPopulationTiles } from "./ruins-floors";
 
 export const discoveryDefinitions = {
   "gold-cache": {
@@ -15,7 +19,38 @@ export const discoveryDefinitions = {
   },
 } as const;
 
-type DiscoveryId = keyof typeof discoveryDefinitions;
+type CacheId = keyof typeof discoveryDefinitions;
+type MineralDepositId = keyof typeof mineralDeposits;
+type DiscoveryId = CacheId | MineralDepositId;
+
+export const MISSING_SHOVEL =
+  "A Shovel is required to extract this deposit. Shovels are available at Curious Emporium.";
+export const DEPLETED_DEPOSIT = "This deposit has already been excavated.";
+
+export function isMineralDeposit(id: DiscoveryId): id is MineralDepositId {
+  return Object.hasOwn(mineralDeposits, id);
+}
+
+export function ownsShovel(
+  database: Pick<typeof db, "select">,
+  userId: number,
+) {
+  return Boolean(
+    database
+      .select({ id: inventory.id })
+      .from(inventory)
+      .innerJoin(items, eq(inventory.itemId, items.id))
+      .where(
+        and(
+          eq(inventory.userId, userId),
+          gt(inventory.quantity, 0),
+          eq(items.name, shovel.name),
+          eq(items.type, shovel.type),
+        ),
+      )
+      .get(),
+  );
+}
 
 export type RuinsDiscovery = {
   id: DiscoveryId;
@@ -23,24 +58,16 @@ export type RuinsDiscovery = {
   claimed: boolean;
 };
 
-const floorDiscoveries: readonly DiscoveryId[] = ["gold-cache", "potion-cache"];
-
-/** Samples distinct tiles from Floor 1's fully connected, walkable grid. */
+/** Samples distinct eligible tiles that have no enemy. */
 export function generateRuinsDiscoveries(
   random = Math.random,
-  reservedTiles: ReadonlySet<number> = new Set(),
+  occupiedTiles: ReadonlySet<number> = new Set(),
+  floor = floorOne,
 ): RuinsDiscovery[] {
-  const available = Array.from(
-    { length: RUINS_SIZE ** 2 },
-    (_, tile) => tile,
-  ).filter(
-    (tile) =>
-      tile !== RUINS_ENTRANCE &&
-      tile !== RUINS_NEXT_FLOOR &&
-      !reservedTiles.has(tile),
+  const available = ruinsPopulationTiles(floor).filter(
+    (tile) => !occupiedTiles.has(tile),
   );
-
-  return floorDiscoveries.map((id) => {
+  return floor.population.discoveries.map((id) => {
     const [tile] = available.splice(Math.floor(random() * available.length), 1);
     return { id, tile, claimed: false };
   });
@@ -55,6 +82,9 @@ export function getRuinsDiscovery(
 }
 
 export function describeRuinsDiscovery(discovery: RuinsDiscovery) {
+  if (isMineralDeposit(discovery.id)) {
+    return mineralDeposits[discovery.id].description;
+  }
   const { description } = discoveryDefinitions[discovery.id];
   const status = discovery.claimed
     ? "You already collected this cache."

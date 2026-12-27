@@ -1,3 +1,8 @@
+import {
+  characterStatsBlockClass,
+  characterStatClass,
+  characterStatBreakdownClass,
+} from "../../components/character-stats-classes";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
 import type { ClassPassive } from "../../../services/class-passives";
@@ -22,26 +27,28 @@ export function ProfilePage({
       <h1>{formatPlayerName(player.name)}</h1>
       <div className="registry-profile">
         <PlayerAvatar player={player} inline />
-        <dl className="character-stats character-stats--compact">
-          <div className="character-stat">
+        <dl
+          className={`${characterStatsBlockClass} ${characterStatsBlockClass}--compact`}
+        >
+          <div className={characterStatClass}>
             <dt>Game ID</dt>
             <dd>{formatNumber(player.id)}</dd>
           </div>
-          <div className="character-stat">
+          <div className={characterStatClass}>
             <dt>Level</dt>
             <dd>{formatNumber(level)}</dd>
           </div>
-          <div className="character-stat">
+          <div className={characterStatClass}>
             <dt>Class</dt>
             <dd>{formatCharacterClass(player.characterClass)}</dd>
           </div>
-          <div className="character-stat">
-            <dt>Class passive</dt>
+          <div className={characterStatClass}>
+            <dt>Combat passive</dt>
             <dd>
               {classPassive ? (
                 <>
                   {classPassive.name}{" "}
-                  <span className="character-stat-breakdown">
+                  <span className={characterStatBreakdownClass}>
                     {classPassive.description}
                   </span>
                 </>

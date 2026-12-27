@@ -3,38 +3,77 @@ import { aptitudeRankFields } from "./aptitudes";
 import type { ItemRarity } from "../db/schema";
 import { and, eq, gt, or } from "drizzle-orm";
 import { db } from "../db";
-import { inventory, items, users } from "../db/schema";
+import { mineralDeposits } from "../db/ruins-mining-catalog";
+import {
+  inventory,
+  items,
+  ruinsBossVictories,
+  ruinsFloorUnlocks,
+  users,
+} from "../db/schema";
 import { equipmentPlayerFields, getEffectiveStats } from "./equipment";
+import { formatNumber } from "../utils/format-number";
 import { getGameDate } from "../utils/game-date";
 import { resolvePlayerBattle, type PlayerBattleReport } from "./player-battle";
-import { generateRuinsDiscoveries } from "./ruins-discoveries";
+import {
+  DEPLETED_DEPOSIT,
+  generateRuinsDiscoveries,
+  getRuinsDiscovery,
+  isMineralDeposit,
+  MISSING_SHOVEL,
+  ownsShovel,
+} from "./ruins-discoveries";
 import { clampCurrentHp } from "./character-stats";
 import {
   canMoveInRuins,
   generateRuinsEnemies,
   getRuinsEncounter,
   getRuinsEnemy,
+  getRuinsSpecialEncounter,
   RECALL_BEACON,
-  RUINS_ENTRANCE,
   type RuinsEnemy,
 } from "./ruins-map";
 import {
+  awardNamedItem,
   claimRuinsDiscovery,
   grantRuinsClearBonus,
   grantRuinsLoot,
 } from "./ruins-rewards";
 import {
   addSummaryItem,
-  countExploredRuinsTiles,
+  type RuinsFloorSummary,
   emptyRuinsStats,
   levelsGained,
   recallBeaconSummaryItem,
-  RUINS_EXPLORABLE_TILES,
   type RuinsExpeditionOutcome,
 } from "./ruins-summary";
 
+import {
+  floorOne,
+  getRuinsFloor,
+  getSavedRuinsFloor,
+  getRuinsInteraction,
+  hasRuinsReturnStair,
+  ruinsInteractionDefinitions,
+  isRuinsTile,
+  ruinsFloors,
+  type RuinsFloor,
+  type RuinsTravel,
+} from "./ruins-floors";
+import {
+  readExpedition,
+  unsafeExpeditionAction,
+  validRuinsRevision,
+  validRuinsStats,
+  expeditionFields,
+  getRuinsVisit,
+  type RuinsFloorState,
+} from "./ruins-state";
+
 export type RuinsAction =
-  { kind: "move"; destination: number } | { kind: "enter" | "exit" | "recall" };
+  | { kind: "move"; destination: number }
+  | { kind: "enter"; floorId?: string }
+  | { kind: "exit" | "recall" | "interact" | "engage" | "mine" | RuinsTravel };
 
 export type RuinsBattle = PlayerBattleReport & {
   enemyName: string;
@@ -46,6 +85,9 @@ type ActionResult = {
   left?: boolean;
   battle?: RuinsBattle;
   revision?: number;
+  discoveryAwarded?: boolean;
+  unlockedFloor?: boolean;
+  revealedEncounter?: boolean;
 };
 
 const expeditionPlayerFields = {
@@ -55,13 +97,8 @@ const expeditionPlayerFields = {
   hp: users.hp,
   gold: users.gold,
   recallDate: users.recallDate,
-  ruinsDiscoveries: users.ruinsDiscoveries,
   ruinsGoldClaimDate: users.ruinsGoldClaimDate,
-  ruinsEnemies: users.ruinsEnemies,
-  ruinsExploredTiles: users.ruinsExploredTiles,
-  ruinsRevision: users.ruinsRevision,
-  ruinsStats: users.ruinsStats,
-  ruinsTile: users.ruinsTile,
+  ...expeditionFields,
 };
 type ExpeditionPlayer = Pick<
   typeof users.$inferSelect,
@@ -114,15 +151,53 @@ export function getRuinsSupplies(userId: number) {
   };
 }
 
+export function getRuinsEntryFloors(
+  userId: number,
+  database: ExpeditionDatabase = db,
+) {
+  const earned = database
+    .select({ floorId: ruinsFloorUnlocks.floorId })
+    .from(ruinsFloorUnlocks)
+    .where(eq(ruinsFloorUnlocks.userId, userId))
+    .all();
+  return ruinsFloors.filter(
+    (floor) =>
+      floor.id === floorOne.id ||
+      earned.some(({ floorId }) => floorId === floor.id),
+  );
+}
+
+function createVisit(floor: RuinsFloor, arrival: number): RuinsFloorState {
+  const enemies = generateRuinsEnemies(Math.random, floor);
+  return {
+    floorId: floor.id,
+    definitionVersion: floor.version,
+    explored: [arrival],
+    enemies,
+    discoveries: generateRuinsDiscoveries(
+      Math.random,
+      new Set(enemies.map(({ tile }) => tile)),
+      floor,
+    ),
+    completed: false,
+  };
+}
+
 function enterRuins(
   database: ExpeditionDatabase,
   player: ExpeditionPlayer,
+  floorId: string,
 ): ActionResolution {
   if (player.ruinsTile !== null) {
     return { message: "Your expedition is already underway." };
   }
   if (player.hp <= 0) {
     return { message: "Visit Sanctum to heal before entering." };
+  }
+
+  const floor = getRuinsFloor(floorId);
+  if (!floor || !getRuinsEntryFloors(player.id, database).includes(floor)) {
+    return { message: "That floor is unavailable for entry." };
   }
 
   const beacon = database
@@ -138,17 +213,14 @@ function enterRuins(
     .values({ userId: player.id, itemId: beacon.id })
     .onConflictDoNothing({ target: [inventory.userId, inventory.itemId] })
     .run();
-  const enemies = generateRuinsEnemies();
-
   return {
     changes: {
-      ruinsTile: RUINS_ENTRANCE,
-      ruinsEnemies: enemies,
-      ruinsExploredTiles: [RUINS_ENTRANCE],
-      ruinsDiscoveries: generateRuinsDiscoveries(
-        Math.random,
-        new Set(enemies.map(({ tile }) => tile)),
-      ),
+      ruinsTile: floor.entrance,
+      ruinsState: {
+        version: 1,
+        currentFloor: floor.id,
+        floors: [createVisit(floor, floor.entrance)],
+      },
       ruinsStats: emptyRuinsStats(),
       ruinsSummary: null,
     },
@@ -214,6 +286,13 @@ function resolveEncounter(
     database,
   );
   const won = battle.outcome === "win";
+  if (won && encounter.enemyId === "containment-architect") {
+    database
+      .insert(ruinsBossVictories)
+      .values({ userId: player.id, bossId: encounter.enemyId })
+      .onConflictDoNothing()
+      .run();
+  }
   const loot = won
     ? grantRuinsLoot(
         database,
@@ -239,11 +318,15 @@ function resolveEncounter(
           stats.levelsGained + levelsGained(player.exp, battle.xpEarned),
         enemiesEncountered: stats.enemiesEncountered + 1,
         enemiesDefeated: stats.enemiesDefeated + Number(won),
+        ...(won &&
+          encounter.classification && {
+            specialVictories: [
+              ...(stats.specialVictories ?? []),
+              encounter.enemy.name,
+            ],
+          }),
         hpLost: stats.hpLost + (battle.startingPlayerHp - battle.playerHp),
       },
-      ruinsEnemies: won
-        ? player.ruinsEnemies?.filter(({ tile }) => tile !== enemyInstance.tile)
-        : player.ruinsEnemies,
     },
     left: !won,
     battle: { ...battle, enemyName: encounter.enemy.name, loot },
@@ -255,67 +338,255 @@ function resolveAction(
   player: ExpeditionPlayer,
   action: RuinsAction,
 ): ActionResolution {
-  if (action.kind === "enter") return enterRuins(database, player);
+  if (action.kind === "enter")
+    return enterRuins(database, player, action.floorId ?? floorOne.id);
 
   const position = player.ruinsTile;
-  if (position === null) {
+  const state = player.ruinsState;
+  if (position === null || !state) {
     return { message: "Enter The Ruins to begin exploring." };
   }
+  const current = getRuinsVisit(state);
+  if (!current || !isRuinsTile(current.floor, position)) {
+    return { message: "Your saved position is unavailable." };
+  }
+  const { floor, visit } = current;
 
   switch (action.kind) {
+    case "ascend":
+    case "descend": {
+      const stairs = floor.stairs.find(
+        (link) => link.tile === position && link.action === action.kind,
+      );
+      if (!stairs) return { message: "Reach the staircase before travelling." };
+      const saved = state.floors.find(
+        ({ floorId }) => floorId === stairs.destination,
+      );
+      const destination = saved
+        ? getSavedRuinsFloor(saved.floorId, saved.definitionVersion)
+        : getRuinsFloor(stairs.destination);
+      const available = getRuinsEntryFloors(player.id, database).some(
+        ({ id }) => id === stairs.destination,
+      );
+      if (
+        !available ||
+        !destination ||
+        !isRuinsTile(destination, stairs.arrival) ||
+        !destination.reserved.has(stairs.arrival) ||
+        !hasRuinsReturnStair(floor, stairs, destination)
+      ) {
+        return { message: "That staircase is unavailable." };
+      }
+      const arrival = saved ?? createVisit(destination, stairs.arrival);
+      if (!arrival.explored.includes(stairs.arrival))
+        arrival.explored.push(stairs.arrival);
+      if (!saved) state.floors.push(arrival);
+      state.currentFloor = destination.id;
+      return { changes: { ruinsTile: stairs.arrival, ruinsState: state } };
+    }
+    case "engage": {
+      const special = getRuinsSpecialEncounter(floor, visit.enemies, position);
+      if (!special) return { message: "There is no encounter to engage here." };
+      const result = resolveEncounter(database, player, special.instance);
+      if (!("changes" in result) || result.left) return result;
+      visit.enemies = visit.enemies.filter(
+        (entry) => entry !== special.instance,
+      );
+      result.changes.ruinsState = state;
+      return result;
+    }
     case "move": {
       const { destination } = action;
-      if (!canMoveInRuins(position, destination)) {
-        return { message: "Choose a square directly beside you." };
+      if (!canMoveInRuins(position, destination, floor)) {
+        return { message: "Choose a walkable square directly beside you." };
       }
-      const discovery = claimRuinsDiscovery(database, player, destination);
-      const explored = new Set(player.ruinsExploredTiles ?? [position]);
-      explored.add(destination);
-      const enemy = getRuinsEnemy(player.ruinsEnemies, destination);
-      if (enemy) {
-        const resolution = resolveEncounter(database, player, enemy);
-        if (!("changes" in resolution)) return resolution;
-        return {
-          ...resolution,
-          changes: {
-            ruinsTile: destination,
-            ruinsExploredTiles: [...explored],
-            ...resolution.changes,
+      const enemy = getRuinsEnemy(visit.enemies, destination);
+      const discovery = claimRuinsDiscovery(
+        database,
+        player,
+        visit.discoveries,
+        destination,
+      );
+      let result: ActionResolution = {
+        changes: {},
+        message: discovery?.message,
+      };
+      if (enemy && getRuinsEncounter(enemy.enemyId).classification) {
+        result.revealedEncounter = Boolean(
+          getRuinsSpecialEncounter(floor, visit.enemies, destination),
+        );
+      } else if (enemy) {
+        result = resolveEncounter(database, player, enemy);
+        if (!("changes" in result)) return result;
+        if (!result.left)
+          visit.enemies = visit.enemies.filter((entry) => entry !== enemy);
+      } else if (discovery?.changes) {
+        const stats = player.ruinsStats ?? emptyRuinsStats();
+        result.discoveryAwarded = true;
+        visit.discoveries = discovery.discoveries;
+        result.changes = {
+          ...discovery.changes,
+          ruinsStats: {
+            ...stats,
+            goldAcquired: stats.goldAcquired + (discovery.awardedGold ?? 0),
+            itemsAcquired: discovery.awardedItem
+              ? addSummaryItem(stats.itemsAcquired, discovery.awardedItem)
+              : stats.itemsAcquired,
+            discoveriesMade: stats.discoveriesMade + 1,
           },
         };
       }
+
+      if (!visit.explored.includes(destination))
+        visit.explored.push(destination);
+      const stairs = floor.stairs.find(
+        (link) => link.tile === destination && link.unlockOnArrival,
+      );
+      if (stairs) {
+        const unlock = database
+          .insert(ruinsFloorUnlocks)
+          .values({ userId: player.id, floorId: stairs.destination })
+          .onConflictDoNothing()
+          .run();
+        const unlockedFloor = getRuinsFloor(stairs.destination);
+        if (unlock.changes && unlockedFloor) {
+          result.unlockedFloor = true;
+          result.message = `${unlockedFloor.name} permanently unlocked. You can descend here or start your next expedition there.`;
+        }
+      }
+      result.changes.ruinsTile = destination;
+      result.changes.ruinsState = state;
+      if (!result.left)
+        completeFloor(database, player, floor, visit, result.changes);
+      return result;
+    }
+    case "mine": {
+      if (player.hp <= 0) return { message: "Recover HP before mining." };
+      const deposit = getRuinsDiscovery(visit.discoveries, position);
+      if (
+        !deposit ||
+        !isMineralDeposit(deposit.id) ||
+        !floor.population.discoveries.includes(deposit.id)
+      ) {
+        return { message: "There is no mineral deposit here." };
+      }
+      if (deposit.claimed) return { message: DEPLETED_DEPOSIT };
+      if (!ownsShovel(database, player.id)) return { message: MISSING_SHOVEL };
+
+      const { material, quantity } = mineralDeposits[deposit.id];
+      const award = awardNamedItem(database, player.id, {
+        item: material.name,
+        quantity,
+      });
+      if (!award.awardedItem) return { message: award.message };
+
+      deposit.claimed = true;
+      const stats = player.ruinsStats ?? emptyRuinsStats();
       return {
         changes: {
-          ruinsTile: destination,
-          ruinsExploredTiles: [...explored],
-          ...discovery?.changes,
-          ...(discovery?.changes && {
-            ruinsStats: {
-              ...(player.ruinsStats ?? emptyRuinsStats()),
-              goldAcquired:
-                (player.ruinsStats?.goldAcquired ?? 0) +
-                (discovery.awardedGold ?? 0),
-              itemsAcquired: discovery.awardedItem
-                ? addSummaryItem(
-                    player.ruinsStats?.itemsAcquired ?? [],
-                    discovery.awardedItem,
-                  )
-                : (player.ruinsStats?.itemsAcquired ?? []),
-              discoveriesMade: (player.ruinsStats?.discoveriesMade ?? 0) + 1,
-            },
-          }),
+          ruinsState: state,
+          ruinsStats: {
+            ...stats,
+            discoveriesMade: stats.discoveriesMade + 1,
+            itemsAcquired: addSummaryItem(
+              stats.itemsAcquired,
+              award.awardedItem,
+            ),
+          },
         },
-        message: discovery?.message,
+        discoveryAwarded: true,
+        message: `You recover ${formatNumber(quantity)} × ${material.name}.`,
+      };
+    }
+    case "interact": {
+      const interaction = getRuinsInteraction(floor, position);
+      if (!interaction)
+        return { message: "There is nothing to interact with here." };
+      const { id } = interaction;
+      const definition = ruinsInteractionDefinitions[id];
+      if ("feedback" in definition) {
+        return { changes: {}, message: definition.feedback };
+      }
+      if (visit.claimedInteractions?.includes(id)) {
+        return { message: definition.claimedDescription };
+      }
+      const award = awardNamedItem(database, player.id, definition.reward);
+      if (!award.awardedItem) return { message: award.message };
+      visit.claimedInteractions = [...(visit.claimedInteractions ?? []), id];
+      const stats = player.ruinsStats ?? emptyRuinsStats();
+      return {
+        changes: {
+          ruinsState: state,
+          ruinsStats: {
+            ...stats,
+            discoveriesMade: stats.discoveriesMade + 1,
+            itemsAcquired: addSummaryItem(
+              stats.itemsAcquired,
+              award.awardedItem,
+            ),
+          },
+        },
+        message: award.message,
       };
     }
     case "exit":
-      return position === RUINS_ENTRANCE
+      return floor.exits.includes(position)
         ? { changes: {}, left: true }
-        : { message: "The exit is at the entrance square." };
+        : { message: "Return to this floor’s entrance checkpoint to exit." };
     case "recall":
       return recallFromRuins(database, player);
   }
 }
+
+export function exploredWalkableTiles(
+  floor: RuinsFloor,
+  visit: RuinsFloorState,
+) {
+  return new Set(visit.explored.filter((tile) => isRuinsTile(floor, tile)))
+    .size;
+}
+
+function completeFloor(
+  database: ExpeditionDatabase,
+  player: ExpeditionPlayer,
+  floor: RuinsFloor,
+  visit: RuinsFloorState,
+  changes: Partial<typeof users.$inferInsert>,
+) {
+  if (
+    visit.completed ||
+    visit.enemies.some(
+      ({ enemyId }) => !getRuinsEncounter(enemyId).classification,
+    ) ||
+    exploredWalkableTiles(floor, visit) !== floor.walkable.size
+  )
+    return;
+  visit.completed = true;
+  if (!floor.completionReward) return;
+
+  const stats = changes.ruinsStats ?? player.ruinsStats ?? emptyRuinsStats();
+  const gold = changes.gold ?? player.gold;
+  const exp = changes.exp ?? player.exp;
+  const clearBonus = grantRuinsClearBonus(database, {
+    id: player.id,
+    gold,
+    exp,
+  });
+  visit.clearBonus = clearBonus;
+  changes.gold = gold + clearBonus.gold;
+  changes.exp = exp + clearBonus.xp;
+  changes.ruinsStats = {
+    ...stats,
+    goldAcquired: stats.goldAcquired + clearBonus.gold,
+    xpGained: stats.xpGained + clearBonus.xp,
+    levelsGained: stats.levelsGained + levelsGained(exp, clearBonus.xp),
+    itemsAcquired: clearBonus.potion
+      ? addSummaryItem(stats.itemsAcquired, clearBonus.potion)
+      : stats.itemsAcquired,
+  };
+}
+
+class UnsafeExpeditionTotals extends Error {}
 
 /**
  * Checks the submitted revision and applies one expedition action atomically.
@@ -327,20 +598,42 @@ export function actInRuins(
   action: RuinsAction,
   database = db,
 ): ActionResult {
+  try {
+    return commitRuinsAction(userId, revision, action, database);
+  } catch (error) {
+    if (error instanceof UnsafeExpeditionTotals)
+      return { message: unsafeExpeditionAction };
+    throw error;
+  }
+}
+
+function commitRuinsAction(
+  userId: number,
+  revision: number,
+  action: RuinsAction,
+  database: typeof db,
+): ActionResult {
   return database.transaction(
     (tx) => {
       const playerFilter = eq(users.id, userId);
-      const player = tx
+      const row = tx
         .select(expeditionPlayerFields)
         .from(users)
         .where(playerFilter)
         .get();
-      if (!player || player.ruinsRevision !== revision) {
+      if (!row || row.ruinsRevision !== revision) {
         return {
           message:
             "Your expedition has moved on. Choose an action from the current map.",
         };
       }
+
+      const expedition = readExpedition(row);
+      if (expedition.kind === "unsupported") return {};
+      const nextRevision = revision + 1;
+      if (!validRuinsRevision(nextRevision))
+        return { message: unsafeExpeditionAction };
+      const player = { ...row, ...expedition };
 
       if (
         action.kind === "enter" &&
@@ -352,90 +645,87 @@ export function actInRuins(
         };
       }
 
-      // Expeditions created before migration resume safely without surprise
-      // encounters; their next expedition receives the randomized population.
-      const legacyEnemies =
-        player.ruinsTile !== null && player.ruinsEnemies === null ? [] : null;
-      const expeditionPlayer = legacyEnemies
-        ? {
-            ...player,
-            ruinsEnemies: legacyEnemies,
-            ruinsExploredTiles: [player.ruinsTile!],
-          }
-        : player;
-      const resolution = resolveAction(tx, expeditionPlayer, action);
+      const resolution = resolveAction(tx, player, action);
       if (!("changes" in resolution)) return resolution;
 
       const { changes, ...result } = resolution;
-      if (legacyEnemies) {
-        changes.ruinsEnemies ??= legacyEnemies;
-        changes.ruinsExploredTiles ??= expeditionPlayer.ruinsExploredTiles;
-      }
-      const stats =
-        changes.ruinsStats ?? expeditionPlayer.ruinsStats ?? emptyRuinsStats();
-      const tilesExplored = countExploredRuinsTiles(
-        changes.ruinsExploredTiles ?? expeditionPlayer.ruinsExploredTiles,
-      );
-      const remainingEnemies =
-        changes.ruinsEnemies ?? expeditionPlayer.ruinsEnemies;
+      // Check combined awards before exit moves the totals into the receipt.
+      // Throw so SQLite rolls back grants, unlocks and victories made during resolution.
+      if (changes.ruinsStats && !validRuinsStats(changes.ruinsStats))
+        throw new UnsafeExpeditionTotals();
+
       if (
-        action.kind === "move" &&
-        !result.left &&
-        !stats.clearBonus &&
-        remainingEnemies?.length === 0 &&
-        tilesExplored === RUINS_EXPLORABLE_TILES
+        action.kind !== "ascend" &&
+        action.kind !== "descend" &&
+        action.kind !== "interact" &&
+        action.kind !== "mine"
       ) {
-        const gold = changes.gold ?? player.gold;
-        const exp = changes.exp ?? player.exp;
-        const clearBonus = grantRuinsClearBonus(tx, { id: userId, gold, exp });
-        changes.gold = gold + clearBonus.gold;
-        changes.exp = exp + clearBonus.xp;
-        changes.ruinsStats = {
-          ...stats,
-          clearBonus,
-          goldAcquired: stats.goldAcquired + clearBonus.gold,
-          xpGained: stats.xpGained + clearBonus.xp,
-          levelsGained: stats.levelsGained + levelsGained(exp, clearBonus.xp),
-          itemsAcquired: clearBonus.potion
-            ? addSummaryItem(stats.itemsAcquired, clearBonus.potion)
-            : stats.itemsAcquired,
-        };
+        const { maxHp } = getEffectiveStats(
+          { ...player, exp: changes.exp ?? player.exp },
+          tx,
+        );
+        const finalHp = clampCurrentHp(changes.hp ?? player.hp, maxHp);
+        changes.hp = finalHp;
+        if (result.left) {
+          const state = (changes.ruinsState ?? player.ruinsState)!;
+          let deepest = floorOne;
+          const floors = state.floors.map(({ floorId }): RuinsFloorSummary => {
+            const saved = getRuinsVisit(state, floorId);
+            if (!saved)
+              throw new Error("Unknown floor definition in active expedition");
+            const { floor, visit } = saved;
+            if (floor.depth > deepest.depth) deepest = floor;
+            return {
+              floorId,
+              name: floor.name,
+              tilesExplored: exploredWalkableTiles(floor, visit),
+              totalTiles: floor.walkable.size,
+              completed: visit.completed,
+              clearBonus: visit.clearBonus,
+            };
+          });
+          const outcome: RuinsExpeditionOutcome =
+            action.kind === "recall"
+              ? "recall"
+              : result.battle?.outcome === "draw"
+                ? "draw"
+                : result.battle?.outcome === "loss"
+                  ? "defeat"
+                  : "exit";
+          changes.ruinsSummary = {
+            ...(changes.ruinsStats ?? player.ruinsStats ?? emptyRuinsStats()),
+            version: 2,
+            outcome,
+            floors,
+            deepestFloor: deepest.id,
+            clearBonus: floors.find(({ floorId }) => floorId === floorOne.id)
+              ?.clearBonus,
+            tilesExplored: floors.reduce(
+              (sum, floor) => sum + floor.tilesExplored,
+              0,
+            ),
+            totalTiles: floors.reduce(
+              (sum, floor) => sum + floor.totalTiles,
+              0,
+            ),
+            remainingHp: finalHp,
+            maximumHp: maxHp,
+            terminalBattle: result.battle,
+            terminalFloor: result.battle ? state.currentFloor : undefined,
+          };
+          changes.ruinsTile = null;
+          changes.ruinsState = null;
+          changes.ruinsStats = null;
+        }
       }
-      const { maxHp } = getEffectiveStats(
-        { ...expeditionPlayer, exp: changes.exp ?? expeditionPlayer.exp },
-        tx,
-      );
-      const finalHp = clampCurrentHp(changes.hp ?? expeditionPlayer.hp, maxHp);
-      changes.hp = finalHp;
-      if (result.left) {
-        const outcome: RuinsExpeditionOutcome =
-          action.kind === "recall"
-            ? "recall"
-            : result.battle?.outcome === "draw"
-              ? "draw"
-              : result.battle?.outcome === "loss"
-                ? "defeat"
-                : "exit";
-        changes.ruinsSummary = {
-          ...stats,
-          outcome,
-          tilesExplored,
-          totalTiles: RUINS_EXPLORABLE_TILES,
-          remainingHp: finalHp,
-          maximumHp: maxHp,
-          terminalBattle: result.battle,
-        };
-        changes.ruinsTile = null;
-        changes.ruinsDiscoveries = null;
-        changes.ruinsEnemies = null;
-        changes.ruinsExploredTiles = null;
-        changes.ruinsStats = null;
-      }
-      tx.update(users)
-        .set({ ...changes, ruinsRevision: revision + 1 })
+      const saved = tx
+        .update(users)
+        .set({ ...changes, ruinsRevision: nextRevision })
         .where(playerFilter)
         .run();
-      return { ...result, revision: revision + 1 };
+      if (saved.changes !== 1)
+        throw new Error("Expedition action could not be saved");
+      return { ...result, revision: nextRevision };
     },
     { behavior: "immediate" },
   );

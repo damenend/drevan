@@ -8,19 +8,21 @@ Drevan is a world of scattered settlements built among the remains of older civi
 
 Nexaris is a refuge and gathering place built among old structures and machinery. Residents and travelers make a living through trade, fishing, arena work, and expeditions.
 
-| Place            | Established role                                                                                                            |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| The Quarters     | A place for a player to keep gear and prepare.                                                                              |
-| Dominion         | Nexaris’s arena and training grounds.                                                                                       |
-| Curious Emporium | A market for supplies, equipment, and fish.                                                                                 |
-| Sanctum          | A place where attendants provide healing.                                                                                   |
-| The Driftwater   | Glowing waters beyond Nexaris where anglers make their catches.                                                             |
-| The Registry     | A record of Drevan’s players.                                                                                               |
-| The Reliquary    | A library of surviving lore and histories.                                                                                  |
-| The Ruins        | Structures associated with the buried Axiom Engine. Explorers search the upper chambers. The entrance to Floor 2 is sealed. |
-| The Conclave     | A vaulted hall where practitioners preserve three combat disciplines.                                                       |
+| Place            | Established role                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------- |
+| The Quarters     | A place for a player to keep gear and prepare.                                                            |
+| Dominion         | Nexaris’s arena and training grounds.                                                                     |
+| Curious Emporium | A market for supplies, equipment, and fish.                                                               |
+| Sanctum          | A place where attendants provide healing.                                                                 |
+| The Driftwater   | Glowing waters beyond Nexaris where anglers make their catches.                                           |
+| The Registry     | A record of Drevan’s players.                                                                             |
+| The Reliquary    | A library of surviving lore and histories.                                                                |
+| The Ruins        | Structures associated with the buried Axiom Engine. Explorers can reach Floor 2 by the stairs on Floor 1. |
+| The Conclave     | A vaulted hall where practitioners preserve three combat disciplines.                                     |
 
 The Driftwater yields Murkfin, Glassscale, and Astral Koi. Murkfin are bottom-dwellers. Glassscale are translucent and refract light. Astral Koi bear luminous markings. In The Ruins, the Vault Scavenger sorts through old wiring, the Fractured Sentinel tracks intruders with a flickering red eye, and the Alloy Warden watches a buried vault. Explorers can use a Recall Beacon to return to Nexaris.
+
+The Reliquary’s Locations chapter pairs the arch and upper passage of The Ruins with a view of Sanctum. On Floor 2, the damaged research apparatus, containment rings and sample tubes show traces of the facility’s work. The calibration note leaves the two marks unexplained. It gives no account of the fall or the fate of the researchers.
 
 ## Authorial canon
 

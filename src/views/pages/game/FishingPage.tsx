@@ -18,6 +18,16 @@ import { FishingCreatureFigure } from "./FishingCreatureFigure";
 import { fishingJournalPath } from "./FishingJournalPage";
 
 const path = "/game/fishing";
+const castBlockDescription = {
+  tackle: "driftwater-cast-requirement",
+  revision: "driftwater-cast-requirement",
+  bait: "driftwater-exhausted",
+} as const;
+const castBlockTitle = {
+  tackle: "Tackle needed",
+  revision: "Casting unavailable",
+  bait: "Bait exhausted",
+} as const;
 type State = ReturnType<typeof getDriftwater>;
 type DriftwaterProps = {
   state: State;
@@ -58,14 +68,14 @@ function Discovery({
   );
 }
 
-function resultTitle({ pending, receipt, resolution }: State) {
+function resultTitle(
+  { pending, receipt, resolution, castBlock }: State,
+  name = "Aquatic creature",
+) {
   if (pending) return `Hostile encounter: ${pending.name}`;
   const outcome = receipt?.outcome;
-  if (!outcome) return "Ready to fish";
+  if (!outcome) return castBlock ? castBlockTitle[castBlock] : "Ready to fish";
   if (outcome.kind === "empty") return "Nothing bit this time.";
-  const name =
-    fishingCreatures.find(({ id }) => id === outcome.creatureId)?.name ??
-    "Aquatic creature";
   if (outcome.kind === "caught") return `Caught ${name}`;
   if (outcome.kind === "peaceful") return `Peaceful sighting: ${name}`;
   if (outcome.kind === "released" || resolution?.status === "released")
@@ -92,17 +102,18 @@ function CastResult({
       : undefined;
   const discovery =
     outcome && "discovery" in outcome ? outcome.discovery : undefined;
-  const exhaustedBait =
-    !pending && state.bait?.quantity === 0 ? state.bait : null;
+  const { castBlock, exhaustedBait } = state;
+  const canChangeBait = castBlock !== "revision";
   const descriptionIds = [
     message && "driftwater-message",
     pending && "driftwater-warning",
+    castBlock && castBlock !== "bait" && castBlockDescription[castBlock],
     exhaustedBait && "driftwater-exhausted",
   ]
     .filter(Boolean)
     .join(" ");
   const rewards = resolution?.reward;
-  const title = resultTitle(state);
+  const title = resultTitle(state, creature?.name);
   const extraAnnouncement = [
     discovery?.firstSpecies
       ? "New Journal Discovery."
@@ -114,6 +125,7 @@ function CastResult({
     .filter(Boolean)
     .join(" ");
   const resultBlockClass = "driftwater-result";
+  const actionsClass = "driftwater-actions";
   const neutral = !pending && !outcome;
   return (
     <section
@@ -151,19 +163,27 @@ function CastResult({
       {exhaustedBait && (
         <>
           <Notification id="driftwater-exhausted" variant="warning">
-            You’re out of {exhaustedBait.name}. Switch to unbaited fishing,
-            change bait in Fishing setup, or restock.
+            You’re out of {exhaustedBait.name}.
+            {canChangeBait &&
+              " Switch to unbaited fishing, change bait in Fishing setup, or restock."}
           </Notification>
-          <div className="driftwater-actions">
-            <form action={`${path}/unbait`} method="post">
-              <FishingFormFields scope={formScope} revision={state.revision} />
-              {result && <input type="hidden" name="result" value={result} />}
-              <button className="button--secondary">Switch to unbaited</button>
-            </form>
-            <a href="/game/store?category=fishing-bait">
-              Buy bait at Curious Emporium
-            </a>
-          </div>
+          {canChangeBait && (
+            <div className={actionsClass}>
+              <form action={`${path}/unbait`} method="post">
+                <FishingFormFields
+                  scope={formScope}
+                  revision={state.revision}
+                />
+                {result && <input type="hidden" name="result" value={result} />}
+                <button className="button--secondary">
+                  Switch to unbaited
+                </button>
+              </form>
+              <a href="/game/store?category=fishing-bait">
+                Buy bait at Curious Emporium
+              </a>
+            </div>
+          )}
         </>
       )}
       {!pending && player.hp <= 0 && (
@@ -189,7 +209,7 @@ function CastResult({
             data-driftwater-action=""
           >
             <FishingFormFields scope={formScope} revision={pending.revision} />
-            <div className="driftwater-actions">
+            <div className={actionsClass}>
               <button name="decision" value="engage" disabled={player.hp <= 0}>
                 Engage
               </button>
@@ -286,7 +306,9 @@ function CastResult({
           <Discovery discovery={discovery} creatureId={journalEntry} />
         </>
       )}
-      {!outcome && !pending && <p>Cast your line at {state.habitat.name}.</p>}
+      {neutral && state.canCast && (
+        <p>Cast your line at {state.habitat.name}.</p>
+      )}
       {!pending && outcome && outcome.kind !== "empty" && (
         <form
           method="post"
@@ -433,6 +455,8 @@ export function Driftwater({
     revision,
     progress,
     canCast,
+    castBlock,
+    missingTackle,
   } = state;
   const resultPanel = (
     <CastResult
@@ -512,13 +536,25 @@ export function Driftwater({
           </p>
           {!pending && (
             <>
-              {(!rod?.quantity || !hook?.quantity) && (
-                <p>
-                  Equip a rod and hook to cast. Find tackle at{" "}
-                  <a href="/game/store?category=fishing-gear">
-                    Curious Emporium
-                  </a>
-                  .
+              {castBlock === "tackle" && (
+                <p id={castBlockDescription.tackle}>
+                  Equip {missingTackle} in Fishing setup.
+                  {!setup?.recoveryAvailable && (
+                    <>
+                      {" "}
+                      Find tackle at{" "}
+                      <a href="/game/store?category=fishing-gear">
+                        Curious Emporium
+                      </a>
+                      .
+                    </>
+                  )}
+                </p>
+              )}
+              {castBlock === "revision" && (
+                <p id={castBlockDescription.revision}>
+                  This fishing setup has reached its limit for saved changes.
+                  Casting is unavailable.
                 </p>
               )}
               {setup?.recoveryAvailable && (
@@ -536,7 +572,13 @@ export function Driftwater({
                 <input type="hidden" name="habitat" value={habitat.id} />
                 <input type="hidden" name="day" value={day} />
                 <FishingFormFields scope={formScope} revision={revision} />
-                <button id="driftwater-cast" disabled={!canCast}>
+                <button
+                  id="driftwater-cast"
+                  disabled={!canCast}
+                  aria-describedby={
+                    castBlock && castBlockDescription[castBlock]
+                  }
+                >
                   Cast line
                 </button>
               </form>

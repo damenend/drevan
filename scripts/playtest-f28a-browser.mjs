@@ -1,3 +1,4 @@
+import { expectTrade } from "./playtest-commerce.mjs";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 
@@ -56,6 +57,25 @@ export async function runFishingBaselineJourney({
       await action();
       (samples[label] ??= []).push(Math.round(performance.now() - start));
     }
+    async function checkout(selection, selling) {
+      const { check } = expectTrade(database, user.id, selection, selling);
+      const action = selling ? "sale" : "purchase";
+      const token = await page
+        .locator('input[name="review"]')
+        .first()
+        .inputValue();
+      const order = token.split(".")[0];
+      await button("Review " + action).click();
+      await heading("Review " + action).waitFor();
+      check(await page.content(), order, false);
+      await button("Confirm " + action).click();
+      await page
+        .getByText(selling ? "Sale complete." : "Purchase complete.", {
+          exact: true,
+        })
+        .waitFor();
+      check(await page.content(), order, true);
+    }
     async function buy(category, quantities) {
       await time("Emporium purchase", async () => {
         await page.goto(base + "/game/store?category=" + category);
@@ -63,8 +83,7 @@ export async function runFishingBaselineJourney({
           await page
             .getByLabel("Quantity of " + item, { exact: true })
             .fill(String(quantity));
-        await button("Purchase").click();
-        await page.getByText("Purchase complete.", { exact: true }).waitFor();
+        await checkout(quantities, false);
       });
     }
     async function setup(bait, equipStarter = false) {
@@ -143,8 +162,7 @@ export async function runFishingBaselineJourney({
     await time("sell catch", async () => {
       await page.goto(base + "/game/store?view=sell&category=fish");
       await page.getByLabel("Quantity of Murkfin to sell").fill("1");
-      await button("Sell").click();
-      await page.waitForURL(/sold=1/);
+      await checkout({ Murkfin: 1 }, true);
     });
     assert.equal(quantity("murkfin"), 1);
 

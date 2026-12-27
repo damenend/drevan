@@ -3,6 +3,7 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -19,6 +20,7 @@ import { pathToFileURL } from "node:url";
 import argon2 from "argon2";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
+import { mineralDeposits, shovel } from "../src/db/ruins-mining-catalog";
 import { getGameDate } from "../src/utils/game-date";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 
@@ -133,13 +135,13 @@ test("production binds to loopback and preserves an isolated character and sessi
   game = new Database(env.DATABASE_URL);
   game.pragma("foreign_keys = ON");
   migrate(drizzle(game), { migrationsFolder: path.join(root, "drizzle") });
-  function refreshCatalog() {
+  function refreshCatalog(databasePath = env.DATABASE_URL) {
     const seed = spawnSync(
       process.execPath,
       ["--import", tsx, path.join(root, "src/db/seed.ts")],
       {
         cwd: directory,
-        env,
+        env: { ...env, DATABASE_URL: databasePath },
         encoding: "utf8",
         timeout: 5000,
       },
@@ -223,6 +225,21 @@ test("production binds to loopback and preserves an isolated character and sessi
   );
   refreshCatalog();
 
+  game
+    .prepare(
+      "UPDATE items SET equipment_modifiers = '[]' WHERE name = 'Phasewalker Mantle'",
+    )
+    .run();
+  const invalidGear = spawnSync(process.execPath, appArgs, {
+    cwd: directory,
+    env,
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  assert.equal(invalidGear.status, 1, invalidGear.stderr);
+  assert.match(invalidGear.stderr, /missing or invalid \(Phasewalker Mantle\)/);
+  refreshCatalog();
+
   async function request(
     route: string,
     {
@@ -284,6 +301,30 @@ test("production binds to loopback and preserves an isolated character and sessi
       req.end(payload);
     });
   }
+
+  const miningItemNames = [
+    shovel.name,
+    ...Object.values(mineralDeposits).map(({ material }) => material.name),
+  ];
+  // R2.5 uses the same schema and catalog apart from these new items.
+  const deleteItem = game.prepare("DELETE FROM items WHERE name = ?");
+  for (const name of miningItemNames) {
+    assert.equal(deleteItem.run(name).changes, 1);
+  }
+  const staleMiningCatalog = spawnSync(process.execPath, appArgs, {
+    cwd: directory,
+    env,
+    encoding: "utf8",
+    timeout: 5000,
+  });
+  assert.equal(staleMiningCatalog.status, 1, staleMiningCatalog.stderr);
+  assert.ok(
+    staleMiningCatalog.stderr.includes(
+      `Required game catalog items are missing or invalid (${miningItemNames.join(", ")}). Run yarn db:seed against DATABASE_URL.`,
+    ),
+    staleMiningCatalog.stderr,
+  );
+  refreshCatalog();
 
   child = startApplication(appArgs, env);
   const startup = await waitForListening(child, base);
@@ -366,7 +407,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   };
   const other = getCookie(await request("/signup", { body: secondPlayer }));
   const readPlayer = game.prepare(
-    "SELECT id, gold, hp, exp, character_class, equipped_weapon_id, aptitude_luck, aptitude_revision, ruins_tile, ruins_revision, ruins_stats, ruins_enemies, ruins_discoveries, ruins_explored_tiles FROM users WHERE email = ?",
+    "SELECT id, gold, hp, exp, character_class, equipped_weapon_id, aptitude_luck, aptitude_revision, ruins_tile, ruins_revision, ruins_stats, ruins_state, ruins_summary FROM users WHERE email = ?",
   );
   const initial = readPlayer.get(player.email);
   const otherBefore = readPlayer.get(secondPlayer.email);
@@ -406,14 +447,168 @@ test("production binds to loopback and preserves an isolated character and sessi
   const sword = game
     .prepare<[], { id: number }>("SELECT id FROM items WHERE name = 'Sword +1'")
     .get()!;
+  async function purchase(itemId: number) {
+    const shop = await request("/game/store", { cookie });
+    const review = /name="review" value="([^"]+)"/.exec(shop.html)?.[1];
+    assert.ok(review);
+    const result = await request("/game/store/review", {
+      cookie,
+      body: { review, items: { [`item-${itemId}`]: 1 } },
+    });
+    const url = result.headers.get("location")!;
+    const order = new URL(url, base).searchParams.get("order");
+    assert.ok(order);
+    assert.match((await request(url, { cookie })).html, /Confirm purchase/);
+    const receipt = await request("/game/store/confirm", {
+      cookie,
+      body: { order },
+    });
+    assert.equal(receipt.headers.get("location"), url);
+    return { order, url };
+  }
+  const swordOrder = await purchase(sword.id);
+  // Discard the manual confirmation response with spare copies still available.
+  const fish = game
+    .prepare<[], { id: number; sell_price: number }>(
+      "SELECT id,sell_price FROM items WHERE name='Murkfin'",
+    )
+    .get()!;
+  game.prepare("UPDATE items SET sell_price=2 WHERE id=?").run(fish.id);
+  game.prepare("UPDATE users SET gold=125 WHERE id=?").run(row.id);
+  const stackId = game
+    .prepare("INSERT INTO inventory(user_id,item_id,quantity) VALUES (?,?,10)")
+    .run(row.id, fish.id).lastInsertRowid;
+  const manualState = () =>
+    game
+      .prepare(
+        "SELECT gold,inventory.id,quantity FROM users JOIN inventory ON users.id=user_id WHERE user_id=? AND item_id=?",
+      )
+      .get(row.id, fish.id);
+  const manualReview = async () => {
+    const sell = await request("/game/store?view=sell&category=fish", {
+      cookie,
+    });
+    const review = /name="review" value="([^"]+)"/.exec(sell.html)![1];
+    const order = review.split(".")[0];
+    const result = await request("/game/store/manual/review", {
+      cookie,
+      body: { review, items: { [`item-${fish.id}`]: 2 } },
+    });
+    const url = result.headers.get("location")!;
+    assert.equal(url, "/game/store/manual?order=" + order);
+    assert.match(
+      (await request(url, { cookie })).html,
+      /Murkfin × 2.*Confirm sale/,
+    );
+    return {
+      url,
+      confirm: () =>
+        request("/game/store/manual/confirm", { cookie, body: { order } }),
+    };
+  };
+  const firstManual = await manualReview();
+  assert.deepEqual(manualState(), { gold: 125, id: stackId, quantity: 10 });
+  await firstManual.confirm();
+  // Restore the seeded catalog for production startup validation.
+  game
+    .prepare("UPDATE items SET sell_price=? WHERE id=?")
+    .run(fish.sell_price, fish.id);
+  const once = { gold: 129, id: stackId, quantity: 8 };
+  assert.deepEqual(manualState(), once);
+  await stopApplication(child);
+  child = startApplication(appArgs, env);
+  await waitForListening(child, base);
+  assert.equal(
+    (await firstManual.confirm()).headers.get("location"),
+    firstManual.url,
+  );
+  assert.deepEqual(manualState(), once);
+  game.prepare("UPDATE items SET sell_price=2 WHERE id=?").run(fish.id);
+  const secondManual = await manualReview();
+  assert.notEqual(secondManual.url, firstManual.url);
+  await secondManual.confirm();
+  const twice = { gold: 133, id: stackId, quantity: 6 };
+  assert.deepEqual(manualState(), twice);
+  game.prepare("UPDATE items SET sell_price=9 WHERE id=?").run(fish.id);
+  assert.equal(
+    (await firstManual.confirm()).headers.get("location"),
+    firstManual.url,
+  );
+  assert.match(
+    (await request(firstManual.url, { cookie })).html,
+    /Manual sale receipt.*Murkfin × 2.*2 gold.*4 gold/,
+  );
+  assert.deepEqual(manualState(), twice);
+  game
+    .prepare("UPDATE items SET sell_price=? WHERE id=?")
+    .run(fish.sell_price, fish.id);
+  game.prepare("DELETE FROM inventory WHERE id=?").run(stackId);
+  // Lose the response, replace the stack, then retry after a real restart.
+  game.prepare("UPDATE users SET gold=125 WHERE id=?").run(row.id);
+  const stack = () =>
+    game
+      .prepare(
+        "SELECT id,quantity FROM inventory WHERE user_id=? AND item_id=?",
+      )
+      .get(row.id, sword.id);
+  const originalStack = stack();
+  const sell = await request("/game/store?view=sell&category=weapon", {
+    cookie,
+  });
+  const bulk = /name="bulk" value="([^"]+)"/.exec(sell.html)![1];
+  const saleUrl = (
+    await request("/game/store/bulk/review?category=weapon", {
+      cookie,
+      body: { bulk },
+    })
+  ).headers.get("location")!;
+  assert.match((await request(saleUrl, { cookie })).html, /Confirm sale/);
+  const confirmSale = () =>
+    request("/game/store/bulk/confirm?category=weapon", {
+      cookie,
+      body: { order: bulk.split(".")[0] },
+    });
+  await confirmSale();
+  assert.equal(stack(), undefined);
+  game
+    .prepare("INSERT INTO inventory(user_id,item_id,quantity) VALUES (?,?,1)")
+    .run(row.id, sword.id);
+  const replacementStack = stack();
+  assert.notDeepEqual(replacementStack, originalStack);
+  const afterPurchase = readPlayer.get(player.email);
+  await stopApplication(child);
+  child = startApplication(appArgs, env);
+  await waitForListening(child, base);
+  assert.equal((await confirmSale()).headers.get("location"), saleUrl);
+  assert.match(
+    (await request(saleUrl, { cookie })).html,
+    /Bulk sale receipt.*Sword \+1.*10 gold/,
+  );
+  assert.equal(
+    game.prepare("SELECT gold FROM users WHERE id=?").pluck().get(row.id),
+    135,
+  );
+  assert.deepEqual(stack(), replacementStack);
   assert.equal(
     (
-      await request("/game/store", {
+      await request("/game/store/confirm", {
         cookie,
-        body: { items: { [`item-${sword.id}`]: 1 } },
+        body: { order: swordOrder.order },
       })
     ).headers.get("location"),
-    "/game/store?purchased=1",
+    swordOrder.url,
+  );
+  assert.match(
+    (await request(swordOrder.url, { cookie })).html,
+    /Purchase complete/,
+  );
+  assert.deepEqual(readPlayer.get(player.email), afterPurchase);
+  assert.equal(
+    game
+      .prepare("SELECT quantity FROM inventory WHERE user_id=? AND item_id=?")
+      .pluck()
+      .get(row.id, sword.id),
+    1,
   );
   assert.match(
     (
@@ -432,6 +627,15 @@ test("production binds to loopback and preserves an isolated character and sessi
       })
     ).headers.get("location") ?? "",
     /Item%20equipped/,
+  );
+  assert.match(
+    (
+      await request("/game/inventory/protect?view=equipment", {
+        cookie,
+        body: { itemId: sword.id },
+      })
+    ).headers.get("location") ?? "",
+    /protection=success/,
   );
   // Exercise the first eligible level before checking the class across restart.
   game.prepare("UPDATE users SET exp = 210 WHERE id = ?").run(row.id);
@@ -560,6 +764,8 @@ test("production binds to loopback and preserves an isolated character and sessi
         });
 
         await stopApplication(child);
+        refreshCatalog();
+        assert.deepEqual(fishingState.get(row.id), after);
         child = startApplication(appArgs, env);
         const priorStartup = await waitForListening(child, base);
         assert.ok(
@@ -601,25 +807,106 @@ test("production binds to loopback and preserves an isolated character and sessi
     );
   }
 
+  const miningCatalog = [
+    shovel,
+    ...Object.values(mineralDeposits).map(({ material }) => material),
+  ];
+  const readCatalogItem = game.prepare(
+    "SELECT id, image FROM items WHERE name = ?",
+  );
+  const miningRows = miningCatalog.map(({ name }) => readCatalogItem.get(name));
+  assert.deepEqual(
+    miningRows.map((row) => (row as { image: string }).image),
+    miningCatalog.map(({ image }) => image),
+  );
+  assert.match(
+    (await request("/game/store?category=other", { cookie })).html,
+    /src="\/images\/shovel\.webp"/,
+  );
+  const shovelId = game
+    .prepare("SELECT id FROM items WHERE name = 'Shovel'")
+    .pluck()
+    .get();
+  game.prepare("UPDATE users SET gold = gold + 30 WHERE id = ?").run(row.id);
+  await purchase(Number(shovelId));
   await request("/game/ruins/action", {
     cookie,
     body: { revision: 0, action: "enter" },
   });
+  game
+    .prepare(
+      `
+      UPDATE users SET ruins_state = json_set(ruins_state,
+        '$.floors[0].enemies', json('[]'),
+        '$.floors[0].discoveries', json('[{"id":"copper-deposit","tile":1,"claimed":false}]'))
+      WHERE id = ?
+    `,
+    )
+    .run(row.id);
+  for (const [action, destination, revision] of [
+    ["move", 1, 1],
+    ["mine", undefined, 2],
+    ["move", 2, 3],
+    ["descend", undefined, 4],
+  ] as const) {
+    const response = await request("/game/ruins/action", {
+      cookie,
+      body: {
+        action,
+        ...(destination !== undefined && { destination }),
+        revision,
+      },
+    });
+    assert.equal(response.status, 303);
+    if (action === "mine") {
+      assert.match(response.headers.get("location") ?? "", /You\+recover/);
+    }
+  }
+  assert.equal(
+    game
+      .prepare(
+        `
+    SELECT quantity FROM inventory JOIN items ON items.id = inventory.item_id
+    WHERE user_id = ? AND items.name = 'Copper Ore'
+  `,
+      )
+      .pluck()
+      .get(row.id),
+    2,
+  );
+  assert.equal(
+    game
+      .prepare(
+        `
+    SELECT json_extract(ruins_state, '$.floors[0].discoveries[0].claimed')
+    FROM users WHERE id = ?
+  `,
+      )
+      .pluck()
+      .get(row.id),
+    1,
+  );
   const beforeRestart = readPlayer.get(player.email);
   assert.partialDeepStrictEqual(beforeRestart, {
     equipped_weapon_id: sword.id,
     aptitude_luck: 1,
     aptitude_revision: 1,
-    ruins_tile: 0,
-    ruins_revision: 1,
+    ruins_tile: 1,
+    ruins_revision: 5,
     character_class: "ranged",
   });
   const inventoryBefore = game
     .prepare(
-      "SELECT item_id, quantity FROM inventory WHERE user_id = ? ORDER BY item_id",
+      "SELECT id, item_id, quantity, protected FROM inventory WHERE user_id = ? ORDER BY item_id",
     )
     .all(row.id);
   assert.ok(inventoryBefore.length >= 4);
+  assert.ok(
+    inventoryBefore.some((stack) => {
+      const item = stack as { item_id: number; protected: number };
+      return item.item_id === sword.id && item.protected === 1;
+    }),
+  );
   assert.deepEqual(readPlayer.get(secondPlayer.email), otherBefore);
   const registry = await request("/game/users", { cookie: other });
   assert.match(registry.html, /Alpha Adventurer/);
@@ -628,7 +915,118 @@ test("production binds to loopback and preserves an isolated character and sessi
   }
 
   await stopApplication(child);
+  // Upgrade a pre-R2.7a copy of this active save and use the same session cookie.
+  const migrationFolder = path.join(root, "drizzle");
+  const legacyFolder = path.join(directory, "legacy-migrations");
+  mkdirSync(path.join(legacyFolder, "meta"), { recursive: true });
+  const journal = JSON.parse(
+    readFileSync(path.join(migrationFolder, "meta/_journal.json"), "utf8"),
+  );
+  function migrateUntil(database: Database.Database, before: string) {
+    const pendingMigration = journal.entries.findIndex(
+      ({ tag }: { tag: string }) => tag === before,
+    );
+    assert.ok(pendingMigration > 0);
+    const entries = journal.entries.slice(0, pendingMigration);
+    for (const { tag } of entries) {
+      cpSync(
+        path.join(migrationFolder, tag + ".sql"),
+        path.join(legacyFolder, tag + ".sql"),
+      );
+    }
+    writeFileSync(
+      path.join(legacyFolder, "meta/_journal.json"),
+      JSON.stringify({ ...journal, entries }),
+    );
+    migrate(drizzle(database), { migrationsFolder: legacyFolder });
+  }
+  const upgradePath = path.join(directory, "upgrade.sqlite");
+  const upgrade = new Database(upgradePath);
+  try {
+    upgrade.pragma("foreign_keys = ON");
+    migrateUntil(upgrade, "0029_inventory_protection");
+    upgrade.prepare("ATTACH DATABASE ? AS fixture").run(env.DATABASE_URL);
+    upgrade.exec(`
+      INSERT INTO items (
+        id, name, description, price, sell_price, type, effect, effect_value,
+        image, level, required_class, rarity, fishing_key
+      )
+      SELECT id, name, description, price, sell_price, type, effect, effect_value,
+        image, level, required_class, rarity, fishing_key FROM fixture.items;
+      INSERT INTO users SELECT * FROM fixture.users;
+      INSERT INTO inventory (id, user_id, item_id, quantity)
+        SELECT id, user_id, item_id, quantity FROM fixture.inventory;
+      INSERT INTO fishing_state SELECT * FROM fixture.fishing_state;
+      INSERT INTO ruins_floor_unlocks SELECT * FROM fixture.ruins_floor_unlocks;
+      DETACH DATABASE fixture;
+    `);
+    migrateUntil(upgrade, "0031_commerce_orders");
+    const missingOrders = spawnSync(process.execPath, appArgs, {
+      cwd: directory,
+      env: { ...env, DATABASE_URL: upgradePath },
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    assert.equal(missingOrders.status, 1);
+    assert.match(missingOrders.stderr, /Run yarn db:migrate/);
+    const saved = () => ({
+      users: upgrade.prepare("SELECT * FROM users ORDER BY id").all(),
+      inventory: upgrade.prepare("SELECT * FROM inventory ORDER BY id").all(),
+      fishing: upgrade
+        .prepare("SELECT * FROM fishing_state ORDER BY user_id")
+        .all(),
+    });
+    const beforeOrders = saved();
+    migrate(drizzle(upgrade), { migrationsFolder: migrationFolder });
+    assert.deepEqual(saved(), beforeOrders);
+    assert.deepEqual(
+      upgrade.prepare("SELECT * FROM commerce_orders").all(),
+      [],
+    );
+    assert.deepEqual(upgrade.pragma("integrity_check"), [
+      { integrity_check: "ok" },
+    ]);
+    assert.deepEqual(
+      upgrade
+        .prepare(
+          "SELECT id, item_id, quantity, protected FROM inventory WHERE user_id = ? ORDER BY item_id",
+        )
+        .all(row.id),
+      inventoryBefore.map((item) => ({ ...(item as object), protected: 0 })),
+    );
+    assert.equal(upgrade.prepare("PRAGMA foreign_key_check").all().length, 0);
+  } finally {
+    upgrade.close();
+  }
+  refreshCatalog(upgradePath);
+  child = startApplication(appArgs, { ...env, DATABASE_URL: upgradePath });
+  await waitForListening(child, base);
+  assert.match(
+    (await request("/game/ruins", { cookie })).html,
+    /id="ruins-floor">Floor 2[\s\S]*data-position="1"/,
+  );
+  assert.match(
+    (
+      await request("/game/inventory/protect", {
+        cookie,
+        body: { itemId: sword.id },
+      })
+    ).headers.get("location") ?? "",
+    /^\/game\/ruins/,
+  );
+  await stopApplication(child);
+
+  const setCatalogImage = game.prepare(
+    "UPDATE items SET image = ? WHERE name = ?",
+  );
+  for (const { name } of miningCatalog) {
+    setCatalogImage.run("/images/material-placeholder.webp", name);
+  }
   refreshCatalog();
+  assert.deepEqual(
+    miningCatalog.map(({ name }) => readCatalogItem.get(name)),
+    miningRows,
+  );
   assert.equal(game.prepare("PRAGMA foreign_key_check").all().length, 0);
   child = startApplication(appArgs, env);
   await waitForListening(child, base);
@@ -636,7 +1034,7 @@ test("production binds to loopback and preserves an isolated character and sessi
   assert.deepEqual(
     game
       .prepare(
-        "SELECT item_id, quantity FROM inventory WHERE user_id = ? ORDER BY item_id",
+        "SELECT id, item_id, quantity, protected FROM inventory WHERE user_id = ? ORDER BY item_id",
       )
       .all(row.id),
     inventoryBefore,
@@ -647,9 +1045,57 @@ test("production binds to loopback and preserves an isolated character and sessi
   );
   assert.match(
     (await request("/game/ruins", { cookie })).html,
-    /data-position="0"/,
+    /id="ruins-floor">Floor 2[\s\S]*data-position="1"/,
   );
   assert.equal((await request("/game", { cookie: other })).status, 200);
+
+  // Exercise the same catalog and authenticated saves with the PR #89 build
+  // when a compiled rehearsal artifact is supplied.
+  const fallback = process.env.DREVAN_TEST_R27B2_APP;
+  if (fallback) {
+    const gear = game.prepare<[string], { id: number }>(
+      "SELECT id FROM items WHERE name = ?",
+    );
+    const rod = gear.get("Pulse Rod")!.id;
+    const second = readPlayer.get(secondPlayer.email) as { id: number };
+    game
+      .prepare(
+        "UPDATE users SET exp = 6300, character_class = 'caster', hp = 19, equipped_weapon_id = ? WHERE id = ?",
+      )
+      .run(rod, second.id);
+    game
+      .prepare(
+        "INSERT INTO inventory (user_id, item_id, quantity, protected) VALUES (?, ?, 2, 1)",
+      )
+      .run(second.id, rod);
+    const snapshot = () => ({
+      players: game!.prepare("SELECT * FROM users ORDER BY id").all(),
+      inventory: game!.prepare("SELECT * FROM inventory ORDER BY id").all(),
+      catalog: game!.prepare("SELECT * FROM items ORDER BY id").all(),
+      fishing: game!
+        .prepare("SELECT * FROM fishing_state ORDER BY user_id")
+        .all(),
+    });
+    const retained = snapshot();
+    await stopApplication(child);
+    refreshCatalog();
+    refreshCatalog();
+    assert.deepEqual(snapshot(), retained);
+    child = startApplication([fallback], env);
+    await waitForListening(child, base);
+    const equipment = await request("/game?view=equipment", { cookie: other });
+    assert.equal(equipment.status, 200);
+    assert.match(equipment.html, /Pulse Rod/);
+    assert.match(equipment.html, /\+5 pp Arcane Surge/);
+    assert.match(
+      (await request("/game/ruins", { cookie })).html,
+      /id="ruins-floor">Floor 2/,
+    );
+    assert.deepEqual(snapshot(), retained);
+    await stopApplication(child);
+    child = startApplication(appArgs, env);
+    await waitForListening(child, base);
+  }
 
   sessions = new Database(env.SESSION_DB_PATH);
   const stored = sessions
@@ -688,6 +1134,81 @@ test("production binds to loopback and preserves an isolated character and sessi
   const resumed = await request("/login", { body: player });
   assert.equal(resumed.headers.get("location"), "/game/ruins");
   const resumedCookie = getCookie(resumed);
+  game
+    .prepare(
+      `
+    UPDATE users SET exp = 5148000, hp = 100, ruins_tile = 47,
+      ruins_state = json_set(ruins_state, '$.floors[1].enemies', json('[{"enemyId":"containment-architect","tile":48}]'))
+    WHERE id = ?
+  `,
+    )
+    .run(row.id);
+  const discovery = await request("/game/ruins/action", {
+    cookie: resumedCookie,
+    body: { action: "move", destination: 48, revision: 5 },
+  });
+  assert.equal(discovery.status, 303);
+  assert.match(
+    (await request("/game/ruins", { cookie: resumedCookie })).html,
+    /Boss · The Containment Architect/,
+  );
+  const engage = await request("/game/ruins/action", {
+    cookie: resumedCookie,
+    body: { action: "engage", revision: 6 },
+  });
+  assert.equal(engage.status, 303);
+  assert.match(
+    (await request("/game/ruins", { cookie: resumedCookie })).html,
+    /Architect&#x27;s Core/,
+  );
+  assert.doesNotMatch(
+    (await request("/game/ruins", { cookie: resumedCookie })).html,
+    />Engage</,
+  );
+  game
+    .prepare(
+      `
+    UPDATE users SET hp = 1, exp = 0, ruins_tile = 1, ruins_state = json_set(ruins_state, '$.floors[1].discoveries', json('[]'), '$.floors[1].enemies', json(?))
+    WHERE id = ?
+  `,
+    )
+    .run(JSON.stringify([{ enemyId: "resonance-drone", tile: 2 }]), row.id);
+  const defeat = await request("/game/ruins/action", {
+    cookie: resumedCookie,
+    body: { action: "move", destination: 2, revision: 7 },
+  });
+  assert.equal(defeat.headers.get("location"), "/game/ruins/summary");
+  const terminalSave = readPlayer.get(player.email);
+  assert.partialDeepStrictEqual(terminalSave, {
+    ruins_tile: null,
+    ruins_state: null,
+    ruins_stats: null,
+  });
+  await stopApplication(child);
+  child = startApplication(appArgs, env);
+  await waitForListening(child, base);
+  const terminal = await request("/game/ruins/summary", {
+    cookie: resumedCookie,
+  });
+  assert.match(terminal.html, /Expedition ended in defeat/);
+  assert.match(terminal.html, /Final encounter on Floor 2/);
+  assert.match(terminal.html, /Resonance Drone/);
+  assert.match(terminal.html, /src="\/images\/copper-ore\.webp"/);
+  assert.deepEqual(readPlayer.get(player.email), terminalSave);
+  assert.deepEqual(
+    game.prepare("SELECT user_id, boss_id FROM ruins_boss_victories").all(),
+    [{ user_id: row.id, boss_id: "containment-architect" }],
+  );
+  assert.match(
+    terminal.html,
+    /Special encounters defeated[\s\S]*The Containment Architect/,
+  );
+  assert.deepEqual(
+    game
+      .prepare("SELECT floor_id FROM ruins_floor_unlocks WHERE user_id = ?")
+      .all(row.id),
+    [{ floor_id: "floor-2" }],
+  );
   game.prepare("DELETE FROM users WHERE id = ?").run(row.id);
   const replacement = await request("/login", {
     cookie: resumedCookie,

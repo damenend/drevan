@@ -9,7 +9,11 @@ import {
   type JournalFilters,
 } from "../../../services/fishing-journal";
 import { formatNumber } from "../../../utils/format-number";
-import { ItemRarityLabel } from "../../components/ItemFigure";
+import {
+  ItemRarityLabel,
+  itemGroupBlockClass,
+  itemIconBlockClass,
+} from "../../components/ItemFigure";
 import { ResourceMeter } from "../../components/ResourceMeter";
 
 import { FishingCreatureFigure } from "./FishingCreatureFigure";
@@ -39,6 +43,8 @@ function DiscoveryMeter({
   );
 }
 
+const journalBlockClass = "fishing-journal";
+
 function HabitatCollection({
   habitat,
   open,
@@ -54,7 +60,7 @@ function HabitatCollection({
   return (
     <section className="panel panel--bordered" aria-label={name}>
       <details className="disclosure" open={open}>
-        <summary className="fishing-journal__habitat-summary">
+        <summary className={`${journalBlockClass}__habitat-summary`}>
           <strong>{name}</strong>{" "}
           <span>
             {formatNumber(progress.discovered)} of{" "}
@@ -63,17 +69,17 @@ function HabitatCollection({
           </span>
         </summary>
         {discoveries.length > 0 && (
-          <ul className="fishing-journal__entries" role="list">
+          <ul className={`${journalBlockClass}__entries`} role="list">
             {discoveries.map((entry) => (
-              <li className="item-group" key={entry.id}>
+              <li className={itemGroupBlockClass} key={entry.id}>
                 <img
                   src={entry.image}
                   alt=""
-                  className="item-icon item-icon--compact"
+                  className={`${itemIconBlockClass} ${itemIconBlockClass}--compact`}
                   width={36}
                   height={36}
                 />
-                <div className="item-group__details">
+                <div className={`${itemGroupBlockClass}__details`}>
                   <a href={`${fishingJournalPath}/${entry.id}`}>{entry.name}</a>
                   <ItemRarityLabel rarity={entry.rarity} />
                 </div>
@@ -82,12 +88,14 @@ function HabitatCollection({
           </ul>
         )}
         {unknown.length > 0 && (
-          <details className="disclosure disclosure--compact fishing-journal__hints">
+          <details
+            className={`disclosure disclosure--compact ${journalBlockClass}__hints`}
+          >
             <summary>
               {formatNumber(unknown.length)} undiscovered species · Show rarity
               hints
             </summary>
-            <ul className="fishing-journal__hints-list">
+            <ul className={`${journalBlockClass}__hints-list`}>
               {unknown.map((entry, index) => (
                 <li key={index}>
                   Undiscovered species ·{" "}
@@ -123,7 +131,7 @@ export function FishingJournalPage({
     ({ progress }) => progress.discovered > 0,
   );
   return (
-    <section className="fishing-journal">
+    <section className={journalBlockClass}>
       <h1>Fishing Journal</h1>
       <p>
         <a href="/game/fishing">Back to The Driftwater</a>
@@ -157,7 +165,7 @@ export function FishingJournalPage({
           Filter species{activeFilters && ` · ${activeFilters}`}
         </summary>
         <form method="get" action={`${fishingJournalPath}#journal-habitats`}>
-          <fieldset className="fishing-journal__filters">
+          <fieldset className={`${journalBlockClass}__filters`}>
             <legend className="visually-hidden">Filter species</legend>
             <div>
               <label htmlFor="journal-filter-rarity">Rarity</label>
@@ -235,7 +243,7 @@ export function FishingJournalPage({
           Catch fish and observe aquatic creatures to record discoveries here.
         </p>
       )}
-      <div className="fishing-journal__habitats">
+      <div className={`${journalBlockClass}__habitats`}>
         {journal.habitats.map((habitat, index) => (
           <HabitatCollection
             key={habitat.name}
@@ -281,7 +289,7 @@ export function FishingJournalEntryPage({
 }) {
   const countLabel = observationLabels[entry.kind];
   return (
-    <section className="fishing-journal fishing-journal--entry">
+    <section className={`${journalBlockClass} ${journalBlockClass}--entry`}>
       <p>
         <a href={fishingJournalPath}>Back to Fishing Journal</a>
       </p>
@@ -348,7 +356,7 @@ export function FishingJournalEntryPage({
             creature. Combat equipment may have varied between victories.
           </p>
         )}
-        <ul className="fishing-journal__entries" role="list">
+        <ul className={`${journalBlockClass}__entries`} role="list">
           {entry.configurations.map(
             ({ habitat, rod, hook, bait, count, victories, keys }, index) => {
               const owned = (

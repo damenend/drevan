@@ -10,6 +10,13 @@ export function formatBattleModifiers(entry: AttackEntry) {
     switch (effect.id) {
       case "arcane-surge":
         modifiers.push(
+          effect.damage === 0
+            ? `${effect.name} (damage unchanged after rounding)`
+            : `${effect.name} (+${formatNumber(effect.damage)} damage)`,
+        );
+        break;
+      case "piercing-shot":
+        modifiers.push(
           `${effect.name} (+${formatNumber(effect.damage)} damage)`,
         );
         break;

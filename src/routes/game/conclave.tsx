@@ -4,7 +4,7 @@ import { db } from "../../db";
 import { users, type CharacterClass } from "../../db/schema";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
 import { formatCharacterClass } from "../../presentation/characters";
-import { classPassives } from "../../services/class-passives";
+import { getClassPassive } from "../../services/class-passives";
 import {
   equipmentPlayerFields,
   reconcileEquipment,
@@ -31,8 +31,7 @@ const selectableClasses = {
   },
   ranger: {
     characterClass: "ranged",
-    description:
-      "Watch for an opening and turn a well-placed strike into a critical hit.",
+    description: "Find gaps in armor with well-placed strikes.",
   },
 } as const satisfies Record<
   string,
@@ -46,7 +45,7 @@ const classOptions = Object.entries(selectableClasses).map(
       characterClass,
       description,
       name: formatCharacterClass(characterClass),
-      passive: classPassives[characterClass],
+      passive: getClassPassive(characterClass)!,
     };
   },
 );
@@ -79,7 +78,11 @@ router.get("/", (req, res) => {
       <ConclavePage
         level={getProgression(player.exp).level}
         characterClass={player.characterClass}
-        classOptions={classOptions}
+        classOptions={classOptions.map((option) =>
+          option.characterClass === player.characterClass && player.passive
+            ? { ...option, passive: player.passive }
+            : option,
+        )}
         message={message}
         variant={
           req.query.update === "true" || req.query.update === "equipment"

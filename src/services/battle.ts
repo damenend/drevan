@@ -1,10 +1,14 @@
-import type { ClassPassive } from "./class-passives";
-
 export type Actor = "player" | "enemy";
 
 type PassiveEffect =
   | { id: "precision"; name: string }
-  | { id: "iron-resolve" | "arcane-surge"; name: string; damage: number };
+  | {
+      id: "iron-resolve" | "arcane-surge" | "piercing-shot";
+      name: string;
+      damage: number;
+    };
+
+export type EnemyAbility = "frenzy" | "regeneration";
 
 export type BattleLogEntry =
   | {
@@ -22,6 +26,14 @@ export type BattleLogEntry =
       critical: boolean;
       passiveEffects?: PassiveEffect[];
     }
+  | { type: "ability"; enemy: string; ability: "frenzy"; attackPower: number }
+  | {
+      type: "ability";
+      enemy: string;
+      ability: "regeneration";
+      restored: number;
+      hp: number;
+    }
   | {
       type: "outcome";
       result: "win" | "loss" | "draw";
@@ -35,9 +47,15 @@ export type Combatant = {
   attackPower: number;
   speed: number;
   defense: number;
-  passive?: ClassPassive;
+  passive?:
+    | { id: "iron-resolve"; name: string; damageReduction: number }
+    | { id: "piercing-shot"; name: string; penetration: number }
+    | { id: "arcane-surge"; name: string; chance: number; damageBonus: number }
+    | { id: "precision"; name: string; criticalChanceBonus: number };
   criticalChanceBonus?: number;
 };
+
+export type EnemyCombatant = Combatant & { ability?: EnemyAbility };
 
 export type BattleResult = {
   outcome: "win" | "loss" | "draw";
@@ -53,8 +71,10 @@ export type BattleResult = {
 export const MAX_TRAINING_LEVEL = 100;
 
 const MAX_ATTACKS = 1000;
+const FRENZY_ATTACK_MULTIPLIER = 1.25;
+const REGENERATION_LIMIT = 3;
 export const BASE_CRITICAL_CHANCE = 0.05;
-const MAX_CRITICAL_CHANCE = 0.25;
+export const MAX_CRITICAL_CHANCE = 0.25;
 const CRIT_MULTIPLIER = 1.5;
 const MAX_DAMAGE_REDUCTION = 0.6;
 const HALF_MAX_REDUCTION_DEFENSE = 10;
@@ -74,7 +94,7 @@ export function createTrainingDummy(level: number): Combatant {
   };
 }
 
-/** Returns the ordinary critical threshold and the upper end of Precision's rolls. */
+/** Returns the ordinary critical threshold and the historical Precision threshold for replay fixtures. */
 export function getCriticalThresholds(
   bonus: number,
   precision: number,
@@ -98,15 +118,19 @@ function roundDamage(damage: number) {
   return Math.max(1, Math.round(damage));
 }
 
-/**
- * Applies outgoing bonuses before Defense and Iron Resolve after Defense.
- * Logs only effects that change the critical result or rounded damage.
- */
+function defendDamage(damage: number, defense: number) {
+  const reduction =
+    MAX_DAMAGE_REDUCTION * (defense / (defense + HALF_MAX_REDUCTION_DEFENSE));
+  return roundDamage(damage * (1 - reduction));
+}
+
+/** Applies outgoing bonuses before Defense and Iron Resolve after Defense. */
 function generateDamage(
   attacker: Combatant,
   defender: Combatant,
   random: () => number,
   criticalChance: number,
+  reportNonDamagingSurges: boolean,
 ): DamageResult {
   const maxDamage = Math.max(1, attacker.attackPower);
   const minDamage = Math.ceil(maxDamage * 0.5);
@@ -130,13 +154,14 @@ function generateDamage(
     passiveEffects.push({ id: passive.id, name: passive.name });
   }
 
-  const effectiveDefense = Math.max(0, defender.defense);
-  const damageReduction =
-    MAX_DAMAGE_REDUCTION *
-    (effectiveDefense / (effectiveDefense + HALF_MAX_REDUCTION_DEFENSE));
+  const defense = Math.max(0, defender.defense);
+  const effectiveDefense =
+    passive?.id === "piercing-shot"
+      ? defense * (1 - passive.penetration)
+      : defense;
   const surged = passive?.id === "arcane-surge" && random() < passive.chance;
   const attackDamage = surged ? damage * (1 + passive.damageBonus) : damage;
-  const defendedDamage = roundDamage(attackDamage * (1 - damageReduction));
+  const defendedDamage = defendDamage(attackDamage, effectiveDefense);
 
   const ironResolve = defender.passive;
   const incomingMultiplier =
@@ -145,13 +170,25 @@ function generateDamage(
 
   if (surged) {
     const damageWithoutSurge = roundDamage(
-      roundDamage(damage * (1 - damageReduction)) * incomingMultiplier,
+      defendDamage(damage, effectiveDefense) * incomingMultiplier,
     );
-    if (finalDamage > damageWithoutSurge) {
+    if (reportNonDamagingSurges || finalDamage > damageWithoutSurge) {
       passiveEffects.push({
         id: passive.id,
         name: passive.name,
         damage: finalDamage - damageWithoutSurge,
+      });
+    }
+  }
+  if (passive?.id === "piercing-shot" && defense > 0) {
+    const damageWithoutPiercing = roundDamage(
+      defendDamage(damage, defense) * incomingMultiplier,
+    );
+    if (finalDamage > damageWithoutPiercing) {
+      passiveEffects.push({
+        id: passive.id,
+        name: passive.name,
+        damage: finalDamage - damageWithoutPiercing,
       });
     }
   }
@@ -170,9 +207,13 @@ function generateDamage(
   };
 }
 
+export function getEffectiveSpeed(speed: number) {
+  const rawSpeed = Math.max(1, speed);
+  return rawSpeed > 5 ? Math.sqrt(5 * rawSpeed) : rawSpeed;
+}
+
 function createBattleState(combatant: Combatant) {
-  const rawSpeed = Math.max(1, combatant.speed);
-  const speed = rawSpeed > 5 ? Math.sqrt(5 * rawSpeed) : rawSpeed;
+  const speed = getEffectiveSpeed(combatant.speed);
   return { ...combatant, speed, attackInterval: 100 / speed, nextAttack: 0 };
 }
 
@@ -193,26 +234,29 @@ function nextAttacker(
 }
 
 /**
- * Resolves a fight and records each attack for the battle log.
+ * Resolves a fight and records attacks and enemy abilities in action order.
  * The simulation leaves the input combatants and database unchanged.
  *
  * @param goldReward - Gold included in the result if the player wins.
  * @param options - Playtest overrides for combat rolls, critical chance, and a separate
  * random source for resolving later ties. Pass null for the historical
- * player-first rule when reproducing old playtests.
+ * player-first rule when reproducing old playtests. Historical playtests can
+ * also suppress logging Surge rolls that add no rounded damage.
  * @returns Battle log, HP totals, gold earned, and the last attack's time on the
  * simulator clock (an interval of 100 at Speed 1).
  */
 export function simulateBattle(
   player: Combatant,
-  enemy: Combatant,
+  enemy: EnemyCombatant,
   goldReward = 0,
   {
     random = Math.random,
     criticalChance = BASE_CRITICAL_CHANCE,
     rollTimingTie = random,
+    reportNonDamagingSurges = true,
   }: {
     random?: () => number;
+    reportNonDamagingSurges?: boolean;
     criticalChance?: number;
     rollTimingTie?: (() => number) | null;
   } = {},
@@ -231,6 +275,9 @@ export function simulateBattle(
     random() < playerInitiativeChance ? "player" : "enemy";
 
   let elapsedTime = 0;
+  let frenzied = false;
+  let regenerationUses = 0;
+  const opponent = combatants.enemy;
   for (let attackCount = 0; attackCount < MAX_ATTACKS; attackCount++) {
     if (combatants.player.hp <= 0 || combatants.enemy.hp <= 0) break;
 
@@ -245,7 +292,33 @@ export function simulateBattle(
           );
     const attacker = combatants[actor];
     const defender = combatants[actor === "player" ? "enemy" : "player"];
-    const hit = generateDamage(attacker, defender, random, criticalChance);
+    if (
+      actor === "enemy" &&
+      enemy.ability === "regeneration" &&
+      regenerationUses < REGENERATION_LIMIT &&
+      opponent.hp < enemy.hp
+    ) {
+      const restored = Math.min(
+        enemy.hp - opponent.hp,
+        Math.ceil(enemy.hp / 10),
+      );
+      opponent.hp += restored;
+      regenerationUses++;
+      battleLog.push({
+        type: "ability",
+        enemy: opponent.name,
+        ability: "regeneration",
+        restored,
+        hp: opponent.hp,
+      });
+    }
+    const hit = generateDamage(
+      attacker,
+      defender,
+      random,
+      criticalChance,
+      reportNonDamagingSurges,
+    );
 
     defender.hp = Math.max(0, defender.hp - hit.damage);
     elapsedTime = Math.max(elapsedTime, attacker.nextAttack);
@@ -259,6 +332,25 @@ export function simulateBattle(
       hp: defender.hp,
       actor,
     });
+
+    if (
+      actor === "player" &&
+      enemy.ability === "frenzy" &&
+      !frenzied &&
+      opponent.hp > 0 &&
+      opponent.hp <= enemy.hp / 2
+    ) {
+      frenzied = true;
+      opponent.attackPower = Math.round(
+        enemy.attackPower * FRENZY_ATTACK_MULTIPLIER,
+      );
+      battleLog.push({
+        type: "ability",
+        enemy: opponent.name,
+        ability: "frenzy",
+        attackPower: opponent.attackPower,
+      });
+    }
   }
 
   const playerHp = combatants.player.hp;

@@ -1,6 +1,6 @@
 import cx from "classnames";
 import { formatCharacterClass } from "../../presentation/characters";
-import type { getEquipmentRequirements } from "../../services/equipment";
+import type { getEquipmentRequirements } from "../../services/equipment-rules";
 import { formatNumber } from "../../utils/format-number";
 
 export type ItemRequirement = ReturnType<

@@ -150,14 +150,14 @@ Record observations as evidence, not as automatic mandates. Identify the objecti
 
 ## Repeatable simulations
 
-Use controlled simulations when a numerical question is specific enough to compare. Preserve the historical procedures below; they are not required for every feature.
+Start with the [simulation reference](../development/simulations.md) for current comparisons, seeds and disposable setup. Use controlled simulations when a numerical question is specific enough to compare. Preserve the historical procedures below; they are not required for every feature.
 
 - Record the player build, opponent, rules under test, seed range, and fights
   per matchup. Change one rule or item value at a time and rerun the same fights.
-- Read win rate alongside **mean HP on wins** and **mean attacks across all
+- In the historical starter comparison, read win rate alongside **mean HP on wins** and **mean attacks across all
   fights**. A higher win rate brings new fights into the winning group. More
   attacks can also mean a losing player survived longer.
-- The CSV matches incoming hits by seed and attack order up to the point
+- The starter CSV matches incoming hits by seed and attack order up to the point
   where either fight ends. The comparison isolates damage changes here
   because only Defense varies within each pair. For changes to Speed, attack
   order can change, so compare outcomes and each side's share of attacks.
@@ -168,26 +168,26 @@ Use controlled simulations when a numerical question is specific enough to compa
 - Keep deterministic rule checks in the [battle unit tests](../../tests/battle.test.ts).
   Record balance decisions with the matchups that support them. The [balance reports](../audits/balance-playtests.md) contain past results.
 
-| Script in `scripts/`                                             | What it measures                                                                                                             |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [playtest-ruins.ts](../../scripts/playtest-ruins.ts)             | Live player builds against each Floor 1 enemy and paired dummy. The optional `--historical` flag selects the earlier builds. |
-| [playtest-battle.ts](../../scripts/playtest-battle.ts)           | Historical starter gear comparison with player-first ties.                                                                   |
-| [audit-battle.ts](../../scripts/audit-battle.ts)                 | Historical stat, timing, and build sensitivity experiments.                                                                  |
-| [playtest-progression.ts](../../scripts/playtest-progression.ts) | Historical early XP pacing.                                                                                                  |
-| [playtest-level-cap.ts](../../scripts/playtest-level-cap.ts)     | Historical paths to level 10.                                                                                                |
-| [playtest-level-100.ts](../../scripts/playtest-level-100.ts)     | Level 100 XP checkpoints, winning-bout pacing, and milestone combat viability.                                               |
+| Script in `scripts/`                                             | What it measures                                                                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| [playtest-ruins.ts](../../scripts/playtest-ruins.ts)             | Fixed alpha builds against every imported enemy and paired dummy. The optional `--historical` flag selects the earlier builds. |
+| [playtest-battle.ts](../../scripts/playtest-battle.ts)           | Historical starter gear comparison with player-first ties.                                                                     |
+| [audit-battle.ts](../../scripts/audit-battle.ts)                 | Historical stat, timing, and build sensitivity experiments.                                                                    |
+| [playtest-progression.ts](../../scripts/playtest-progression.ts) | Historical early XP pacing.                                                                                                    |
+| [playtest-level-cap.ts](../../scripts/playtest-level-cap.ts)     | Historical paths to level 10.                                                                                                  |
+| [playtest-level-100.ts](../../scripts/playtest-level-100.ts)     | Historical level 100 XP checkpoints, winning-bout pacing, and milestone combat viability.                                      |
 
 ```sh
 node --import tsx scripts/playtest-ruins.ts > /tmp/drevan-ruins.csv
 ```
 
-Run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv` for XP checkpoints and carryover under three training policies. Its combat section uses fixed starter gear and Speed, without class bonuses, at every level. It runs 1,000 seeded bouts per allocation plan, character-level milestone, and representative dummy level. Net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
+At `4009da5` run `node --import tsx scripts/playtest-level-100.ts > /tmp/drevan-level-100.csv` for XP checkpoints and carryover under three training policies. Its combat section uses fixed starter gear and Speed, without class bonuses, at every level. It runs 1,000 seeded bouts per allocation plan, character-level milestone, and representative dummy level. Net gold subtracts the cost of restoring all missing HP after each bout. The final scan reports the highest dummy with at least a 90% win rate and nonnegative mean gold after healing across 250 seeded bouts.
 
 The staging script used the pre-V2 progression and class rules. Run `node --import tsx scripts/playtest-staging.ts` at pre-V2.2 checkout `4009da5` for that comparison. Use the same checkout for the archived V2.1 combat comparison, which applies the candidate Speed curve outside the simulator. [Solo staging baseline](../audits/2026-11-30-solo-staging.md#how-the-simulations-ran) · [V2.1 comparison](character-progression-and-itemization-v2.md#first-combat-comparison)
 
 For the historical starter equipment trial on the same pre-V2.2 checkout, run `node --import tsx scripts/playtest-battle.ts`. Expect 64 data rows, each covering 1,000 fights per combination of dummy level, offensive rating, and Defense. Explicit loadouts keep the trial reproducible after catalog changes.
 
-The Ruins run prints 18 data rows with 1,000 seeded fights per row. It imports live enemy definitions without opening SQLite. Both modes start at full HP and use midpoint gold payouts so a separate reward roll cannot shift the combat rolls. This comparison omits travel, supplies, and drops.
+The pre-V2.2 Ruins run at `4009da5` prints 18 data rows. At the ENG.6b.5 base, three fixed builds × 12 enemies (including later floors and special encounters) × two opponents give **72 rows** with 1,000 seeded fights each. The default and `--historical` change build values only. Mean HP covers all attempts. It imports live enemy definitions without opening SQLite. Both modes start at full HP and use midpoint gold payouts so a separate reward roll cannot shift the combat rolls. This comparison omits travel, supplies, and drops.
 
 ## Full expeditions
 
@@ -277,3 +277,17 @@ F2.9b activation and verification are complete. Continue these checks in private
 - Complete hands-on accessibility checks for keyboard and screen reader use, zoom and text sizing, high contrast, touch, orientation, and cross-browser behavior. Record the device, browser, assistive technology, and affected task. [Manual accessibility procedure](../design/accessibility.md#regression-procedure)
 
 File focused gameplay or accessibility PRs as findings warrant under [roadmap item 2a](roadmap.md#2a-expand-driftwater-progression).
+
+## Ruins V2 private alpha follow-up
+
+The maintainer played Ruins V2 and reported no blockers. On December 26, 2026 the maintainer deferred the remaining [R2.8c and R2.9b hands-on checks](../audits/r29d-player-acceptance.md) to private alpha. Begin after an approved activation. Keep unobserved tasks open. The separate [Floor 1 reduced-marker assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) and invitations to external testers have their own decisions.
+
+For each session, record the date, running commit, device, OS, browser, input method, assistive technology and settings. Note the task, observed result, any help given and whether the player could continue. Use the [R2.9b observation prompt](../audits/r29b-player-accessibility.md#hands-on-acceptance-record) before providing any directions. Keep guided checks separate from the first trip.
+
+- [ ] **Safari keyboard.** Start with full keyboard navigation enabled. Follow the unlock message to Descend, then check Mine, Engage, Recall and recovery. Open the active and final battle logs at enlarged text. Tab into Combat actions, use short presses and held arrows to read Damage and Modifiers, then Shift+Tab back. Record any skipped control, trapped focus or column that needs a pointer.
+- [ ] **First trip.** Observe preparation, movement and the decision to retreat without hints. Ask what the player kept. Follow up on equipment comparisons, treatment and trade.
+- [ ] **Screen readers.** With VoiceOver and Safari, then NVDA and Firefox on Windows, listen for position after consecutive moves, discoveries, invalid actions, HP, requirements, modifiers, battle results, receipts and the next action. Record missing or repeated speech.
+- [ ] **Physical touch.** Try a phone and tablet in both orientations. Check movement beside walls, healing, stairs, optional encounters, log scrolling and retreat. Repeat with pinch zoom and larger system text.
+- [ ] **Contrast and zoom.** Check Windows High Contrast, browser zoom through 400% and 200% text. Inspect requirement symbols and text, native selects and arrows, focused controls, map symbols and the full ledger. Use the [contrast group breakdown](../audits/r29b-player-accessibility.md#inconclusive-contrast-results) to record which states were examined.
+
+Record reproducible problems with the affected step and smallest example. Escalate blocked navigation, unreadable outcomes or unexpected changes to saved progress for maintainer review before expanding access. Avoid including account or session data in reports.

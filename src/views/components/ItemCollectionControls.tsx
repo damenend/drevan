@@ -23,6 +23,7 @@ export function ItemCollectionControls({
   categoryView?: "buy" | "sell" | "inventory";
   eligibilityFilter?: boolean;
 }) {
+  const filterNavClass = "link-nav link-nav--filters";
   const { query, total, start, end, pages } = collection;
   return (
     <>
@@ -35,7 +36,7 @@ export function ItemCollectionControls({
         view={categoryView}
       />
       {eligibilityFilter && (
-        <p className="link-nav link-nav--filters">
+        <p className={filterNavClass}>
           <a href={href({ ...query, eligible: !query.eligible, page: 1 })}>
             {query.eligible
               ? "Show all equipment"
@@ -54,10 +55,7 @@ export function ItemCollectionControls({
         </p>
       )}
       {pages > 1 && (
-        <nav
-          className="link-nav link-nav--filters"
-          aria-label={`${label} pages`}
-        >
+        <nav className={filterNavClass} aria-label={`${label} pages`}>
           {query.page > 2 && <a href={href({ ...query, page: 1 })}>First</a>}
           {query.page > 1 && (
             <a href={href({ ...query, page: query.page - 1 })}>Previous</a>

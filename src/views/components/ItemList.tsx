@@ -1,5 +1,9 @@
+import type { EquipmentComparison } from "../../presentation/equipment-comparison";
+import { GearPreview } from "./GearPreview";
 import type { ComponentProps, ReactNode } from "react";
 import { ItemFigure } from "./ItemFigure";
+
+const itemListBlockClass = "item-list";
 
 export function ItemList({
   headingId,
@@ -10,7 +14,7 @@ export function ItemList({
 }) {
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Preserve list semantics in Safari with hidden markers.
-    <ul className="item-list" role="list" aria-labelledby={headingId}>
+    <ul className={itemListBlockClass} role="list" aria-labelledby={headingId}>
       {children}
     </ul>
   );
@@ -19,14 +23,17 @@ export function ItemList({
 export function ItemListEntry({
   item,
   requirements,
+  comparison,
   children,
 }: Pick<ComponentProps<typeof ItemFigure>, "item" | "requirements"> & {
+  comparison?: EquipmentComparison;
   children: ReactNode;
 }) {
   return (
-    <li className="item-list__entry">
+    <li className={`${itemListBlockClass}__entry`}>
       <ItemFigure item={item} requirements={requirements} />
-      <div className="item-list__context">{children}</div>
+      {comparison && <GearPreview item={item.name} comparison={comparison} />}
+      <div className={`${itemListBlockClass}__context`}>{children}</div>
     </li>
   );
 }

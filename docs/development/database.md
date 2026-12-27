@@ -82,6 +82,8 @@ V2.6 changes the purchase prices of the level-8 and level-10 numbered pairs and 
 
 ### Fishing V2 catalog refresh
 
+**Aquatic signature buyback.** Stop the app, back up the save and run `yarn db:seed` before starting the updated version. No new migration is required. The refresh sets the five [signature sell prices](../planning/fishing-v2-content-catalog.md#signature-equipment) by fishing key. Existing stacks keep their IDs, quantities and protection settings. Unprotected, unequipped copies become eligible for individual and bulk sales. The previous version expects null sell prices and rejects the refreshed catalog at startup. Keep the matching pre-refresh backup for [recovery](deployment-recovery.md).
+
 F2.8b.2 changes base catch XP in the compiled catalog. An existing Fishing V2 database needs no migration or seed rerun for this adjustment. Previously credited XP and saved receipts keep their original amounts. The initial Fishing V2 rollout still requires the migrations and catalog refresh below.
 
 F2.7 activates the existing V2 schema and seed on the integration branch. Its setup, encounter results, and Journal application require no additional migration. The legacy daily cast columns remain in SQLite for F2.9 compatibility and rollback review.
@@ -142,6 +144,78 @@ WHERE effect IN ('attack_power', 'defense')
   AND (typeof(effect_value) <> 'integer' OR effect_value < 0 OR effect_value > 9007199254740991);
 ```
 
+### Ruins multi-floor migration
+
+[Migration 0027](../../drizzle/0027_ruins_multi_floor.sql) stores a versioned visit for each active Floor 1 trip and adds permanent unlocks keyed by character ID and floor key. It keeps the current tile, revision, balances, inventory, daily claim dates, and historical summaries. It transfers a saved clear bonus into the Floor 1 visit and keeps its credited rewards in the trip totals.
+
+A missing visited-tile list uses the saved position and the historically implicit entrance. A known list keeps its original IDs and includes that entrance if needed. Missing enemy or cache lists become empty so legacy expeditions resume without surprise encounters or caches. The obsolete pending flag already had no effect under the legacy fallback. A saved stair tile in the explored list or the current position earns the permanent unlock. Historical summary totals alone never grant it.
+
+The migration aborts in one transaction for malformed active JSON, invalid coordinates, unknown or overlapping saved placements, or invalid active statistics. Each recorded item, including an optional clear bonus potion, requires a positive safe-integer ID and quantity, a text name, and a text or null image. An optional rarity must be a recognized item rarity. A saved clear bonus requires nonnegative safe-integer gold and XP values. The migration preserves explicit null images and missing optional fields. An invalid record leaves the original schema and data intact. Review and resolve the failing row on a disposable copy with maintainer approval before attempting the migration again. Keep the original backup intact. The migration leaves inactive summaries as written and does not try to reconstruct their maps.
+
+This is a controlled persistence transition. Stop writes and back up the game and session databases before applying the migration with the matching new app. To roll back, stop the app and restore the **matching pre-migration game backup** and its app release together, then follow the session recovery procedure. The old app requires the removed Floor 1 columns. Restoring the backup returns all game data to backup time, including progress outside The Ruins. No catalog or session schema change is required by R2.2. The integration milestone uses disposable saves. [Update and recovery procedure](deployment-updates.md)
+
+### Ruins topology save compatibility
+
+The [expedition reader](../../src/services/ruins-state.ts) accepts Floor 1 versions 1–2 and Floor 2 versions 1–5. Each visit needs its explicit floor key and integer definition version. Only first visits use current definitions. The player can stand on tile zero. The current floor must be present once and the position must be walkable on that version. Every visit must have readable exploration, enemies, discoveries and completion status. Placement checks allow historical ordinary enemy populations without regenerating them. Claims, clear bonuses, special victories and item rarity can be absent. A stored clear bonus requires a completed visit whose saved floor version awards a bonus. This applies to every visit, including floors the player has left. Migration 0027 also permits absent trip counters. An empty trip has SQL NULL for tile, state and counters. A historical receipt is independent of the active trip.
+
+The reader and offline checker assess stored values. Following migration 0027, revisions range from 0 through 9,007,199,254,740,990. Trip counters range from 0 through JavaScript’s largest safe integer (9,007,199,254,740,991). Recorded item quantities start at 1 and have the same upper bound as counters. A readable trip can still have an action refused. At the last readable revision, an exit or entry cannot advance the revision. A potion can still be used if its quantity can increase safely because it leaves the revision alone.
+
+The action transaction checks the next revision before resolving the action. It checks accumulated totals after all awards and before writing an active trip or final receipt. An unsafe total rolls back the entire action, including any inventory grants, floor unlocks and boss victories. Item use checks the new totals before consuming a unit. The original save remains readable. No counter is truncated or reset.
+
+ENG.3 changes how the application handles unreadable rows. It adds no migration or backfill. Run the [offline check](deployment-recovery.md#check-saved-expeditions) before considering a controlled update.
+
+R2.3 adds Floor 2 definition version 2 and optional fixed interaction claims to active visit JSON. It requires no SQL migration, catalog refresh, or session schema change. Existing version 1 visits use their original definition until conclusion. R2.3 introduced version 2 for new visits and kept its claims with the rest of the floor state. Historical summary rows remain as written.
+
+R2.4 adds Floor 2 definition version 3 and six stable enemy IDs for new visits. Saved versions 1 and 2 keep the enemies and terrain recorded for the visit. New battle logs can include ability actions. Existing summary and session reports render with their stored entries. The new rewards reference items already in the catalog, so R2.4 needs no SQL migration, catalog refresh, or report backfill. Use the controlled update procedure and keep the matching pre-update game backup for rollback to pre-R2.4 code.
+
+An earlier release cannot read active visits that reference the new definition. Treat this as a controlled persistence transition. Stop writes and take a matching game and session backup for any later rollout. Restore the earlier app and its matching game backup together if reverting, then follow the session recovery procedure. [Update and recovery procedure](deployment-updates.md)
+
+### Ruins special encounters migration
+
+[Migration 0028](../../drizzle/0028_ruins_boss_victories.sql) creates the character and boss victory table with a unique pair and a cascading character foreign key. It leaves active visits and previous summaries in place. Use the controlled update procedure, take consistent game and session backups with writes stopped, then run `yarn db:migrate` and `yarn db:seed` against the intended game database before startup. The catalog refresh adds four exclusive rewards under stable item names. The session schema stays compatible.
+
+The previous release cannot interpret Floor 2 version 4 visits. To roll back, stop writes and restore the matching pre-update release and game backup. Follow the session recovery procedure for a fresh or paired session store. Restoring the backup also reverts subsequent character progress, loot, and boss victories. [Update and recovery procedure](deployment-updates.md)
+
+### Ruins mining compatibility
+
+R2.6 writes Floor 1 definition version 2 and Floor 2 definition version 5 for newly generated visits. The existing discovery entries store mineral IDs and depletion. The current release can resume prior definitions, and existing summaries remain readable. The persistence change requires a controlled update. Stop writes, take matching game and session backups, and run `yarn db:seed` against the intended game database before startup. Seeding adds the Shovel and four material rows by stable names, retaining existing item IDs. R2.6 needs no new SQL migration, backfill, or session reset when upgrading from R2.5.
+
+Production startup lists missing or invalid mining items and directs operators to run `yarn db:seed` against `DATABASE_URL`.
+
+R2.5 cannot interpret the new floor versions. To roll back, stop writes and restore the matching pre-update game backup and release. The restore discards progress since that backup, including mining and Shovel purchases. Follow the session recovery procedure for a fresh or paired session store. [Update and recovery procedure](deployment-updates.md)
+
+R2.6a refreshes the Shovel and four mineral image paths through the same seed. Existing databases need `yarn db:seed` to display the new artwork in inventory, trade, and future item receipts. Use the existing [controlled update procedure](deployment-updates.md) for a release containing this refresh. The seed updates the existing rows in place, preserving item IDs and inventory. The artwork refresh adds no SQL migration or session change. Previously finalized summaries retain their saved image paths, and the prior release can still read summaries written by R2.6a.
+
+### Emporium orders
+
+Migration [0031](../../drizzle/0031_commerce_orders.sql) adds `commerce_orders` and indexes for owner history and cleanup. Existing characters start with no historical orders. Production startup checks the new columns. Authentication stays in the separate session store. Orders hold a digest of the sign-in and a versioned snapshot of up to 256 distinct lines and 65,536 bytes. The [reader](../../src/services/commerce-orders.ts) checks identities, quantities, prices, totals and deadlines before use. It runs only for commerce.
+
+Pending reviews expire after 30 minutes. Cancelled and rejected orders retain the original deadline. Receipts expire seven days after completion. Reads enforce expiry immediately. Each signed review submission examines up to 16 expired rows, preserving unreadable records outside the cleanup queue. Do not replay transactions to repair receipts.
+
+ENG.6b.3c and ENG.6b.3d reuse 0031 without a schema change. Version 1 `buy` records keep their format. Version 1 `bulk-sale` records also require the authorized category and a unique inventory row ID on each item. Version 1 `manual-sale` records bind each selected catalog ID to a unique inventory row, quantity, name and positive unit sell price. They store total proceeds and omit category. The operation selects the reader. All three operations enforce the size limit in UTF-8 bytes and reject the whole selection if it does not fit.
+
+**Controlled application update required.** The [compatibility marker](../../deployment-compatibility.txt) advances because the integrated bulk build cannot recover manual orders or receipts. Follow the [update procedure](deployment-updates.md) and [persistence transition rules](deployment-automation.md#mark-a-persistence-transition). Verify 0031 is installed, stop writes and retain matching game and session backups with the previous build. No catalog refresh or session reset is required for reviewed manual sales.
+
+Rehearse the actual release pair on disposable copies. Compare purchase and bulk forms, pending orders and receipts, protected equipment, active expeditions and sessions. Test integrity, foreign keys, both form directions, restart recovery and paired restoration. The candidate retires immediate `/game/store/sell` and keeps `/game/store/sell-all` retired. The fallback lacks all four manual action routes and can still sell immediately on an old manual POST. Keep writes stopped during fallback assessment. Restoring the paired backup discards all later progress, including sales and purchases. Activation needs separate approval.
+
+### Inventory protection migration
+
+[Migration 0029](../../drizzle/0029_inventory_protection.sql) adds a required boolean to each inventory stack with a default of false. The migration adds a column in place and preserves stack IDs, quantities, ownership, equipped gear, fishing state and active expeditions. Inventory grants update quantities on existing rows and preserve protection. A catalog refresh updates item rows by stable name and leaves stack protection in place.
+
+Use the [controlled update procedure](deployment-updates.md). Stop writes, take matching game and session backups, and run `yarn db:migrate` against the intended game database before activating the release. R2.7a requires no catalog refresh or session reset of its own. An update from before R2.6a still needs any preceding catalog and migration steps.
+
+The previous build can read migrated rows but ignores their protection, so a code-only rollback can sell protected stacks. Stop writes and restore the matching pre-update game backup and release together, then follow the session recovery procedure. Restoring the backup returns game progress to backup time and discards protection choices made after the update. Review these consequences before rollback.
+
+### Multi-stat equipment migration
+
+[Migration 0030](../../drizzle/0030_equipment_modifiers.sql) adds a nullable JSON list in `items.equipment_modifiers` without rebuilding the table. A SQL NULL falls back to the equipment's `effect` and `effect_value`. A list describes the entire equipment profile, including an empty list. Consumables still use their single effect. Modifier values are nonnegative safe integers. Each type may appear once per piece. Direct stats and aptitude ranks use whole units, and probability or capacity bonuses use basis points (100 basis points equal one percentage point).
+
+Storing the list on the catalog item keeps the existing IDs and equipment queries and avoids a join per modifier. The application validates the list shape and supported types. A catalog refresh updates managed rows by their existing keys and leaves inventory stack IDs, quantities, protection, and equipped references in place when requirements still apply.
+
+For a later rollout, follow the [controlled update procedure](deployment-updates.md). Stop writes, back up the game and session databases, and apply the migration before starting the candidate. This milestone requires no catalog refresh or session reset of its own. Earlier builds can still use the legacy fields, so code rollback preserves the shipped profiles. Once catalog rows use explicit lists, older code will omit those bonuses. Review the actual catalog before choosing a rollback target and keep a compatible build or the matching backup available.
+
+R2.7b.2 recognizes three additional types in explicit lists, `iron_resolve_mitigation_bonus`, `piercing_shot_penetration_bonus`, and `arcane_surge_chance_bonus`. Each uses basis points. This change needs no migration or catalog refresh. With the shipped catalog, PR #88 can read saves and battle reports written by R2.7b.2. It renders the stored damage and skips unknown Piercing Shot labels. It can show an ineffective surge as +0 damage. Before introducing these modifier types into a live catalog, review rollback against the actual inventory. PR #88 rejects unfamiliar types in explicit lists, so a code-only rollback with those rows present can cause loadout and item rendering errors. Keep a compatible rollback build or coordinate catalog restoration with the rollback.
+
 ### Persistent Ruins population migration
 
 [Migration 0015](../../drizzle/0015_eager_peter_quill.sql) adds JSON columns for an expedition's enemy instances and explored tile IDs. New expeditions fill both columns on entry. An active expedition from an older version retains its position, rewards, discoveries, and revision. It resumes with its current square treated as explored and an empty legacy population; the next successful in-expedition action saves that compatibility state, while leaving clears it with the rest of the expedition. Its next expedition receives the normal randomized population. Apply the migration before starting the updated app.
@@ -150,9 +224,19 @@ WHERE effect IN ('attack_power', 'defense')
 
 [Migration 0016](../../drizzle/0016_ruins_expedition_summary.sql) adds JSON columns for active expedition counters and the latest finalized summary. Existing active expeditions keep their map and character state. They start recording newly completed events after migration; existing explored tile IDs remain the source for their final unique-tile count. No earlier rewards or resource use are inferred. Starting a new expedition initializes a complete counter record, and completing it replaces the player's previous summary. New defeat and draw summaries include the final battle in the same JSON column. Older summaries continue to render their saved totals. Apply the migration before starting the updated app.
 
+The [summary reader](../../src/services/ruins-summary.ts) checks the signed-in player’s raw `ruins_summary` only when the summary page opens. SQL NULL redirects to The Ruins. Unversioned and version 2 records use their saved totals and item details. In version 2, only a completed Floor 1 can record a bonus, and its details must match the summary’s copy. Both copies may be absent. Malformed JSON, JSON null and unsupported records return a local HTTP 409 without rewriting the column. The active expedition guard runs first. This read change requires no migration, backfill or session reset.
+
 ### Randomized Ruins discovery migration
 
 [Migration 0014](../../drizzle/0014_randomized_ruins_discoveries.sql) adds nullable columns for the expedition's discovery records and the last Central gold claim date. Active expeditions retain their position, pending enemy, and earned rewards. The former repeatable caches had no claim history to backfill, so these expeditions receive no caches until their next entry. The first expedition started under the new rules generates fresh caches and starts tracking claims. Apply the migration before starting the updated app.
+
+## Ruins named equipment refresh
+
+R2.7b.3b uses the existing equipment modifier column from migration 0030. For a later controlled rollout, stop writes and take matching game and session backups. Run `yarn db:seed` before starting the new application. The refresh adds items by stable name and updates Dormant Microchip and Overseer's Ferrite in place. Production startup checks the named equipment profiles. Refreshing again preserves the catalog and owned IDs.
+
+An undefeated enemy in an active visit uses the loot table loaded by the application when the enemy is defeated. Defeated enemies, claimed discoveries, finalized summaries, and earlier battle reports keep their saved results.
+
+PR #89 can read the retained equipment modifiers and player saves. Rolling code back leaves the added rows and changed buyback prices in the database. Running the older seed resets older material prices to its own catalog and leaves new equipment in place. PR #88 and earlier cannot read the new class-passive modifier types. For an older fallback use a matching pre-activation backup and the corresponding build. Restoring the backup discards subsequent progress. [Controlled restore procedure](deployment-updates.md) · [Rehearsal evidence](../audits/r27b3b-equipment-catalog.md)
 
 ## Session storage
 

@@ -1,32 +1,18 @@
 import { and, eq, gt, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { getFishingGearSlot } from "../db/fishing-v2-catalog";
-import {
-  fishingState,
-  inventory,
-  items,
-  users,
-  type CharacterClass,
-} from "../db/schema";
+import { fishingState, inventory, items, users } from "../db/schema";
 import { clampCurrentHp } from "./character-stats";
-import {
-  applyEquipmentBonuses,
-  calculateEquipmentLoadout,
-  collectAptitudeGear,
-} from "./equipment-stats";
-export {
-  aptitudeEquipmentEffects,
-  isAptitudeEquipmentEffect,
-  isDirectModifier,
-  type DirectModifier,
-} from "./equipment-stats";
+import { calculateEquipmentLoadout } from "./equipment-stats";
 import { getProgression } from "./progression";
+import {
+  equipmentSlots,
+  getEquipmentColumn,
+  getEquipmentRequirement,
+} from "./equipment-rules";
 
-export const equipmentSlots = {
-  weapon: "equippedWeaponId",
-  armor: "equippedArmorId",
-  accessory: "equippedAccessoryId",
-} as const;
+// Preserve the entry points used by catalog seeding and the balance playtest.
+export { getEquipmentColumn, getEquipmentRequirement };
 
 export const equipmentOwnerFields = {
   equippedWeaponId: users.equippedWeaponId,
@@ -40,7 +26,6 @@ export const equipmentPlayerFields = {
   characterClass: users.characterClass,
 };
 
-type EquipmentSlot = keyof typeof equipmentSlots;
 export type EquipmentOwner = Pick<
   typeof users.$inferSelect,
   keyof typeof equipmentOwnerFields
@@ -49,59 +34,7 @@ type EquippedPlayer = Pick<
   typeof users.$inferSelect,
   keyof typeof equipmentPlayerFields
 >;
-type Gear = Pick<
-  typeof items.$inferSelect,
-  "id" | "type" | "effect" | "effectValue" | "requiredClass" | "level"
->;
 type EquipmentDatabase = Pick<typeof db, "select">;
-
-/** Maps a catalog item type to its player equipment column. */
-export function getEquipmentColumn(type: string) {
-  return Object.hasOwn(equipmentSlots, type)
-    ? equipmentSlots[type as EquipmentSlot]
-    : null;
-}
-
-/** Evaluates each applicable gear requirement independently for the current character. */
-export function getEquipmentRequirements(
-  item: Pick<Gear, "type" | "level" | "requiredClass">,
-  level: number,
-  characterClass: CharacterClass,
-) {
-  const requirements: (
-    | { kind: "level"; value: number; met: boolean }
-    | { kind: "class"; value: CharacterClass; met: boolean }
-  )[] = [];
-  if (!getEquipmentColumn(item.type)) return requirements;
-  if (item.level !== null) {
-    requirements.push({
-      kind: "level",
-      value: item.level,
-      met: level >= item.level,
-    });
-  }
-  if (item.requiredClass !== null) {
-    requirements.push({
-      kind: "class",
-      value: item.requiredClass,
-      met: characterClass === item.requiredClass,
-    });
-  }
-  return requirements;
-}
-
-/** Reports the first unmet requirement for the server's equip feedback. */
-export function getEquipmentRequirement(
-  item: Pick<Gear, "type" | "level" | "requiredClass">,
-  level: number,
-  characterClass: CharacterClass,
-) {
-  return (
-    getEquipmentRequirements(item, level, characterClass).find(
-      ({ met }) => !met,
-    )?.kind ?? null
-  );
-}
 
 export function getFishingEquipmentSelection(
   database: EquipmentDatabase,
@@ -117,7 +50,7 @@ export function getFishingEquipmentSelection(
 /** Identifies the equipped copy and counts the remaining copies in an owned stack. */
 export function getStackAvailability(
   player: EquipmentOwner | null,
-  item: Pick<Gear, "id" | "type"> & {
+  item: Pick<typeof items.$inferSelect, "id" | "type"> & {
     quantity: number;
     fishingKey?: string | null;
   },
@@ -128,7 +61,7 @@ export function getStackAvailability(
   const fishingKey = fishingSlot === "rod" ? fishing?.rodId : fishing?.hookId;
   const equippedSlot =
     column && item.id === player?.[column]
-      ? (item.type as EquipmentSlot)
+      ? item.type
       : fishingSlot && fishingKey && fishingKey === item.fishingKey
         ? item.type
         : null;
@@ -139,7 +72,10 @@ export function getStackAvailability(
 }
 
 /** Reads equipped, owned and eligible items using the caller's transaction when supplied. */
-function getEquippedItems(player: EquippedPlayer, database: EquipmentDatabase) {
+export function getEquippedItems(
+  player: EquippedPlayer,
+  database: EquipmentDatabase,
+) {
   const equippedIds = Object.values(equipmentSlots)
     .map((column) => player[column])
     .filter((id) => id !== null);
@@ -149,9 +85,11 @@ function getEquippedItems(player: EquippedPlayer, database: EquipmentDatabase) {
   return database
     .select({
       id: items.id,
+      name: items.name,
       type: items.type,
       effect: items.effect,
       effectValue: items.effectValue,
+      equipmentModifiers: items.equipmentModifiers,
       level: items.level,
       requiredClass: items.requiredClass,
     })
@@ -179,22 +117,22 @@ export function getEffectiveStats(
   player: EquippedPlayer,
   database: EquipmentDatabase = db,
 ) {
-  return applyEquipmentBonuses(player.exp, getEquippedItems(player, database));
+  return getEffectiveLoadout(player, database).stats;
 }
 
 export function getEquippedAptitudeBonuses(
   player: EquippedPlayer,
   database: EquipmentDatabase = db,
 ) {
-  return collectAptitudeGear(getEquippedItems(player, database));
+  return getEffectiveLoadout(player, database).aptitudeGear;
 }
 
 export function getEffectiveLoadout(
   player: EquippedPlayer,
-  database: EquipmentDatabase,
+  database: EquipmentDatabase = db,
 ) {
   const gear = getEquippedItems(player, database);
-  return calculateEquipmentLoadout(player.exp, gear);
+  return calculateEquipmentLoadout(player.exp, gear, player.characterClass);
 }
 
 /**
@@ -211,6 +149,8 @@ export function reconcileEquipment(
     if (player[column] !== null && !equipped.some((item) => item.type === slot))
       changes[column] = null;
   }
-  const { maxHp } = applyEquipmentBonuses(player.exp, equipped);
+  const {
+    stats: { maxHp },
+  } = calculateEquipmentLoadout(player.exp, equipped, player.characterClass);
   return { ...changes, hp: clampCurrentHp(player.hp, maxHp) };
 }

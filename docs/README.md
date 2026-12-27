@@ -4,16 +4,19 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Develop and operate Drevan
 
-| I want to…                                     | Start here                                                                                                                            |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Run Drevan locally                             | [Local setup](development/getting-started.md)                                                                                         |
-| Follow a request through the server            | [Application architecture](development/architecture.md)                                                                               |
-| Change tables, migrations, or the item catalog | [Database development](development/database.md)                                                                                       |
-| Format, validate, or submit work               | [Contributor workflow](development/workflow.md)                                                                                       |
-| Choose a test or investigate a failure         | [Testing Drevan](development/testing.md)                                                                                              |
-| Prepare and identify a release                 | [Release Drevan](development/releases.md)                                                                                             |
-| Set up a private server                        | [Deploy Drevan to DigitalOcean](development/deployment.md)                                                                            |
-| Update, roll back, or recover a server         | [Manual updates and rollback](development/deployment-updates.md) · [Troubleshooting and recovery](development/deployment-recovery.md) |
+**Returning to the project?** [Engineering Foundations for returning developers](development/engineering-foundations.md) follows one Ranger through checkout, combat and recovery. Use the [milestone reference](development/engineering-foundations.md#milestone-reference) to find the code and tests behind a change.
+
+| I want to…                                     | Start here                                                                                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run Drevan locally                             | [Local setup](development/getting-started.md)                                                                                                                 |
+| Follow a request through the server            | [Application architecture](development/architecture.md)                                                                                                       |
+| Change tables, migrations, or the item catalog | [Database development](development/database.md)                                                                                                               |
+| Format, validate, or submit work               | [Contributor workflow](development/workflow.md)                                                                                                               |
+| Choose a test or investigate a failure         | [Testing Drevan](development/testing.md) · [Independent journeys](development/testing.md#independent-journeys) · [Analysis tools](development/simulations.md) |
+| Assess or rehearse an update                   | [Deployment automation](development/deployment-automation.md) · [Emergency card](development/deployment-recovery.md#emergency-card)                           |
+| Prepare and identify a release                 | [Release Drevan](development/releases.md)                                                                                                                     |
+| Set up a private server                        | [Deploy Drevan to DigitalOcean](development/deployment.md)                                                                                                    |
+| Update, roll back, or recover a server         | [Manual updates and rollback](development/deployment-updates.md) · [Troubleshooting and recovery](development/deployment-recovery.md)                         |
 
 ## Work on the game
 
@@ -23,18 +26,26 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Plan and playtest
 
+- [Engineering Foundations](planning/engineering-foundations-roadmap.md) records the completed engineering work and [maintainer decision](planning/engineering-foundations-roadmap.md#eng6d-clearance). Ruins V2 feature clearance takes effect only upon verified integration of ENG.6d into `epic/ruins-v2`.
+- [Curious Emporium checkout](planning/commerce-design.md) records the integrated design and review examples. See [current trading rules](gameplay/economy.md#buy-and-sell) for player behavior.
+
 - [Design refinement roadmap](planning/design-refinement-roadmap.md) tracks the approved UX changes and review gates.
 
 - [Gameplay philosophy](planning/gameplay-philosophy.md) records the durable design principles and direction for major activities.
 - [Character progression and itemization V2](planning/character-progression-and-itemization-v2.md) records the approved conceptual direction, mechanics under consideration, and design rationale.
 - [Fishing V2](planning/fishing-v2.md) records approved direction, foundational rules, and open decisions. Follow the [implementation roadmap](planning/fishing-v2-implementation-roadmap.md) for milestone gates, the [content catalog](planning/fishing-v2-content-catalog.md) for implemented provisional content, and the [balance plan](planning/fishing-v2-balance-plan.md) for evaluation.
+- [Ruins V2](planning/ruins-v2.md) records the Floor 2 design scope and open decisions. Follow the [implementation roadmap](planning/ruins-v2-implementation-roadmap.md) for milestone gates and the [R2.1 audit](audits/2026-12-21-r21-ruins-baseline.md) for architecture, Floor 1 regression and balance evidence.
 - [Open design questions](planning/open-questions.md) tracks unresolved alpha and future content choices.
-- [Gameplay roadmap](planning/roadmap.md) tracks gameplay expansion, starting with the separate Fishing V2 epic, and deployment gates.
+- [Gameplay roadmap](planning/roadmap.md) tracks gameplay expansion and deployment gates.
 - [V2 implementation roadmap](planning/v2-implementation-roadmap.md) preserves completed V2 milestones, their dependencies, and final disposition.
 - [Gameplay playtesting](planning/playtesting.md) records alpha observations and freeze decisions and describes methods for future checks.
 - [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. The [deployment automation plan](planning/deployment-automation.md) records Gate 5, the supervised application-code deployment, and routine automation approval.
 
 ## Read decisions and historical evidence
+
+- [December 23 architecture audit](audits/2026-12-23-architecture-audit.md) records the post-PR #100 baseline, reproduction evidence and findings D1–D8.
+
+- [R2.8a.1 frontend architecture and design audit](audits/r28a1-frontend-architecture.md) records the PR #92 baseline, browser captures and proposed implementation sequence.
 
 - [December 16 engineering audit](audits/2026-12-16-engineering-audit.md) records the repository assessment, engineering changes, and verification against the DA.9 baseline.
 - [December 16 design refinement closeout](audits/2026-12-16-design-refinement-closeout.md) records the implemented changes, comparisons and outstanding verification.

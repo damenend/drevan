@@ -1,19 +1,32 @@
-import cx from "classnames";
-import { Notification } from "../../components/Notification";
+import type { EquipmentComparison } from "../../../presentation/equipment-comparison";
+import { GoldAmount } from "../../components/GoldAmount";
+import {
+  characterStatsBlockClass,
+  characterStatClass,
+  characterStatBreakdownClass,
+} from "../../components/character-stats-classes";
+import {
+  Notification,
+  type NotificationVariant,
+} from "../../components/Notification";
 import { AptitudePanel, type AptitudePanelProps } from "./Aptitudes";
 import type { AuthenticatedPlayer } from "../../../middleware/auth";
 import { formatCharacterClass } from "../../../presentation/characters";
 import {
   itemCollectionSearch,
   type ItemCollection,
+  type ItemCollectionQuery,
 } from "../../../presentation/item-collections";
+import { equipmentModifierDisplay } from "../../../presentation/equipment-modifiers";
 import { inventoryCategories } from "../../../presentation/items";
 import type { getNaturalStats } from "../../../services/character-stats";
-import {
-  getEquipmentRequirements,
-  type getEffectiveStats,
-} from "../../../services/equipment";
+import type { getEffectiveStats } from "../../../services/equipment";
+import { getEquipmentRequirements } from "../../../services/equipment-rules";
 import type { getPlayerInventory } from "../../../services/inventory";
+import {
+  isEmporiumBuybackItem,
+  matchesItemCategory,
+} from "../../../services/item-rules";
 import {
   CLASS_SELECTION_LEVEL,
   type getProgression,
@@ -25,13 +38,16 @@ import {
   ItemCollectionControls,
   ItemCollectionEmpty,
 } from "../../components/ItemCollectionControls";
+import { StatChange } from "../../components/StatChange";
 import { ItemFigure } from "../../components/ItemFigure";
 import { ItemList, ItemListEntry } from "../../components/ItemList";
+import { EquipmentModifierHelp } from "../../components/EquipmentModifierHelp";
 import { LocationImage } from "../../components/LocationImage";
 import { PlayerAvatar } from "../../components/PlayerAvatar";
 
 type CatalogItem = ReturnType<typeof getPlayerInventory>[number];
 type InventoryItem = CatalogItem & {
+  comparison?: EquipmentComparison;
   healingCapacity: number | undefined;
   available: number;
   equippedSlot: string | null;
@@ -44,7 +60,7 @@ function InventoryAction({
   actionQuery,
 }: {
   item: CatalogItem;
-  action: NonNullable<InventoryItem["action"]>;
+  action: NonNullable<InventoryItem["action"]> | "Protect" | "Unprotect";
   actionQuery: string;
 }) {
   return (
@@ -60,19 +76,35 @@ function InventoryAction({
   );
 }
 
-function StatBreakdown({ base, bonus }: { base: number; bonus: number }) {
-  const blockClass = "stat-change";
+function InventoryProtection({
+  item,
+  actionQuery,
+}: {
+  item: CatalogItem;
+  actionQuery: string;
+}) {
   return (
     <>
-      {formatNumber(base)}{" "}
-      <span
-        className={cx(blockClass, {
-          [`${blockClass}--positive`]: bonus > 0,
-          [`${blockClass}--negative`]: bonus <= 0,
-        })}
-      >
-        {bonus > 0 ? "+" : "−"} {formatNumber(Math.abs(bonus))}
-      </span>
+      {item.protected && (
+        <span>
+          <span aria-hidden="true">🔒</span> Protected
+        </span>
+      )}
+      {isEmporiumBuybackItem(item) && (
+        <InventoryAction
+          item={item}
+          action={item.protected ? "Unprotect" : "Protect"}
+          actionQuery={actionQuery}
+        />
+      )}
+    </>
+  );
+}
+
+function StatBreakdown({ base, bonus }: { base: number; bonus: number }) {
+  return (
+    <>
+      {formatNumber(base)} <StatChange value={bonus} />
     </>
   );
 }
@@ -83,7 +115,7 @@ function StatTotal({ total, base }: { total: number; base: number }) {
     <>
       {formatNumber(total)}
       {bonus !== 0 && (
-        <span className="character-stat-breakdown">
+        <span className={characterStatBreakdownClass}>
           (<StatBreakdown base={base} bonus={bonus} />)
         </span>
       )}
@@ -108,11 +140,14 @@ export function QuartersPage({
   tackle,
   inventory,
   inventoryEmpty,
+  protectionQuery,
   effectiveStats,
+  passive,
   baseStats,
   progression,
   message,
   messageSection,
+  messageVariant,
 }: {
   section: QuartersSection;
   user: Pick<
@@ -124,31 +159,49 @@ export function QuartersPage({
   tackle: { slot: string; name?: string }[];
   inventory: ItemCollection<InventoryItem>;
   inventoryEmpty: boolean;
+  protectionQuery: ItemCollectionQuery;
   effectiveStats: ReturnType<typeof getEffectiveStats>;
+  passive: AuthenticatedPlayer["passive"];
   baseStats: Pick<
     ReturnType<typeof getNaturalStats>,
-    "attackPower" | "defense" | "maxHp"
+    "attackPower" | "defense" | "maxHp" | "speed"
   >;
   progression: ReturnType<typeof getProgression>;
   message?: string;
+  messageVariant?: NotificationVariant;
   messageSection?: "inventory" | "equipment";
 }) {
   const maxHpBonus = user.maxHp - baseStats.maxHp;
   const hpBreakdownId =
     maxHpBonus !== 0 ? "quarters-max-hp-breakdown" : undefined;
   const actionQuery = itemCollectionSearch(inventory.query);
+  const protectionActionQuery = itemCollectionSearch(protectionQuery, {
+    view: section,
+  });
   const inventoryHref = (query: typeof inventory.query) =>
     `/game${itemCollectionSearch(query, { view: "inventory" })}#inventory-heading`;
   const feedback = message && (
-    <Notification id={messageSection ? "inventory-result" : undefined} focus>
+    <Notification
+      id={messageSection ? "inventory-result" : undefined}
+      variant={messageVariant}
+      focus
+    >
       {message}
     </Notification>
   );
+  const balancesClass = "quarters-balances";
+  const spacedSupportClass = "support-text support-text--spaced";
   return (
     <section className="quarters">
       <h1>The Quarters</h1>
 
-      <div className="quarters-summary">
+      <div
+        className={
+          section === "overview"
+            ? "quarters-summary"
+            : "quarters-summary quarters-summary--compact"
+        }
+      >
         <div className="quarters-identity">
           <PlayerAvatar player={user} inline />
           <div>
@@ -171,17 +224,17 @@ export function QuartersPage({
             {hpBreakdownId && (
               <span
                 id={hpBreakdownId}
-                className="character-stat-breakdown quarters-hp-breakdown"
+                className={`${characterStatBreakdownClass} quarters-hp-breakdown`}
               >
-                Max HP:{" "}
+                {equipmentModifierDisplay.max_hp.label}:{" "}
                 <StatBreakdown base={baseStats.maxHp} bonus={maxHpBonus} />
               </span>
             )}
           </div>
-          <dl className="quarters-balances">
+          <dl className={balancesClass}>
             <div>
               <dt>Gold</dt>
-              <dd className="currency">{formatNumber(user.gold)}</dd>
+              <GoldAmount as="dd" amount={user.gold} />
             </div>
             <div>
               <dt>
@@ -256,9 +309,16 @@ export function QuartersPage({
             <h3 className="section-heading" id="combat-stats-heading">
               Combat stats
             </h3>
-            <dl className="character-stats character-stats--compact character-stats--three">
-              <div className="character-stat">
-                <dt>Attack Power</dt>
+            {passive && (
+              <p>
+                <strong>{passive.name}.</strong> {passive.description}
+              </p>
+            )}
+            <dl
+              className={`${characterStatsBlockClass} ${characterStatsBlockClass}--compact ${characterStatsBlockClass}--three`}
+            >
+              <div className={characterStatClass}>
+                <dt>{equipmentModifierDisplay.attack_power.label}</dt>
                 <dd>
                   <StatTotal
                     total={effectiveStats.attackPower}
@@ -267,13 +327,18 @@ export function QuartersPage({
                 </dd>
               </div>
 
-              <div className="character-stat">
-                <dt>Speed</dt>
-                <dd>{formatNumber(effectiveStats.speed)}</dd>
+              <div className={characterStatClass}>
+                <dt>{equipmentModifierDisplay.speed.label}</dt>
+                <dd>
+                  <StatTotal
+                    total={effectiveStats.speed}
+                    base={baseStats.speed}
+                  />
+                </dd>
               </div>
 
-              <div className="character-stat">
-                <dt>Defense</dt>
+              <div className={characterStatClass}>
+                <dt>{equipmentModifierDisplay.defense.label}</dt>
                 <dd>
                   <StatTotal
                     total={effectiveStats.defense}
@@ -282,7 +347,7 @@ export function QuartersPage({
                 </dd>
               </div>
             </dl>
-            <p className="support-text support-text--spaced">
+            <p className={spacedSupportClass}>
               Speed affects who attacks first and how often they attack. Defense
               reduces damage taken.
             </p>
@@ -304,6 +369,7 @@ export function QuartersPage({
         <section id="equipped" tabIndex={-1} aria-labelledby="equipped-heading">
           <h2 id="equipped-heading">Equipment</h2>
           {messageSection === "equipment" && feedback}
+          {equipment.some(({ item }) => item) && <EquipmentModifierHelp />}
           <div className="quarters-equipment">
             {equipment.map(({ slot, item }) => (
               <section
@@ -338,17 +404,19 @@ export function QuartersPage({
                         Unequip
                       </button>
                     </form>
+                    <InventoryProtection
+                      item={item}
+                      actionQuery={protectionActionQuery}
+                    />
                   </>
                 ) : (
-                  <p className="support-text support-text--spaced">
-                    No {slot} equipped.
-                  </p>
+                  <p className={spacedSupportClass}>No {slot} equipped.</p>
                 )}
               </section>
             ))}
           </div>
           <h3>Fishing tackle</h3>
-          <dl className="quarters-balances">
+          <dl className={balancesClass}>
             {tackle.map(({ slot, name }) => (
               <div key={slot}>
                 <dt>{slot}</dt>
@@ -365,7 +433,10 @@ export function QuartersPage({
       )}
 
       {section === "inventory" && (
-        <section aria-labelledby="inventory-heading">
+        <section
+          className="item-collection"
+          aria-labelledby="inventory-heading"
+        >
           <h2 id="inventory-heading" tabIndex={-1}>
             Inventory
           </h2>
@@ -393,6 +464,9 @@ export function QuartersPage({
               <a href="/game/store">Browse supplies at Curious Emporium</a>
             </p>
           )}
+          {inventory.rows.some(({ type }) =>
+            matchesItemCategory(type, "equipment"),
+          ) && <EquipmentModifierHelp />}
           {inventory.total > 0 && (
             <ItemList headingId="inventory-heading">
               {inventory.rows.map((item) => (
@@ -400,6 +474,7 @@ export function QuartersPage({
                   key={item.id}
                   item={item}
                   requirements={item.requirements}
+                  comparison={item.comparison}
                 >
                   {item.equippedSlot ? (
                     <span>
@@ -416,6 +491,10 @@ export function QuartersPage({
                         Sells for {formatNumber(item.sellPrice)} gold each
                       </span>
                     )}
+                  <InventoryProtection
+                    item={item}
+                    actionQuery={protectionActionQuery}
+                  />
                   {item.action && (
                     <InventoryAction
                       item={item}

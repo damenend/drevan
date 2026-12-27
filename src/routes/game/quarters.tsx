@@ -1,3 +1,4 @@
+import { compareEquipment } from "../../presentation/equipment-comparison";
 import type { Request, Response } from "express";
 import { db } from "../../db";
 import { getAuthenticatedPlayer } from "../../middleware/auth";
@@ -8,12 +9,14 @@ import {
 import {
   equipmentSlots,
   getEquipmentColumn,
-  getEquippedAptitudeBonuses,
+} from "../../services/equipment-rules";
+import {
   getFishingEquipmentSelection,
   getStackAvailability,
 } from "../../services/equipment";
 import { getNaturalStats } from "../../services/character-stats";
 import {
+  createLesserPotionLookup,
   getExampleHealingPotions,
   getPlayerInventory,
 } from "../../services/inventory";
@@ -178,7 +181,7 @@ function showQuarters(
   const player = getAuthenticatedPlayer(res);
   const section = readQuartersSection(req);
 
-  const gear = getEquippedAptitudeBonuses(player);
+  const gear = player.aptitudeGear;
   const effects = getAptitudeEffects(player, gear);
   const hasEquipmentAndInventory =
     section === "equipment" || section === "inventory";
@@ -203,7 +206,6 @@ function showQuarters(
     ranks: player,
     gear,
     revision: player.aptitudeRevision,
-    characterClass: player.characterClass,
     potions: section === "aptitudes" ? getExampleHealingPotions() : [],
     draft: draft?.points,
     variant: draft
@@ -222,9 +224,11 @@ function showQuarters(
         : undefined,
     review,
   };
+  const lesserPotionBase = createLesserPotionLookup();
+  const inventoryQuery = readItemCollectionQuery(req.query);
   const inventory = getItemCollection(
     playerInventory.filter((item) => item.available > 0),
-    readItemCollectionQuery(req.query),
+    inventoryQuery,
     progression.level,
     player.characterClass,
   );
@@ -257,12 +261,25 @@ function showQuarters(
           rows: inventory.rows.map((item) => ({
             ...withHealingCapacity(item, effects),
             action: getInventoryAction(item),
+            comparison:
+              section === "inventory"
+                ? compareEquipment(player, item, lesserPotionBase)
+                : undefined,
           })),
         }}
+        protectionQuery={
+          section === "equipment" ? inventoryQuery : inventory.query
+        }
         inventoryEmpty={playerInventory.length === 0}
         effectiveStats={player.effectiveStats}
+        passive={player.passive}
         baseStats={getNaturalStats(player.exp)}
         progression={progression}
+        messageVariant={
+          req.query.protection === "success" || req.query.protection === "error"
+            ? req.query.protection
+            : undefined
+        }
         messageSection={
           section === "equipment" || section === "inventory"
             ? section
