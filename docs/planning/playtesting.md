@@ -280,7 +280,7 @@ File focused gameplay or accessibility PRs as findings warrant under [roadmap it
 
 ## Ruins V2 private alpha follow-up
 
-**Active on `0.1.0-alpha.4` since December 26, 2026.** The [deployment and first checks](../audits/2026-12-26-alpha-4-private-playtest.md) cover sign-in, saved progress, browser journeys and keyboard navigation. The maintainer reported no issues so far. Record only observed tasks from the [deferred hands-on checks](../audits/r29d-player-acceptance.md). The [Floor 1 reduced-marker assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) and invitations to external testers have separate decisions.
+**Active on `0.1.0-alpha.4` since December 26, 2026.** The [implementation epic](ruins-v2-implementation-roadmap.md#integration-and-approval) is complete. The [deployment and first checks](../audits/2026-12-26-alpha-4-private-playtest.md) cover sign-in, saved progress, browser journeys and keyboard navigation. The maintainer reported no issues so far. Record only observed tasks from the [deferred hands-on checks](../audits/r29d-player-acceptance.md). The [Floor 1 reduced-marker assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) and invitations to external testers have separate decisions.
 
 For each session, record the date, running commit, device, OS, browser, input method, assistive technology and settings. Note the task, observed result, any help given and whether the player could continue. Use the [R2.9b observation prompt](../audits/r29b-player-accessibility.md#hands-on-acceptance-record) before providing any directions. Keep guided checks separate from the first trip.
 

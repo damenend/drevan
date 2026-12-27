@@ -11,7 +11,7 @@ Follow the [handoff workflow](../../../docs/development/workflow.md#planning-imp
 
 ## Establish the boundary
 
-- Identify the outcome, acceptance example, non-goals and target branch. Check local changes, including untracked files, and compare the base SHA with the current remote target. For Engineering Foundations or Ruins V2, use `epic/ruins-v2` and verify the integration target in the [Ruins roadmap](../../../docs/planning/ruins-v2-implementation-roadmap.md#integration-and-approval). Do not rebase someone else's work to resolve a mismatch.
+- Identify the outcome, acceptance example, non-goals and target branch. Check local changes, including untracked files, and compare the base SHA with the current remote target. Follow the [branch workflow](../../../docs/development/workflow.md#branches-pull-requests-and-ci). Start from and target `main` unless the maintainer designates another branch. Do not rebase someone else's work to resolve a mismatch.
 - Follow one example from its entry point to the owning rule and an existing test. If the brief conflicts with a shipped rule, name both, explain the player impact and return the specific choice to the maintainer. Continue independent work. Resolve routine implementation details locally.
 
 ## Implement and verify

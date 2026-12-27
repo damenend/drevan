@@ -1,6 +1,6 @@
 # Drevan gameplay roadmap
 
-**Current phase.** Gameplay expansion. The maintainer concluded V2 with accepted limitations, closed the extended solo alpha playtest, and lifted the gameplay freeze on December 13, 2026. Ruins V2 is live in private alpha alongside Fishing V2. [Hands-on follow-up](playtesting.md#ruins-v2-private-alpha-follow-up) is active. Gate 6, external alpha testing, and public release remain deferred. The [V2 closeout](v2-implementation-roadmap.md#v28-candidate-release-and-solo-playtest) preserves the verification history. The [dedicated Floor 1 assessment](#6b-verify-floor-1-exploration-and-reduced-markers-medium) remains separately tracked.
+**Current phase.** Gameplay expansion. The maintainer concluded V2 with accepted limitations, closed the extended solo alpha playtest, and lifted the gameplay freeze on December 13, 2026. The Ruins V2 and Fishing V2 implementation epics are complete. Both are live in private alpha. [Hands-on follow-up](playtesting.md#ruins-v2-private-alpha-follow-up) is active. Gate 6, external alpha testing, and public release remain deferred. The [V2 closeout](v2-implementation-roadmap.md#v28-candidate-release-and-solo-playtest) preserves the verification history. The [dedicated Floor 1 assessment](#6b-verify-floor-1-exploration-and-reduced-markers-medium) remains separately tracked.
 
 **Engineering history.** The [verified ENG.6d merge](ruins-v2-implementation-roadmap.md) lifted the Foundations pause. Equipment comparison shipped with Ruins V2. ENG.6b is separate from gameplay milestone 6b for Floor 1.
 
@@ -138,7 +138,7 @@ These milestones preserve delivered implementation and audit history.
 
 ### 20a. Explore the next playable Ruins floor
 
-**Status.** Floor 2 shipped in [private alpha](../audits/2026-12-26-alpha-4-private-playtest.md). [Player verification](playtesting.md#ruins-v2-private-alpha-follow-up) remains active. The [Ruins V2 specification](ruins-v2.md) owns Floor 2 scope and design decisions. The [Ruins V2 implementation roadmap](ruins-v2-implementation-roadmap.md) owns the epic sequence and acceptance gates.
+**Status.** Complete. The maintainer accepted milestone 20a on December 26, 2026 after the [verified private alpha deployment](../audits/2026-12-26-alpha-4-private-playtest.md) of `0.1.0-alpha.4`. Continue [hands-on playtesting](playtesting.md#ruins-v2-private-alpha-follow-up) and address findings in focused PRs. The [Ruins V2 specification](ruins-v2.md) owns Floor 2 scope and design decisions. The [Ruins V2 implementation roadmap](ruins-v2-implementation-roadmap.md) owns the epic sequence and acceptance gates.
 
 ### 20. Deepen The Ruins beyond the next floor
 

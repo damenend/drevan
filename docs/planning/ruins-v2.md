@@ -1,6 +1,8 @@
 # Ruins V2 design specification
 
-**Status.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at merge commit `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at merge commit `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 was accepted in [PR #82](https://github.com/damenend/drevan/pull/82) at merge commit `d3749a9941f8cd5ce4029e7e3b7ce0b3deabf309`. R2.4 was accepted in [PR #83](https://github.com/damenend/drevan/pull/83) at `6884a22e3479c6651db26ffe261098aee3d8fbd1`. R2.5 was accepted in [PR #84](https://github.com/damenend/drevan/pull/84) at `b582a3bc366fdee0e1d689f19b7b4acd6bf9daea`. R2.6 was accepted in [PR #85](https://github.com/damenend/drevan/pull/85) at `193d6e615fb2aa938f3d75ccfe50e2ef0d5b77b2`. R2.6a was accepted in [PR #86](https://github.com/damenend/drevan/pull/86) at `a866c19f09983b0da068657456d3e02dc762e2e9`. R2.7a was accepted in [PR #87](https://github.com/damenend/drevan/pull/87) at `59574d189255682be56e7f6dcd179e3b2b2f6dca`. Later proposals still require approval and playtesting. [Implemented Ruins rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
+**Complete.** The maintainer accepted the [Ruins V2 implementation](ruins-v2-implementation-roadmap.md#integration-and-approval) in private alpha.
+
+**Design history.** R2.1 was accepted in [PR #80](https://github.com/damenend/drevan/pull/80) at merge commit `caeccf94dade4a06fffcb5eae8c0644b57f56e58`. R2.2 was accepted in [PR #81](https://github.com/damenend/drevan/pull/81) at merge commit `4831d630b3afb608b2b67e0dc9694d050aceff4a`. R2.3 was accepted in [PR #82](https://github.com/damenend/drevan/pull/82) at merge commit `d3749a9941f8cd5ce4029e7e3b7ce0b3deabf309`. R2.4 was accepted in [PR #83](https://github.com/damenend/drevan/pull/83) at `6884a22e3479c6651db26ffe261098aee3d8fbd1`. R2.5 was accepted in [PR #84](https://github.com/damenend/drevan/pull/84) at `b582a3bc366fdee0e1d689f19b7b4acd6bf9daea`. R2.6 was accepted in [PR #85](https://github.com/damenend/drevan/pull/85) at `193d6e615fb2aa938f3d75ccfe50e2ef0d5b77b2`. R2.6a was accepted in [PR #86](https://github.com/damenend/drevan/pull/86) at `a866c19f09983b0da068657456d3e02dc762e2e9`. R2.7a was accepted in [PR #87](https://github.com/damenend/drevan/pull/87) at `59574d189255682be56e7f6dcd179e3b2b2f6dca`. Later proposals still require approval and playtesting. [Implemented Ruins rules](../gameplay/ruins.md) · [Implementation roadmap](ruins-v2-implementation-roadmap.md)
 
 ## Established scope and rules
 
@@ -61,12 +63,14 @@ The accepted implementation uses those values with provisional specialization ca
 
 ## Working proposals
 
+These proposals informed the original design. Consult the [gameplay guide](../gameplay/ruins.md) for shipped rules.
+
 - Reserve fixed interaction points before distributing ordinary encounters. Validate connectivity from every allowed entry. The optional boss must leave a viable path for exploration and safe retreat without engagement.
 - Use merchant stock for reliable progression and dungeon rewards for specialized builds. Test accessibility of the merchant loadout separately from class-specific or rare dungeon drops.
 - Test activation, counterplay and reporting before adding abilities beyond Frenzy and Regeneration.
 - Build on a former research facility. Magic grows stronger nearer the planet's magically attuned core. Reveal that history through environments, enemies, relics, gear descriptions and discoveries. Working names are **The Outer Complex** for Floor 1, **The Resonance Labs** for Floor 2, and **The Containment Architect** for its boss. Names, exact lore, stats, reward tables and content quantities are provisional.
 
-## Decisions awaiting review
+## Decisions and follow-up
 
-- **R2.7b.3a.** Review the [equipment catalog and economy proposal](../audits/r27b3a-equipment-economy.md) before R2.7b.3b integrates approved stock, rewards and prices.
-- **R2.8–R2.9.** Approve creative names and canonical details, select reference builds and trip goals for Floor 2, and validate the experience with first-time players and assistive technology.
+- **R2.7b.3a–b.** The [equipment catalog and economy proposal](../audits/r27b3a-equipment-economy.md) informed the stock, rewards and prices shipped through [PR #91](https://github.com/damenend/drevan/pull/91).
+- **R2.8–R2.9.** See the [artwork and worldbuilding](ruins-v2-implementation-roadmap.md#r28b-artwork-and-worldbuilding) and [integrated balance review](../audits/r29a-integrated-balance.md). First-time player and assistive technology observations remain on the [private alpha checklist](playtesting.md#ruins-v2-private-alpha-follow-up).
