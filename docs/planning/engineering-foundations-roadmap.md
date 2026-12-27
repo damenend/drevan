@@ -1,6 +1,6 @@
 # Engineering Foundations
 
-**The maintainer accepted ENG.6.** The [ENG.6d decision](#eng6d-clearance) sets the condition for lifting the Ruins V2 feature pause. Keep work on `epic/ruins-v2` and check the integration evidence before planning a feature.
+**Complete.** The maintainer accepted ENG.6. The [ENG.6d merge](#eng6d-clearance) lifted the feature pause. Engineering Foundations shipped with [Ruins V2](ruins-v2-implementation-roadmap.md#integration-and-approval) in private alpha.
 
 The [milestone record](#how-to-close-a-milestone) separates the original integrations from the decisions made at ENG.6d. See the [integrated review](#integrated-review-and-acceptance) for the regression boundary and guide verification.
 
@@ -18,7 +18,7 @@ Keep the current application stack. Focus on the risks below and leave unrelated
 
 ## How to close a milestone
 
-Use focused PRs targeting `epic/ruins-v2`. Follow the [handoff workflow](../development/workflow.md#planning-implementation-and-review). ChatGPT normally prepares the brief and reviews the resulting diff. Codex implements the agreed scope and reports evidence. The maintainer decides whether to accept, revise or defer the work.
+The milestones used `epic/ruins-v2`. Use [focused PRs against `main`](../development/workflow.md#branches-pull-requests-and-ci) for follow-ups. Follow the [handoff workflow](../development/workflow.md#planning-implementation-and-review). ChatGPT normally prepares the brief and reviews the resulting diff. Codex implements the agreed scope and reports evidence. The maintainer decides whether to accept, revise or defer the work.
 
 For each milestone, record the PR and tested revision, checks and limitations, unresolved items and maintainer disposition. After the merge, add the verified merge SHA to the record in the next documentation update. Require passing `validate` and `dependency-review` on the current comparison and resolve any failed applicable checks. A local test result cannot establish hosted CI status.
 
@@ -95,7 +95,7 @@ ENG.6a completed verification and evidence collection at #107. ENG.6b completed 
 | ENG.6b.6b · Documentation and workflow reconciliation      | Accepted and integrated via [PR #122](https://github.com/damenend/drevan/pull/122). Contributor guidance covers ownership, onboarding, independent tests, hooks, CI enforcement and agent handoffs.                                                                       |
 | ENG.6b.7 · Integrated regression and independent re-review | Accepted and integrated via [PR #123](https://github.com/damenend/drevan/pull/123). [Integrated evidence](#integrated-review-and-acceptance) covers D1–D8 and ENG.5a.                                                                                                     |
 | ENG.6c · Junior-friendly change guide                      | Accepted and integrated in [PR #124](https://github.com/damenend/drevan/pull/124). [Engineering Foundations for returning developers](../development/engineering-foundations.md) connects gameplay, tests and recovery.                                                   |
-| ENG.6d · Maintainer disposition                            | ENG.6 accepted. [Feature clearance](#eng6d-clearance) takes effect upon verified integration of the closeout into `epic/ruins-v2`.                                                                                                                                        |
+| ENG.6d · Maintainer disposition                            | ENG.6 accepted. [Feature clearance](#eng6d-clearance) took effect at `5b7ae42`.                                                                                                                                                                                           |
 
 ### Accepted expedition correction
 
@@ -168,7 +168,7 @@ Both CI #215 attempts tested `c84129fa2ebc6ecfe62c1b28a68bca7fb585d295` with the
 
 ## ENG.6d clearance
 
-The maintainer accepted ENG.6 and cleared the Engineering Foundations blockers to Ruins V2 development. **Clearance takes effect upon verified integration of this ENG.6d closeout into `epic/ruins-v2`.** Until then the pause holds through drafting, review, publication and green CI. Check the merge verification report for the effective revision. First reconsider [equipment comparison](ruins-v2-implementation-roadmap.md#r28a-follow-up-order) as a separately scoped and reviewed R2.8a PR. The epic stays off alpha pending the release gates and explicit approval.
+The maintainer accepted ENG.6 and cleared the Engineering Foundations blockers to Ruins V2 development. The pause lifted when [`5b7ae42`](https://github.com/damenend/drevan/commit/5b7ae428a6de6bc4e7e46ffc9ccfa80b26d2b94f) integrated ENG.6d into `epic/ruins-v2`. [Equipment comparison](../gameplay/economy.md#compare-equipment) then passed separate review in [PR #126](https://github.com/damenend/drevan/pull/126).
 
 The maintainer made these individual acceptance decisions at ENG.6d. The PR references identify the original integrations.
 
@@ -182,11 +182,11 @@ The accepted ENG.6b.7 review and ENG.6c guide support the integrated disposition
 
 Keep managed secret scanning enabled. If automatic project checks are uncertain, follow the [direct hook fallback](../development/workflow.md#git-hooks-and-commits) before committing. Require both hosted checks on the current comparison and separate maintainer merge approval.
 
-### Gates that remain open
+### Follow-up after ENG.6d
 
-Use the [Ruins release gates](ruins-v2-implementation-roadmap.md#r29-gates) to evaluate the eventual candidate.
+The [Ruins release gates](ruins-v2-implementation-roadmap.md#r29-gates) are complete. Operational work and hands-on playtesting continue separately.
 
-- **R2.8c and R2.9b.** Review integrated presentation and first-time journeys. Resolve contrast questions manually and test real devices, touch, zoom, keyboard, forced colors, assistive technology and browser differences. Keep the [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) separate.
-- **R2.9a.** Repeat balance and integrated regression checks across classes, supply policies, both floors, bosses, rewards and progression.
-- **R2.9c.** The accumulated epic requires controlled rollout. Verify [compatibility](../development/workflow.md#review-application-deployment-compatibility) and ancestry for the actual installed and proposed releases, clean build and fresh install, migration and catalog refresh, trips, sessions and historical reports. Rehearse rollback and [matched-backup recovery](../development/deployment-recovery.md#decide-whether-to-switch-code-or-restore-data). Document which progress a restore would lose.
+- **R2.8c and R2.9b.** The maintainer deferred remaining [hands-on checks](playtesting.md#ruins-v2-private-alpha-follow-up) to private alpha. Keep the [Floor 1 assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) separate.
+- **R2.9a.** The [integrated balance review](../audits/r29a-integrated-balance.md) covered classes, supplies, both floors and boss encounters.
+- **R2.9c.** The [controlled upgrade](../audits/2026-12-26-alpha-4-private-playtest.md) followed the rehearsal. Recovery requires a matching backup and prior build. A restore loses progress since capture.
 - **Operations.** Qualify infrastructure, provider permissions, off-server recovery, schedules and real notification delivery. Preserve genuine incidents and follow the [monitoring precautions](../development/deployment-automation.md#monitor-outside-the-game-host) without importing unpublished prototype state. Installation, activation, restore and alpha release each require separate authorization.

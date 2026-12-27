@@ -7,11 +7,11 @@ Drevan is a server-rendered, text-driven science-fantasy RPG with an early-2000s
 - **ChatGPT** normally plans milestones, explores trade-offs, writes acceptance criteria and independently reviews the resulting diff. A planning or review request stays read-only unless the maintainer asks for edits.
 - **Codex** normally implements the scoped change, writes tests, updates affected references and reports evidence. Use [drevan-implementation](.agents/skills/drevan-implementation/SKILL.md) for that workflow. Self-checks support independent review. A clear request can go straight to implementation.
 - **The maintainer** decides game rules, resolves material scope conflicts, accepts milestones and authorizes release actions. Follow an explicit assignment when roles differ. Model names and reasoning settings are personal preferences.
-- Use the [handoff guide](docs/development/workflow.md#planning-implementation-and-review) for larger changes. Confirm the target from the task and owning roadmap. Ruins V2 PRs target `epic/ruins-v2` under its [integration rules](docs/planning/ruins-v2-implementation-roadmap.md#integration-and-approval).
+- Use the [handoff guide](docs/development/workflow.md#planning-implementation-and-review) for larger changes. Confirm the base and target before starting a branch.
 
 ## Active initiative
 
-The maintainer accepted ENG.6. The [Foundations pause](docs/planning/engineering-foundations-roadmap.md#eng6d-clearance) lifts only upon verified integration of ENG.6d into `epic/ruins-v2`. Check the integration evidence first. Then follow the [Ruins V2 roadmap](docs/planning/ruins-v2-implementation-roadmap.md#r28a-follow-up-order) on that branch. Equipment comparison needs separate scope and review. The epic stays off alpha pending release checks and explicit approval.
+The maintainer accepted [Ruins V2](docs/planning/ruins-v2-implementation-roadmap.md#integration-and-approval) as complete. [Private alpha playtesting](docs/planning/playtesting.md#ruins-v2-private-alpha-follow-up) continues on `0.1.0-alpha.4`. Use disposable saves to reproduce findings. Keep deployment automation paused until the maintainer authorizes resumption.
 
 ## Implementation and data integrity
 
@@ -26,7 +26,7 @@ The maintainer accepted ENG.6. The [Foundations pause](docs/planning/engineering
 ## Validation and collaboration
 
 - Follow the [handoff and approval workflow](docs/development/workflow.md#planning-implementation-and-review). ChatGPT plans and reviews independently. Codex implements and verifies with the [Drevan skill](.agents/skills/drevan-implementation/SKILL.md). Direct small assignments are welcome. Leave read-only reviews unchanged.
-- Use [feature PRs](docs/development/workflow.md#branches-pull-requests-and-ci) targeting `epic/ruins-v2` for Engineering Foundations and Ruins V2, otherwise `main` unless another target is designated. Require green `validate` and `dependency-review` on the current comparison. The maintainer owns product decisions, acceptance, publication, merge and release separately.
+- Use [feature PRs](docs/development/workflow.md#branches-pull-requests-and-ci) based on and targeting `main` unless the maintainer designates another target. Require green `validate` and `dependency-review` on the current comparison. The maintainer owns product decisions, acceptance, publication, merge and release separately.
 - When opening a pull request, write a detailed body for a junior developer. Start with the goal and why the change is needed. Explain every substantive change, grouping related edits so readers can follow how they fit together. Describe how you verified the work, what remains unverified, and any setup, migration, deployment, or rollout steps the reviewer needs to know. Explain unfamiliar terms when they first appear and link to relevant issues or docs when they add context.
 - Use [the contributor workflow](docs/development/workflow.md) for commands. Run `yarn check` and run `yarn test:a11y` for player-facing UI changes. Rebuild with `yarn sass:build` for Sass changes and keep the tracked stylesheet and map together.
 - Follow the [formatting workflow](docs/development/workflow.md#formatting) and preserve whitespace that affects rendered output.
