@@ -67,7 +67,7 @@ Use fresh processes to show whether importing ItemFigure, BattleLog and Quarters
 
 The [focused journey](../../tests/equipment-journey.test.ts) owns its player, session, database and server. It checks both sword rejections, successful equipment changes and the HP cap. The [request walkthrough](../development/architecture.md#follow-an-equip-request) connects the form to the saved row and feedback. The [connected route test](../../tests/game-routes.test.ts) still exercises Quarters, Emporium, healing, combat, legacy gear and reseeding.
 
-The [browser runner](../../scripts/test-accessibility.mjs) keeps the native boss fight and ensures one Architect’s Signet for subsequent scans. The maintainer accepted ENG.5 at ENG.6d. Manual accessibility review remains open. Keep transactional checks and require measurements before removing repeated reads.
+The [Ruins exploration journey](../../scripts/accessibility/ruins/exploration.mjs) keeps the native boss fight and ensures one Architect’s Signet for subsequent scans. The maintainer accepted ENG.5 at ENG.6d. Manual accessibility review remains open. Keep transactional checks and require measurements before removing repeated reads.
 
 ## ENG.5a — Deployment test isolation
 

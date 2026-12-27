@@ -34,6 +34,10 @@ A **unit test** checks a rule in isolation, such as XP required for a level. An 
 - Use [production-runtime.test.ts](../../tests/production-runtime.test.ts) for startup configuration, persistence across genuine process restarts, or interactions between isolated accounts. It uses the real catalog and child processes. Reserve this layer for behavior that depends on the runtime boundary.
 - Use the [Chromium runner](../../scripts/test-accessibility.mjs) when keyboard use, interaction with real forms, result focus, or layout matters. Check named controls and landmarks alongside axe. Use fixture data to set up costly or random states and keep real player actions in the interaction under test.
 
+The browser runner starts a [disposable game](../../scripts/accessibility/fixture.mjs) and [Chromium](../../scripts/accessibility/browser.mjs) once per run. Keep journeys in order because later checks reuse player state. The [scan helper](../../scripts/accessibility/scan.mjs) records axe findings and checks page width and HTTP status. Some interactions run after the last scan, including [purchase corrections](../../scripts/accessibility/commerce/purchase-corrections.mjs) with JavaScript disabled, storage blocked and normal browser settings. Check the process exit status and the [report](../design/accessibility.md#review-inconclusive-axe-results) before treating a run as complete.
+
+Follow the [runner](../../scripts/test-accessibility.mjs) for journey order. Account navigation, Quarters, equipment, training and recovery have their own modules. Look under [commerce](../../scripts/accessibility/commerce/), [fishing](../../scripts/accessibility/fishing/) and [Ruins](../../scripts/accessibility/ruins/) for related journeys. The JavaScript-disabled tab carries the same player from signup validation through fishing, purchases and exploration. Leave the expedition active for the defeat and recovery checks in the main tab.
+
 Run one domain or match one integration case by name.
 
 ```sh
@@ -58,7 +62,7 @@ The HTTP and browser suites configure absolute paths in fresh temporary director
 - For a missing Chromium binary, run `yarn playwright-core install chromium` or set `DREVAN_CHROMIUM` to the absolute path of an installed Chromium executable. The [accessibility guide](../design/accessibility.md#regression-procedure) describes HTML capture and manual checks.
 - For HTTP form fixtures, send the test server's origin. For the production fixture, the HTTP client models the adjacent proxy's HTTPS scheme and the browser's public Host and Origin. Actual Tailscale verification takes place on the deployed service.
 
-For Aptitudes, the [effect tests](../../tests/aptitude-effects.test.ts) check exact probability and potion boundaries. Route fixtures cover two concurrent submissions, XP changes, real activity effects, and an upgrade from migration 0021. The [Chromium suite](../../scripts/test-accessibility.mjs) opens the locked, unlocked, review, and confirmation flows and checks keyboard focus and forced colors. Run the [seeded balance comparison](../audits/2026-12-08-v25-aptitude-balance.md#reproduce-the-assessment) when evaluating formula changes.
+For Aptitudes, the [effect tests](../../tests/aptitude-effects.test.ts) check exact probability and potion boundaries. Route fixtures cover two concurrent submissions, XP changes, real activity effects, and an upgrade from migration 0021. The [Quarters journey](../../scripts/accessibility/quarters.mjs) opens the locked, unlocked, review, and confirmation flows and checks keyboard focus and forced colors. Run the [seeded balance comparison](../audits/2026-12-08-v25-aptitude-balance.md#reproduce-the-assessment) when evaluating formula changes.
 
 ## Before a release
 

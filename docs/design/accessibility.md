@@ -84,7 +84,7 @@ Run the browser suite with an explicit report path from the repository root.
 DREVAN_A11Y_REPORT=.cache/drevan-a11y/report.json yarn test:a11y
 ```
 
-The terminal shows how many scan states need manual review, how many occurrences axe found, and how many groups combine equivalent occurrences. The JSON includes the scan name, viewport and forced-colors setting, rule, selector path, and reason. Repeated equipment requirement marks are split by met and unmet state. Open the named scan in the [browser runner](../../scripts/test-accessibility.mjs) to reproduce its setup, then inspect the selector in the documented viewport and state.
+The terminal shows how many scan states need manual review, how many occurrences axe found, and how many groups combine equivalent occurrences. The JSON includes the scan name, viewport and forced-colors setting, rule, selector path, and reason. Repeated equipment requirement marks are split by met and unmet state. Find the scan name in the [browser journeys](../../scripts/accessibility/). For names built in a loop, search for the shared prefix. Follow the [runner](../../scripts/test-accessibility.mjs) to reproduce earlier player actions, then inspect the selector in the documented viewport and state.
 
 Confirmed violations fail the suite. Inconclusive results request human review and allow an otherwise successful run to pass. The report distinguishes runs that finished the browser journeys from partial runs that stopped early. A completed report can still contain violations. The GitHub Actions job summary points to the `accessibility-report` artifact for details. The upload step runs after a browser test failure when a report is available. The JSON leaves out raw HTML and fixture data.
 
