@@ -26,7 +26,7 @@ The [project README](../README.md) introduces the game. [Repository instructions
 
 ## Plan and playtest
 
-- [Engineering Foundations](planning/engineering-foundations-roadmap.md) records the completed engineering work and [maintainer decision](planning/engineering-foundations-roadmap.md#eng6d-clearance). Ruins V2 feature clearance takes effect only upon verified integration of ENG.6d into `epic/ruins-v2`.
+- [Engineering Foundations](planning/engineering-foundations-roadmap.md) records the completed engineering work and [maintainer decision](planning/engineering-foundations-roadmap.md#eng6d-clearance). The [Ruins V2 integration history](planning/ruins-v2-implementation-roadmap.md) records the verified ENG.6d merge.
 - [Curious Emporium checkout](planning/commerce-design.md) records the integrated design and review examples. See [current trading rules](gameplay/economy.md#buy-and-sell) for player behavior.
 
 - [Design refinement roadmap](planning/design-refinement-roadmap.md) tracks the approved UX changes and review gates.
@@ -42,6 +42,8 @@ The [project README](../README.md) introduces the game. [Repository instructions
 - [Launch architecture](planning/launch-architecture.md) records the private access design and future public HTTPS cutover. The [deployment automation plan](planning/deployment-automation.md) records Gate 5, the supervised application-code deployment, and routine automation approval.
 
 ## Read decisions and historical evidence
+
+- [December 26 Ruins V2 private alpha](audits/2026-12-26-alpha-4-private-playtest.md) records the controlled upgrade, saved progress checks and keyboard testing on the deployed revision.
 
 - [December 23 architecture audit](audits/2026-12-23-architecture-audit.md) records the post-PR #100 baseline, reproduction evidence and findings D1–D8.
 
