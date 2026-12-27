@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
+import { renderToStaticMarkup } from "react-dom/server";
 import { formatNumber } from "../src/utils/format-number.ts";
+
+// Both HTTP responses and browser snapshots contain the rendered currency span.
+function goldMarkup(amount) {
+  return `<span class="currency">${formatNumber(amount)} gold</span>`;
+}
 
 // Build the expected ledger from the fixture catalog before touching the form.
 export function expectTrade(database, userId, selection, selling) {
@@ -31,14 +37,11 @@ export function expectTrade(database, userId, selection, selling) {
     const next = (before.get(item.id) ?? 0) + sign * count;
     if (next) after.set(item.id, next);
     else after.delete(item.id);
-    return (
-      name +
-      " × " +
-      formatNumber(count) +
-      " · " +
-      formatNumber(price) +
-      " gold each"
-    );
+    const itemLabel = `${renderToStaticMarkup(name)} × ${formatNumber(count)}`;
+    const line = `${itemLabel} · ${goldMarkup(price)} each`;
+    return selling
+      ? `${line} · ${goldMarkup(count * price)} for this stack`
+      : line;
   });
   return {
     items,
@@ -48,9 +51,10 @@ export function expectTrade(database, userId, selection, selling) {
         .split('aria-label="' + label + ' details">')[1]
         ?.split("</section>")[0];
       assert.ok(details);
-      const text = details.replace(/<[^>]+>/g, "");
       assert.equal(details.split("<li").length - 1, lines.length);
-      for (const line of lines) assert.ok(text.includes(line), line);
+      for (const line of lines) {
+        assert.ok(details.includes(`>${line}</li>`), line);
+      }
       const prefix = selling
         ? completed
           ? "Received"
@@ -58,7 +62,7 @@ export function expectTrade(database, userId, selection, selling) {
         : completed
           ? "Paid"
           : "Total";
-      assert.ok(text.includes(prefix + ": " + formatNumber(total) + " gold"));
+      assert.ok(details.includes(`<p>${prefix}: ${goldMarkup(total)}</p>`));
       if (completed)
         assert.ok(
           html.includes(
