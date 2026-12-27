@@ -1,15 +1,15 @@
 # Drevan gameplay roadmap
 
-**Current phase.** Gameplay expansion. The maintainer concluded V2 with accepted limitations, closed the extended solo alpha playtest, and lifted the gameplay freeze on December 13, 2026. Fishing V2 is live in private alpha, and its implementation epic is complete. Gate 6, external alpha testing, and public release remain deferred. The [V2 closeout](v2-implementation-roadmap.md#v28-candidate-release-and-solo-playtest) preserves the verification history. The [dedicated Floor 1 assessment](#6b-verify-floor-1-exploration-and-reduced-markers-medium) remains separately tracked.
+**Current phase.** Gameplay expansion. The maintainer concluded V2 with accepted limitations, closed the extended solo alpha playtest, and lifted the gameplay freeze on December 13, 2026. Ruins V2 is live in private alpha alongside Fishing V2. [Hands-on follow-up](playtesting.md#ruins-v2-private-alpha-follow-up) is active. Gate 6, external alpha testing, and public release remain deferred. The [V2 closeout](v2-implementation-roadmap.md#v28-candidate-release-and-solo-playtest) preserves the verification history. The [dedicated Floor 1 assessment](#6b-verify-floor-1-exploration-and-reduced-markers-medium) remains separately tracked.
 
-**Engineering decision.** The maintainer accepted ENG.6. The [Foundations pause](engineering-foundations-roadmap.md#eng6d-clearance) lifts upon verified integration of ENG.6d into `epic/ruins-v2`. Then reconsider [equipment comparison](ruins-v2-implementation-roadmap.md#r28a-follow-up-order) separately. Review the broader roadmap after the entire Ruins V2 epic. ENG.6b is separate from gameplay milestone 6b for Floor 1.
+**Engineering history.** The [verified ENG.6d merge](ruins-v2-implementation-roadmap.md) lifted the Foundations pause. Equipment comparison shipped with Ruins V2. ENG.6b is separate from gameplay milestone 6b for Floor 1.
 
 The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction. This roadmap owns broader gameplay priorities, milestone status, and deployment gates. **Complete** records delivered work. **Active** includes work with verification pending. **Planned** indicates an established direction whose scope may still be open. **Exploratory** ideas may be reprioritized, redesigned, combined, deferred, or dropped as player experience and creative direction become clearer. Size labels on retained milestones are historical estimates.
 
 ## Development sequence
 
 1. [Fishing V2](#2a-expand-driftwater-progression) shipped in `0.1.0-alpha.3`. Continue the [post-deployment playtest plan](playtesting.md#fishing-v2-post-deployment-playtesting) and handle findings in focused follow-up PRs.
-2. Deepen The Ruins (20a and 20), broaden equipment choices, explore crafting and processing, and create meaningful economic progression as new activities and sinks become available.
+2. Playtest [Ruins V2](#20a-explore-the-next-playable-ruins-floor) in `0.1.0-alpha.4`. Use observations to prioritize fixes and inform later floor, equipment and economy decisions.
 3. Use further private playtests to refine these systems. Bring The Registry into Dominion and add foundational asynchronous PvP (11) after near-term solo progression work and follow-up playtesting.
 4. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
 
@@ -138,7 +138,7 @@ These milestones preserve delivered implementation and audit history.
 
 ### 20a. Explore the next playable Ruins floor
 
-**Status.** Ruins V2 foundation in maintainer review. The [Ruins V2 specification](ruins-v2.md) owns Floor 2 scope and design decisions. The [Ruins V2 implementation roadmap](ruins-v2-implementation-roadmap.md) owns the epic sequence and acceptance gates.
+**Status.** Floor 2 shipped in [private alpha](../audits/2026-12-26-alpha-4-private-playtest.md). [Player verification](playtesting.md#ruins-v2-private-alpha-follow-up) remains active. The [Ruins V2 specification](ruins-v2.md) owns Floor 2 scope and design decisions. The [Ruins V2 implementation roadmap](ruins-v2-implementation-roadmap.md) owns the epic sequence and acceptance gates.
 
 ### 20. Deepen The Ruins beyond the next floor
 

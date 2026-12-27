@@ -4,7 +4,7 @@
 
 ## 0.1.0-alpha.4
 
-Ruins V2 candidate for private alpha. Deployment is pending. [Release checklist](docs/development/releases.md#ruins-v2-private-alpha-candidate) · [Player review](docs/audits/r29d-player-acceptance.md)
+Activated in private alpha on December 26, 2026. [Deployment and playtest record](docs/audits/2026-12-26-alpha-4-private-playtest.md) · [Hands-on checks](docs/planning/playtesting.md#ruins-v2-private-alpha-follow-up)
 
 ### Ruins V2
 

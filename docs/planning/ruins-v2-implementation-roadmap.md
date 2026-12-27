@@ -1,6 +1,6 @@
 # Ruins V2 implementation roadmap
 
-**R2.9e release preparation.** [`0.1.0-alpha.4`](../../CHANGELOG.md#010-alpha4) is the private alpha candidate. The [release checklist](../development/releases.md#ruins-v2-private-alpha-candidate) covers integration into `main` and the separate controlled update. The epic remains off alpha.
+**Private alpha follow-up.** [PR #136](https://github.com/damenend/drevan/pull/136) integrated Ruins V2 and Engineering Foundations into `main` at `dc347d568a58fd27d9a15ea3ee06222881343a3e`. The maintainer authorized the separate [controlled upgrade](../audits/2026-12-26-alpha-4-private-playtest.md) to [`0.1.0-alpha.4`](../../CHANGELOG.md#010-alpha4) on December 26, 2026. Track remaining [playtests](playtesting.md#ruins-v2-private-alpha-follow-up) separately from deployment verification.
 
 **R2.9d player review.** [PR #134](https://github.com/damenend/drevan/pull/134) merged at `9a029caf43be4e6c6b0d553c396a612ca4b4e7eb`. The maintainer reported no blockers in personal playtesting and deferred the remaining R2.8c and R2.9b hands-on checks to [private alpha](playtesting.md#ruins-v2-private-alpha-follow-up). The [acceptance record](../audits/r29d-player-acceptance.md) covers the WebKit keyboard follow-up.
 
@@ -10,7 +10,7 @@
 
 ## Integration and approval
 
-Use `epic/ruins-v2` as the integration branch. Open focused milestone PRs against it and require [both PR checks and explicit maintainer merge approval](../development/workflow.md#branches-pull-requests-and-ci). Follow the [Fishing V2 integration model](fishing-v2-implementation-roadmap.md) and record the accepted PR and merge SHA, commands, sample sizes or fixtures, and manual findings with each milestone. Test with disposable saves. The epic stays off alpha until the maintainer approves a release candidate and activation. Use the [deployment compatibility procedure](../development/workflow.md#review-application-deployment-compatibility) for any persisted contract change.
+The milestones below used `epic/ruins-v2` as the integration branch through [PR #135](https://github.com/damenend/drevan/pull/135). The [release checklist](../development/releases.md#ruins-v2-private-alpha-release) records the gates for the subsequent integration into `main` and activation. For post-deployment findings, reproduce the smallest case on disposable saves, record the affected build and use the [contributor workflow](../development/workflow.md#branches-pull-requests-and-ci). Review [save compatibility](../development/workflow.md#review-application-deployment-compatibility) before shipping fixes.
 
 ## Milestones
 

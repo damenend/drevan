@@ -280,7 +280,7 @@ File focused gameplay or accessibility PRs as findings warrant under [roadmap it
 
 ## Ruins V2 private alpha follow-up
 
-The maintainer played Ruins V2 and reported no blockers. On December 26, 2026 the maintainer deferred the remaining [R2.8c and R2.9b hands-on checks](../audits/r29d-player-acceptance.md) to private alpha. Begin after an approved activation. Keep unobserved tasks open. The separate [Floor 1 reduced-marker assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) and invitations to external testers have their own decisions.
+**Active on `0.1.0-alpha.4` since December 26, 2026.** The [deployment and first checks](../audits/2026-12-26-alpha-4-private-playtest.md) cover sign-in, saved progress, browser journeys and keyboard navigation. The maintainer reported no issues so far. Record only observed tasks from the [deferred hands-on checks](../audits/r29d-player-acceptance.md). The [Floor 1 reduced-marker assessment](roadmap.md#6b-verify-floor-1-exploration-and-reduced-markers-medium) and invitations to external testers have separate decisions.
 
 For each session, record the date, running commit, device, OS, browser, input method, assistive technology and settings. Note the task, observed result, any help given and whether the player could continue. Use the [R2.9b observation prompt](../audits/r29b-player-accessibility.md#hands-on-acceptance-record) before providing any directions. Keep guided checks separate from the first trip.
 
@@ -289,5 +289,13 @@ For each session, record the date, running commit, device, OS, browser, input me
 - [ ] **Screen readers.** With VoiceOver and Safari, then NVDA and Firefox on Windows, listen for position after consecutive moves, discoveries, invalid actions, HP, requirements, modifiers, battle results, receipts and the next action. Record missing or repeated speech.
 - [ ] **Physical touch.** Try a phone and tablet in both orientations. Check movement beside walls, healing, stairs, optional encounters, log scrolling and retreat. Repeat with pinch zoom and larger system text.
 - [ ] **Contrast and zoom.** Check Windows High Contrast, browser zoom through 400% and 200% text. Inspect requirement symbols and text, native selects and arrows, focused controls, map symbols and the full ledger. Use the [contrast group breakdown](../audits/r29b-player-accessibility.md#inconclusive-contrast-results) to record which states were examined.
+
+For a returning player, compare the last expedition summary and inventory before leaving town. After the trip, compare the receipt with retained loot, gold and supplies. Ask what made the player continue or retreat and which reward would justify another trip. Note active minutes and recovery costs before suggesting balance changes.
+
+Use one row per observation. Leave a check open when a control, platform or outcome went unobserved.
+
+| Date and SHA | Device, OS, browser, input and settings | Task and starting state | Expected and observed result | Help given and ability to continue | Next check |
+| ------------ | --------------------------------------- | ----------------------- | ---------------------------- | ---------------------------------- | ---------- |
+|              |                                         |                         |                              |                                    |            |
 
 Record reproducible problems with the affected step and smallest example. Escalate blocked navigation, unreadable outcomes or unexpected changes to saved progress for maintainer review before expanding access. Avoid including account or session data in reports.

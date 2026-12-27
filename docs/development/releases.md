@@ -44,9 +44,11 @@ A package version describes what players and operators receive. An annotated tag
 
    For a new installation, use the [first deployment guide](deployment.md#performing-your-first-deployment) with separate authorization.
 
-## Ruins V2 private alpha candidate
+## Ruins V2 private alpha release
 
-`0.1.0-alpha.4` is the [Ruins V2 candidate](../../CHANGELOG.md#010-alpha4). The [R2.9c rehearsal](../audits/r29c-release-readiness.md) used disposable data and two builds labeled `0.1.0-alpha.3`. Use full commit IDs to distinguish the rehearsal, the proposed merge and the actual running release. The [player review](../audits/r29d-player-acceptance.md) moves outstanding hands-on checks to [private alpha](../planning/playtesting.md#ruins-v2-private-alpha-follow-up).
+The maintainer activated [`0.1.0-alpha.4`](../../CHANGELOG.md#010-alpha4) on December 26, 2026. The [deployment record](../audits/2026-12-26-alpha-4-private-playtest.md) identifies the exact builds, checks and recovery requirements. Both automation controls were paused at verification. Continue [private playtesting](../planning/playtesting.md#ruins-v2-private-alpha-follow-up).
+
+The checklist below records the gates for this transition from Fishing V2. The [R2.9c rehearsal](../audits/r29c-release-readiness.md) used two builds labeled `0.1.0-alpha.3`. Use full commit IDs to distinguish them from the live builds.
 
 ### Before merging into main
 
