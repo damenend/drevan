@@ -49,11 +49,11 @@ Level-ups now apply natural stat growth automatically. Existing characters retai
 
 At level 2, The Quarters unlocks Aptitudes. You earn one Aptitude Point each time you level up, so a level-10 character has nine to invest. Each rank costs one point. You can invest up to 40 ranks in each aptitude, regardless of class. Changing class leaves your investment in place.
 
-| Aptitude  | Benefit                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------- |
-| Luck      | Improves your odds of catching Astral Koi and finding eligible Rare materials in The Ruins. |
-| Dexterity | Improves critical-hit chance in Dominion, The Ruins, and Driftwater.                        |
-| Endurance | Increases the HP your healing potions can restore, up to your missing HP.                   |
+| Aptitude  | Benefit                                                                                  |
+| --------- | ---------------------------------------------------------------------------------------- |
+| Luck      | Boosts Rare, Epic and Legendary ordinary catch weights and eligible Ruins material odds. |
+| Dexterity | Improves critical-hit chance in Dominion, The Ruins, and Driftwater.                     |
+| Endurance | Increases the HP your healing potions can restore, up to your missing HP.                |
 
 In The Quarters, enter the points to add and choose **Review allocation**. Review the resulting ranks, bonuses, and points left before you confirm. Bonuses grow quickly at early ranks and more slowly as you invest. A potion may keep the same capacity for several ranks because healing uses whole HP. **Review free reset** returns every invested point after confirmation. Resets are free and unlimited in alpha.
 

@@ -4,7 +4,7 @@ Choose the method that answers the question. Run repository commands with the pi
 
 | Method                              | What it can establish                                                  | Example                                                                             |
 | ----------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Deterministic mathematical analysis | Exact values under stated rules and assumptions                        | Calculate how much Attack Power a point gives before and after class selection.     |
+| Deterministic mathematical analysis | Exact values under stated rules and assumptions                        | Calculate base Attack Power from a character’s level.                               |
 | Automated functional testing        | Whether code follows rules and saves state through an expected request | Verify that a failed potion purchase leaves gold and inventory unchanged.           |
 | Numerical simulation                | Outcomes across repeated controlled scenarios                          | Compare two builds against the same opponent using the same seeds.                  |
 | Manual gameplay                     | Whether activities, choices, and rewards feel worthwhile in context    | Play across several sessions and record what made a harder expedition worth trying. |
@@ -71,9 +71,9 @@ On December 13, 2026 (Central time), the maintainer closed the extended solo pla
 
 ## Extended solo alpha
 
-The extended playtest starts after the selected candidate passes Gates 1–3. Spend about a week casually playing a single fresh character on the private deployment. Keep the same save across desktop and phone sessions. Start with the normal resources and choose activities, gear, supplies, and Aptitude Point allocations as they interest you. Try resetting aptitudes and changing class when it fits your play. Record session length, activity mix, and level reached without setting quotas or target levels.
+The [December 13 closeout](#v28-freeze) concluded this playtest. For a repeat, start after the selected candidate passes Gates 1–3. Spend about a week casually playing a single fresh character on the private deployment. Keep the same save across desktop and phone sessions. Start with the normal resources and choose activities, gear, supplies, and Aptitude Point allocations as they interest you. Try resetting aptitudes and changing class when it fits your play. Record session length, activity mix, and level reached without setting quotas or target levels.
 
-**Functional verification** asks whether rules, transactions, saved state, and recovery work. Run the required candidate checks before beginning. For a specific question about a high-level build or an edge case, set it up locally using a disposable fixture. Compare the same opponent before and after a single change such as equipping a weapon, switching class, or moving points between Fortitude and Speed. Record the conditions and outcome of each attempt.
+**Functional verification** asks whether rules, transactions, saved state, and recovery work. Run the required candidate checks before beginning. For a specific question about a high-level build or an edge case, set it up locally using a disposable fixture. Compare the same opponent before and after a single change such as equipping a weapon, switching class, or moving Aptitude Points between Endurance and Dexterity. Record the conditions and outcome of each attempt.
 
 **Gameplay experience** asks how the systems feel together over repeated sessions. Play toward whatever objective interests you, and briefly record what motivated you to take the next action or come back later.
 
@@ -90,7 +90,7 @@ The extended playtest starts after the selected candidate passes Gates 1–3. Sp
 
 ### Accepted limitations
 
-Level 100 is the mechanical ceiling. Developed content remains concentrated in approximately the first ten levels. Higher-level training dummies are available while playable expeditions currently end at Floor 1. Equipment diversity is limited, and equipment, combat, and economy values are provisional. Item names, descriptions, and artwork may be placeholders. World-building is incomplete. Advanced itemization and endgame systems are deferred, as is external player testing.
+At the V2.8 closeout, level 100 was the mechanical ceiling. Developed content was concentrated in approximately the first ten levels. Higher-level training dummies were available and expeditions ended at Floor 1. Equipment diversity was limited, and equipment, combat, and economy values were provisional. Some item names, descriptions, and artwork could be placeholders. World-building was incomplete. Advanced itemization, endgame systems and external player testing were deferred. See [Ruins V2 follow-up](#ruins-v2-private-alpha-follow-up) for the later Floor 2 playtest.
 
 ### Session journal
 
@@ -253,8 +253,8 @@ Record any material finding with the action, outcome, and impact. Link the sessi
 
 Apply these checks to the systems available in the build under review. Future activities, equipment options, and modes are examples of what to evaluate if they are introduced.
 
-- **Early progression.** Use fresh characters with normal starter supplies. Track when players try a new activity, spend points, and change target difficulty. When an earlier class milestone is available in a candidate build, test whether it is understandable and creates useful build choices before considering XP curve changes.
-- **Long-term progression.** Continue one primary manual-playtest character toward level 100. At regular level milestones, record lifetime XP, time played, activity mix, attributes, gear, supplies, gold, deaths, and which opponents still offer meaningful decisions. Keep the save between releases to experience pacing and accumulated inventory over time.
+- **Early progression.** Use fresh characters with normal starter supplies. Track when players try a new activity, spend points, and change target difficulty. Test whether [class selection at level 3](../gameplay/character.md#class-selection) is understandable and creates useful build choices before considering XP curve changes.
+- **Long-term progression.** Continue one primary manual-playtest character toward level 100. At regular level milestones, record lifetime XP, time played, activity mix, aptitudes, gear, supplies, gold, deaths, and which opponents still offer meaningful decisions. Keep the save between releases to experience pacing and accumulated inventory over time.
 - **Ruins expeditions.** Track enemy difficulty, survival, retreat and defeat rates, and net gold after Sanctum healing. Record how often the Scavenger drop supplies usable healing. Measure how quickly materials and equipment accumulate, and record proceeds from sellback separately from encounter gold.
 - **Economy.** Compare short, realistic sessions across training, fishing, contracts, exploration, equipment and material sales, and salvage. Account for Sanctum healing, gear purchases, and future crafting costs. Compare recipe costs with reagent sale values and gathering time. Keep rare ingredients tied primarily to gameplay if shops eventually stock basics.
 - **Starter economy playtest.** Run separate 10-minute fishing and training sessions with fresh characters and the same starting gear. Record actions completed, gold earned, Sanctum costs, starter potions used, and gold kept after healing. Note how long it takes to earn 20 additional gold, the price of one starter gear piece. Characters start with 125 gold, three Lesser Potions, and one Revival Potion, so track earned gold separately. If a session ends before the player earns 20 gold, record their progress and ask whether either activity felt required to afford upgrades. Use a separate Ruins session to measure the value of equipment and material sales.

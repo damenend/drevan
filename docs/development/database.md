@@ -52,7 +52,7 @@ Resolve each conflict with the affected players before rerunning `yarn db:migrat
 
 ## Add an item to the catalog
 
-1. Open [src/db/seed.ts](../../src/db/seed.ts) and add an entry to the appropriate catalog list. The current seed includes potions, weapons, armor, [Ruins materials and equipment](../../src/db/ruins-loot-catalog.ts), and the Recall Beacon. Copy a similar entry to see which fields it uses. The seed assigns one placeholder description per item type.
+1. Open [src/db/seed.ts](../../src/db/seed.ts) and add an entry to the appropriate catalog list. The current seed includes potions, weapons, armor, [Ruins materials and equipment](../../src/db/ruins-loot-catalog.ts), and the Recall Beacon. Copy a similar entry to see which fields it uses. The seed uses a description for the item type when an entry omits its own.
 2. Run `yarn db:seed`. It inserts new item names and updates existing items with matching names. For example, changing the price of `Sword +1` updates that row. Changing its name creates a new row and leaves the original in place.
 
 Fishing V2 fish and gear use stable keys and have a separate [catalog refresh procedure](#fishing-v2-catalog-refresh).
@@ -86,19 +86,19 @@ V2.6 changes the purchase prices of the level-8 and level-10 numbered pairs and 
 
 F2.8b.2 changes base catch XP in the compiled catalog. An existing Fishing V2 database needs no migration or seed rerun for this adjustment. Previously credited XP and saved receipts keep their original amounts. The initial Fishing V2 rollout still requires the migrations and catalog refresh below.
 
-F2.7 activates the existing V2 schema and seed on the integration branch. Its setup, encounter results, and Journal application require no additional migration. The legacy daily cast columns remain in SQLite for F2.9 compatibility and rollback review.
+F2.7 activated the existing V2 schema and seed without another migration. SQLite retains the legacy daily cast columns. [Current casts](../../src/services/fishing/cast.ts) use the Central game date and habitat abundance. The [original allowance](https://github.com/damenend/drevan/blob/ba00013ca66b2ea996fd92495fcbdf3aaf853e1a/src/services/fishing.ts) and [its tests](https://github.com/damenend/drevan/blob/ba00013ca66b2ea996fd92495fcbdf3aaf853e1a/tests/fishing.test.ts) remain available at the F2.0 baseline.
 
 Apply [migration 0026](../../drizzle/0026_fishing_v2_journal.sql) before running the Journal build. It adds empty ordinary catch aggregates and preserves F2.5 encounter records. The current seed is repeatable and does not infer Journal history from inventory or receipts.
 
 Apply migration 0025 before refreshing the F2.5 catalog. The seed adds hunting stock and signature equipment by stable fishing key and preserves numeric inventory IDs across reruns. It also restores F2.4 pending hostile handoffs using the stored receipt. Earlier peaceful receipts carried no XP or durable observation history. The F2.5 seed leaves them as historical receipts. Run the new code and seed against a disposable copy during upgrade verification. Production checks the observation schema and catalog bindings at startup.
 
-On the integration branch, use a disposable database to apply the tracked migrations and then run `yarn db:seed`. F2.4 adds no schema migration. Its seed uses the existing `fishing_key` column from migration 0024 and loads the full ordinary catch catalog together with gear and dedicated bait.
+On a disposable database, apply the tracked migrations and then run `yarn db:seed`. F2.4 added no schema migration. The seed uses the existing `fishing_key` column from migration 0024 and loads the full ordinary catch catalog together with gear and dedicated bait.
 
-The seed binds the existing Murkfin, Glassscale, and Astral Koi rows once by historic name and fish category. It then uses their keys to update metadata in place. This preserves numeric IDs, inventory stacks, character progression, and fishing setup and receipts. A conflicting binding aborts the transaction. Production startup on the epic branch requires the refreshed catalog and shipped art assets. F2.9 owns the rollout and rollback rehearsal. [Fishing V2 content catalog](../planning/fishing-v2-content-catalog.md)
+The seed binds the existing Murkfin, Glassscale, and Astral Koi rows once by historic name and fish category. It then uses their keys to update metadata in place. This preserves numeric IDs, inventory stacks, character progression, and fishing setup and receipts. A conflicting binding aborts the transaction. Production startup requires the refreshed catalog and shipped art assets. [F2.9 rollout and rehearsal](releases.md#fishing-v2-private-alpha-release) · [Fishing V2 content catalog](../planning/fishing-v2-content-catalog.md)
 
 ### Fishing V2 equipment and bait
 
-[Migration 0024](../../drizzle/0024_fishing_v2_equipment.sql) adds a unique nullable fishing key to items and permits an incomplete fishing setup. It preserves existing item IDs, inventory and fishing state. On a disposable database for the epic branch, apply the migration before running `yarn db:seed`. F2.3 introduced stable-key stock updates and in-place binding for Murkfin and Glassscale. See the current catalog refresh procedure above for the expanded F2.4 behavior. [F2.3 setup and catalog contracts](../planning/fishing-v2-implementation-roadmap.md#f23-equipment-bait-and-economy)
+[Migration 0024](../../drizzle/0024_fishing_v2_equipment.sql) adds a unique nullable fishing key to items and permits an incomplete fishing setup. It preserves existing item IDs, inventory and fishing state. On a disposable database, apply the migration before running `yarn db:seed`. F2.3 introduced stable-key stock updates and in-place binding for Murkfin and Glassscale. See the current catalog refresh procedure above for the expanded F2.4 behavior. [F2.3 setup and catalog contracts](../planning/fishing-v2-implementation-roadmap.md#f23-equipment-bait-and-economy)
 
 #### Proposed reconciliation for legacy tackle stacks
 
@@ -108,7 +108,7 @@ If a later cleanup is approved, first audit stacks with more than one rod or hoo
 
 ### Fishing V2 core persistence
 
-[Migration 0023](../../drizzle/0023_fishing_v2_core.sql) belongs to the Fishing V2 integration branch. It creates empty per-character fishing setup and per-character, per-habitat abundance tables. It preserves existing characters, inventory and item identities, legacy fishing counters, and expedition data. It adds no Journal history or catalog rows. A missing abundance row represents full abundance. The session database needs no migration for F2.2. Use a disposable game database for this milestone and follow the [Fishing V2 roadmap](../planning/fishing-v2-implementation-roadmap.md#f22-persistence-and-core-casting) for controlled release planning.
+[Migration 0023](../../drizzle/0023_fishing_v2_core.sql) creates empty per-character fishing setup and per-character, per-habitat abundance tables. It preserves existing characters, inventory and item identities, legacy fishing counters, and expedition data. It adds no Journal history or catalog rows. A missing abundance row represents full abundance. The session database needed no migration for [F2.2](../planning/fishing-v2-implementation-roadmap.md#f22-persistence-and-core-casting).
 
 ### V2 aptitude migration
 
@@ -164,9 +164,9 @@ The action transaction checks the next revision before resolving the action. It 
 
 ENG.3 changes how the application handles unreadable rows. It adds no migration or backfill. Run the [offline check](deployment-recovery.md#check-saved-expeditions) before considering a controlled update.
 
-R2.3 adds Floor 2 definition version 2 and optional fixed interaction claims to active visit JSON. It requires no SQL migration, catalog refresh, or session schema change. Existing version 1 visits use their original definition until conclusion. R2.3 introduced version 2 for new visits and kept its claims with the rest of the floor state. Historical summary rows remain as written.
+R2.3 introduced Floor 2 definition version 2 and stored optional fixed interaction claims with the rest of the floor state. It required no SQL migration, catalog refresh, or session schema change. Existing version 1 visits keep their original definition. Historical summary rows remain as written.
 
-R2.4 adds Floor 2 definition version 3 and six stable enemy IDs for new visits. Saved versions 1 and 2 keep the enemies and terrain recorded for the visit. New battle logs can include ability actions. Existing summary and session reports render with their stored entries. The new rewards reference items already in the catalog, so R2.4 needs no SQL migration, catalog refresh, or report backfill. Use the controlled update procedure and keep the matching pre-update game backup for rollback to pre-R2.4 code.
+R2.4 introduced Floor 2 definition version 3 and six stable enemy IDs. See [mining compatibility](#ruins-mining-compatibility) for the current floor versions. Saved versions 1 and 2 keep the enemies and terrain recorded for the visit. New battle logs can include ability actions. Existing summary and session reports render with their stored entries. The rewards referenced items already in the catalog, so R2.4 needed no SQL migration, catalog refresh, or report backfill. Use the controlled update procedure and keep the matching pre-update game backup for rollback to pre-R2.4 code.
 
 An earlier release cannot read active visits that reference the new definition. Treat this as a controlled persistence transition. Stop writes and take a matching game and session backup for any later rollout. Restore the earlier app and its matching game backup together if reverting, then follow the session recovery procedure. [Update and recovery procedure](deployment-updates.md)
 
@@ -174,17 +174,19 @@ An earlier release cannot read active visits that reference the new definition. 
 
 [Migration 0028](../../drizzle/0028_ruins_boss_victories.sql) creates the character and boss victory table with a unique pair and a cascading character foreign key. It leaves active visits and previous summaries in place. Use the controlled update procedure, take consistent game and session backups with writes stopped, then run `yarn db:migrate` and `yarn db:seed` against the intended game database before startup. The catalog refresh adds four exclusive rewards under stable item names. The session schema stays compatible.
 
-The previous release cannot interpret Floor 2 version 4 visits. To roll back, stop writes and restore the matching pre-update release and game backup. Follow the session recovery procedure for a fresh or paired session store. Restoring the backup also reverts subsequent character progress, loot, and boss victories. [Update and recovery procedure](deployment-updates.md)
+R2.5 introduced Floor 2 version 4. R2.4 cannot interpret those visits. To roll back, stop writes and restore the matching pre-update release and game backup. Follow the session recovery procedure for a fresh or paired session store. Restoring the backup also reverts subsequent character progress, loot, and boss victories. [Update and recovery procedure](deployment-updates.md)
 
 ### Ruins mining compatibility
 
-R2.6 writes Floor 1 definition version 2 and Floor 2 definition version 5 for newly generated visits. The existing discovery entries store mineral IDs and depletion. The current release can resume prior definitions, and existing summaries remain readable. The persistence change requires a controlled update. Stop writes, take matching game and session backups, and run `yarn db:seed` against the intended game database before startup. Seeding adds the Shovel and four material rows by stable names, retaining existing item IDs. R2.6 needs no new SQL migration, backfill, or session reset when upgrading from R2.5.
+New visits use Floor 1 definition version 2 and Floor 2 definition version 5, introduced in R2.6. The existing discovery entries store mineral IDs and depletion. The current release can resume prior definitions, and existing summaries remain readable. The persistence change requires a controlled update. Stop writes, take matching game and session backups, and run `yarn db:seed` against the intended game database before startup. Seeding adds the Shovel and four material rows by stable names, retaining existing item IDs. R2.6 needs no new SQL migration, backfill, or session reset when upgrading from R2.5.
 
 Production startup lists missing or invalid mining items and directs operators to run `yarn db:seed` against `DATABASE_URL`.
 
 R2.5 cannot interpret the new floor versions. To roll back, stop writes and restore the matching pre-update game backup and release. The restore discards progress since that backup, including mining and Shovel purchases. Follow the session recovery procedure for a fresh or paired session store. [Update and recovery procedure](deployment-updates.md)
 
 R2.6a refreshes the Shovel and four mineral image paths through the same seed. Existing databases need `yarn db:seed` to display the new artwork in inventory, trade, and future item receipts. Use the existing [controlled update procedure](deployment-updates.md) for a release containing this refresh. The seed updates the existing rows in place, preserving item IDs and inventory. The artwork refresh adds no SQL migration or session change. Previously finalized summaries retain their saved image paths, and the prior release can still read summaries written by R2.6a.
+
+[PR #86](https://github.com/damenend/drevan/pull/86) reserved six images for future milestones. The [mining catalog](../../src/db/ruins-mining-catalog.ts) uses dedicated mineral images and leaves `mineral-deposit.webp`, `rare-ore.webp`, `epic-ore.webp`, `legendary-ore.webp`, `unidentified-relic.webp` and `ruins-trap.webp` unused.
 
 ### Emporium orders
 
@@ -289,7 +291,7 @@ Check that the SQL file, snapshot, and journal came from the same change. Restor
 
 ### A new item is missing or has the wrong values
 
-1. Check the owning catalog. Ordinary fish come from `src/db/fishing-content.ts` on the integration branch. Most stock starts in `src/db/seed.ts`. Confirm the exact item name and the fields you edited. Most entries match by name. Fishing V2 entries match by key after initial legacy binding.
+1. Check the owning catalog. Ordinary fish come from [the fishing content catalog](../../src/db/fishing-content.ts). Most stock starts in `src/db/seed.ts`. Confirm the exact item name and the fields you edited. Most entries match by name. Fishing V2 entries match by key after initial legacy binding.
 2. Run `yarn db:seed` and check for `Database seeded!`. If the error mentions a missing table or column, run the pending migrations first, then rerun the seed. For other errors, read the first error message and check the field it names against a working item.
 3. Check what was saved. Replace `Sword +1` with the item you added or edited.
 
