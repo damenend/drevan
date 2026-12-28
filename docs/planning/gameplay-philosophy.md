@@ -49,6 +49,10 @@ At any point, a player should ideally see objectives at several horizons: an imm
 
 Equipment should support both vertical progression toward greater power and horizontal progression through stat distributions, specialized roles, and tradeoffs. A higher-level item need not invalidate every lower-level one. Merchant equipment provides a reliable baseline. PvE equipment can offer distinctive tradeoffs or desirable rewards associated with an encounter or discovery.
 
+Give each named item a consistent identity. A player can learn what an item does, decide whether to pursue it and rely on its base properties once earned. Let chance shape discoveries and encounters. Let players choose a known crafting result. Keep numerical growth modest enough for an older piece to earn its slot through a useful tradeoff.
+
+Aim for equipment a player can describe in one sentence. A heavy weapon might cost Speed, giving the player a reason to keep a faster accessory. Judge the combination in both a difficult fight and a long expedition. A specialist can have an advantage in one setting while ordinary equipment remains useful elsewhere. [Crafting V1 design](crafting-v1.md)
+
 Class selection should follow an introduction to basic combat and give players an early way to shape their build. Keep ordinary builds viable and allow equipment to reinforce class identity. The [V2 design record](character-progression-and-itemization-v2.md) owns the detailed direction for progression, specialization, and gear.
 
 ## Gameplay destinations
