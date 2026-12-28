@@ -106,10 +106,6 @@ a#{$button-class} {
   }
 }
 
-#{$button-class}--spaced {
-  margin-bottom: vars.$space-4;
-}
-
 #{$button-class}--secondary {
   background: transparent;
   color: vars.$color-action;

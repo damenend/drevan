@@ -29,14 +29,14 @@ The November 2026 UI pass updated authentication, The Quarters, The Driftwater, 
 
 **Verification record.** The November 30 audit records Gate 1 for an earlier commit. The first mobile run records successful play through level 10. The V2.8 rollout records the approved SHA, paired backup and restored-copy rehearsal, private access checks, and session and save continuity after reboot. [V2.8 rollout evidence](../audits/2026-12-08-v28-upgrade-rollback-rehearsal.md#private-droplet-rollout) For the selected solo alpha candidate, verify and record Gates 1–3 against its exact version and SHA. Check clean build identity, hosted CI, persistent databases, and catalog refresh on disposable existing data before deployment. Gate 4 and Gate 5 are complete. Gate 6 and external testing remain deferred with no date. [First deployment guide](../development/deployment.md) · [Launch architecture](launch-architecture.md)
 
-1. **Application deployment readiness.** Resolve the application-side launch blockers. Verify an explicit loopback bind, persistent sessions and secure cookies through the trusted proxy, and persistent game data with checked-in migrations. Local verification covers configuration failures, the production process listener, secure cookies using Serve-style forwarding, and a full restart with disposable game and session files. Rerun the release checks whenever the selected SHA changes. Actual Serve HTTPS and restart on the Droplet belong to Gate 3. [Current Gate 1 evidence](../audits/2026-11-30-solo-staging.md#release-verification)
+1. **Application deployment readiness.** Resolve the application-side launch blockers. Verify an explicit loopback bind, persistent sessions and secure cookies through the trusted proxy, and persistent game data with checked-in migrations. Local verification covers configuration failures, the production process listener, secure cookies using Serve-style forwarding, and a full restart with disposable game and session files. Rerun the release checks whenever the selected SHA changes. Actual Serve HTTPS and restart on the Droplet belong to Gate 3. [November 30 Gate 1 evidence](../audits/2026-11-30-solo-staging.md#release-verification)
 2. **Server readiness.** Provision the Droplet, verify key-based operator access and the public firewall, apply OS updates, and install the pinned runtime and maintenance tools.
 3. **First manual deployment.** Deploy from GitHub by hand. Verify private, trusted HTTPS on the Mac and phone, deny access from unenrolled devices, and confirm login and saved play survive a service restart and a reboot.
 4. **First manual update (complete December 13, 2026).** The maintainer activated `d12c114`, rolled back to `5d045f6`, and reactivated `d12c114` on the private Droplet. The off-server backup restored and verified, and the browser session and character data survived. [Gate 4 evidence](../audits/2026-12-13-alpha-manual-update.md)
 5. **Automated deployment (complete December 13, 2026, with accepted limitations).** GitHub Actions deployed the validated merge `9c3f20a` through the restricted deployment identity. The expanded policy later activated an eligible application-code change with session and character continuity. The maintainer approved routine compatible deployment and paused both controls at closeout until they restore them. [Production evidence](../audits/2026-12-13-alpha-automated-deployment.md) · [Accepted limitations and gameplay automation rollout](deployment-automation.md)
 6. **Operational confidence (deferred).** Verify off-server backup restoration, failure diagnosis, release recovery, monitoring, and routine maintenance. Record small burst-test results before opening the invited alpha. [Recovery and maintenance guide](../development/deployment-recovery.md)
 
-Follow the code-freeze process during candidate verification and deployment. Begin extended solo playtesting after Gate 3. Plan domain selection, branding, registration, and public DNS as a later public launch milestone. [Code freeze](playtesting.md#code-freeze) · [Extended solo alpha playtesting](playtesting.md#extended-solo-alpha)
+Follow the code-freeze process during candidate verification and deployment. The extended solo playtest followed Gate 3 and has concluded. Plan domain selection, branding, registration, and public DNS as a later public launch milestone. [Code freeze](playtesting.md#code-freeze) · [Extended solo alpha playtesting](playtesting.md#extended-solo-alpha)
 
 ### 12a. Finish the solo alpha foundations (Medium)
 
@@ -56,7 +56,7 @@ These milestones preserve delivered implementation and audit history.
 ### 2. Add basic fishing (Small)
 
 - **Status.** Complete.
-- The Driftwater supports line and net casting, catch reports, and inventory rewards under the [historical alpha allowance](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior). Further progression is planned in [2a](#2a-expand-driftwater-progression).
+- The original Driftwater offered line and net casting, catch reports and inventory rewards under the [alpha allowance](../audits/2026-12-15-f20-fishing-baseline.md#implemented-behavior). [Fishing V2 (2a)](#2a-expand-driftwater-progression) retired **Cast net** and replaced the daily limit with [personal abundance in each habitat](../gameplay/activities.md#the-driftwater).
 
 ### 3. Establish equipment and fish buyback (Medium)
 
@@ -72,7 +72,7 @@ These milestones preserve delivered implementation and audit history.
 ### 5. Add XP, leveling, and stat allocation (Large)
 
 - **Status.** Complete.
-- Level 100 progression, lifetime XP, five allocatable stats, and persistent point accounting are implemented. Fresh-character progression remains useful experience evidence, not unfinished functional scope.
+- The original system tracked lifetime XP, progression to level 100 and points spent across five stats. V2 retained XP and levels and replaced attribute allocation with [natural growth](../gameplay/character.md#natural-growth-and-combat-stats) and [Aptitudes](../gameplay/character.md#aptitudes). Fresh-character playtests still inform progression reviews.
 
 ### 6. Open Floor 1 of The Ruins (Large)
 
@@ -98,8 +98,8 @@ These milestones preserve delivered implementation and audit history.
 ### 8. Complete class specialization with one passive per class (Large)
 
 - **Status.** Complete.
-- **Delivered.** Each specialization gains one [automatic passive](../gameplay/character.md#class-passives) alongside preferred-attribute Attack Power scaling. Dominion and The Ruins resolve and log these effects. The Conclave previews all three and the Registry profile shows the active passive. Controlled tests cover activation, damage limits, and class changes.
-- **Deferred.** Secondary universal attribute benefits, active abilities, skill trees, and exact balance targets.
+- **Delivered.** Each specialization originally gained a passive alongside preferred-attribute Attack Power scaling. V2 replaced that scaling with [shared natural growth](../gameplay/character.md#natural-growth-and-combat-stats). Dominion and The Ruins still resolve and log one [automatic passive](../gameplay/character.md#class-passives) per class. The Conclave previews all three and the Registry profile shows the active passive. Controlled tests cover activation, damage limits, and class changes.
+- **Deferred at the time.** Secondary universal attribute benefits, active abilities, skill trees, and exact balance targets.
 
 ### 8a. Adopt approved class names (Small)
 
@@ -113,7 +113,7 @@ These milestones preserve delivered implementation and audit history.
 
 - **Status.** Active.
 - **Dependencies.** Floor 1 (6) and hidden caches (6a).
-- **Delivered.** Unexplored and cleared squares are distinct; enemy locations and identities are absent from map markup and movement labels; the sealed stairs appear after arrival.
+- **Delivered.** Unexplored and cleared squares are distinct. Map markup and movement labels conceal enemy locations and identities. The original sealed stairs appeared on arrival. Reaching them now [unlocks Floor 2](../gameplay/ruins.md#unlocking-and-travelling-between-floors).
 - **Automated verification.** HTTP checks cover persistent map state, mandatory encounters, replay, claims, loot and summary totals, walkout, Recall, defeat, and draw. Chromium checks narrow and desktop layouts, hidden content, keyboard movement, result focus, and the final battle log. [Pre-alpha verification](../audits/2026-11-28-pre-alpha-verification.md)
 - **Remaining scope.** Track this separately from casual solo sessions. Observe a first-time player navigating without a route or fixture hints. Verify screen reader feedback, real zoom, high contrast, touch in both orientations, and cross-browser behavior. Check that players understand discoveries, HP, battle outcomes, walkout, Recall, and next actions.
 - **Done when.** First-time players can orient without a known route, notice rewards, judge whether to continue, and return to Nexaris. Record the remaining manual accessibility results separately from later balance work.

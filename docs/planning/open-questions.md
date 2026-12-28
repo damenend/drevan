@@ -63,7 +63,7 @@ Resolve triggers, critical interactions, and stacking against concrete item desi
 - The [Ruins guide](../gameplay/ruins.md#unlocking-and-travelling-between-floors) covers the current Floor 2 unlock and direct entry rules. What prerequisites or optional sealed areas would suit later floors?
 - What rewards make expeditions worth choosing over another training fight? The [current discovery rules](../gameplay/ruins.md#exploration-discoveries) implement the split limits tested in the [historical cache trial](../audits/balance-playtests.md#floor-1-live-cache-trial). Will players restart trips solely to stock potions, and would that change the value of Scavenger drops?
 
-- After enemy and stair markers are reduced, how will players orient themselves and recognize discoveries? Compare narrow-screen and keyboard flows.
+- How do players orient themselves and recognize discoveries with the [current map markers](../gameplay/ruins.md#map-visibility-and-persistence)? Compare narrow-screen and keyboard flows.
 - At an enemy tile, how should current HP, enemy details, choices, and map compete for space? Can players find the result, remaining HP, and full log before resuming?
 - How visible should normal exit and Recall be beside healing controls? Can players distinguish both from automatic return after defeat or a draw?
 
@@ -87,10 +87,11 @@ Base equipment has fixed, deliberately designed modifiers. Progression tiers and
 
 - Which initial investments give players a reason to save or choose between upgrades? How much of the recurring early surplus can those purchases absorb at current income and prices? [Manual and historical gold findings](../audits/2026-12-08-v27-integrated-gameplay.md#gold-and-spending)
 - How quickly should materials accumulate, and what makes a recipe worth its gathering time and gold cost? Would Curious Emporium benefit from a dedicated material-selling view?
+- Should crafting be allowed to consume [protected stacks](../gameplay/economy.md#protect-inventory)? Protection blocks Emporium sales, but fishing can still consume protected fish as bait.
 
 ## Fishing and processing
 
-The Fishing V2 record owns the remaining decisions for the initial epic, including content, balance, Journal visibility, and the engineering review gates. The initial scope retires Cast net. [Fishing V2 design](fishing-v2.md)
+[Fishing V2](fishing-v2.md) retired **Cast net**. See [current fishing rules](../gameplay/activities.md#the-driftwater) and the [post-deployment playtest plan](playtesting.md#fishing-v2-post-deployment-playtesting).
 
 - **Deferred fish processing.** Which outputs would have immediate uses? What common yield and exceptional yield would make processing a real alternative to guaranteed sale?
 - What do alpha sessions reveal about reward generation and automation under unlimited fishing? Which safeguards, if any, are warranted before public release?

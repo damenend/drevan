@@ -28,7 +28,7 @@ Floor 2 has 39 walkable squares on a 7×7 map. Walls use `#` and flooded squares
 - **Supply locker.** Enter its tile to reveal the locker. Choose **Open supply locker** to receive one Lesser Potion. If the stack cannot accept the potion, the unopened locker remains available. A successful claim appears in the expedition summary and stays claimed when you return. A new expedition supplies a fresh locker.
 - **Research apparatus.** Choose **Examine research apparatus** for a short description of the facility. You can examine it again whenever you return to its tile. The response changes no resources or character stats and needs no saved claim.
 
-Explore all 39 walkable squares and defeat all ordinary enemies to clear the floor. Opening the locker and examining the apparatus are optional. Clearing Floor 2 grants no completion bonus. Older active visits keep their saved enemies and map. Version 1 has 49 walkable squares. Versions 2–4 have 39.
+Explore all 39 walkable squares and defeat all ordinary enemies to clear the floor. Opening the locker and examining the apparatus are optional. Clearing Floor 2 grants no completion bonus. Older active visits keep their saved enemies and map. Version 1 has 49 walkable squares. Versions 2–5 have 39.
 
 ## Floor 2 ordinary enemies
 
@@ -47,7 +47,7 @@ Each victory rolls a 30% chance to grant one copy of the listed common material.
 
 ## Floor 2 special encounters
 
-Version 4 reserves the boss chamber at `(6, 6)` and independently rolls a 10% chance to place one rare enemy and a 35% chance to place one elite. Each encounter occupies its own square. The map and movement labels conceal their presence. Stepping onto an occupied square reveals the enemy’s name, classification emblem and description in **Surroundings**. The individual portrait appears only after you engage.
+Versions 4 and 5 reserve the boss chamber at `(6, 6)` and independently roll a 10% chance to place one rare enemy and a 35% chance to place one elite. Each encounter occupies its own square. The map and movement labels conceal their presence. Stepping onto an occupied square reveals the enemy’s name, classification emblem and description in **Surroundings**. The individual portrait appears only after you engage.
 
 Use **Engage** on the encounter square to start combat. You can drink a healing potion, walk away, or use Recall before engaging. Your current HP carries into the fight. Exploring the chamber counts toward the 39 squares even if you skip the fight. Special victories are optional for floor completion, ascent, and retreat.
 

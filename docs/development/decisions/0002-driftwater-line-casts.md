@@ -1,6 +1,6 @@
 # Update Driftwater actions in place
 
-**Status.** The original line-cast enhancement shipped with the alpha fishing loop. F2.7 extends it on the Fishing V2 integration branch. [Milestone and rollout gates](../../planning/fishing-v2-implementation-roadmap.md#f27-integrated-driftwater-experience)
+**Status.** The original line-cast enhancement shipped with the alpha fishing loop. F2.7 extended it for [Fishing V2](../../gameplay/activities.md#the-driftwater). [Milestone and rollout gates](../../planning/fishing-v2-implementation-roadmap.md#f27-integrated-driftwater-experience)
 
 The signed-in forms submit to the same authenticated cast and encounter routes with or without JavaScript. Casts carry the displayed revision, habitat, and Central game date. Encounter actions carry the committed encounter revision and the player's decision. SQLite transactions protect inventory, rewards, discoveries, and encounter resolution from duplicate writes. Native POSTs redirect with 303. After a cast or resolution, the result URL carries a signed presentation value tied to the current login, fishing state revision, and latest receipt. A refresh reads the receipt without another mutation. The server signs the value with the existing server-side session secret and binds it to the login. It accepts the value only while it matches the authenticated character’s current fishing state and latest receipt in the active habitat.
 

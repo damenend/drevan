@@ -302,10 +302,6 @@ a.button {
   text-decoration: underline;
 }
 
-.button--spaced {
-  margin-bottom: 1rem;
-}
-
 .button--secondary {
   background: transparent;
   color: #b58b4c;

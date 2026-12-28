@@ -1,8 +1,5 @@
 // Startup still checks the original species names. Historical simulations use the alpha catch formulas.
 import { getKoiChance } from "../character/aptitude-effects";
-import { getGameDate } from "../../utils/game-date";
-
-export { getGameDate as getFishingDate };
 
 export const DAILY_CAST_LIMIT = 50;
 const BITE_CHANCE = 0.8;
@@ -12,15 +9,6 @@ export const fishingSpecies = {
   glassscale: "Glassscale",
   astralKoi: "Astral Koi",
 } as const;
-
-/** Counts saved casts only when they belong to the current fishing day. */
-export function getDailyCastsUsed(
-  castsUsed: number,
-  castDate: string | null,
-  today = getGameDate(),
-): number {
-  return castDate === today ? castsUsed : 0;
-}
 
 export function getKoiChancePerCast(luckBonus: number) {
   return BITE_CHANCE * getKoiChance(luckBonus);

@@ -125,9 +125,9 @@ Bulk sales leave both drafts intact. If your manual Sell selection includes a st
 
 ## Ruins materials
 
-[Floor 1 victories](ruins.md#victory-loot) can award stackable materials. In The Quarters, use the **Materials** filter to see each stack, its description, and its sale price. Materials have no equipment or use actions. The Emporium buys them at the listed price per unit and keeps them out of purchase stock. For example, three Metal Scraps sell for six gold.
+Mining and victories on both floors of The Ruins can award stackable materials. In The Quarters, use the **Materials** filter to see each stack, its description, and its sale price. Materials have no equipment or use actions. The Emporium buys them at the listed price per unit and keeps them out of purchase stock. For example, three Metal Scraps sell for six gold.
 
-The following materials come exclusively from [mineral deposits](ruins.md#mining-deposits). Their prices are provisional.
+The following materials come exclusively from [mineral deposits](ruins.md#mining-deposits). Each has its own image in the [mining catalog](../../src/db/ruins-mining-catalog.ts). Their prices are provisional.
 
 | Material        | Floor | Rarity   | Yield per deposit | Buyback per unit (gold) |
 | --------------- | ----: | -------- | ----------------: | ----------------------: |
@@ -136,7 +136,7 @@ The following materials come exclusively from [mineral deposits](ruins.md#mining
 | Primal Cobalt   |     2 | Uncommon |                 2 |                       8 |
 | Resonant Quartz |     2 | Uncommon |                 1 |                      12 |
 
-Materials share the same inventory rules and placeholder icon. [Mining catalog](../../src/db/ruins-mining-catalog.ts) Individual icons can be assigned in the [material catalog](../../src/db/ruins-loot-catalog.ts). Fractured Energy Core currently serves as a sellable material.
+The first ten materials below drop from [Floor 1 enemies](ruins.md#victory-loot). [Ordinary Floor 2 enemies](ruins.md#floor-2-ordinary-enemies) also drop Metal Scraps, Frayed Circuitry, Shattered Alloy and Dormant Microchip. The last three come from [Floor 2 special encounters](ruins.md#floor-2-special-encounters). The [seed](../../src/db/seed.ts) uses `material-placeholder.webp` for all thirteen because the [loot catalog](../../src/db/ruins-loot-catalog.ts) supplies no individual images.
 
 | Material              | Rarity   | Buyback (gold) |
 | --------------------- | -------- | -------------: |
