@@ -10,8 +10,9 @@ The [gameplay philosophy](gameplay-philosophy.md) owns durable design direction.
 
 1. [Fishing V2](#2a-expand-driftwater-progression) shipped in `0.1.0-alpha.3`. Continue the [post-deployment playtest plan](playtesting.md#fishing-v2-post-deployment-playtesting) and handle findings in focused follow-up PRs.
 2. Playtest [Ruins V2](#20a-explore-the-next-playable-ruins-floor) in `0.1.0-alpha.4`. Use observations to prioritize fixes and inform later floor, equipment and economy decisions.
-3. Use further private playtests to refine these systems. Bring The Registry into Dominion and add foundational asynchronous PvP (11) after near-term solo progression work and follow-up playtesting.
-4. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
+3. Use the [Crafting V1](#crafting-v1) implementation guide to plan a first working recipe alongside private playtesting.
+4. Use further private playtests to refine these systems. Bring The Registry into Dominion and add foundational asynchronous PvP (11) after near-term solo progression work and follow-up playtesting.
+5. Revisit competitive progression, rankings, and additional safeguards when play and population justify them (24).
 
 The maintainer's [creative review](../world/lore.md#future-creative-review) can continue alongside development and playtesting.
 
@@ -144,6 +145,10 @@ These milestones preserve delivered implementation and audit history.
 
 **Status.** Planned after 20a, with scope informed by play. Additional floors, crafting and processing, relic identification through The Reliquary, a Bestiary, and advanced gathering have separate [follow-up scope](ruins-v2-implementation-roadmap.md#follow-up-work). [Exploration questions](open-questions.md#exploration)
 
+### Crafting V1
+
+**Status.** The maintainer approved [C1.0 design and scope](crafting-v1.md) on December 28, 2026. Crafting gives existing materials a use beyond sale and lets players pursue known equipment alongside encounter drops. The maintainer approved the [C1.1 recipe catalog](crafting-v1-catalog.md) for implementation on December 28, 2026. The [C1.2 developer guide](crafting-v1-implementation-guide.md) proposes an implementation sequence and checks for the maintainer. The playable feature and release are unscheduled.
+
 ### Economic investment and alpha follow-up
 
 **Status.** Planned. Add desirable purchases and uses for resources alongside fishing and expedition expansion. Use subsequent alpha sessions to assess spending choices, build variety, harder-content incentives, and whether the preferred level for class selection works. Revisit gold generation and prices once players have more reasons to spend. [Economic direction](gameplay-philosophy.md#economic-progression) · [Playtest checks](playtesting.md#recurring-session-checks)
@@ -165,7 +170,7 @@ The retained milestone IDs identify ideas for future review. Evaluate each idea 
 - **9. Fixed equipment modifiers and requirements.** The V2 direction favors handcrafted gear and preserves tradeoffs and distinctive acquisition sources. Permanent primary-attribute requirements were an earlier candidate tied to the alpha attribute model. [V2 equipment direction](character-progression-and-itemization-v2.md#equipment-slots-and-eligibility)
 - **22a and 22b. Lifetime records and comparisons.** Candidate records include training wins, completed expeditions, deepest floor, boss victories, lifetime gold, and discoveries. Start with events worth tracking that can be recorded reliably with their outcomes. Profiles could show selected accomplishments and make gear comparisons easier.
 - **10 and 13a. The Bounty Board.** Try a small set of repeatable contracts using established gameplay events, with one active objective and bounded rewards. A boss bounty could coexist with direct challenges.
-- **12. The Artificer.** Revisit the character if play reveals a distinct service. V2.5 puts aptitude resets in The Quarters. [Aptitude design](character-progression-and-itemization-v2.md#aptitudes)
+- **12. The Artificer.** The [Crafting V1 design](crafting-v1.md#first-playable-version) uses this working name for the crafting service. V2.5 puts aptitude resets in The Quarters. [Aptitude design](character-progression-and-itemization-v2.md#aptitudes)
 
 ### Equipment investment and resources
 
@@ -173,7 +178,7 @@ The retained milestone IDs identify ideas for future review. Evaluate each idea 
 - **16 and 17. Enhancements and enchantments.** Consider guaranteed gold-funded upgrades and removable bonuses with explicit material costs. Track individual copies if different copies of the same item need different state.
 - **2b. Fish processing.** Deferred beyond initial Fishing V2. Consider processing as an alternative to sale when its outputs have uses. [Fishing questions](open-questions.md#fishing-and-processing)
 - **18a, 18b, and 19. Automatic effects.** A named item could have a fixed effect, or an encounter could introduce a temporary effect such as Poison. Regeneration, Armor Break, Retaliation, and other automatic effects could change how players prepare for a fight. Make any effect understandable from the encounter and combat report.
-- **21 and 23. Rarity and character options.** Rarity labels and colors are approved direction in V2 and their exact presentation remains open. Per-copy quality and appearance options remain exploratory. Earlier proposals included multiple accessory slots and attribute options. [V2 rarity](character-progression-and-itemization-v2.md#rarity-presentation) · [V2 alternatives](character-progression-and-itemization-v2.md#alternatives-considered)
+- **21 and 23. Rarity and character options.** Rarity labels and colors are approved direction in V2 and their exact presentation remains open. Appearance options remain exploratory. The [current itemization direction](gameplay-philosophy.md#character-and-itemization-direction) keeps base properties fixed across copies. Earlier proposals included multiple accessory slots and attribute options. [V2 rarity](character-progression-and-itemization-v2.md#rarity-presentation) · [V2 alternatives](character-progression-and-itemization-v2.md#alternatives-considered)
 
 ### Accomplishments, competition, and community
 

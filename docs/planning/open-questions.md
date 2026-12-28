@@ -72,10 +72,18 @@ Resolve triggers, critical interactions, and stacking against concrete item desi
 Base equipment has fixed, deliberately designed modifiers. Progression tiers and rarity are separate concepts. Universal equipment should remain viable, and specialized gear can favor a build while remaining available across classes. Enchantments may eventually let players choose how to customize modifiers. Randomized modifiers and mandatory per-class gear variants remain outside the current design. [V2 equipment eligibility](character-progression-and-itemization-v2.md#equipment-slots-and-eligibility) · [V2 rarity presentation](character-progression-and-itemization-v2.md#rarity-presentation)
 
 - How should future named gear communicate its acquisition source and identity alongside the approved rarity tiers?
-- Would bounded per-copy quality add enough value after equipment instances exist? How would it preserve handcrafted identities and avoid procedural affix sprawl?
 - Should category, quality, source, or enhancement level affect salvage yields?
 - Should every salvage grant materials? Should higher-quality pieces guarantee uncommon rewards? Should previews show exact yields and odds?
 - If salvaging is introduced, would it benefit from a dedicated Forge? How should inventory present stacked gear alongside several modified copies of the same item?
+
+## Crafting and equipment experiments
+
+[Crafting V1](crafting-v1.md#decisions-before-implementation) owns the immediate scope decisions. These experiments can wait for play with the first recipes.
+
+- Would two named transformations for the same axe make a second copy worth keeping? How long would the upgraded weapon remain useful? Can both variants stay ordinary inventory stacks?
+- Does trading Speed for Attack Power invite several viable pairings, or does every player reach for the Architect's Signet? Would a robe that rewards Endurance open a new build? Define which ranks count and test caps before combining bonuses.
+- Can mechanical and arcane recipes support different approaches across classes without new aptitude trees? Would a Mana Nexus have competing uses worth saving for?
+- Could the Stillwater Bell let an angler approach a normally hostile creature peacefully? What reward would make that choice worthwhile alongside fighting or releasing it?
 
 ## Enchantments
 
@@ -87,7 +95,7 @@ Base equipment has fixed, deliberately designed modifiers. Progression tiers and
 
 - Which initial investments give players a reason to save or choose between upgrades? How much of the recurring early surplus can those purchases absorb at current income and prices? [Manual and historical gold findings](../audits/2026-12-08-v27-integrated-gameplay.md#gold-and-spending)
 - How quickly should materials accumulate, and what makes a recipe worth its gathering time and gold cost? Would Curious Emporium benefit from a dedicated material-selling view?
-- Should crafting be allowed to consume [protected stacks](../gameplay/economy.md#protect-inventory)? Protection blocks Emporium sales, but fishing can still consume protected fish as bait.
+- Can players tell which ingredients are [protected from crafting](crafting-v1.md#first-playable-version) and what becomes sellable when they unprotect a stack?
 
 ## Fishing and processing
 
