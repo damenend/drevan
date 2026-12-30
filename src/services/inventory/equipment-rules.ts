@@ -6,7 +6,7 @@ export const equipmentSlots = {
   accessory: "equippedAccessoryId",
 } as const;
 
-type EquipmentSlot = keyof typeof equipmentSlots;
+export type EquipmentSlot = keyof typeof equipmentSlots;
 type GearRequirements = Pick<
   typeof items.$inferSelect,
   "type" | "level" | "requiredClass"

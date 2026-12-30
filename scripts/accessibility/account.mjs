@@ -65,6 +65,28 @@ export async function checkAccountAndNavigation({
   await page.getByLabel("Confirm password").fill(form.password);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/game");
+  await scan("artificer", "/game/crafting");
+  await page
+    .getByRole("button", { name: "Track recipe for Gatelatch" })
+    .press("Enter");
+  const clearTracking = page.getByRole("button", {
+    name: "Clear tracking for Gatelatch",
+  });
+  await clearTracking.waitFor();
+  assert.match(await page.locator(":focus").innerText(), /Tracking Gatelatch/);
+  await scan("artificer-tracked");
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+  // The result and the recipe label must follow the same system text color.
+  const systemText = await page
+    .locator(".crafting")
+    .evaluate((section) => getComputedStyle(section).color);
+  for (const selector of [".notification span", ".recipe-tracked"]) {
+    assert.equal(
+      await page.locator(selector).evaluate((el) => getComputedStyle(el).color),
+      systemText,
+    );
+  }
+  await page.emulateMedia({ forcedColors: "none", colorScheme: null });
   await page.getByRole("button", { name: "Log out" }).click();
   await page.waitForURL(base + "/");
   await page.getByLabel("Email").fill(form.email);
@@ -119,12 +141,28 @@ export async function checkAccountAndNavigation({
     ["Adventure & training", "Character & supplies", "World & community"],
   );
   assert.equal(await destinations.getByRole("list").count(), 3);
-  assert.equal(await destinations.getByRole("link").count(), 9);
+  assert.equal(await destinations.getByRole("link").count(), 10);
+  await destinations
+    .getByRole("link", { name: "The Artificer" })
+    .press("Enter");
+  await page.waitForURL("**/game/crafting");
+  // The recipe tracked before sign-out still belongs to this character.
+  await clearTracking.waitFor();
+  await clearTracking.press("Space");
+  await page
+    .getByRole("button", { name: "Track recipe for Gatelatch" })
+    .waitFor();
+  assert.match(
+    await page.locator(":focus").innerText(),
+    /No recipe is tracked/,
+  );
+  await page.getByRole("link", { name: "Return to Nexaris" }).press("Enter");
+  await page.waitForURL("**/game/nexaris");
   await destinations.getByRole("link", { name: "Dominion" }).focus();
   await page.keyboard.press("Enter");
   await page.waitForURL("**/game/arena");
   await page.goBack();
-  assert.equal(await destinations.getByRole("link").count(), 9);
+  assert.equal(await destinations.getByRole("link").count(), 10);
 
   const nativeQuarters = await browser.newContext({
     storageState: await context.storageState(),

@@ -1,0 +1,140 @@
+@use "../abstracts/vars";
+
+.crafting {
+  .item-list__entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: vars.$space-4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .item-list__context {
+    display: contents;
+  }
+
+  .recipe-yield,
+  .recipe-materials p,
+  .recipe-cost p,
+  .recipe-status p {
+    margin: 0;
+  }
+
+  .support-text {
+    display: block;
+  }
+
+  .recipe-cost p,
+  .recipe-materials p + p,
+  .recipe-status p + p {
+    margin-block-start: vars.$space-2;
+  }
+
+  .recipe-tracked {
+    display: block;
+    color: vars.$color-discovery;
+  }
+
+  .recipe-actions {
+    grid-column: 1 / -1;
+  }
+
+  .recipe-status {
+    flex: 1 1 20rem;
+  }
+
+  @media (forced-colors: active) {
+    color-scheme: light dark;
+    color: CanvasText;
+    background-color: Canvas;
+
+    .recipe-actions,
+    .notification {
+      color: CanvasText;
+      background: Canvas;
+      border-color: CanvasText;
+    }
+
+    .gear-preview,
+    .gear-preview :is(strong, table, td, span, summary, .gear-preview__warning),
+    .notification strong,
+    .recipe-tracked,
+    .item-description,
+    .currency,
+    .stat-change,
+    .support-text,
+    dt {
+      color: CanvasText;
+    }
+
+    .gear-preview :is(thead, th, .gear-preview__warning) {
+      background: Canvas;
+    }
+
+    a {
+      color: LinkText;
+    }
+
+    button,
+    button:hover:not(:disabled) {
+      color: ButtonText;
+      background: ButtonFace;
+      border-color: ButtonText;
+    }
+
+    :focus-visible {
+      outline-color: Highlight;
+    }
+  }
+
+  @media (width >= vars.$breakpoint-columns) {
+    .item-list__entry {
+      grid-template-columns: 1.4fr 1fr 1.25fr;
+      grid-template-rows: auto 1fr auto;
+      column-gap: vars.$space-6;
+    }
+
+    .item-list__entry:has(> .gear-preview) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto 1fr auto auto;
+
+      .gear-preview {
+        grid-area: 1 / 2 / 3 / 3;
+      }
+
+      .recipe-materials,
+      .recipe-cost {
+        grid-area: auto;
+      }
+    }
+
+    .recipe-yield {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .recipe-materials {
+      grid-area: 1 / 2 / 3 / 3;
+    }
+
+    .recipe-cost {
+      grid-area: 1 / 3 / 3 / 4;
+    }
+  }
+}
+
+.craft-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: vars.$space-6;
+  margin-block: vars.$space-4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+
+  .data-list {
+    margin-block: vars.$space-3;
+  }
+
+  section > :last-child {
+    margin-block-end: 0;
+  }
+}

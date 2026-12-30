@@ -343,3 +343,43 @@ export const commerceOrders = sqliteTable(
     ),
   ],
 );
+
+export const craftingGoals = sqliteTable("crafting_goals", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  recipeKey: text("recipe_key").notNull(),
+});
+
+export const craftingReviews = sqliteTable(
+  "crafting_reviews",
+  {
+    id: text("id").primaryKey().notNull(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    signIn: text("sign_in").notNull(),
+    status: text("status", {
+      enum: ["pending", "completed", "cancelled", "rejected"],
+    }).notNull(),
+    reviewedAt: integer("reviewed_at").notNull(),
+    completedAt: integer("completed_at"),
+    expiresAt: integer("expires_at").notNull(),
+    snapshot: text("snapshot").notNull(),
+  },
+  (t) => [
+    index("crafting_reviews_expiry").on(t.expiresAt),
+    check(
+      "crafting_reviews_identity",
+      sql`length(${t.id}) = 32 AND length(${t.signIn}) = 64`,
+    ),
+    check(
+      "crafting_reviews_state",
+      sql`${t.status} IN ('pending','completed','cancelled','rejected') AND (${t.status} = 'completed') = (${t.completedAt} IS NOT NULL) AND ${t.expiresAt} > ${t.reviewedAt}`,
+    ),
+    check(
+      "crafting_reviews_size",
+      sql`length(cast(${t.snapshot} as blob)) BETWEEN 1 AND 65536`,
+    ),
+  ],
+);

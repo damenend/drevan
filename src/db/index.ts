@@ -18,11 +18,14 @@ import {
   ruinsFloorUnlocks,
   ruinsBossVictories,
   users,
+  craftingGoals,
+  craftingReviews,
 } from "./schema";
 import { architectsSignet, specialMaterials } from "./ruins-loot-catalog";
 import { namedEquipment } from "./ruins-equipment-catalog";
 import { mineralDeposits, shovel } from "./ruins-mining-catalog";
 import { starterSupplies } from "./starter-supplies";
+import { craftedEquipment, validateCraftingCatalog } from "./crafting-catalog";
 
 function openGameDatabase() {
   const file = getGameDatabasePath();
@@ -53,6 +56,8 @@ export function verifyGameSchema() {
       ruinsFloorUnlocks,
       ruinsBossVictories,
       commerceOrders,
+      craftingGoals,
+      craftingReviews,
       fishingState,
       fishingAbundance,
       fishingCatchObservations,
@@ -87,6 +92,7 @@ const requiredCatalogItems = [
   })),
   architectsSignet,
   ...namedEquipment,
+  ...craftedEquipment,
   { name: shovel.name, type: shovel.type, effect: null },
   ...Object.values(mineralDeposits).map(({ material }) => ({
     name: material.name,
@@ -147,6 +153,17 @@ export function verifyGameCatalog() {
       `Required game catalog items are missing or invalid (${names}). Run yarn db:seed against DATABASE_URL.`,
     );
   }
+  validateCraftingCatalog(
+    db
+      .select({
+        name: items.name,
+        type: items.type,
+        fishingKey: items.fishingKey,
+        sellPrice: items.sellPrice,
+      })
+      .from(items)
+      .all(),
+  );
   try {
     validateProductionFishingCatalog(db);
   } catch (cause) {

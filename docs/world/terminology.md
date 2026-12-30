@@ -2,20 +2,21 @@
 
 Use these names and articles in player-facing labels, directory links, and documentation. See [lore](lore.md) for setting details and the [writing guide](writing-guide.md) for voice.
 
-| Name             | Refers to                                       |
-| ---------------- | ----------------------------------------------- |
-| Drevan           | The game and its world                          |
-| Nexaris          | The settlement and signed-in location directory |
-| The Quarters     | The character dashboard                         |
-| Dominion         | The arena and training grounds                  |
-| Curious Emporium | The shop, also called the Emporium in prose     |
-| Sanctum          | The healing location                            |
-| The Driftwater   | The fishing location                            |
-| The Registry     | The player directory                            |
-| The Reliquary    | The lore library                                |
-| The Ruins        | The expedition location                         |
-| The Conclave     | The hall for choosing or changing class         |
-| Recall Beacon    | The item that returns an explorer to Nexaris    |
+| Name             | Refers to                                           |
+| ---------------- | --------------------------------------------------- |
+| Drevan           | The game and its world                              |
+| Nexaris          | The settlement and signed-in location directory     |
+| The Quarters     | The character dashboard                             |
+| Dominion         | The arena and training grounds                      |
+| The Artificer    | The workshop to track recipes and make gear or bait |
+| Curious Emporium | The shop, also called the Emporium in prose         |
+| Sanctum          | The healing location                                |
+| The Driftwater   | The fishing location                                |
+| The Registry     | The player directory                                |
+| The Reliquary    | The lore library                                    |
+| The Ruins        | The expedition location                             |
+| The Conclave     | The hall for choosing or changing class             |
+| Recall Beacon    | The item that returns an explorer to Nexaris        |
 
 ## Character and actions
 
