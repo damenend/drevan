@@ -225,6 +225,20 @@
       "when": 1798130246604,
       "tag": "0031_commerce_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798573584337,
+      "tag": "0032_crafting_goals",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798598417915,
+      "tag": "0033_crafting_reviews",
+      "breakpoints": true
     }
   ]
 }

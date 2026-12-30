@@ -342,7 +342,18 @@ export async function checkAccessories(
   await page.emulateMedia({ forcedColors: "active" });
   await hpBreakdown.waitFor({ state: "visible" });
   await page.emulateMedia({ forcedColors: "none" });
+  await scan("artificer-comparison", "/game/crafting");
+  const changes = page
+    .locator("summary")
+    .filter({ hasText: "View stat changes for Gatelatch" });
+  await changes.press("Enter");
+  const stats = page.getByRole("table", { name: "Stat changes for Gatelatch" });
+  await stats.waitFor();
+  await scan("artificer-comparison-open");
   await page.setViewportSize({ width: 1280, height: 800 });
+  await scan("artificer-comparison-wide");
+  await changes.press("Space");
+  await stats.waitFor({ state: "hidden" });
 
   await page.goto(base + "/game/arena");
   try {

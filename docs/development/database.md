@@ -188,6 +188,18 @@ R2.6a refreshes the Shovel and four mineral image paths through the same seed. E
 
 [PR #86](https://github.com/damenend/drevan/pull/86) reserved six images for future milestones. The [mining catalog](../../src/db/ruins-mining-catalog.ts) uses dedicated mineral images and leaves `mineral-deposit.webp`, `rare-ore.webp`, `epic-ore.webp`, `legendary-ore.webp`, `unidentified-relic.webp` and `ruins-trap.webp` unused.
 
+### Crafting goals and reviews
+
+Migration [0032](../../drizzle/0032_crafting_goals.sql) keeps one tracked recipe key per player. Migration [0033](../../drizzle/0033_crafting_reviews.sql) gives each review a separate ID. Both tables start empty. Apply both migrations and run the seed before startup. It adds five equipment definitions and keeps the existing Rot Shrimp stack. Seeding and startup [validate the six recipes](../../src/db/crafting-catalog.ts) against inventory items, including stable fishing keys. Reseeding preserves item IDs and stack protection.
+
+The [review service](../../src/services/crafting/reviews.ts) verifies a signed form for one player, sign-in and recipe. A fresh form can start a review for 30 minutes. Each pending review gets 30 minutes from creation. A repeated submission finds the same row. Cancelled and rejected reviews keep their deadline. Each signed submission for a known recipe cleans up at most 16 expired rows.
+
+The [version 1 snapshot](../../src/services/crafting/snapshot.ts) records the fee, gold balance, ingredient sale value, exact item IDs, names, counts, starting stacks and output requirements and modifiers. [Confirmation](../../src/services/crafting/finish.ts) checks a fresh preview under the SQLite write lock. A changed balance requires another review even when the craft is still affordable, because the promised remainder has changed. A failed write rolls back the fee, inputs, grant and status together.
+
+The [Artificer routes](../../src/routes/game/crafting.tsx) redirect review, confirm and cancel submissions to read-only pages. The completed row is the receipt for seven days after confirmation. Read the saved snapshot to calculate the original remainders. Retrying a completed confirmation returns that receipt without consulting current inventory. Run `yarn node --import tsx --test tests/crafting-reviews.test.ts tests/crafting-journey.test.ts` to exercise the services and forms on disposable saves.
+
+**Controlled update required.** Keep writes stopped while taking paired game and session backups, migrating and seeding. Verify schema, catalog and session recovery before reopening. The prior release cannot serve crafting reviews or receipts. Restoring a paired backup discards all progress since that backup. See the [update procedure](deployment-updates.md).
+
 ### Emporium orders
 
 Migration [0031](../../drizzle/0031_commerce_orders.sql) adds `commerce_orders` and indexes for owner history and cleanup. Existing characters start with no historical orders. Production startup checks the new columns. Authentication stays in the separate session store. Orders hold a digest of the sign-in and a versioned snapshot of up to 256 distinct lines and 65,536 bytes. The [reader](../../src/services/commerce/orders.ts) checks identities, quantities, prices, totals and deadlines before use. It runs only for commerce.

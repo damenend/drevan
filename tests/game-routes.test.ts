@@ -156,6 +156,7 @@ after(async () => {
 
 beforeEach(() => {
   sqlite.exec(`
+    DELETE FROM crafting_goals;
     DELETE FROM commerce_orders;
     DELETE FROM inventory;
     DELETE FROM ruins_floor_unlocks;
@@ -486,6 +487,7 @@ test("Nexaris links to each location using its display name", async () => {
     ["/game", "The Quarters"],
     ["/game/arena", "Dominion"],
     ["/game/store", "Curious Emporium"],
+    ["/game/crafting", "The Artificer"],
     ["/game/hospital", "Sanctum"],
     ["/game/users", "The Registry"],
     ["/game/reliquary", "The Reliquary"],
@@ -4100,6 +4102,225 @@ test("new catalog items are seeded and purchasable through Emporium", async () =
       const action = `aria-label="Equip ${item.name}"`;
       assert.equal(inventory.html.includes(action), item.type === category);
     }
+  }
+});
+
+test("The Artificer previews one player's supplies without spending them", async () => {
+  seedCatalog();
+  const url = "/game/crafting";
+  const visit = () => request(url, { headers: { cookie } });
+  assert.equal((await request(url)).headers.get("location"), "/");
+
+  sqlite.exec("UPDATE users SET gold = 0 WHERE id = 1");
+  const empty = await visit();
+  assert.equal(empty.status, 200);
+  assert.equal(empty.headers.get("cache-control"), "no-store");
+  assert.match(empty.html, /Gatelatch/);
+  assert.match(empty.html, /Level 2.*requirement not met/);
+  assert.doesNotMatch(empty.html, /View stat changes|Take a Shovel to Floor 1/);
+  assert.match(
+    empty.html,
+    /You still need 2 Copper Ore, 2 Ferrite Ore, and 15 gold\./,
+  );
+  assert.match(empty.html, /action="\/game\/crafting\/track"/);
+  assert.match(empty.html, /name="recipeKey" value="gatelatch"/);
+  assert.doesNotMatch(empty.html, /action="\/game\/crafting\/clear"/);
+
+  sqlite.exec(`
+    UPDATE users SET gold = 40 WHERE id = 1;
+    INSERT INTO inventory (user_id, item_id, quantity)
+      SELECT 1, id, CASE name WHEN 'Copper Ore' THEN 3 ELSE 2 END
+      FROM items WHERE name IN ('Copper Ore', 'Ferrite Ore');
+  `);
+  const before = ownedItems();
+  const ready = await visit();
+  assert.match(ready.html, /You have everything for this recipe/);
+  assert.match(ready.html, /3 owned · 1 left/);
+  assert.match(ready.html, /2 owned · 0 left/);
+  assert.match(ready.html, /Crafting fee<\/dt><dd[^>]*>15 gold/);
+  assert.match(ready.html, /Ingredient sale value<\/dt><dd>14 gold/);
+  assert.match(ready.html, /Combined value<\/dt><dd>29 gold/);
+  assert.match(ready.html, /Gold after crafting<\/dt><dd>25</);
+  // A fresh page issues a distinct signed form for each affordable recipe.
+  const withoutTokens = (html: string) =>
+    html.replace(/name="token" value="[^"]+"/g, 'name="token"');
+  const refreshed = (await visit()).html;
+  assert.notEqual(refreshed, ready.html);
+  assert.equal(withoutTokens(refreshed), withoutTokens(ready.html));
+  assert.deepEqual(ownedItems(), before);
+  assert.equal(player().gold, 40);
+
+  sqlite.exec(`
+    UPDATE inventory SET protected = 1
+    WHERE user_id = 1 AND item_id = (SELECT id FROM items WHERE name = 'Ferrite Ore');
+  `);
+  const protectedOre = await visit();
+  assert.match(protectedOre.html, /2 owned \(protected\) · 0 usable/);
+  assert.match(protectedOre.html, /You still need 2 usable Ferrite Ore\./);
+  assert.match(protectedOre.html, /href="\/game\?view=inventory"/);
+  assert.doesNotMatch(protectedOre.html, /Gold after crafting|\d left/);
+
+  sqlite.exec(`
+    UPDATE inventory SET protected = 0 WHERE user_id = 1;
+    INSERT INTO inventory (user_id, item_id, quantity)
+      SELECT 1, id, ${Number.MAX_SAFE_INTEGER} FROM items WHERE name = 'Gatelatch';
+  `);
+  const full = await visit();
+  assert.match(full.html, /Make room in your inventory for 1 Gatelatch/);
+  assert.doesNotMatch(full.html, /Gold after crafting|You have everything/);
+  setGuardVisit();
+  const blocked = await visit();
+  assert.equal(blocked.status, 303);
+  assert.match(blocked.headers.get("location") ?? "", /^\/game\/ruins\?/);
+});
+
+test("The Artificer shows one shared mining clue only while tracking missing ore", async () => {
+  seedCatalog();
+  const goal = await followAction(
+    await post("/game/crafting/track", { recipeKey: "gatelatch" }),
+  );
+  assert.equal(goal.html.match(/Take a Shovel to Floor 1\./g)?.length, 1);
+  assert.match(goal.html, /Look for two different seams\./);
+  assert.doesNotMatch(goal.html, /View stat changes/);
+  const cleared = await followAction(await post("/game/crafting/clear"));
+  assert.doesNotMatch(cleared.html, /Take a Shovel to Floor 1/);
+});
+
+test("The Artificer compares Gatelatch with a worn band without changing the player", async () => {
+  seedCatalog();
+  const band = gearId("Wayfarer Band");
+  const gatelatch = gearId("Gatelatch");
+  sqlite
+    .prepare(
+      "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 1)",
+    )
+    .run(band);
+  sqlite
+    .prepare(
+      "UPDATE users SET exp = 60, hp = 33, equipped_accessory_id = ? WHERE id = 1",
+    )
+    .run(band);
+  const before = player();
+  const inventory = ownedItems();
+  const { html } = await request("/game/crafting", { headers: { cookie } });
+  assert.match(html, /If equipped instead of <strong>Wayfarer Band/);
+  assert.match(html, /gear-preview__gain">\+1 Attack Power/);
+  assert.match(html, /gear-preview__loss">−2 Max HP/);
+  assert.match(html, /Stat changes for Gatelatch/);
+  assert.match(html, /Equipping this would lower HP from 33 to 31/);
+  assert.deepEqual(player(), before);
+  assert.equal(equippedAccessory(), band);
+  assert.deepEqual(ownedItems(), inventory);
+
+  // Check the forecast against a real equipment change in this disposable save.
+  sqlite
+    .prepare(
+      "INSERT INTO inventory (user_id, item_id, quantity) VALUES (1, ?, 1)",
+    )
+    .run(gatelatch);
+  await post("/game/inventory/equip", { itemId: gatelatch });
+  assert.equal(equippedAccessory(), gatelatch);
+  assert.equal(player().hp, 31);
+  const equipped = await request("/game/crafting", { headers: { cookie } });
+  assert.match(equipped.html, /Already equipped/);
+  assert.doesNotMatch(equipped.html, /Equipping this would lower HP/);
+});
+
+test("The Artificer remembers one player's goal and recalculates shortages after a sale", async (t) => {
+  seedCatalog();
+  const url = "/game/crafting";
+  const visit = async (session = cookie) =>
+    (await request(url, { headers: { cookie: session } })).html;
+  const other = {
+    ...account,
+    name: "Ore seeker",
+    email: "ore-seeker@example.test",
+  };
+  const otherSession = sessionCookie(await post("/signup", other, ""));
+  t.after(() => {
+    sqlite.prepare("DELETE FROM users WHERE email = ?").run(other.email);
+  });
+  const otherId = sqlite
+    .prepare<[string], number>("SELECT id FROM users WHERE email = ?")
+    .pluck()
+    .get(other.email);
+  assert.ok(otherId);
+  sqlite.exec(`
+    INSERT INTO inventory (user_id, item_id, quantity, protected)
+      SELECT 1, id, 2, name = 'Copper Ore' FROM items WHERE name IN ('Copper Ore','Ferrite Ore');
+    INSERT INTO crafting_goals VALUES (1, 'retired');
+  `);
+  const supplies = () =>
+    sqlite
+      .prepare(
+        "SELECT item_id, quantity, protected FROM inventory WHERE user_id=1 ORDER BY item_id",
+      )
+      .all();
+  const before = supplies();
+  const gold = player().gold;
+  assert.doesNotMatch(await visit(), /Clear tracking/);
+  const form = new URLSearchParams({
+    recipeKey: "gatelatch",
+    userId: String(otherId),
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const tracked = await followAction(await post(url + "/track", form));
+    assert.match(tracked.html, /Tracking Gatelatch\./);
+    assert.match(tracked.html, /Clear tracking for Gatelatch/);
+    assert.match(tracked.html, /You still need 2 usable Copper Ore\./);
+    assert.doesNotMatch(tracked.html, /Take a Shovel to Floor 1/);
+  }
+  assert.doesNotMatch(await visit(otherSession), /Clear tracking/);
+  await post(url + "/clear", { userId: 1 }, otherSession);
+  assert.match(await visit(), /Clear tracking for Gatelatch/);
+  assert.deepEqual(supplies(), before);
+  assert.equal(player().gold, gold);
+
+  await sellThroughReview("materials");
+  const afterSale = await visit();
+  assert.match(afterSale, /Clear tracking for Gatelatch/);
+  assert.match(afterSale, /Take a Shovel to Floor 1/);
+  assert.match(
+    afterSale,
+    /You still need 2 usable Copper Ore and 2 Ferrite Ore\./,
+  );
+  const remaining = supplies();
+  const proceeds = player().gold;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const cleared = await followAction(
+      await post(url + "/clear", new URLSearchParams()),
+    );
+    assert.match(cleared.html, /No recipe is tracked\./);
+    assert.doesNotMatch(cleared.html, /Clear tracking/);
+  }
+  assert.deepEqual(supplies(), remaining);
+  assert.equal(player().gold, proceeds);
+});
+
+test("The Artificer preserves goals for invalid keys, guests and expeditions", async () => {
+  seedCatalog();
+  sqlite.exec("INSERT INTO crafting_goals VALUES (1,'gatelatch')");
+  const goal = () =>
+    sqlite
+      .prepare("SELECT recipe_key FROM crafting_goals WHERE user_id=1")
+      .pluck()
+      .get();
+  for (const recipeKey of [undefined, ["gatelatch"], "retired"]) {
+    const result = await followAction(
+      await post("/game/crafting/track", { recipeKey }),
+    );
+    assert.match(result.html, /That recipe is unavailable/);
+    assert.equal(goal(), "gatelatch");
+  }
+  setGuardVisit();
+  for (const action of ["track", "clear"]) {
+    const route = "/game/crafting/" + action;
+    const body = { recipeKey: "gatelatch" };
+    assert.equal((await post(route, body, "")).headers.get("location"), "/");
+    const blocked = await post(route, body);
+    assert.equal(blocked.status, 303);
+    assert.match(blocked.headers.get("location") ?? "", /^\/game\/ruins\?/);
+    assert.equal(goal(), "gatelatch");
   }
 });
 

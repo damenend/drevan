@@ -1,2 +1,2 @@
-reviewed-manual-sales
-Manual sales now store selected stacks and receipts in commerce_orders. Use a controlled update. The previous build cannot recover manual receipts and still sells immediately from old manual forms.
+crafting-v1-0033
+Crafting adds goals, reviews, receipts and five equipment entries. Apply migrations 0032 and 0033 and refresh the catalog during a controlled update. Earlier builds cannot complete pending crafts.

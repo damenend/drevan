@@ -1536,6 +1536,122 @@ img {
   max-inline-size: 30rem;
 }
 
+.crafting .item-list__entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.crafting .item-list__context {
+  display: contents;
+}
+.crafting .recipe-yield,
+.crafting .recipe-materials p,
+.crafting .recipe-cost p,
+.crafting .recipe-status p {
+  margin: 0;
+}
+.crafting .support-text {
+  display: block;
+}
+.crafting .recipe-cost p,
+.crafting .recipe-materials p + p,
+.crafting .recipe-status p + p {
+  margin-block-start: 0.5rem;
+}
+.crafting .recipe-tracked {
+  display: block;
+  color: #b58b4c;
+}
+.crafting .recipe-actions {
+  grid-column: 1/-1;
+}
+.crafting .recipe-status {
+  flex: 1 1 20rem;
+}
+@media (forced-colors: active) {
+  .crafting {
+    color-scheme: light dark;
+    color: CanvasText;
+    background-color: Canvas;
+  }
+  .crafting .recipe-actions,
+  .crafting .notification {
+    color: CanvasText;
+    background: Canvas;
+    border-color: CanvasText;
+  }
+  .crafting .gear-preview,
+  .crafting .gear-preview :is(strong, table, td, span, summary, .gear-preview__warning),
+  .crafting .notification strong,
+  .crafting .recipe-tracked,
+  .crafting .item-description,
+  .crafting .currency,
+  .crafting .stat-change,
+  .crafting .support-text,
+  .crafting dt {
+    color: CanvasText;
+  }
+  .crafting .gear-preview :is(thead, th, .gear-preview__warning) {
+    background: Canvas;
+  }
+  .crafting a {
+    color: LinkText;
+  }
+  .crafting button,
+  .crafting button:hover:not(:disabled) {
+    color: ButtonText;
+    background: ButtonFace;
+    border-color: ButtonText;
+  }
+  .crafting :focus-visible {
+    outline-color: Highlight;
+  }
+}
+@media (width >= 44rem) {
+  .crafting .item-list__entry {
+    grid-template-columns: 1.4fr 1fr 1.25fr;
+    grid-template-rows: auto 1fr auto;
+    column-gap: 1.5rem;
+  }
+  .crafting .item-list__entry:has(> .gear-preview) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr auto auto;
+  }
+  .crafting .item-list__entry:has(> .gear-preview) .gear-preview {
+    grid-area: 1/2/3/3;
+  }
+  .crafting .item-list__entry:has(> .gear-preview) .recipe-materials,
+  .crafting .item-list__entry:has(> .gear-preview) .recipe-cost {
+    grid-area: auto;
+  }
+  .crafting .recipe-yield {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .crafting .recipe-materials {
+    grid-area: 1/2/3/3;
+  }
+  .crafting .recipe-cost {
+    grid-area: 1/3/3/4;
+  }
+}
+
+.craft-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.5rem;
+  margin-block: 1rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.craft-summary .data-list {
+  margin-block: 0.75rem;
+}
+.craft-summary section > :last-child {
+  margin-block-end: 0;
+}
+
 .activity-layout--ruins {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 }

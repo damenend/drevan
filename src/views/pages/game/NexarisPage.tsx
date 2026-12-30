@@ -25,6 +25,11 @@ const destinationGroups = [
         "Curious Emporium",
         "Buy supplies and sell gear, fish, or materials.",
       ],
+      [
+        "/game/crafting",
+        "The Artificer",
+        "Track recipes and craft gear or bait.",
+      ],
       ["/game/hospital", "Sanctum", "Pay gold to heal or revive."],
       [
         "/game/conclave",

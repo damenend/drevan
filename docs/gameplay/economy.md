@@ -2,6 +2,37 @@
 
 Prepare in The Quarters, trade at Curious Emporium, and restore missing HP at Sanctum. The [seed catalog](../../src/db/seed.ts) supplies current item effects and prices. Gameplay can grant items that the shop does not sell.
 
+## The Artificer
+
+Between expeditions, open **The Artificer** from Nexaris to preview a recipe against your inventory. You can check Gatelatch at any level, including before you meet its level 2 equipment requirement. [Protected stacks](#protect-inventory) count as owned and supply no usable ingredients.
+
+Choose **Track recipe** to keep one recipe first, even if you lack ingredients or gold. Your choice survives signing out. Tracking another recipe replaces it. **Clear tracking** removes the bookmark. Neither action spends gold, reserves items or changes protection. The page checks your current supplies on each visit.
+
+When you track Gatelatch, the Artificer gives one Floor 1 mining clue if you own too little of either ore. If you own enough but a stack is protected, the page explains how to unprotect it in The Quarters. Once you meet the equipment requirements, **View stat changes** compares the result with the gear you wear. You can compare even if you lack supplies. Previewing never equips the item or changes HP.
+
+Gatelatch takes 2 Copper Ore, 2 Ferrite Ore and a 15 gold fee. The ore would sell for 14 gold, bringing the combined value to 29 gold. With 40 gold, the preview shows 25 gold left after the fee. The [recipe preview](../../src/services/crafting/recipes.ts) shows projected balances only when you have the ingredients, gold and space for the result.
+
+### Recipes
+
+| Result                | Ingredients                                             | Fee | Equip level |
+| --------------------- | ------------------------------------------------------- | --: | ----------: |
+| Gatelatch             | 2 Copper Ore, 2 Ferrite Ore                             |  15 |           2 |
+| Springglass Pendant   | 1 Emerald Catfish, 2 Glassscale                         |  15 |           2 |
+| 4 Rot Shrimp          | 1 Plague Shrimp, 1 Bog Shrimp                           |   2 |           — |
+| Aetherweave           | 1 Crystallized Aether, 4 Ferrite Ore, 2 Copper Ore      |  75 |          10 |
+| Containment Regulator | 3 Architect's Cores, 4 Primal Cobalt, 2 Resonant Quartz |  80 |          10 |
+| Spinewheel            | 2 Architect's Cores, 1 Decay Spine, 2 Primal Cobalt     |  65 |          10 |
+
+All five pieces have fixed bonuses and work for every class. Levels apply when equipping. Rot Shrimp joins the same bait stack sold by Curious Emporium. You need room for all four units. The shop still sells each unit for 3 gold and does not buy it back.
+
+When you track a recipe, missing fish can show a past catch location from your Fishing Journal. Buying Glassscale counts toward the Pendant without recording a catch. A recorded victory over the Containment Architect unlocks a more specific Core clue. Making Spinewheel from a stock of three Cores leaves one toward the Regulator.
+
+### Review and confirm
+
+Choose **Review craft** when you have enough supplies and space. Check each ingredient, the fee, the result and the balances you will have left. **Cancel** is free. **Confirm craft** makes one batch. Protecting an ingredient, changing a balance or losing space can invalidate the review. Check the updated amounts and start again. You can craft only between expeditions.
+
+A review lasts 30 minutes. Repeating a successful confirmation shows the original receipt without another charge. **Latest crafting receipt** reopens the most recent result for this sign-in for up to seven days. **View Inventory** opens the matching category in The Quarters. Crafting never equips an item or restores HP. Use **Back to recipes** to start a separate craft.
+
 ## Items and equipment
 
 Inventory keeps one stack per player and item. Equipping reserves one owned copy in the matching weapon, armor, or accessory slot. The Quarters shows the equipped copy under Equipment. Stacks with spares also appear in Inventory with the owned and spare counts and the equipped status. Each equipped piece contributes each of its listed modifiers once, even when the stack contains spare copies. Sword +1 grants +1 Attack Power and Armor +1 grants +3 Defense.
@@ -14,7 +45,7 @@ In the Inventory view of The Quarters, use category links to find an item. **Onl
 
 ### Compare equipment
 
-On Buy and Inventory, eligible weapons, armor and accessories show what would change if you equipped one copy in place of your current piece. The item’s own bonuses stay beside its name. The signed differences use your character’s totals. For example, replacing Armor +7 with Scout Weave trades 5 Defense for 1 Speed. Each preview starts from your worn gear, regardless of the other items or quantities in your cart. Buying never equips an item.
+On Buy, Inventory and at The Artificer, eligible weapons, armor and accessories show what would change if you equipped one copy in place of your current piece. The item’s own bonuses stay beside its name. The signed differences use your character’s totals. For example, replacing Armor +7 with Scout Weave trades 5 Defense for 1 Speed. Each preview starts from your worn gear, regardless of the other items or quantities in your cart. Buying never equips an item.
 
 Open **View stat changes** for both totals. A Ranger switching from Patrol Longbow to Breach Bow keeps the same Attack Power and gains 8 percentage points of Armor Penetration. Temporary ranks respect the rank limit. Direct bonuses can still matter, although healing can round to the same whole HP. Rare Find describes the relative bonus to eligible rewards.
 

@@ -10,6 +10,7 @@ import {
   checkNavigationAndLayout,
   checkNativeSignup,
 } from "./accessibility/account.mjs";
+import { checkCrafting } from "./accessibility/crafting.mjs";
 import { startBrowser } from "./accessibility/browser.mjs";
 import {
   checkMaterialSales,
@@ -107,6 +108,8 @@ try {
   }
   await checkRangerEquipment(session);
   await checkRecovery(session);
+
+  await checkCrafting({ ...journey, scans, violations, htmlDirectory });
 
   // These independent accounts exercise additional interactions after the last axe scan.
   await checkPurchaseCorrections(journey);

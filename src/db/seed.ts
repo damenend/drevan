@@ -28,6 +28,7 @@ import { namedEquipment } from "./ruins-equipment-catalog";
 import { mineralDeposits, shovel } from "./ruins-mining-catalog";
 import { items, users } from "./schema";
 import { REVIVAL_POTION } from "./starter-supplies";
+import { craftedEquipment, validateCraftingCatalog } from "./crafting-catalog";
 
 const itemDescriptions = {
   weapon: "A standard Emporium sword.",
@@ -219,6 +220,10 @@ function seed() {
       ...item,
       image: equipmentImages[item.type],
     })),
+    ...craftedEquipment.map((item) => ({
+      ...item,
+      image: equipmentImages[item.type],
+    })),
     shovel,
     ...Object.values(mineralDeposits).map<CatalogItem>(({ material }) => ({
       ...material,
@@ -336,6 +341,17 @@ function seed() {
         .onConflictDoUpdate({ target: items.fishingKey, set: stock })
         .run();
     }
+    validateCraftingCatalog(
+      tx
+        .select({
+          name: items.name,
+          type: items.type,
+          fishingKey: items.fishingKey,
+          sellPrice: items.sellPrice,
+        })
+        .from(items)
+        .all(),
+    );
     validateProductionFishingCatalog(tx);
     backfillPendingAquaticEncounters(tx, loadProductionFishingCatalog(tx));
 
