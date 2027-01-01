@@ -32,7 +32,7 @@
     "oxlint": "^1.96.0",
     "playwright-core": "^1.65.2",
     "prettier": "^3.10.1",
-    "sass": "^1.108.2",
+    "sass": "^2.3.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
